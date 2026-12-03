@@ -129,6 +129,7 @@ namespace NyriaNest.Application.Books
             BookStatus = book.BookStatus,
             AdminStatus = book.AdminStatus,
             LentTo = book.CheckedOutBy == null ? null : book.CheckedOutBy.BorrowerName ?? book.CheckedOutBy.User?.UserName,
+            LentToFriend = book.CheckedOutBy != null && book.CheckedOutBy.BorrowerName == null,
             LentOn = book.CheckedOutBy?.CheckOutDate,
             DueDate = book.CheckedOutBy?.ReturnDate,
             ReportedReturnedDate = book.CheckedOutBy?.ReportedReturnedDate,

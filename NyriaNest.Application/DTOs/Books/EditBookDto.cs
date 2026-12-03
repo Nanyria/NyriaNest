@@ -30,6 +30,8 @@ namespace NyriaNest.Application.DTOs.Books
         // Lost/Removed by an admin: hidden everywhere else, but the owner still sees it here
         public BookStatusEnum? AdminStatus { get; set; }
         public string? LentTo { get; set; }
+        // A friend on NyriaNest has it (they're told if it's deleted), not a name the owner wrote in
+        public bool LentToFriend { get; set; }
         public DateTime? LentOn { get; set; }
         public DateTime? DueDate { get; set; }
         // #85: the friend says they returned it on this date; the owner hasn't confirmed yet
