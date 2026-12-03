@@ -64,6 +64,36 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         (await MessagesOf(bystander.Id)).Should().BeEmpty();
     }
 
+    // #133: the same due date rules as the owner's lend
+    [Fact]
+    public async Task AdminLend_WithADueDate_UsesIt()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var bookId = await AddBookAsync(owner.Id, "Their book");
+        var dueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20);
+
+        var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
+            new { borrowerName = "Ruth", dueDate, reason = "Lent at the book club" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await LoanOf(bookId)).ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public async Task AdminLend_DueBeforeTheLendDate_Returns400_AndLendsNothing()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var bookId = await AddBookAsync(owner.Id, "Their book");
+
+        var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
+            new { borrowerName = "Ruth", dueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1), reason = "Lent at the book club" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LoanCountOf(bookId)).Should().Be(0);
+    }
+
     [Fact]
     public async Task AdminLend_TheirOwnBook_NeedsNoReason_AndTellsNoOne()
     {

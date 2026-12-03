@@ -55,8 +55,6 @@ namespace NyriaNest.Application.Loans
 
     public class LoanService : ILoanService
     {
-        // The due date until the owner can choose one (#133); the demo seeder uses the same
-        private const int DefaultLoanDays = 14;
         private const string DateFormat = "yyyy-MM-dd";
         private const string ReasonMessage = "Give a reason: this book belongs to someone else.";
 
@@ -172,7 +170,7 @@ namespace NyriaNest.Application.Loans
             var book = await GetOwnAsync(bookId, ownerId);
             return book == null
                 ? NotFound(bookId)
-                : await LendAsActorAsync(book, ownerId, request.BorrowerUserId, request.BorrowerName, request.LentOn, reason: null);
+                : await LendAsActorAsync(book, ownerId, request.BorrowerUserId, request.BorrowerName, request.LentOn, request.DueDate, reason: null);
         }
 
         public async Task<APIResponse<bool>> ReturnOwnBookAsync(int bookId, string ownerId, ReturnBookRequest request)
@@ -187,7 +185,7 @@ namespace NyriaNest.Application.Loans
         {
             var (book, failure) = await GetOwnedBookAsync(bookId);
             return failure ?? await LendAsActorAsync(book!, adminId,
-                request.BorrowerUserId, request.BorrowerName, request.LentOn, request.Reason);
+                request.BorrowerUserId, request.BorrowerName, request.LentOn, request.DueDate, request.Reason);
         }
 
         public async Task<APIResponse<bool>> ReturnAsAdminAsync(int bookId, string adminId, AdminReturnBookRequest request)
@@ -220,7 +218,7 @@ namespace NyriaNest.Application.Loans
         // ---- The checks every lend and return goes through, whoever asks ----
 
         private async Task<APIResponse<bool>> LendAsActorAsync(Book book, string actorId,
-            string? borrowerUserId, string? borrowerName, DateOnly? lentOn, string? reason)
+            string? borrowerUserId, string? borrowerName, DateOnly? lentOn, DateOnly? dueDate, string? reason)
         {
             // Exactly one borrower. A member's user id is refused until friends exist (#85).
             var name = borrowerName?.Trim();
@@ -236,6 +234,9 @@ namespace NyriaNest.Application.Loans
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             if (lentOn > today)
                 return Failure(HttpStatusCode.BadRequest, "The lend date can't be in the future.");
+            // #133: a due date that has passed is fine when recording a loan after the fact
+            if (dueDate < (lentOn ?? today))
+                return Failure(HttpStatusCode.BadRequest, "The due date can't be before the book was lent.");
 
             var someoneElses = IsSomeoneElses(book, actorId);
             if (someoneElses && string.IsNullOrWhiteSpace(reason))
@@ -255,7 +256,7 @@ namespace NyriaNest.Application.Loans
                 BookId = book.BookId,
                 BorrowerName = name,
                 CheckOutDate = lentAt,
-                ReturnDate = lentAt.AddDays(DefaultLoanDays),
+                ReturnDate = DueDateOf(lentAt, dueDate),
             };
             _dbContext.CheckOutItems.Add(loan);
             book.BookStatus = BookStatusEnum.CheckedOut;
@@ -316,6 +317,13 @@ namespace NyriaNest.Application.Loans
         }
 
         // ---- Helpers ----
+
+        // #133: a chosen due date counts from midnight UTC; left out, a month after the lend,
+        // the same default as a friend's loan
+        private static DateTime DueDateOf(DateTime lentAt, DateOnly? dueDate) =>
+            dueDate is { } chosen
+                ? chosen.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
+                : lentAt.AddMonths(AvailabilityService.LoanPeriodMonths);
 
         // Someone else's book and a shared-library book both look missing
         private async Task<Book?> GetOwnAsync(int bookId, string ownerId)

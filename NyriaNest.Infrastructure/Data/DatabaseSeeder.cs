@@ -245,13 +245,14 @@ namespace NyriaNest.Infrastructure.Data
             if (demoBook.LentTo is null)
                 return;
 
-            // Lent two weeks ago, back in two weeks. Mirrors what a checkout sets on the book.
+            // Lent two weeks ago, due a month after that (the default, #133). Mirrors what a lend sets on the book.
+            var lentAt = now.AddDays(-14);
             var loan = new CheckedOutItem
             {
                 Book = book,
                 BorrowerName = demoBook.LentTo,
-                CheckOutDate = now.AddDays(-14),
-                ReturnDate = now.AddDays(14),
+                CheckOutDate = lentAt,
+                ReturnDate = lentAt.AddMonths(1),
             };
             db.CheckOutItems.Add(loan);
             book.BookStatus = BookStatusEnum.CheckedOut;
