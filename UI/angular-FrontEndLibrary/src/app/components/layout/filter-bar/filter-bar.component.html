@@ -43,7 +43,7 @@
       @if (sortLabel()) {
         <span class="fb__sorted">· {{ sortLabel() }}</span>
       }
-      @for (c of chips(); track c.key) {
+      @for (c of allChips(); track c.key) {
         <button type="button" class="fb__chip" [attr.aria-label]="'Remove filter ' + c.filter + ': ' + c.label" (click)="remove(c.key)">
           {{ c.label }} <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>

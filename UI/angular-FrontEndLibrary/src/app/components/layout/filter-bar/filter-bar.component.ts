@@ -20,6 +20,14 @@ export interface FilterDef {
   kind?: 'chips' | 'choices';
 }
 
+/** A filter the page sets itself, outside the Filter card (e.g. Owned books' Requests
+ *  counter): shown as a chip so the list doesn't look like missing books. ?{key}=… */
+export interface OutsideChip {
+  key: string;
+  filter: string; // names the chip for screen readers
+  label: string;
+}
+
 /** Chips shown before "More", as in the Library */
 const CHIPS_SHOWN = 8;
 
@@ -55,6 +63,8 @@ export class FilterBarComponent {
   readonly totalCount = input<number | null>(null);
   /** What the rows are, singular and plural */
   readonly resultNoun = input<[string, string]>(['book', 'books']);
+  /** Filters that are on but set outside the card (only the ones that are on) */
+  readonly outsideChips = input<OutsideChip[]>([]);
 
   private readonly id = nextId++;
   readonly panelId = `filter-panel-${this.id}`;
@@ -148,7 +158,10 @@ export class FilterBarComponent {
       }));
   });
 
-  readonly hasAnything = computed(() => this.chips().length > 0 || !!this.params().get('q'));
+  /** Every chip in the row: the page's own first, then the card's */
+  readonly allChips = computed(() => [...this.outsideChips(), ...this.chips()]);
+
+  readonly hasAnything = computed(() => this.allChips().length > 0 || !!this.params().get('q'));
 
   constructor() {
     // Wait for a pause in typing before filtering
@@ -188,6 +201,7 @@ export class FilterBarComponent {
 
   clearAll() {
     this.search.setValue('', { emitEvent: false });
-    this.set({ q: null, ...Object.fromEntries(this.filters().map((f) => [f.key, null])) });
+    const keys = [...this.filters(), ...this.outsideChips()].map((f) => f.key);
+    this.set({ q: null, ...Object.fromEntries(keys.map((k) => [k, null])) });
   }
 }
