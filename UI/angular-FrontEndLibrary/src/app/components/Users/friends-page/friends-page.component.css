@@ -831,6 +831,16 @@ label.friends__row-label {
   cursor: pointer;
 }
 
+/* "Browse →" before the ✓: the friend's books in the Library (#85 10i) */
+.friends__browse {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
 /* The friend's side: ✓ in a green circle, ✗ in a grey one */
 .friends__mark {
   flex-shrink: 0;
