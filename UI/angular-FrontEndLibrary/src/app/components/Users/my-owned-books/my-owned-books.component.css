@@ -12,69 +12,13 @@
   gap: var(--nn-space-3);
 }
 
-.ob-summary .ob-stats {
+/* The counters (nn-stats, in the theme) take the rest of the row */
+.ob-summary .nn-stats {
   flex: 1 1 auto;
 }
 
 .ob-add {
   white-space: nowrap;
-}
-
-.ob-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--nn-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Icon on the left, number above its label */
-.ob-stat {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 14px;
-  align-items: center;
-  padding: 14px 18px;
-  border: 1px solid var(--nn-border);
-  border-radius: var(--nn-radius-sm);
-  background-color: var(--nn-field);
-}
-
-.ob-stat--total {
-  background-color: var(--nn-surface-sunken);
-}
-
-.ob-stat__icon {
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background-color: var(--nn-surface-sunken);
-  color: var(--nn-gold-ink);
-  font-size: 1.1rem;
-}
-
-.ob-stat--total .ob-stat__icon {
-  background-color: var(--nn-field);
-}
-
-.ob-stat__number {
-  font-family: var(--nn-font-display);
-  font-size: 1.6rem;
-  font-weight: 600;
-  line-height: 1.1;
-  color: var(--nn-ink-strong);
-  /* The display font's old-style figures make 1 and 0 look like "I" and "O" */
-  font-variant-numeric: lining-nums;
-}
-
-.ob-stat__label {
-  font-size: 0.9rem;
-  color: var(--nn-ink);
 }
 
 .ob-alert {
@@ -221,28 +165,6 @@
   .ob-summary {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  /* Three narrow counters still fit side by side: number over label, no icon */
-  .ob-stats {
-    gap: var(--nn-space-2);
-  }
-
-  .ob-stat {
-    grid-template-columns: 1fr;
-    padding: 10px 12px;
-  }
-
-  .ob-stat__icon {
-    display: none;
-  }
-
-  .ob-stat__number {
-    font-size: 1.35rem;
-  }
-
-  .ob-stat__label {
-    font-size: 0.8rem;
   }
 
   /* A dash says nothing on a card */

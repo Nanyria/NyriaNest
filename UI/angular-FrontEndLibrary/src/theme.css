@@ -1134,6 +1134,172 @@ body:has(.nn-theme) > app-root {
   margin: 0;
 }
 
+/* ---------- Counters ----------
+   The row of numbers at the top of a My books page (Owned books, Loans). One
+   equal column per counter; icon on the left, number above its label:
+   <ul class="nn-stats" aria-label="…">
+     <li class="nn-stat nn-stat--lead"><i class="bi … nn-stat__icon" aria-hidden="true"></i>
+       <span class="nn-stat__number">12</span> <span class="nn-stat__label">Owned books</span></li>
+   A counter that filters the list is a button inside the li, pressed while its
+   filter is on (Loans: Due soon, Overdue):
+     <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li> */
+.nn-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--nn-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nn-stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 14px 18px;
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius-sm);
+  background-color: var(--nn-field);
+}
+
+/* The first counter, the whole collection */
+.nn-stat--lead {
+  background-color: var(--nn-surface-sunken);
+}
+
+button.nn-stat {
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+button.nn-stat:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+button.nn-stat[aria-pressed='true'] {
+  border-color: var(--nn-primary);
+  box-shadow: inset 0 0 0 1px var(--nn-primary);
+}
+
+.nn-stat__icon {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--nn-surface-sunken);
+  color: var(--nn-gold-ink);
+  font-size: 1.1rem;
+}
+
+.nn-stat--lead .nn-stat__icon {
+  background-color: var(--nn-field);
+}
+
+.nn-stat__number {
+  font-family: var(--nn-font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--nn-ink-strong);
+  /* The display font's old-style figures make 1 and 0 look like "I" and "O" */
+  font-variant-numeric: lining-nums;
+}
+
+.nn-stat__label {
+  font-size: 0.9rem;
+  color: var(--nn-ink);
+}
+
+/* Phones: three narrow counters still fit side by side: number over label, no icon */
+@media (max-width: 640px) {
+  .nn-stats {
+    gap: var(--nn-space-2);
+  }
+
+  .nn-stat {
+    grid-template-columns: 1fr;
+    padding: 10px 12px;
+  }
+
+  .nn-stat__icon {
+    display: none;
+  }
+
+  .nn-stat__number {
+    font-size: 1.35rem;
+  }
+
+  .nn-stat__label {
+    font-size: 0.8rem;
+  }
+}
+
+/* ---------- Dialog fields ----------
+   The fields in a small dialog that looks like the confirm dialog (its card is
+   confirm-dialog.component.css): lending or returning a book (Owned books) and
+   reporting a return (Loans).
+   <div class="nn-dialog__fields">
+     <p class="nn-dialog__context">Lent to Anna since 1 Nov 2026.</p>
+     <label class="nn-dialog__field"><span class="nn-field-label">Returned on</span> <input class="nn-input" …>
+       <span class="nn-dialog__hint is-error">Pick a day between …</span></label></div>
+   <p class="nn-dialog__alert" role="alert"><i class="bi bi-exclamation-circle"></i> The API's message</p> */
+.nn-dialog__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+  width: 100%;
+  text-align: left;
+}
+
+.nn-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.nn-dialog__field .nn-input {
+  background-color: var(--nn-field);
+}
+
+.nn-dialog__context {
+  margin: 0;
+  color: var(--nn-ink);
+}
+
+.nn-dialog__hint {
+  font-size: 0.85rem;
+}
+
+.nn-dialog__hint.is-error {
+  color: var(--nn-accent);
+}
+
+/* Same look as the alert on Manage books */
+.nn-dialog__alert {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #d99a93;
+  border-radius: var(--nn-radius-sm);
+  background-color: #f8e4e1;
+  color: var(--nn-accent);
+  text-align: left;
+}
+
 /* ---------- Filter panel ----------
    The framed card of filters: the Library's "Refine your search" and the My books
    pages' "Filter" (#85 10c). Only its look: each page places it (position, width).

@@ -15,9 +15,9 @@
     </h2>
     <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
 
-    <div class="loan__fields">
+    <div class="nn-dialog__fields">
       @if (mode() === 'lend') {
-        <label class="loan__field">
+        <label class="nn-dialog__field">
           <span class="nn-field-label">Lent to</span>
           <input
             class="nn-input"
@@ -30,11 +30,11 @@
             autofocus
           />
           @if (submitted() && borrowerName.invalid) {
-            <span class="loan__hint is-error">Write who you lent it to.</span>
+            <span class="nn-dialog__hint is-error">Write who you lent it to.</span>
           }
         </label>
 
-        <label class="loan__field">
+        <label class="nn-dialog__field">
           <span class="nn-field-label">Lent on</span>
           <input
             class="nn-input"
@@ -44,12 +44,12 @@
             [attr.aria-invalid]="submitted() && lentOn.invalid"
           />
           @if (submitted() && lentOn.invalid) {
-            <span class="loan__hint is-error">Pick today or a day before.</span>
+            <span class="nn-dialog__hint is-error">Pick today or a day before.</span>
           }
         </label>
       } @else {
-        <p class="loan__context">Lent to {{ book().lentTo }} since {{ lentOnText() }}.</p>
-        <label class="loan__field">
+        <p class="nn-dialog__context">Lent to {{ book().lentTo }} since {{ lentOnText() }}.</p>
+        <label class="nn-dialog__field">
           <span class="nn-field-label">Returned on</span>
           <input
             class="nn-input"
@@ -61,14 +61,14 @@
             autofocus
           />
           @if (submitted() && returnedOn.invalid) {
-            <span class="loan__hint is-error">Pick a day between {{ lentOnText() }} and today.</span>
+            <span class="nn-dialog__hint is-error">Pick a day between {{ lentOnText() }} and today.</span>
           }
         </label>
       }
     </div>
 
     @if (error(); as message) {
-      <p class="loan__alert" role="alert">
+      <p class="nn-dialog__alert" role="alert">
         <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
       </p>
     }

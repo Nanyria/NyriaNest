@@ -31,7 +31,8 @@ const notBefore = (min: () => string) => (c: AbstractControl): ValidationErrors 
   selector: 'app-loan-dialog',
   standalone: true,
   templateUrl: './loan-dialog.component.html',
-  styleUrls: ['../../layout/confirm-dialog/confirm-dialog.component.css', './loan-dialog.component.css'],
+  // The card is the confirm dialog's; the fields are the theme's nn-dialog__ classes
+  styleUrls: ['../../layout/confirm-dialog/confirm-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })

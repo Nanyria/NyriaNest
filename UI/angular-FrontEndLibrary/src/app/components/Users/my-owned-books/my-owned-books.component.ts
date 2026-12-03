@@ -123,10 +123,11 @@ export class MyOwnedBooksComponent {
   );
 
   // The counters above the list. A book an admin took down counts as owned,
-  // but neither on the shelf nor lent out. null while loading or after an error.
+  // but neither on the shelf nor lent out. All 0 on an empty shelf; null while
+  // loading or after an error.
   readonly counts = computed(() => {
     const s = this.state();
-    if (s.kind !== 'ready' || s.books.length === 0) return null;
+    if (s.kind !== 'ready') return null;
     const lent = s.books.filter((b) => this.isLent(b)).length;
     const withdrawn = s.books.filter((b) => this.isWithdrawn(b) && !this.isLent(b)).length;
     return { total: s.books.length, onShelf: s.books.length - lent - withdrawn, lent };
