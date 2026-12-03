@@ -234,7 +234,7 @@
     <div class="filter-backdrop" (click)="closeFilters()">
       <aside
         id="library-filters"
-        class="filter-panel"
+        class="nn-filter-panel library-filters"
         role="dialog"
         aria-labelledby="filter-title"
         (click)="$event.stopPropagation()"
@@ -242,14 +242,14 @@
         <span class="nn-corner nn-corner--tl" aria-hidden="true"></span>
         <span class="nn-corner nn-corner--tr" aria-hidden="true"></span>
 
-        <header class="filter-panel__heading">
+        <header class="nn-filter-panel__heading">
           <h2 id="filter-title">Refine your search</h2>
-          <button type="button" class="nn-link filter-panel__reset" (click)="resetDraftFilters()">
+          <button type="button" class="nn-link nn-filter-panel__reset" (click)="resetDraftFilters()">
             Reset
           </button>
           <button
             type="button"
-            class="filter-panel__close"
+            class="nn-filter-panel__close"
             aria-label="Close filters"
             (click)="closeFilters()"
           >
@@ -261,7 +261,7 @@
 
         <fieldset>
           <legend>Genre</legend>
-          <div class="filter-panel__chips">
+          <div class="nn-filter-panel__chips">
             @for (genre of filterGenreChips; track genre.value) {
               <button
                 type="button"
@@ -276,7 +276,7 @@
             @if (!allFilterGenresShown && hiddenFilterGenreCount > 0) {
               <button
                 type="button"
-                class="nn-chip filter-panel__more"
+                class="nn-chip nn-filter-panel__more"
                 (click)="allFilterGenresShown = true"
               >
                 <i class="bi bi-plus"></i>More
@@ -287,7 +287,7 @@
 
         <fieldset>
           <legend>Format</legend>
-          <div class="filter-panel__chips">
+          <div class="nn-filter-panel__chips">
             @for (format of formatFilters; track format.value) {
               <button
                 type="button"
@@ -304,7 +304,7 @@
 
         <fieldset>
           <legend>Minimum rating</legend>
-          <div class="filter-panel__choices">
+          <div class="nn-filter-panel__choices">
             @for (rating of ratingFilters; track rating) {
               <label>
                 <input type="radio" name="minimumRating" [value]="rating" [(ngModel)]="draft.minimumRating" />
@@ -322,7 +322,7 @@
         @if (user) {
           <fieldset>
             <legend>Library</legend>
-            <div class="filter-panel__choices">
+            <div class="nn-filter-panel__choices">
               @for (filter of libraryFilters; track filter.value) {
                 <label>
                   <input type="radio" name="library" [value]="filter.value" [(ngModel)]="draft.library" />
@@ -337,7 +337,7 @@
 
         <fieldset>
           <legend>Availability</legend>
-          <div class="filter-panel__choices">
+          <div class="nn-filter-panel__choices">
             @for (filter of statusFilters; track filter.value) {
               <label>
                 <input type="radio" name="availability" [value]="filter.value" [(ngModel)]="draft.status" />
@@ -349,11 +349,11 @@
 
         <div class="nn-divider"><span class="nn-divider__mark"></span></div>
 
-        <button type="button" class="nn-btn nn-btn--primary nn-btn--block filter-panel__apply" (click)="applyFilters()">
+        <button type="button" class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply" (click)="applyFilters()">
           <i class="bi bi-search"></i>Apply filters
         </button>
 
-        <span class="filter-panel__art" aria-hidden="true"></span>
+        <span class="nn-filter-panel__art" aria-hidden="true"></span>
       </aside>
     </div>
   }

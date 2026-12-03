@@ -1,0 +1,213 @@
+/* One light toolbar row above the list (fb = filter bar): the sort icon; what you're
+   looking at ("3 of 12 books" and the filters that are on); the search field with the
+   Filters icon on the right. The Filter card drops down from the search field. */
+.fb {
+  display: block;
+}
+
+.fb__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px var(--nn-space-3);
+}
+
+/* Room enough for a title or an author, no more */
+.fb__search {
+  flex: 0 1 320px;
+  min-width: 200px;
+}
+
+/* ---------- The middle: count, active filters, Clear all, the sort if changed ---------- */
+.fb__summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--nn-ink);
+}
+
+.fb__total {
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+  white-space: nowrap;
+}
+
+.fb__sorted {
+  color: var(--nn-ink-muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+/* ---------- Sort: an icon button the height of the search field, with a menu ---------- */
+.fb__sort {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+}
+
+.fb__sort-button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 1px solid var(--nn-border-strong);
+  border-radius: var(--nn-radius-sm);
+  background-color: var(--nn-field);
+  color: var(--nn-ink);
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.fb__sort-button:hover {
+  border-color: var(--nn-gold);
+}
+
+.fb__sort-button:focus-visible {
+  outline: none;
+  box-shadow: var(--nn-focus);
+}
+
+/* Open, or sorted some other way than the default: green, like the Filters icon when open */
+.fb__sort-button[aria-expanded='true'],
+.fb__sort-button.is-changed {
+  background-color: color-mix(in srgb, var(--nn-primary) 12%, var(--nn-field));
+  color: var(--nn-primary);
+}
+
+/* The choices, under the button; same look as the ⋯ menus */
+.fb__sort-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 6px;
+}
+
+.fb__sort-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--nn-radius-sm);
+  background: none;
+  color: var(--nn-ink);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fb__sort-menu button:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.fb__sort-menu button[aria-checked='true'] {
+  color: var(--nn-ink-strong);
+  font-weight: 600;
+}
+
+/* Keeps the labels lined up whether or not the ✓ shows */
+.fb__sort-menu .bi.is-hidden {
+  visibility: hidden;
+}
+
+/* The lighter field colour, as on Manage books. background-color only, so
+   nn-select keeps its arrow image. */
+.fb .nn-input,
+.fb .nn-select {
+  background-color: var(--nn-field);
+}
+
+/* How many filters are on: a small badge on the Filters icon's corner */
+.fb__count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background-color: var(--nn-primary);
+  color: var(--nn-on-primary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--nn-field);
+}
+
+/* The Filter card (the theme's nn-filter-panel), dropping down from the search
+   row's right end, where the Filters icon is; over the list, not pushing it down */
+.fb__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 25;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(75vh, 680px);
+}
+
+/* What's on: one chip per filter, × removes it */
+.fb__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 12px;
+  border: 1px solid var(--nn-gold-soft);
+  border-radius: var(--nn-radius-pill);
+  background-color: var(--nn-field);
+  color: var(--nn-ink-strong);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.fb__chip .bi {
+  font-size: 0.7em;
+  color: var(--nn-ink-muted);
+}
+
+.fb__chip:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.fb__clear {
+  font-size: 0.9rem;
+}
+
+/* Phones: the sort icon and the search share the first row, the count and filters
+   wrap under them; the Filter card opens between the topbar and the bottom bar */
+@media (max-width: 640px) {
+  .fb__row {
+    flex-wrap: wrap;
+  }
+
+  .fb__search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .fb__summary {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  /* Under the search field it would run down behind the bottom bar: instead it opens
+     in the space between the topbar and the bottom bar, as the Library's card does */
+  .fb__panel {
+    position: fixed;
+    top: calc(var(--topbar-height, 72px) + 10px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+    max-height: calc(100dvh - var(--topbar-height, 72px) - var(--bottom-nav-total, 0px) - 20px);
+  }
+}

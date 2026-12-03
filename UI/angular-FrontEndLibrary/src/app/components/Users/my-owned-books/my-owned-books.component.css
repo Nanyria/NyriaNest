@@ -102,41 +102,7 @@
   margin: 0;
 }
 
-/* ---------- Search and filters ---------- */
-.ob-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px var(--nn-space-3);
-  align-items: flex-end;
-  padding: 14px 16px;
-  border: 1px solid var(--nn-border);
-  border-radius: var(--nn-radius-sm);
-  background-color: var(--nn-surface-sunken);
-}
-
-.ob-filter {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 140px;
-  margin: 0;
-}
-
-.ob-filter--search {
-  flex: 2 1 240px;
-}
-
-/* The lighter field colour, as on Manage books. background-color only, so
-   nn-select keeps its arrow image. */
-.ob-filters .nn-input,
-.ob-filters .nn-select {
-  background-color: var(--nn-field);
-}
-
-.ob-results {
-  margin: 0;
-  font-size: 0.9rem;
-}
+/* Search and filters: the shared filter bar (layout/filter-bar) */
 
 /* ---------- Table ---------- */
 /* The table, book cell and phone cards are the theme's nn-table */

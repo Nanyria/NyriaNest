@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { MyBook, StatusHistoryItem } from '../../../Models/interfaces';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { ToastService } from '../../../Services/toast.service';
@@ -16,8 +15,8 @@ import {
   GenreDisplayNames,
   GenreEnums,
 } from '../../../Helpers/Enums/enum';
-import { GenreOptions } from '../../../Helpers/Helper';
 import { PagerComponent } from '../../layout/pager/pager.component';
+import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { LoanDialogComponent, LoanDialogMode } from './loan-dialog.component';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
@@ -40,26 +39,44 @@ const newestFirst = (books: MyBook[]) =>
 
 type ShelfSort = 'added' | 'title' | 'author';
 
+// Where a book is (#85 10c); a book an admin took down counts as taken down even if lent
+type ShelfStatus = 'shelf' | 'lent' | 'down';
+
+const STATUS_LABELS: Record<ShelfStatus, string> = {
+  shelf: 'On your shelf',
+  lent: 'Lent out',
+  down: 'Taken down by an admin',
+};
+
 interface ShelfQuery {
   q?: string;
   genre?: GenreEnums;
   bookType?: BookTypeEnums;
+  status?: ShelfStatus;
   sort: ShelfSort;
   page: number;
 }
 
 const PAGE_SIZE = 10;
 
-// As on Manage books, the URL query string holds the filters, so refresh and the
-// Back button keep them. Here they filter the loaded list instead of calling the API:
+const SORT_OPTIONS: FilterOption[] = [
+  { value: 'added', label: 'Recently added' },
+  { value: 'title', label: 'Title A → Z' },
+  { value: 'author', label: 'Author A → Z' },
+];
+
+// The URL query string holds the filters (written by the filter bar), so refresh and
+// the Back button keep them. They filter the loaded list instead of calling the API:
 // a shelf is small, so every own book is loaded at once.
 function readQuery(p: ParamMap): ShelfQuery {
   const num = (k: string) => (p.has(k) ? Number(p.get(k)) : undefined);
   const sort = p.get('sort');
+  const status = p.get('status');
   return {
     q: p.get('q') ?? undefined,
     genre: num('genre'),
     bookType: num('bookType'),
+    status: status === 'shelf' || status === 'lent' || status === 'down' ? status : undefined,
     sort: sort === 'title' || sort === 'author' ? sort : 'added',
     page: Math.max(1, Math.floor(num('page') ?? 1) || 1),
   };
@@ -75,7 +92,7 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity:
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, ReactiveFormsModule, LoanDialogComponent, PagerComponent],
+  imports: [RouterLink, LoanDialogComponent, PagerComponent, FilterBarComponent],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {
@@ -115,26 +132,31 @@ export class MyOwnedBooksComponent {
     return { total: s.books.length, onShelf: s.books.length - lent - withdrawn, lent };
   });
 
-  // ---------- Search, filters and sorting ----------
-  // "None" and "All" are filter values, not real genres
-  readonly genreValues = GenreOptions.values.filter((g) => g !== GenreEnums.All && g !== GenreEnums.None);
-
+  // ---------- Search, filters and sorting (the filter bar writes them to the URL) ----------
   readonly query = toSignal(this.route.queryParamMap.pipe(map(readQuery)), {
     initialValue: readQuery(this.route.snapshot.queryParamMap),
   });
 
-  readonly search = new FormControl(this.query().q ?? '', { nonNullable: true });
+  readonly sortOptions = SORT_OPTIONS;
 
-  // Only the formats the user actually has (paperback, hardcover; e-books later)
-  readonly formatValues = computed(() => {
+  shelfStatus(b: MyBook): ShelfStatus {
+    if (this.isWithdrawn(b)) return 'down';
+    return this.isLent(b) ? 'lent' : 'shelf';
+  }
+
+  // Only what the shelf actually has, so a filter is never a list of empty choices
+  readonly filterDefs = computed((): FilterDef[] => {
     const s = this.state();
-    if (s.kind !== 'ready') return [];
-    return [...new Set(s.books.map((b) => b.bookType))].sort((a, b) => a - b);
-  });
-
-  readonly hasFilters = computed(() => {
-    const q = this.query();
-    return !!(q.q || q.genre !== undefined || q.bookType !== undefined);
+    const books = s.kind === 'ready' ? s.books : [];
+    const present = <T,>(values: T[]) => [...new Set(values)];
+    const genres = present(books.map((b) => b.genre)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b]));
+    const formats = present(books.map((b) => b.bookType)).sort((a, b) => a - b);
+    const statuses = (['shelf', 'lent', 'down'] as ShelfStatus[]).filter((st) => books.some((b) => this.shelfStatus(b) === st));
+    return [
+      { key: 'genre', label: 'Genre', allLabel: 'All genres', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },
+      { key: 'bookType', label: 'Format', allLabel: 'All formats', options: formats.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })) },
+      { key: 'status', label: 'Status', allLabel: 'Any status', kind: 'choices', options: statuses.map((st) => ({ value: st, label: STATUS_LABELS[st] })) },
+    ];
   });
 
   // The rows to show: the loaded list (newest first) filtered and sorted by the URL
@@ -147,7 +169,8 @@ export class MyOwnedBooksComponent {
       (b) =>
         (!text || b.title.toLowerCase().includes(text) || b.author.toLowerCase().includes(text)) &&
         (q.genre === undefined || b.genre === q.genre) &&
-        (q.bookType === undefined || b.bookType === q.bookType),
+        (q.bookType === undefined || b.bookType === q.bookType) &&
+        (q.status === undefined || this.shelfStatus(b) === q.status),
     );
     if (q.sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
     if (q.sort === 'author') return [...rows].sort((a, b) => byText(a.author, b.author) || byText(a.title, b.title));
@@ -177,27 +200,14 @@ export class MyOwnedBooksComponent {
     });
   }
 
-  constructor() {
-    // Wait for a pause in typing before filtering
-    this.search.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((q) => this.setFilter({ q: q.trim() || null }));
-  }
-
-  /** Updates the URL; null removes a param. Any filter change goes back to page 1.
-   *  replaceUrl: typing doesn't fill the Back history. */
-  setFilter(patch: Record<string, string | number | null>) {
+  // "No books match": the search box follows the URL, so this clears it too
+  clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { ...patch, page: null },
+      queryParams: { q: null, genre: null, bookType: null, status: null, page: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-  }
-
-  clearFilters() {
-    this.search.setValue('', { emitEvent: false });
-    this.setFilter({ q: null, genre: null, bookType: null });
   }
 
   // Shown above the list when an action fails

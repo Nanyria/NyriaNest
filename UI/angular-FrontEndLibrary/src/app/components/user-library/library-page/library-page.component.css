@@ -225,132 +225,13 @@
   z-index: 21;
 }
 
-.filter-panel {
+/* The card itself is the theme's nn-filter-panel; here, where it sits */
+.library-filters {
   position: absolute;
   top: 10px;
   right: clamp(16px, 4vw, 72px);
   width: min(420px, calc(100vw - 32px));
   max-height: calc(100% - 20px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: var(--nn-space-5) var(--nn-space-5) 0;
-  color: var(--nn-ink);
-  background-color: var(--nn-surface);
-  border: 1px solid var(--nn-gold);
-  border-radius: var(--nn-radius-lg);
-  box-shadow: inset 0 0 0 4px var(--nn-surface), inset 0 0 0 5px var(--nn-gold-soft),
-    var(--nn-shadow-raised);
-}
-
-.filter-panel .nn-corner {
-  width: 44px;
-  height: 50px;
-  top: 8px;
-}
-
-.filter-panel .nn-corner--tl {
-  left: 8px;
-}
-
-.filter-panel .nn-corner--tr {
-  right: 8px;
-}
-
-.filter-panel__heading {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-  padding: 0 var(--nn-space-2);
-}
-
-.filter-panel__heading h2 {
-  flex: 1;
-  font-size: 1.65rem;
-}
-
-.filter-panel__reset {
-  padding: 0;
-  border: none;
-  background: none;
-  font-family: var(--nn-font-body);
-  font-size: 1.05rem;
-  cursor: pointer;
-}
-
-.filter-panel__close {
-  padding: 6px;
-  border: none;
-  background: none;
-  color: var(--nn-ink-muted);
-  cursor: pointer;
-}
-
-.filter-panel .nn-divider {
-  margin: var(--nn-space-3) 0;
-}
-
-.filter-panel fieldset {
-  margin: 0 0 var(--nn-space-4);
-  padding: 0;
-  border: 0;
-}
-
-.filter-panel legend {
-  float: none;
-  margin-bottom: var(--nn-space-2);
-  font: 600 1.25rem var(--nn-font-display);
-  color: var(--nn-ink-strong);
-}
-
-.filter-panel__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nn-space-2);
-}
-
-.filter-panel__more {
-  gap: 2px;
-  background-color: var(--nn-surface-sunken);
-  font-weight: 600;
-}
-
-.filter-panel__choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-2);
-}
-
-.filter-panel__choices label {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-  cursor: pointer;
-}
-
-.filter-panel__choices input[type='radio'] {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--nn-primary);
-}
-
-.filter-panel__apply {
-  justify-content: center;
-  gap: var(--nn-space-2);
-  padding-top: 12px;
-  padding-bottom: 12px;
-  font-size: 1.15rem;
-}
-
-/* Castle sketch fading in under the apply button */
-.filter-panel__art {
-  display: block;
-  height: 110px;
-  margin: var(--nn-space-2) -8px 0;
-  background: url('/assets/images/login-page/castle-sketch.png') no-repeat center bottom / contain;
-  opacity: 0.4;
-  pointer-events: none;
 }
 
 @media (max-width: 600px) {

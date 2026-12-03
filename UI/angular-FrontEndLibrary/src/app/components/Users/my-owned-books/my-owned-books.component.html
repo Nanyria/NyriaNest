@@ -50,46 +50,8 @@
         </a>
       </div>
     } @else {
-      <!-- Search and filters; they live in the URL, like on Manage books -->
-      <div class="ob-filters" role="search">
-        <label class="ob-filter ob-filter--search">
-          <span class="nn-field-label">Search</span>
-          <span class="nn-field">
-            <i class="bi bi-search" aria-hidden="true"></i>
-            <input class="nn-input" type="search" [formControl]="search" placeholder="Title or author…" />
-          </span>
-        </label>
-
-        <label class="ob-filter">
-          <span class="nn-field-label">Genre</span>
-          <select class="nn-select nn-select--plain" (change)="setFilter({ genre: $any($event.target).value || null })">
-            <option value="" [selected]="query().genre === undefined">All genres</option>
-            @for (g of genreValues; track g) {
-              <option [value]="g" [selected]="query().genre === g">{{ genreNames[g] }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="ob-filter">
-          <span class="nn-field-label">Format</span>
-          <select class="nn-select nn-select--plain" (change)="setFilter({ bookType: $any($event.target).value || null })">
-            <option value="" [selected]="query().bookType === undefined">All formats</option>
-            @for (t of formatValues(); track t) {
-              <option [value]="t" [selected]="query().bookType === t">{{ bookTypeNames[t] }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="ob-filter">
-          <span class="nn-field-label">Sort</span>
-          <!-- The default (recently added) is left out of the URL -->
-          <select class="nn-select nn-select--plain" (change)="setFilter({ sort: $any($event.target).value === 'added' ? null : $any($event.target).value })">
-            <option value="added" [selected]="query().sort === 'added'">Recently added</option>
-            <option value="title" [selected]="query().sort === 'title'">Title A → Z</option>
-            <option value="author" [selected]="query().sort === 'author'">Author A → Z</option>
-          </select>
-        </label>
-      </div>
+      <!-- Search, sort and the other filters, kept in the URL (the shared filter bar) -->
+      <app-filter-bar [filters]="filterDefs()" [sortOptions]="sortOptions" defaultSort="added" [resultCount]="shownBooks().length" [totalCount]="books.length" />
 
       @let rows = shownBooks();
       @if (rows.length === 0) {
@@ -98,12 +60,6 @@
           <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
         </div>
       } @else {
-      @if (hasFilters()) {
-        <p class="ob-results nn-muted" role="status">
-          {{ rows.length }} of your {{ books.length }} books match ·
-          <button type="button" class="nn-link-button" (click)="clearFilters()">Clear filters</button>
-        </p>
-      }
       <div class="nn-table-wrap">
         <table class="nn-table">
           <thead>
@@ -225,6 +181,8 @@
         </table>
       </div>
 
+      <!-- Only with more than one page: the filter bar already says how many there are -->
+      @if (rows.length > pageSize) {
       <app-pager
         [page]="currentPage()"
         [pageSize]="pageSize"
@@ -232,6 +190,7 @@
         [itemsOnPage]="pageBooks().length"
         (pageChange)="goToPage($event)"
       />
+      }
       }
     }
 }
