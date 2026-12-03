@@ -1,0 +1,91 @@
+/* Laid out like My owned books (mr- = my requests) */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- Header ---------- */
+.mr-title {
+  margin: 0;
+}
+
+/* Title with the subtitle under it; the icon and rule stay centred on both lines */
+.mr-heading__title {
+  margin: 0;
+  font-size: inherit;
+  line-height: 1.2;
+}
+
+.mr-heading__subtitle {
+  margin: 0;
+  font-family: var(--nn-font-body);
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--nn-ink);
+}
+
+.mr-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nn-space-3);
+  padding: var(--nn-space-4) 0;
+  margin: 0;
+}
+
+.mr-state p {
+  margin: 0;
+}
+
+/* ---------- Table ---------- */
+/* The table, book cell and phone cards are the theme's nn-table */
+
+.mr-owner {
+  font-size: 0.85rem;
+}
+
+.mr-detail {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  margin-top: 3px;
+}
+
+.mr-cell-since {
+  white-space: nowrap;
+}
+
+/* The column header says it on wide screens; the card on a phone needs the words */
+.mr-since-label {
+  display: none;
+}
+
+.mr-cell-actions {
+  text-align: right;
+}
+
+.mr-cell-actions .nn-btn {
+  white-space: nowrap;
+}
+
+/* ---------- Phones: the book, status, waiting since and Withdraw, one under another ---------- */
+@media (max-width: 640px) {
+  .mr-cell-status,
+  .mr-cell-since,
+  .mr-cell-actions {
+    grid-column: 1 / -1;
+  }
+
+  .mr-cell-since {
+    font-size: 0.85rem;
+    color: var(--nn-ink-muted);
+  }
+
+  .mr-since-label {
+    display: inline;
+  }
+
+  .mr-cell-actions {
+    text-align: left;
+  }
+}

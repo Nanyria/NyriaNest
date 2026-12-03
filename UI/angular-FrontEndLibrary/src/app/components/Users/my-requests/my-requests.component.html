@@ -1,0 +1,71 @@
+<div class="nn-section-title mr-title">
+  <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+  <div class="mr-heading">
+    <h1 class="mr-heading__title">My requests</h1>
+    <p class="mr-heading__subtitle">Books you've asked friends to lend you</p>
+  </div>
+  <span class="nn-section-title__rule" aria-hidden="true"></span>
+</div>
+
+@let s = state();
+@if (s.kind === 'loading') {
+  <p class="mr-state" aria-busy="true">Loading your requests…</p>
+} @else if (s.kind === 'error') {
+  <div class="mr-state">
+    <p>Couldn't load your requests.</p>
+    <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+  </div>
+} @else if (s.rows.length === 0) {
+  <div class="mr-state">
+    <p>You haven't asked to borrow any books. Find your friends' books in the Library.</p>
+    <a class="nn-btn nn-btn--primary" routerLink="/library">
+      <i class="bi bi-book" aria-hidden="true"></i> Open the Library
+    </a>
+  </div>
+} @else {
+  <div class="nn-table-wrap">
+    <table class="nn-table">
+      <thead>
+        <tr>
+          <th scope="col">Book</th>
+          <th scope="col">Status</th>
+          <th scope="col">Waiting since</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of s.rows; track r.kind + r.id) {
+          <tr class="nn-table__row">
+            <td>
+              <div class="nn-table__book">
+                <img class="nn-cover nn-table__cover" [src]="r.cover || fallbackCover" alt="" />
+                <div>
+                  <div class="nn-table__title">{{ r.title }}</div>
+                  <div class="nn-table__author">{{ r.author }}</div>
+                  <div class="mr-owner nn-muted">{{ r.owner ? 'Owned by ' + r.owner : 'Shared library' }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="mr-cell-status">
+              <span class="nn-tag nn-tag--reserved">{{ tagLabel(r) }}</span>
+              <div class="mr-detail">{{ statusDetail(r) }}</div>
+            </td>
+            <td class="mr-cell-since">
+              <span class="mr-since-label">Waiting since </span>{{ formatMoment(r.waitingSince) }}
+            </td>
+            <td class="mr-cell-actions">
+              <button
+                type="button"
+                class="nn-btn nn-btn--outline"
+                [attr.aria-label]="'Withdraw request for ' + r.title"
+                (click)="withdraw(r)"
+              >
+                <i class="bi bi-x-circle" aria-hidden="true"></i> Withdraw
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -4,7 +4,7 @@ import { AddBookComponent } from './components/admin/addBook/addBook.component';
 import { HomePageComponent } from './components/home/home-page/home-page.component';
 import { UserPageComponent } from './components/Users/user-page/user-page.component';
 import { UserSettingsComponent } from './components/Users/user-settings/user-settings-component';
-import { UserReservationsComponent } from './components/Users/user-reservations/user-reservations-component'; 
+import { MyRequestsComponent } from './components/Users/my-requests/my-requests.component';
 // import { UserMessagesComponent } from './components/Users/user-messages/user-messages.component';
 import { UserReadlistComponent } from './components/Users/user-readlist/user-readlist-component';
 import { UserCheckoutsComponent } from './components/Users/user-checkouts/user-checkouts-component';
@@ -55,7 +55,10 @@ export const routes: Routes = [
           { path: 'owned-books', component: MyOwnedBooksComponent },
           { path: 'reading-list', component: UserReadlistComponent },
           { path: 'loans', component: UserCheckoutsComponent },
-          { path: 'reservations', component: UserReservationsComponent },
+          // Books I've asked friends to lend me: open requests and reservations together (#85)
+          { path: 'requests', component: MyRequestsComponent },
+          // Old URL: My reservations became part of My requests
+          { path: 'reservations', redirectTo: 'requests', pathMatch: 'full' },
           { path: '', redirectTo: 'owned-books', pathMatch: 'full' }
         ]
       },
@@ -73,7 +76,7 @@ export const routes: Routes = [
       // Old My page URLs, so existing links and bookmarks still work
       { path: 'user-page/readlist', redirectTo: '/my/reading-list', pathMatch: 'full' },
       { path: 'user-page/checkouts', redirectTo: '/my/loans', pathMatch: 'full' },
-      { path: 'user-page/reservations', redirectTo: '/my/reservations', pathMatch: 'full' },
+      { path: 'user-page/reservations', redirectTo: '/my/requests', pathMatch: 'full' },
       { path: 'user-page/settings', redirectTo: '/settings/profile', pathMatch: 'full' },
       { path: 'user-page', redirectTo: '/settings/profile', pathMatch: 'full' },
       {

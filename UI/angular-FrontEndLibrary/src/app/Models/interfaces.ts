@@ -131,6 +131,7 @@ export interface BorrowRequest {
   id: number;
   bookId: number;
   bookTitle: string;
+  bookAuthor: string;
   coverImagePath: string | null;
   ownerUserName: string;
   borrowerId: string;
@@ -139,6 +140,17 @@ export interface BorrowRequest {
   requestedAt: string; // "waiting since": when they asked, or reserved if the queue opened it
   availableAt: string; // when the book became free for this request
   answeredAt: string | null;
+}
+
+// One of my reservations, as GET api/UserActions/reserved lists them. Since #85 a
+// friend's lent book is "requested" to the friend: no place in line is shown.
+export interface MyReservation {
+  id: number;
+  bookId: number;
+  book: { title: string; author: string; coverImagePath: string | null };
+  reservationDate: string;          // "waiting since"
+  ownerUserName: string | null;     // null for a shared-library book
+  expectedBackDate: string | null;  // when the current loan is due
 }
 
 // A review as the Library popup shows it (GET api/review/{bookId})

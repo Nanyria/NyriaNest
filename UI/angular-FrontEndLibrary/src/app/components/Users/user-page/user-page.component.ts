@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-// Wrapper for the user's own pages (reading list, loans, reservations).
+// Wrapper for the user's own pages (reading list, loans, requests).
 // Navigation lives in the topbar's My books menu (and the bottom bar on small
 // screens), so this only frames the content.
 @Component({
