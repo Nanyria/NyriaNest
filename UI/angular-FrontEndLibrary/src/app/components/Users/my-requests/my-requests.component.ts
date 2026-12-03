@@ -6,11 +6,8 @@ import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { ApiResponse, BorrowRequest, MyReservation } from '../../../Models/interfaces';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
 import { UserActionsService } from '../../../Services/user-actions.service';
-import { AuthService } from '../../../Services/auth.service';
-import { ToastService } from '../../../Services/toast.service';
-import { ConfirmService } from '../../../Services/confirm.service';
+import { WithdrawRequestService } from '../../../Services/withdraw-request.service';
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
-import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 
 // One row: an open request (the book was free when I asked) or a reservation (it was
 // lent out). To the friend both are "Requested": when the book is free, the owner
@@ -78,10 +75,7 @@ const resultOf = <T,>(res: ApiResponse<T[]>): T[] => {
 export class MyRequestsComponent {
   private borrowRequests = inject(BorrowRequestsService);
   private userActions = inject(UserActionsService);
-  private authService = inject(AuthService);
-  private toast = inject(ToastService);
-  private confirmDialog = inject(ConfirmService);
-  private counts = inject(MyBooksCountsService);
+  private withdrawRequests = inject(WithdrawRequestService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
@@ -123,36 +117,14 @@ export class MyRequestsComponent {
       : `checked out${back}`;
   }
 
-  // Withdrawing gives up the time waited, so it asks first (as in the Library)
+  // Asks first and says how it went (the same as in the Library); then the list reloads
   async withdraw(r: RequestRow) {
-    const confirmed = await this.confirmDialog.confirm({
-      title: 'Withdraw your request?',
-      message: r.owner
-        ? `${r.owner} won't be asked to lend you "${r.title}", and the time you've waited is lost. You can ask again later.`
-        : `"${r.title}" won't be held for you, and the time you've waited is lost. You can ask again later.`,
-      confirmLabel: 'Withdraw request',
-      cancelLabel: 'Keep request',
-      danger: true,
-      icon: 'x-circle',
+    const withdrawn = await this.withdrawRequests.withdraw({
+      title: r.title,
+      owner: r.owner,
+      requestId: r.kind === 'request' ? r.id : null,
+      bookId: r.bookId,
     });
-    if (!confirmed) return;
-
-    const action: Observable<unknown> =
-      r.kind === 'request'
-        ? this.borrowRequests.cancel(r.id)
-        : this.userActions.unreserveBook(String(r.bookId));
-    action.subscribe({
-      next: () => {
-        this.toast.success(`Your request for "${r.title}" was withdrawn.`, 'x-circle');
-        this.authService.refreshCurrentUser();
-        this.counts.refresh(); // the Requests tab's count
-        this.refresh$.next();
-      },
-      error: (err) => {
-        const reason: string | undefined = err?.error?.errorMessages?.[0];
-        const failure = `Couldn't withdraw your request for "${r.title}".`;
-        this.toast.error(reason ? `${failure} ${reason}` : failure);
-      },
-    });
+    if (withdrawn) this.refresh$.next();
   }
 }

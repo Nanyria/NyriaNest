@@ -1,13 +1,13 @@
 @let s = state();
 @if (s.kind === 'loading') {
-  <p class="mr-state" aria-busy="true">Loading your requests…</p>
+  <p class="nn-page-state" aria-busy="true">Loading your requests…</p>
 } @else if (s.kind === 'error') {
-  <div class="mr-state">
+  <div class="nn-page-state">
     <p>Couldn't load your requests.</p>
     <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
   </div>
 } @else if (s.rows.length === 0) {
-  <div class="mr-state">
+  <div class="nn-page-state">
     <p>You haven't asked to borrow any books. Find your friends' books in the Library.</p>
     <a class="nn-btn nn-btn--primary" routerLink="/library">
       <i class="bi bi-book" aria-hidden="true"></i> Open the Library

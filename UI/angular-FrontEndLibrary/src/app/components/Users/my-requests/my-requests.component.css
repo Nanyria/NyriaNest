@@ -5,18 +5,7 @@
   gap: 10px;
 }
 
-.mr-state {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--nn-space-3);
-  padding: var(--nn-space-4) 0;
-  margin: 0;
-}
-
-.mr-state p {
-  margin: 0;
-}
+/* Loading, empty and error messages: the theme's nn-page-state */
 
 /* ---------- Table ---------- */
 /* The table, book cell and phone cards are the theme's nn-table */

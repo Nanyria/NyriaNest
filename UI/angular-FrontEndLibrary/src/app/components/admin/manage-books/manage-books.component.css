@@ -173,18 +173,7 @@
   color: var(--nn-accent);
 }
 
-.mb-state {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--nn-space-3);
-  padding: var(--nn-space-4) 0;
-  margin: 0;
-}
-
-.mb-state p {
-  margin: 0;
-}
+/* Loading, empty and error messages: the theme's nn-page-state */
 
 /* The table, book cell and phone cards are the theme's nn-table */
 

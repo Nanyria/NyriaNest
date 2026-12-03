@@ -109,10 +109,10 @@
 
   @switch (state().kind) {
     @case ('loading') {
-      <p class="mb-state" aria-busy="true">Loading books…</p>
+      <p class="nn-page-state" aria-busy="true">Loading books…</p>
     }
     @case ('error') {
-      <div class="mb-state">
+      <div class="nn-page-state">
         <p>Couldn't load the catalogue.</p>
         <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
       </div>
@@ -120,7 +120,7 @@
     @case ('ready') {
       @let p = page()!;
       @if (p.items.length === 0) {
-        <div class="mb-state">
+        <div class="nn-page-state">
           <p>No books match these filters.</p>
           <!-- e.g. the last book on the last page was just deleted -->
           @if (p.page > 1 && p.totalCount > 0) {

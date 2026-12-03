@@ -34,16 +34,16 @@
 
 @let s = state();
 @if (s.kind === 'loading') {
-  <p class="ob-state" aria-busy="true">Loading your books…</p>
+  <p class="nn-page-state" aria-busy="true">Loading your books…</p>
 } @else if (s.kind === 'error') {
-  <div class="ob-state">
+  <div class="nn-page-state">
     <p>Couldn't load your books.</p>
     <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
   </div>
 } @else {
     @let books = s.books;
     @if (books.length === 0) {
-      <div class="ob-state">
+      <div class="nn-page-state">
         <p>Add the books on your shelf to keep track of who has borrowed them.</p>
         <a class="nn-btn nn-btn--primary" routerLink="/my/owned-books/add">
           <i class="bi bi-plus-lg" aria-hidden="true"></i> Add book
@@ -55,7 +55,7 @@
 
       @let rows = shownBooks();
       @if (rows.length === 0) {
-        <div class="ob-state">
+        <div class="nn-page-state">
           <p>No books match these filters.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
         </div>

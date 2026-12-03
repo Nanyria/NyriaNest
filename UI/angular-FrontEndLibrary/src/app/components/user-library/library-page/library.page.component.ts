@@ -17,7 +17,6 @@ import { UserActionsService } from '../../../Services/user-actions.service';
 import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
 import { ToastService } from '../../../Services/toast.service';
-import { ConfirmService } from '../../../Services/confirm.service';
 import { Observable } from 'rxjs';
 import { BookStatusEnum, BookTypeEnums, GenreEnums } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../book-cover-list/book-cover-list.component';
@@ -31,6 +30,7 @@ import {
 import { BookReview, MyBook } from '../../../Models/interfaces';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
+import { WithdrawRequestService } from '../../../Services/withdraw-request.service';
 import { formatDay } from '../../../Helpers/loan-dates';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import {
@@ -156,10 +156,10 @@ export class LibraryComponent implements AfterViewInit {
     private router: Router,
     private route: ActivatedRoute,
     private toast: ToastService,
-    private confirmDialog: ConfirmService,
     private bookService: BookService,
     private myBooksService: MyBooksService,
     private borrowRequests: BorrowRequestsService,
+    private withdrawRequests: WithdrawRequestService,
   ) {}
 
   ngOnInit(): void {
@@ -696,24 +696,15 @@ export class LibraryComponent implements AfterViewInit {
     );
   }
 
-  // Withdrawing gives up the time waited ("waiting since"), so it asks first
+  // Asks first and says how it went (the same as on the Requests page); then the list reloads
   async withdrawRequest(book: LibraryBook) {
-    const confirmed = await this.confirmDialog.confirm({
-      title: 'Withdraw your request?',
-      message: `${book.ownerName} won't be asked to lend you "${book.title}", and the time you've waited is lost. You can ask again later.`,
-      confirmLabel: 'Withdraw request',
-      cancelLabel: 'Keep request',
-      danger: true,
-      icon: 'x-circle',
+    const withdrawn = await this.withdrawRequests.withdraw({
+      title: book.title,
+      owner: book.ownerName,
+      requestId: book.myRequestId,
+      bookId: book.bookId,
     });
-    if (!confirmed) return;
-    this.runAction(
-      book.myRequestId != null
-        ? this.borrowRequests.cancel(book.myRequestId)
-        : this.userActionsService.unreserveBook(book.bookId),
-      { message: `Your request for "${book.title}" was withdrawn.`, icon: 'x-circle' },
-      `Couldn't withdraw your request for "${book.title}".`,
-    );
+    if (withdrawn) this.getAllBooks();
   }
 
   toggleReadList(book: LibraryBook) {

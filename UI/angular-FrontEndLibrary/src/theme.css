@@ -1117,6 +1117,23 @@ body:has(.nn-theme) > app-root {
   }
 }
 
+/* ---------- Page state ----------
+   A list page's loading, empty and error message, with its button under it:
+   <p class="nn-page-state" aria-busy="true">Loading your books…</p>
+   <div class="nn-page-state"><p>Couldn't load your books.</p> <button class="nn-btn …">Try again</button></div> */
+.nn-page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nn-space-3);
+  padding: var(--nn-space-4) 0;
+  margin: 0;
+}
+
+.nn-page-state p {
+  margin: 0;
+}
+
 /* ---------- Filter panel ----------
    The framed card of filters: the Library's "Refine your search" and the My books
    pages' "Filter" (#85 10c). Only its look: each page places it (position, width).

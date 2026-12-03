@@ -89,18 +89,7 @@
   color: var(--nn-accent);
 }
 
-.ob-state {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--nn-space-3);
-  padding: var(--nn-space-4) 0;
-  margin: 0;
-}
-
-.ob-state p {
-  margin: 0;
-}
+/* Loading, empty and error messages: the theme's nn-page-state */
 
 /* Search and filters: the shared filter bar (layout/filter-bar) */
 
