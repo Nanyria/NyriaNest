@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { MY_BOOKS_NAV } from '../../layout/nav-items';
 
 // The tab row that ties the four My books pages together (#85 10b). It sits in the
 // section's frame (UserPageComponent), so it's built once and stays put.
@@ -21,6 +22,15 @@ export class MyBooksTabsComponent implements OnInit {
   readonly counts = inject(MyBooksCountsService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+
+  readonly pages = MY_BOOKS_NAV.items;
+
+  /** The count on a tab: current loans, open requests; null for the others (no badge) */
+  countFor(route: string | undefined): number | null {
+    if (route === '/my/loans') return this.counts.loans();
+    if (route === '/my/requests') return this.counts.requests();
+    return null;
+  }
 
   ngOnInit() {
     this.counts.refresh();

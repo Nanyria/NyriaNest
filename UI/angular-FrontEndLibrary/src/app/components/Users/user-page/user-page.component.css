@@ -1,96 +1,90 @@
-/* Same width and side padding as the admin pages, so they line up */
+/* Same width and side padding as Library and the admin pages, so they line up */
 .user-content {
   width: 100%;
   max-width: 1360px;
   margin: 0 auto;
-  padding: 0 var(--nn-space-4);
+  padding: var(--nn-space-2) var(--nn-space-4) 0;
 }
 
-/* Same framed card as Library, Manage books and Add book. Header, divider, then the page. */
-.user-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-3);
-  padding: var(--nn-frame-pad);
-}
-
-/* ---------- Header: picture | title, tabs on the right ---------- */
+/* ---------- Header: picture, title, ornament, tabs on one row above the card ----------
+   Everything sits on the card's top edge: the tabs stand on it, the title block
+   ends just above it */
 .user-header {
-  flex-wrap: wrap;
-  row-gap: var(--nn-space-2);
+  align-items: flex-end;
 }
 
 .user-logo {
   width: 56px;
+  align-self: center;
   background-image: url('/assets/images/web-icons-1/icon-open-book.png');
 }
 
-/* The thin gold line between the picture and the title */
-.user-header__rule {
-  align-self: stretch;
-  width: 1px;
-  margin: 4px 0;
-  background-color: var(--nn-gold-soft);
+.user-heading {
+  padding-bottom: var(--nn-space-2);
 }
 
-.user-header__subtitle {
-  margin: 0;
-  font-family: var(--nn-font-display);
-  font-style: italic;
-  font-size: 0.95rem;
-  color: var(--nn-ink);
+/* The middle of the Library's divider (its small ornament, no lines), centred on the
+   page like the Library's (and over the card's top star), level with the tabs' middle.
+   The header is position: relative (nn-admin-header). */
+.user-ornament {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  width: 76px;
+  height: 24px;
+  transform: translateX(-50%);
+  background: url('/assets/images/login-page/divider-small.png') no-repeat center / contain;
+  pointer-events: none;
 }
 
-/* The tabs take the right-hand side and sit down on the divider below.
-   min-width: 0 lets them scroll instead of overflowing on a narrow screen. */
+/* At the card's right end, a little in from its rounded corner; above the card,
+   so the tabs' bottom edge sits on its outer line */
 .user-tabs {
+  display: flex;
+  justify-content: flex-end;
   margin-left: auto;
-  align-self: flex-end;
   min-width: 0;
-  /* Down onto the divider's line: the panel's gap plus the divider's top half */
-  margin-bottom: calc(-1 * var(--nn-space-3) - 3px);
+  padding-right: 12px;
+  position: relative;
+  z-index: 1;
 }
 
-/* Title and subtitle stay beside the picture; the subtitle wraps if it must */
-.user-header .nn-admin-header__heading {
-  flex: 1 1 0;
-  min-width: 0;
+/* Same framed card as Library, Manage books and Add book; it holds only the page */
+.user-panel {
+  padding: var(--nn-frame-pad);
 }
 
-/* The gold line with the diamond, right under the tabs */
-.user-divider {
-  margin: 0;
+/* Below 1300px the tabs are only icons (my-books-tabs), so they still fit beside the
+   title and clear the ornament in the middle */
+
+/* Narrow: the ornament in the middle would touch the title (measured: below about 750px) */
+@media (max-width: 759px) {
+  .user-ornament {
+    display: none;
+  }
 }
 
-/* ---------- Narrower screens: the tabs on their own row under the title ---------- */
-@media (max-width: 1099px) {
-  .user-tabs {
-    flex-basis: 100%;
-    margin-left: 0;
-    /* The divider is only its line here (no diamond), so less to come down */
-    margin-bottom: calc(-1 * var(--nn-space-3) - 1px);
+/* ---------- Phones: no room beside the title: the tabs go under it, sharing the card's
+   width with the same small margin on both sides; smaller picture and title ---------- */
+@media (max-width: 640px) {
+  .user-header {
+    flex-wrap: wrap;
   }
 
-  /* The tabs now run across the middle, so the diamond would sit under them: a plain line */
-  .user-divider .nn-divider__mark {
+  .user-ornament {
     display: none;
   }
 
-  .user-divider {
-    gap: 0;
+  .user-tabs {
+    flex-basis: 100%;
+    padding-left: 12px;
   }
-}
 
-@media (max-width: 640px) {
   .user-logo {
     width: 42px;
   }
 
   .nn-admin-header__title {
     font-size: 1.35rem;
-  }
-
-  .user-header__subtitle {
-    font-size: 0.85rem;
   }
 }

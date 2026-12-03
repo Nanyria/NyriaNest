@@ -1,21 +1,19 @@
-<!-- The same names as the topbar's My books menu (nav-items.ts) -->
+<!-- The same pages and names as the topbar's My books menu (MY_BOOKS_NAV in nav-items.ts).
+     On phones only the icons show; the words stay for screen readers. -->
 <nav class="mbt" aria-label="My books">
-  <a class="mbt__tab" routerLink="/my/owned-books" routerLinkActive="is-current" ariaCurrentWhenActive="page">
-    <i class="bi bi-bookshelf" aria-hidden="true"></i> Owned books
-  </a>
-  <a class="mbt__tab" routerLink="/my/reading-list" routerLinkActive="is-current" ariaCurrentWhenActive="page">
-    <i class="bi bi-heart" aria-hidden="true"></i> Reading list
-  </a>
-  <a class="mbt__tab" routerLink="/my/loans" routerLinkActive="is-current" ariaCurrentWhenActive="page">
-    <i class="bi bi-book-half" aria-hidden="true"></i> Loans
-    @if (counts.loans(); as n) {
-      <span class="mbt__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
-    }
-  </a>
-  <a class="mbt__tab" routerLink="/my/requests" routerLinkActive="is-current" ariaCurrentWhenActive="page">
-    <i class="bi bi-hourglass-split" aria-hidden="true"></i> Requests
-    @if (counts.requests(); as n) {
-      <span class="mbt__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
-    }
-  </a>
+  @for (item of pages; track item.route) {
+    <a
+      class="mbt__tab"
+      [routerLink]="item.route"
+      routerLinkActive="is-current"
+      ariaCurrentWhenActive="page"
+      [attr.title]="item.label"
+    >
+      <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+      <span class="mbt__label">{{ item.label }}</span>
+      @if (countFor(item.route); as n) {
+        <span class="mbt__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
+      }
+    </a>
+  }
 </nav>

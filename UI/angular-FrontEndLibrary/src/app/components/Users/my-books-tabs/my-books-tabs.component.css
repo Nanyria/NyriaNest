@@ -1,4 +1,4 @@
-/* Folder tabs standing on the section's divider (mbt = my books tabs): cream with a
+/* Folder tabs standing on the My books card's top edge (mbt = my books tabs): cream with a
    gold edge, the current one dark green like the topbar's active My books button. */
 .mbt {
   display: flex;
@@ -62,15 +62,44 @@
   color: var(--nn-primary-hover);
 }
 
-/* Phones: smaller tabs, still one row that scrolls */
-@media (max-width: 640px) {
+/* Below 1300px: only the icons (and counts), so the tabs still fit beside the title and
+   clear the ornament in the header's middle (measured: the worded tabs reach it below
+   about 1280px); the title says which page this is, and the words stay for screen
+   readers and on hover */
+@media (max-width: 1299px) {
   .mbt {
     gap: 4px;
   }
 
   .mbt__tab {
-    gap: 6px;
-    padding: 7px 12px 6px;
-    font-size: 0.9rem;
+    gap: 4px;
+    padding: 8px 14px 7px;
+    font-size: 1.1rem;
+  }
+
+  .mbt__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mbt__count {
+    font-size: 0.7rem;
+  }
+}
+
+/* Phones: the four tabs share the card's whole width, under the title */
+@media (max-width: 640px) {
+  .mbt {
+    width: 100%;
+  }
+
+  .mbt__tab {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 8px 6px 7px;
   }
 }
