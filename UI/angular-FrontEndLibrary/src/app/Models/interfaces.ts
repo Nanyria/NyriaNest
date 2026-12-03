@@ -166,6 +166,18 @@ export interface MyLoan {
   reportedReturnedDate: string | null;  // I reported it returned; the owner hasn't confirmed yet
 }
 
+// A book I borrowed from a friend and gave back (#85 10e, GET api/UserActions/loan-history)
+export interface PastLoan {
+  bookId: number;
+  bookTitle: string;
+  bookAuthor: string;
+  coverImagePath: string | null;
+  bookType: BookTypeEnums;
+  ownerUserName: string | null;
+  lentOn: string;
+  returnedOn: string;  // the confirmed day (midnight), or the moment it was confirmed if that was the same day
+}
+
 // A review as the Library popup shows it (GET api/review/{bookId})
 export interface BookReview {
   userName: string;

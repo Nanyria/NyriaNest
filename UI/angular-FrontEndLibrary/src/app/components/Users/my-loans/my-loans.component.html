@@ -1,33 +1,111 @@
 <!-- The section's heading and tabs are in the My books frame (UserPageComponent).
-     The counters count every loan and filter the list: Active = all, Due soon, Overdue.
-     Shown once the list has loaded, also with no loans (all 0). -->
+     The counters count every loan and filter the list: Active = all current loans, Due soon,
+     Overdue, and History (10e: the ones given back, ?view=history). One at a time; again = all
+     current loans. Shown once the current loans have loaded, also with none (all 0). -->
 @if (counts(); as c) {
   @let status = query().status;
+  @let inHistory = view() === 'history';
   <ul class="nn-stats" aria-label="Your loans at a glance">
     <li>
-      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!status" (click)="showStatus(null)">
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory && !status" (click)="showStatus(null)">
         <i class="bi bi-book-half nn-stat__icon" aria-hidden="true"></i>
         <span class="nn-stat__number">{{ c.active }}</span>
         <span class="nn-stat__label">Active</span>
       </button>
     </li>
     <li>
-      <button type="button" class="nn-stat ml-stat--due-soon" [attr.aria-pressed]="status === 'due-soon'" (click)="showStatus('due-soon')">
+      <button type="button" class="nn-stat ml-stat--due-soon" [attr.aria-pressed]="!inHistory && status === 'due-soon'" (click)="showStatus('due-soon')">
         <i class="bi bi-hourglass-split nn-stat__icon" aria-hidden="true"></i>
         <span class="nn-stat__number">{{ c.dueSoon }}</span>
         <span class="nn-stat__label">Due soon</span>
       </button>
     </li>
     <li>
-      <button type="button" class="nn-stat ml-stat--overdue" [attr.aria-pressed]="status === 'overdue'" (click)="showStatus('overdue')">
+      <button type="button" class="nn-stat ml-stat--overdue" [attr.aria-pressed]="!inHistory && status === 'overdue'" (click)="showStatus('overdue')">
         <i class="bi bi-exclamation-lg nn-stat__icon" aria-hidden="true"></i>
         <span class="nn-stat__number">{{ c.overdue }}</span>
         <span class="nn-stat__label">Overdue</span>
       </button>
     </li>
+    <!-- No number: it opens the list, it doesn't count anything that needs attention -->
+    <li>
+      <button type="button" class="nn-stat ml-stat--history" [attr.aria-pressed]="inHistory" (click)="showHistory()">
+        <i class="bi bi-clock-history nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__label">History</span>
+      </button>
+    </li>
   </ul>
 }
 
+@if (view() === 'history') {
+  @let h = history();
+  @if (h.kind === 'loading' || h.kind === 'idle') {
+    <p class="nn-page-state" aria-busy="true">Loading your past loans…</p>
+  } @else if (h.kind === 'error') {
+    <div class="nn-page-state">
+      <p>Couldn't load your past loans.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <app-filter-bar
+      [filters]="filterDefs()"
+      [sortOptions]="sortOptions.history"
+      [defaultSort]="defaultSort.history"
+      searchPlaceholder="Title, author or owner…"
+      [resultCount]="pastRows().length"
+      [totalCount]="h.loans.length"
+      [resultNoun]="['loan', 'loans']"
+    />
+
+    @if (h.loans.length === 0) {
+      <div class="nn-page-state">
+        <p>Books you borrow from friends show up here once you've given them back.</p>
+      </div>
+    } @else if (pastRows().length === 0) {
+      <div class="nn-page-state">
+        <p>No loans match these filters.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <div class="nn-table-wrap">
+        <table class="nn-table">
+          <thead>
+            <tr>
+              <th scope="col">Book</th>
+              <th scope="col">Owner</th>
+              <th scope="col">Lent</th>
+              <th scope="col">Returned</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of pastRows(); track l.bookId + l.lentOn) {
+              <tr class="nn-table__row">
+                <td>
+                  <div class="nn-table__book">
+                    <img class="nn-cover nn-table__cover" [src]="l.coverImagePath || fallbackCover" alt="" />
+                    <div>
+                      <div class="nn-table__title">{{ l.bookTitle }}</div>
+                      <div class="nn-table__author">{{ l.bookAuthor }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="ml-cell-owner">
+                  <span class="ml-date-label">Owner </span>{{ l.ownerUserName ?? 'Shared library' }}
+                </td>
+                <td class="ml-cell-date">
+                  <span class="ml-date-label">Lent </span>{{ formatMoment(l.lentOn) }}
+                </td>
+                <td class="ml-cell-date">
+                  <span class="ml-date-label">Returned </span>{{ formatMoment(l.returnedOn) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+} @else {
 @let s = state();
 @if (s.kind === 'loading') {
   <p class="nn-page-state" aria-busy="true">Loading your loans…</p>
@@ -41,8 +119,8 @@
        with no loans, so the page keeps its shape. -->
   <app-filter-bar
     [filters]="filterDefs()"
-    [sortOptions]="sortOptions"
-    defaultSort="due"
+    [sortOptions]="sortOptions.current"
+    [defaultSort]="defaultSort.current"
     searchPlaceholder="Title, author or owner…"
     [resultCount]="rows().length"
     [totalCount]="s.loans.length"
@@ -68,7 +146,7 @@
           <tr>
             <th scope="col">Book</th>
             <th scope="col">Status</th>
-            <th scope="col">Borrowed</th>
+            <th scope="col">Lent</th>
             <th scope="col">Due</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
@@ -94,7 +172,7 @@
                 }
               </td>
               <td class="ml-cell-date">
-                <span class="ml-date-label">Borrowed </span>{{ formatDay(l.checkOutDate) }}
+                <span class="ml-date-label">Lent </span>{{ formatDay(l.checkOutDate) }}
               </td>
               <td class="ml-cell-date">
                 <span class="ml-date-label">Due </span>{{ formatDay(l.returnDate) }}
@@ -122,6 +200,8 @@
       </table>
     </div>
   }
+}
+
 }
 
 @if (reporting(); as loan) {

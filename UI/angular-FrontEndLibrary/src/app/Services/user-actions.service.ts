@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse, CreateReviewItemDto, MyLoan, ReviewItemDto, RatingItemDto } from '../Models/interfaces';
+import { ApiResponse, CreateReviewItemDto, MyLoan, PastLoan, ReviewItemDto, RatingItemDto } from '../Models/interfaces';
 import { CreateUserDto } from '../Models/interfaces';
 
 // Every action applies to the logged-in user: the API takes the user from the
@@ -30,6 +30,11 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
   // My current loans (shared-library and friends' books)
   getBorrowedBooks(): Observable<ApiResponse<MyLoan[]>> {
     return this.http.get<ApiResponse<MyLoan[]>>(`${this.apiUrl}/checkedout`);
+  }
+
+  // The friends' books I've given back, newest return first (#85 10e)
+  getLoanHistory(): Observable<ApiResponse<PastLoan[]>> {
+    return this.http.get<ApiResponse<PastLoan[]>>(`${this.apiUrl}/loan-history`);
   }
 
   // Tell the owner I've returned a friend's book (#85). returnedOn: 'YYYY-MM-DD',

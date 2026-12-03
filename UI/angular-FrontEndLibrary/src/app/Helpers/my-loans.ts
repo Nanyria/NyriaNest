@@ -2,7 +2,7 @@
 // and to check: a loan's state, the counters, the Owner filter's options, and
 // filtering and sorting the list. The page reads its filters from the URL.
 import { ParamMap } from '@angular/router';
-import { MyLoan } from '../Models/interfaces';
+import { MyLoan, PastLoan } from '../Models/interfaces';
 import { dateOnly, todayIso } from './loan-dates';
 
 /** Due within this many days (today included) = "Due soon" */
@@ -22,12 +22,19 @@ export type LoanState = 'reported' | 'overdue' | 'dueSoon' | 'active';
 /** The counters that filter: Active (no param) shows them all */
 export type LoanStatusFilter = 'due-soon' | 'overdue';
 
-export type LoanSort = 'due' | 'title';
+/** Current = the loans I have now (the default); History = the ones I've given back (10e) */
+export type LoansView = 'current' | 'history';
+
+/** Current: due soonest (default) · title. History: returned, newest first (default) · title. */
+export type LoanSort = 'due' | 'returned' | 'title';
+
+export const DEFAULT_SORT: Record<LoansView, LoanSort> = { current: 'due', history: 'returned' };
 
 export interface LoansQuery {
+  view: LoansView;
   q?: string;
   owner?: string;
-  status?: LoanStatusFilter;
+  status?: LoanStatusFilter; // Current only
   sort: LoanSort;
 }
 
@@ -65,15 +72,18 @@ export function loanCounts(loans: MyLoan[], today = todayIso()): LoanCounts {
   };
 }
 
+/** Whose book it was: a current loan or a past one */
+type Owned = { ownerUserName: string | null };
+
 /** The Owner filter's value for a loan: the friend's user name, or SHARED_LIBRARY_OWNER */
-export function ownerKey(loan: MyLoan): string {
+export function ownerKey(loan: Owned): string {
   return loan.ownerUserName ?? SHARED_LIBRARY_OWNER;
 }
 
 const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 /** Only the owners in the list: friends A → Z, then Shared library */
-export function ownerOptions(loans: MyLoan[]): { value: string; label: string }[] {
+export function ownerOptions(loans: Owned[]): { value: string; label: string }[] {
   const friends = [...new Set(loans.map((l) => l.ownerUserName).filter((n): n is string => !!n))].sort(byText);
   const options = friends.map((n) => ({ value: n, label: n }));
   if (loans.some((l) => !l.ownerUserName)) options.push({ value: SHARED_LIBRARY_OWNER, label: SHARED_LIBRARY_OWNER });
@@ -81,13 +91,30 @@ export function ownerOptions(loans: MyLoan[]): { value: string; label: string }[
 }
 
 export function readLoansQuery(p: ParamMap): LoansQuery {
+  const view: LoansView = p.get('view') === 'history' ? 'history' : 'current';
   const status = p.get('status');
   return {
+    view,
     q: p.get('q') ?? undefined,
     owner: p.get('owner') ?? undefined,
-    status: status === 'due-soon' || status === 'overdue' ? status : undefined,
-    sort: p.get('sort') === 'title' ? 'title' : 'due',
+    status: view === 'current' && (status === 'due-soon' || status === 'overdue') ? status : undefined,
+    sort: p.get('sort') === 'title' ? 'title' : DEFAULT_SORT[view],
   };
+}
+
+/** History's rows: search (title, author, owner), Owner, then newest return first or by title */
+export function shownPastLoans(loans: PastLoan[], query: LoansQuery): PastLoan[] {
+  const text = query.q?.trim().toLowerCase();
+  const rows = loans.filter(
+    (l) =>
+      (!text ||
+        l.bookTitle.toLowerCase().includes(text) ||
+        l.bookAuthor.toLowerCase().includes(text) ||
+        ownerKey(l).toLowerCase().includes(text)) &&
+      (query.owner === undefined || ownerKey(l) === query.owner),
+  );
+  // The API sends them newest return first
+  return query.sort === 'title' ? [...rows].sort((a, b) => byText(a.bookTitle, b.bookTitle)) : rows;
 }
 
 /** The rows to show: search (title, author, owner), Owner, status counter, then sorted */
