@@ -96,7 +96,10 @@
         @for (f of shownFilters(); track f.key) {
           <fieldset>
             <legend>{{ f.label }}</legend>
-            @if (f.kind === 'choices') {
+            @if (f.options.length === 0) {
+              <!-- An empty list (e.g. no loans yet) has nothing to filter by -->
+              <p class="nn-muted fb__no-options">Nothing to choose from yet.</p>
+            } @else if (f.kind === 'choices') {
               <!-- Radio buttons, with "Any …" for no filter -->
               <div class="nn-filter-panel__choices">
                 <label>

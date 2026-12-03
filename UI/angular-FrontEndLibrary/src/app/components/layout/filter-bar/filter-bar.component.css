@@ -211,3 +211,9 @@
     max-height: calc(100dvh - var(--topbar-height, 72px) - var(--bottom-nav-total, 0px) - 20px);
   }
 }
+
+/* A filter with no options yet (e.g. Owner on an empty Loans page) */
+.fb__no-options {
+  margin: 0;
+  font-size: 0.95rem;
+}
