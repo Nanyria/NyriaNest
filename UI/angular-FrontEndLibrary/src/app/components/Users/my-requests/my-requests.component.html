@@ -6,14 +6,32 @@
     <p>Couldn't load your requests.</p>
     <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
   </div>
-} @else if (s.rows.length === 0) {
+} @else {
+  <!-- Search, Owner and sort, kept in the URL (the shared filter bar). Shown also
+       with no requests, so the page keeps its shape (as Loans). -->
+  <app-filter-bar
+    [filters]="filterDefs()"
+    [sortOptions]="sortOptions"
+    defaultSort="waiting"
+    searchPlaceholder="Title, author or owner…"
+    [resultCount]="rows().length"
+    [totalCount]="s.rows.length"
+    [resultNoun]="['request', 'requests']"
+  />
+
+  @if (s.rows.length === 0) {
   <div class="nn-page-state">
     <p>You haven't asked to borrow any books. Find your friends' books in the Library.</p>
     <a class="nn-btn nn-btn--primary" routerLink="/library">
       <i class="bi bi-book" aria-hidden="true"></i> Open the Library
     </a>
   </div>
-} @else {
+  } @else if (rows().length === 0) {
+  <div class="nn-page-state">
+    <p>No requests match these filters.</p>
+    <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+  </div>
+  } @else {
   <div class="nn-table-wrap">
     <table class="nn-table">
       <thead>
@@ -25,7 +43,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (r of s.rows; track r.kind + r.id) {
+        @for (r of rows(); track r.kind + r.id) {
           <tr class="nn-table__row">
             <td>
               <div class="nn-table__book">
@@ -59,4 +77,5 @@
       </tbody>
     </table>
   </div>
+  }
 }
