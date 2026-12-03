@@ -12,26 +12,14 @@ import { NgTemplateOutlet } from '@angular/common';
 
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { LibraryService } from '../../../Services/library.services';
-import { BookService } from '../../../Services/book.services';
-import { UserActionsService } from '../../../Services/user-actions.service';
 import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
-import { ToastService } from '../../../Services/toast.service';
-import { Observable } from 'rxjs';
+import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookStatusEnum, BookTypeEnums, GenreEnums } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../book-cover-list/book-cover-list.component';
+import { BookPopupComponent } from '../book-popup/book-popup.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import {
-  BookAction,
-  BookDetailsDialogComponent,
-  BookStatusLine,
-} from '../book-details-dialog/book-details-dialog.component';
-import { BookReview, MyBook } from '../../../Models/interfaces';
-import { MyBooksService } from '../../../Services/my-books.service';
-import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
-import { WithdrawRequestService } from '../../../Services/withdraw-request.service';
-import { formatDay } from '../../../Helpers/loan-dates';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import {
@@ -67,7 +55,7 @@ const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.rev
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BookCoverListComponent,
-    BookDetailsDialogComponent,
+    BookPopupComponent,
     ScrollStripComponent,
     FormsModule,
     NgTemplateOutlet,
@@ -144,26 +132,18 @@ export class LibraryComponent implements AfterViewInit {
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;
-  // The book popup is open while a book is selected
+  // The book popup (app-book-popup) is open while a book is selected
   selectedBook: LibraryBook | null = null;
-  selectedBookReviews: BookReview[] | null = null; // null while loading
-  ownBookLoan: MyBook | null = null; // my own selected book, with its loan
-  bookActions: BookAction[] = [];
   isSuperAdmin: boolean = false;
   bookTypeOptions = BookTypeOptions;
   genreOptions = GenreOptions;
   constructor(
     private libraryService: LibraryService,
-    private userActionsService: UserActionsService,
     private authService: AuthService,
     private libraryUi: LibraryUiService,
     private router: Router,
     private route: ActivatedRoute,
-    private toast: ToastService,
-    private bookService: BookService,
-    private myBooksService: MyBooksService,
-    private borrowRequests: BorrowRequestsService,
-    private withdrawRequests: WithdrawRequestService,
+    private readingList: ReadingListService,
   ) {}
 
   ngOnInit(): void {
@@ -180,9 +160,6 @@ export class LibraryComponent implements AfterViewInit {
         this.user = user;
         this.currentUserId = user?.userId ?? '';
         this.isSuperAdmin = !!user?.isSuperAdmin; // <-- Set here, after user is loaded
-        if (this.selectedBook) {
-          this.updateBookActions(this.selectedBook);
-        }
       });
     // Genre, search and "see all" live in the URL (/library?genre=Fantasy&q=dune)
     // so the topbar search and links can point straight at a filtered view
@@ -220,10 +197,7 @@ export class LibraryComponent implements AfterViewInit {
         // The "…ByMe" flags come from the server, so an open popup takes the fresh copy
         if (this.selectedBook) {
           const fresh = this.books.find((b) => b.bookId === this.selectedBook!.bookId);
-          if (fresh) {
-            this.selectedBook = fresh;
-            this.updateBookActions(fresh);
-          }
+          if (fresh) this.selectedBook = fresh;
         }
       },
       () => {
@@ -480,279 +454,15 @@ export class LibraryComponent implements AfterViewInit {
     this.updateQueryParams();
   }
 
-  // The list carries most of what the popup shows; reviews are fetched, and for
-  // my own physical book who it's lent to
+  // The popup (app-book-popup) loads the rest and does the actions; it says "changed"
+  // after a request or withdraw, and getAllBooks hands it the fresh copy
   onBookRowClicked(book: LibraryBook) {
     this.selectedBook = book;
-    this.updateBookActions(book);
-    this.selectedBookReviews = null;
-    this.ownBookLoan = null;
-    const bookId = book.bookId;
-    if (book.isMine && book.bookType !== BookTypeEnums.EBook) {
-      this.myBooksService.get(+bookId).subscribe({
-        // Ignore a late answer for a book that's no longer open; on failure the
-        // status line keeps what the list says
-        next: (response) => {
-          if (this.selectedBook?.bookId === bookId && response.isSuccess) {
-            this.ownBookLoan = response.result;
-          }
-        },
-        error: () => {},
-      });
-    }
-    this.libraryService.getBookReviews(bookId).subscribe({
-      // Ignore a late answer for a book that's no longer open
-      next: (response: { result?: BookReview[] }) => {
-        if (this.selectedBook?.bookId === bookId) this.selectedBookReviews = response.result ?? [];
-      },
-      error: () => {
-        if (this.selectedBook?.bookId === bookId) this.selectedBookReviews = [];
-      },
-    });
   }
 
-  updateBookActions(book: LibraryBook) {
-    const isInReadList =
-      this.user?.readList?.some((item) => +item.bookId === +book.bookId) ??
-      false;
-    const readList: BookAction = {
-      label: isInReadList ? 'Remove from reading list' : 'Add to reading list',
-      // The same bookmark as the ribbon on the covers
-      icon: isInReadList ? 'bi-bookmark-fill' : 'bi-bookmark',
-      pressed: isInReadList,
-      action: () => this.toggleReadList(book),
-    };
-
-    // By format and owner. A friend's physical book (#85) gets one lending action
-    // for where I stand with it; see friendsBookAction.
-    const download: BookAction[] =
-      book.bookType === BookTypeEnums.EBook && book.hasEpub && this.user
-        ? [{ label: 'Download', icon: 'bi-download', action: () => this.downloadEpub(book) }]
-        : [];
-    if (book.isMine) {
-      this.bookActions = [
-        ...download, // once owners have e-books
-        {
-          label: 'Manage in My owned books',
-          icon: 'bi-bookshelf',
-          action: () => this.manageOwnBook(book),
-        },
-        { label: 'Edit', icon: 'bi-pencil', action: () => this.editOwnBook(book) },
-        readList,
-      ];
-    } else if (book.bookType === BookTypeEnums.EBook) {
-      this.bookActions = [
-        ...download,
-        // Placeholder until e-books can be read online (e-book epic)
-        { label: 'Read online · coming soon', icon: 'bi-book-half', action: () => {}, disabled: true },
-        readList,
-      ];
-    } else if (book.ownerName) {
-      const lending = this.friendsBookAction(book);
-      this.bookActions = lending ? [lending, readList] : [readList];
-    } else {
-      this.bookActions = [readList];
-    }
-  }
-
-  // A friend's physical book (#85), by where I stand with it. To the friend it's
-  // always a request: free or lent, the owner chooses between everyone who asked
-  // (a lent book's reservations all become requests when it's back). The API
-  // still has two kinds, so requestBook/withdrawRequest pick the endpoint.
-  // A book I have is returned from My loans, where I report it.
-  private friendsBookAction(book: LibraryBook): BookAction | null {
-    if (book.isCheckedOutByMe) {
-      return { label: 'Open My loans', icon: 'bi-journal-bookmark', action: () => this.openMyLoans() };
-    }
-    if (this.hasRequested(book)) {
-      return { label: 'Withdraw request', icon: 'bi-x-circle', action: () => this.withdrawRequest(book) };
-    }
-    if (this.isLent(book) || book.bookStatus === BookStatusEnum.Available || book.bookStatus === BookStatusEnum.Returned) {
-      return { label: 'Request', icon: 'bi-send', action: () => this.requestBook(book) };
-    }
-    return null; // e.g. Lost or Removed: nothing to ask for
-  }
-
-  // An open request (free book) or a reservation (lent book): both are "Requested"
-  private hasRequested(book: LibraryBook): boolean {
-    return book.myRequestId != null || book.isReservedByMe;
-  }
-
-  private isLent(book: LibraryBook): boolean {
-    return book.bookStatus === BookStatusEnum.CheckedOut || book.bookStatus === BookStatusEnum.Overdue;
-  }
-
-  openMyLoans() {
-    this.closeBook();
-    this.router.navigate(['/my/loans']);
-  }
-
-  // Lending, history and editing live on My owned books; its search finds the book
-  manageOwnBook(book: LibraryBook) {
-    this.closeBook();
-    this.router.navigate(['/my/owned-books'], { queryParams: { q: book.title } });
-  }
-
-  // Fetch the file, then hand it to the browser as a download named after the book
-  downloadEpub(book: LibraryBook) {
-    this.bookService.downloadEpub(book.bookId).subscribe({
-      next: (file) => {
-        const url = URL.createObjectURL(file);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${book.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'book'}.epub`;
-        link.click();
-        // Give the browser a moment to start the download before freeing the file
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      },
-      error: (err) => {
-        this.toast.error(
-          err?.status === 404
-            ? `The file for "${book.title}" is missing.`
-            : err?.status === 401
-              ? 'Log in to download e-books.'
-              : `Couldn't download "${book.title}".`,
-        );
-      },
-    });
-  }
-
-  editOwnBook(book: LibraryBook) {
-    this.closeBook();
-    this.router.navigate(['/my/owned-books', book.bookId, 'edit']);
-  }
-
-  // Can I get it? By format first: e-books are downloaded, physical books lent.
-  // Physical books are my own, or friends' who share with me (#85).
-  get bookStatusLine(): BookStatusLine | null {
-    const book = this.selectedBook;
-    if (!book) return null;
-    if (book.bookType === BookTypeEnums.EBook) {
-      // The Download button says enough; only say why it's missing
-      if (!book.hasEpub) return { text: 'No file yet', tone: 'muted' };
-      return this.user ? null : { text: 'Log in to download', tone: 'muted' };
-    }
-    const overdue = book.bookStatus === BookStatusEnum.Overdue;
-    const lent = book.bookStatus === BookStatusEnum.CheckedOut || overdue;
-    if (book.isMine) {
-      // Who has it comes from api/my/books; until it's in (or if it fails), the list's status
-      const loan = this.ownBookLoan?.bookId === +book.bookId ? this.ownBookLoan : null;
-      if (loan) {
-        if (!loan.lentTo) return { text: 'On your shelf', tone: 'ok' };
-        return {
-          text: `Lent to ${loan.lentTo}`,
-          detail: `since ${formatDay(loan.lentOn)} · ${overdue ? 'was due' : 'due'} ${formatDay(loan.dueDate)}`,
-          tone: 'out',
-        };
-      }
-      return lent
-        ? { text: 'Lent out', tone: 'out' }
-        : { text: 'On your shelf', tone: 'ok' };
-    }
-    if (book.ownerName) return this.friendsBookStatus(book, book.ownerName, lent, overdue);
-    return lent ? { text: 'Checked out', tone: 'out' } : { text: 'Available', tone: 'ok' };
-  }
-
-  // A friend's physical book (#85): the same order as friendsBookAction
-  private friendsBookStatus(book: LibraryBook, owner: string, lent: boolean, overdue: boolean): BookStatusLine {
-    if (book.isCheckedOutByMe) {
-      return {
-        text: 'You have it',
-        detail: `${overdue ? 'was due' : 'due'} ${formatDay(book.expectedBackDate)} · return it from My loans`,
-        tone: overdue ? 'out' : 'ok',
-      };
-    }
-    if (book.myRequestId != null) {
-      return { text: 'Requested', detail: `waiting for ${owner} to answer`, tone: 'muted' };
-    }
-    // No place in line: when it's back, the owner chooses between everyone who asked
-    if (book.isReservedByMe) {
-      return {
-        text: 'Requested',
-        detail: `lent out, expected back ${formatDay(book.expectedBackDate)} · ${owner} chooses when it's back`,
-        tone: 'muted',
-      };
-    }
-    if (lent) {
-      const waiting = book.reservationCount;
-      return {
-        text: 'Lent out',
-        detail: `expected back ${formatDay(book.expectedBackDate)}${waiting > 0 ? ` · ${waiting} waiting` : ''}`,
-        tone: 'out',
-      };
-    }
-    return { text: 'Available', detail: `ask ${owner} to borrow it`, tone: 'ok' };
-  }
-
-  // Friends' books (#85). After each one the list reloads: the server works out
-  // myRequestId and isReservedByMe, and getAllBooks refreshes the open popup.
-  // Requesting is one click; withdrawing asks first.
-  // A free book gets a borrow request, a lent one a reservation (the API's rule).
-  requestBook(book: LibraryBook) {
-    const lent = this.isLent(book);
-    this.runAction(
-      lent ? this.userActionsService.reserveBook(book.bookId) : this.borrowRequests.create(book.bookId),
-      {
-        message: lent
-          ? `You asked for "${book.title}". ${book.ownerName} chooses when it's back.`
-          : `You asked ${book.ownerName} to lend you "${book.title}".`,
-        icon: 'send',
-      },
-      `Couldn't request "${book.title}".`,
-    );
-  }
-
-  // Asks first and says how it went (the same as on the Requests page); then the list reloads
-  async withdrawRequest(book: LibraryBook) {
-    const withdrawn = await this.withdrawRequests.withdraw({
-      title: book.title,
-      owner: book.ownerName,
-      requestId: book.myRequestId,
-      bookId: book.bookId,
-    });
-    if (withdrawn) this.getAllBooks();
-  }
-
+  // The ribbon on a cover; the reading list lives on the user, so the books needn't reload
   toggleReadList(book: LibraryBook) {
-    const isInReadList =
-      this.user?.readList?.some((item) => +item.bookId === +book.bookId) ??
-      false;
-    const obs = isInReadList
-      ? this.userActionsService.removeFromFavorites(book.bookId)
-      : this.userActionsService.addToFavorites(book.bookId);
-
-    // The reading list lives on the user, so the book list needn't reload
-    this.runAction(
-      obs,
-      isInReadList
-        ? { message: `"${book.title}" was removed from your reading list.`, icon: 'bookmark-dash' }
-        : { message: `"${book.title}" was added to your reading list.`, icon: 'bookmark-plus' },
-      isInReadList
-        ? `Couldn't remove "${book.title}" from your reading list.`
-        : `Couldn't add "${book.title}" to your reading list.`,
-      false,
-    );
-  }
-
-  // Runs a book action and says how it went in a toast. The server's own
-  // explanation (e.g. why a book can't be borrowed) follows the failure text.
-  private runAction(
-    action: Observable<unknown>,
-    success: { message: string; icon: string },
-    failure: string,
-    reloadBooks = true,
-  ) {
-    action.subscribe({
-      next: () => {
-        this.toast.success(success.message, success.icon);
-        this.authService.refreshCurrentUser();
-        if (reloadBooks) this.getAllBooks();
-      },
-      error: (err) => {
-        const reason: string | undefined = err?.error?.errorMessages?.[0];
-        this.toast.error(reason ? `${failure} ${reason}` : failure);
-      },
-    });
+    this.readingList.toggle(book, this.user);
   }
 
   retry() {

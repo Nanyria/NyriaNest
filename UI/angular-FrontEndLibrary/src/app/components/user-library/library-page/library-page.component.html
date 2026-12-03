@@ -358,11 +358,5 @@
     </div>
   }
 
-  <app-book-details-dialog
-    [book]="selectedBook"
-    [actions]="bookActions"
-    [status]="bookStatusLine"
-    [reviews]="selectedBookReviews"
-    (closed)="closeBook()"
-  />
+  <app-book-popup [book]="selectedBook" [user]="user" (closed)="closeBook()" (changed)="getAllBooks()" />
 </div>
