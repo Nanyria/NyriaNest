@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.DTOs.History;
+using NyriaNest.Application.DTOs.Loans;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Entities;
@@ -23,6 +24,15 @@ namespace NyriaNest.Application.Loans
     {
         /// <summary>The user's loans (My loans), newest first.</summary>
         Task<APIResponse<List<CheckedOutItemDto>>> GetCheckedOutBooksAsync(string userId);
+
+        /// <summary>
+        /// The books the user borrowed from friends and gave back (#85 10e), newest return first.
+        /// A loan to a friend starts as an accepted request (Lent), which writes a CheckedOut history row
+        /// at the same moment; its return is the book's first Returned row written after that one. By
+        /// the order written, not the date: a return confirmed later is dated with the confirmed day,
+        /// which can sort before an earlier return. Both go with the book, so a deleted book drops out.
+        /// </summary>
+        Task<APIResponse<List<PastLoanDto>>> GetLoanHistoryAsync(string userId);
 
         /// <summary>
         /// The friend who has the book says they returned it, and when (#85). It isn't a return until
@@ -96,6 +106,63 @@ namespace NyriaNest.Application.Loans
             response.StatusCode = HttpStatusCode.OK;
             response.Result = _mapper.Map<List<CheckedOutItemDto>>(checkedOutBooks);
             return response;
+        }
+
+        public async Task<APIResponse<List<PastLoanDto>>> GetLoanHistoryAsync(string userId)
+        {
+            var lent = await _dbContext.BorrowRequests
+                .AsNoTracking()
+                .Include(r => r.Book).ThenInclude(b => b.Owner)
+                .Where(r => r.BorrowerId == userId && r.Status == BorrowRequestStatus.Lent && r.AnsweredAt != null)
+                .ToListAsync();
+
+            // The lend and return rows of those books, in the order they were written
+            var bookIds = lent.Select(r => r.BookId).Distinct().ToList();
+            var rows = await _dbContext.StatusHistoryItems
+                .AsNoTracking()
+                .Where(h => bookIds.Contains(h.BookId)
+                    && (h.BookStatus == BookStatusEnum.CheckedOut || h.BookStatus == BookStatusEnum.Returned))
+                .OrderBy(h => h.StatusHistoryItemId)
+                .Select(h => new { h.StatusHistoryItemId, h.BookId, h.BookStatus, h.Timestamp })
+                .ToListAsync();
+
+            var history = new List<(PastLoanDto Loan, int LendRowId)>();
+            foreach (var request in lent)
+            {
+                // AcceptAsync writes the request's AnsweredAt and the CheckedOut row from the same moment
+                var lendRow = rows.FirstOrDefault(h => h.BookId == request.BookId
+                    && h.BookStatus == BookStatusEnum.CheckedOut && h.Timestamp == request.AnsweredAt);
+                if (lendRow == null)
+                    continue;
+                // Nobody else can borrow it before it's back, so the next return is this loan's
+                var returnRow = rows.FirstOrDefault(h => h.BookId == request.BookId
+                    && h.BookStatus == BookStatusEnum.Returned && h.StatusHistoryItemId > lendRow.StatusHistoryItemId);
+                if (returnRow?.Timestamp is not { } returnedOn)
+                    continue; // still out: it's in checkedout
+
+                history.Add((new PastLoanDto
+                {
+                    BookId = request.BookId,
+                    BookTitle = request.Book.Title,
+                    BookAuthor = request.Book.Author,
+                    CoverImagePath = request.Book.CoverImagePath,
+                    BookType = request.Book.BookType,
+                    OwnerUserName = request.Book.Owner?.UserName,
+                    LentOn = request.AnsweredAt!.Value,
+                    ReturnedOn = returnedOn,
+                }, lendRow.StatusHistoryItemId));
+            }
+
+            return new APIResponse<List<PastLoanDto>>
+            {
+                IsSuccess = true,
+                StatusCode = HttpStatusCode.OK,
+                Result = history
+                    .OrderByDescending(h => h.Loan.ReturnedOn)
+                    .ThenByDescending(h => h.LendRowId)
+                    .Select(h => h.Loan)
+                    .ToList(),
+            };
         }
 
         // ---- Entry points: find the book, then the same path for everyone ----

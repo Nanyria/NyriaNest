@@ -64,7 +64,7 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
         var second = (await ResultOf(await friendClient.PostAsJsonAsync(Url, new { bookId }, Ct))).GetProperty("id").GetInt32();
         var cancelled = await friendClient.PutAsync($"{Url}/{second}/cancel", null, Ct);
         cancelled.StatusCode.Should().Be(HttpStatusCode.OK, await cancelled.Content.ReadAsStringAsync(Ct));
-        (await ResultOf(cancelled)).GetProperty("status").GetInt32().Should().Be((int)BorrowRequestStatus.Cancelled);
+        (await ResultOf(cancelled)).GetProperty("status").GetInt32().Should().Be((int)BorrowRequestStatus.Withdrawn);
     }
 
     [Fact]
@@ -209,6 +209,82 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
         requests[1].GetProperty("coverImagePath").GetString().Should().Be("covers/annas.jpg");
         requests.Should().OnlyContain(r => r.GetProperty("bookAuthor").GetString() == "Test Author");
         requests[0].GetProperty("requestedAt").GetDateTime().Should().BeCloseTo(now.AddDays(-9), TimeSpan.FromSeconds(1));
+    }
+
+    // ---- 10f: request history ----
+
+    [Fact]
+    public async Task Mine_with_includeAnswered_adds_my_finished_requests_newest_answer_first()
+    {
+        var (friendClient, friend) = await factory.LoginAsAsync();
+        var anna = await factory.CreateUserAsync();
+        var someoneElse = await factory.CreateUserAsync();
+        var now = DateTime.UtcNow;
+
+        await factory.WithDbAsync(async db =>
+        {
+            var annas = TestData.Book("Anna's paperback");
+            annas.OwnerId = anna.Id;
+            var other = TestData.Book("Anna's hardcover", BookTypeEnums.Hardcover);
+            other.OwnerId = anna.Id;
+            db.Books.AddRange(annas, other);
+            await db.SaveChangesAsync(Ct);
+
+            db.BorrowRequests.AddRange(
+                // Open: first, longest waiting first, as without includeAnswered
+                Request(annas.BookId, friend.Id, BorrowRequestStatus.Requested, requestedAt: now.AddDays(-2)),
+                Request(other.BookId, friend.Id, BorrowRequestStatus.Requested, requestedAt: now.AddDays(-9)),
+                // Finished: then, the newest answer first (Request() answers a day after asking)
+                Request(annas.BookId, friend.Id, BorrowRequestStatus.Declined, requestedAt: now.AddDays(-20)),
+                Request(annas.BookId, friend.Id, BorrowRequestStatus.Lent, requestedAt: now.AddDays(-12)),
+                Request(annas.BookId, friend.Id, BorrowRequestStatus.Expired, requestedAt: now.AddDays(-40)),
+                Request(other.BookId, friend.Id, BorrowRequestStatus.Withdrawn, requestedAt: now.AddDays(-16)),
+                Request(other.BookId, friend.Id, BorrowRequestStatus.Cancelled, requestedAt: now.AddDays(-25)),
+                // Queued isn't an answer: the request the queue opens later carries on from it
+                Request(other.BookId, friend.Id, BorrowRequestStatus.Queued, requestedAt: now.AddDays(-30)),
+                // Someone else's isn't mine
+                Request(annas.BookId, someoneElse.Id, BorrowRequestStatus.Declined, requestedAt: now.AddDays(-5)));
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var response = await friendClient.GetAsync($"{Url}/mine?includeAnswered=true", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var requests = (await ResultOf(response)).EnumerateArray().ToList();
+        requests.Select(r => (BorrowRequestStatus)r.GetProperty("status").GetInt32()).Should().Equal(
+            BorrowRequestStatus.Requested, BorrowRequestStatus.Requested,
+            BorrowRequestStatus.Lent, BorrowRequestStatus.Withdrawn, BorrowRequestStatus.Declined,
+            BorrowRequestStatus.Cancelled, BorrowRequestStatus.Expired);
+        requests.Select(r => r.GetProperty("bookTitle").GetString()).Take(2)
+            .Should().Equal("Anna's hardcover", "Anna's paperback");
+        requests.Should().OnlyContain(r => r.GetProperty("borrowerId").GetString() == friend.Id);
+        requests[2].GetProperty("answeredAt").GetDateTime().Should().BeCloseTo(now.AddDays(-11), TimeSpan.FromSeconds(1));
+        requests[2].GetProperty("ownerUserName").GetString().Should().Be(anna.UserName);
+    }
+
+    [Fact]
+    public async Task Mine_with_includeAnswered_false_is_only_the_open_ones()
+    {
+        var (friendClient, friend) = await factory.LoginAsAsync();
+        var anna = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            var book = TestData.Book("Anna's paperback");
+            book.OwnerId = anna.Id;
+            db.Books.Add(book);
+            await db.SaveChangesAsync(Ct);
+            db.BorrowRequests.AddRange(
+                Request(book.BookId, friend.Id, BorrowRequestStatus.Requested, requestedAt: DateTime.UtcNow.AddDays(-1)),
+                Request(book.BookId, friend.Id, BorrowRequestStatus.Withdrawn, requestedAt: DateTime.UtcNow.AddDays(-3)));
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var response = await friendClient.GetAsync($"{Url}/mine?includeAnswered=false", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await ResultOf(response)).EnumerateArray()
+            .Select(r => (BorrowRequestStatus)r.GetProperty("status").GetInt32())
+            .Should().Equal(BorrowRequestStatus.Requested);
     }
 
     [Fact]

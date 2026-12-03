@@ -16,7 +16,11 @@ namespace NyriaNest.Domain.Enums
         /// <summary>The owner said no.</summary>
         Declined = 2,
 
-        /// <summary>The friend withdrew it, or an admin cancelled it for support (#50).</summary>
+        /// <summary>
+        /// Cancelled for the friend: an admin cancelled it for support (#50), the owner stopped sharing
+        /// or the friendship ended, or the book was taken down. Before Withdrawn existed (#85 10f) the
+        /// friend withdrawing was saved as Cancelled too, so old rows can be either.
+        /// </summary>
         Cancelled = 3,
 
         /// <summary>The owner didn't answer within RequestExpiryMonths. The friend is told and can ask again.</summary>
@@ -24,5 +28,8 @@ namespace NyriaNest.Domain.Enums
 
         /// <summary>The owner lent the book to another friend; this request became a reservation in the queue.</summary>
         Queued = 5,
+
+        /// <summary>The friend withdrew it themselves (#85 10f; before that, saved as Cancelled).</summary>
+        Withdrawn = 6,
     }
 }

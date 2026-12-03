@@ -165,6 +165,7 @@ public class LendingJobTests : IDisposable
     [InlineData(BorrowRequestStatus.Declined)]
     [InlineData(BorrowRequestStatus.Cancelled)]
     [InlineData(BorrowRequestStatus.Queued)]
+    [InlineData(BorrowRequestStatus.Withdrawn)]
     public async Task Finished_requests_are_left_alone(BorrowRequestStatus finished)
     {
         await OpenRequestAsync(availableAt: FakeClock.Start, status: finished);

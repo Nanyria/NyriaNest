@@ -48,8 +48,12 @@ namespace NyriaNest.Application.Loans
         /// <summary>The open requests for the owner's books, to accept or decline, longest waiting first (#85).</summary>
         Task<APIResponse<List<BorrowRequestDto>>> GetIncomingAsync(string ownerId);
 
-        /// <summary>The friend's own open requests, waiting for an answer, longest waiting first (#85). Finished ones show elsewhere.</summary>
-        Task<APIResponse<List<BorrowRequestDto>>> GetMineAsync(string borrowerId);
+        /// <summary>
+        /// The friend's own open requests, waiting for an answer, longest waiting first (#85). With
+        /// <paramref name="includeAnswered"/> (10f, the Requests page's History) the finished ones follow,
+        /// the newest answer first; Queued isn't an answer (the request the queue opens carries on from it).
+        /// </summary>
+        Task<APIResponse<List<BorrowRequestDto>>> GetMineAsync(string borrowerId, bool includeAnswered = false);
     }
 
     public class BorrowRequestService : IBorrowRequestService
@@ -220,8 +224,9 @@ namespace NyriaNest.Application.Loans
             if (request.Status != BorrowRequestStatus.Requested)
                 return Failure(HttpStatusCode.Conflict, AlreadyAnswered);
 
-            // The owner isn't told: nothing for them to do, and the request just leaves their list
-            request.Status = BorrowRequestStatus.Cancelled;
+            // The owner isn't told: nothing for them to do, and the request just leaves their list.
+            // Withdrawn, not Cancelled (10f): the friend's history tells the two apart.
+            request.Status = BorrowRequestStatus.Withdrawn;
             request.AnsweredAt = Now;
 
             var saved = await SaveAsync(request.BookId, "withdrawn", AlreadyAnswered);
@@ -292,9 +297,26 @@ namespace NyriaNest.Application.Loans
         public Task<APIResponse<List<BorrowRequestDto>>> GetIncomingAsync(string ownerId) =>
             OpenRequestsAsync(r => r.Book.OwnerId == ownerId);
 
-        // Lent shows in My loans, Queued in My reservations, the rest in notifications (option A)
-        public Task<APIResponse<List<BorrowRequestDto>>> GetMineAsync(string borrowerId) =>
-            OpenRequestsAsync(r => r.BorrowerId == borrowerId);
+        public async Task<APIResponse<List<BorrowRequestDto>>> GetMineAsync(string borrowerId, bool includeAnswered = false)
+        {
+            var open = await OpenRequestsAsync(r => r.BorrowerId == borrowerId);
+            if (!includeAnswered)
+                return open;
+
+            var answered = await _db.BorrowRequests
+                .AsNoTracking()
+                .Include(r => r.Borrower)
+                .Include(r => r.Book).ThenInclude(b => b.Owner)
+                .Where(r => r.BorrowerId == borrowerId
+                    && r.Status != BorrowRequestStatus.Requested
+                    && r.Status != BorrowRequestStatus.Queued)
+                .OrderByDescending(r => r.AnsweredAt)
+                .ThenByDescending(r => r.Id)
+                .ToListAsync();
+
+            open.Result!.AddRange(answered.Select(r => ToDto(r, r.Book, r.Borrower.UserName ?? "")));
+            return open;
+        }
 
         private async Task<APIResponse<List<BorrowRequestDto>>> OpenRequestsAsync(Expression<Func<BorrowRequest, bool>> whose)
         {

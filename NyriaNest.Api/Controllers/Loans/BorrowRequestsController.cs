@@ -30,11 +30,12 @@ namespace NyriaNest.Api.Controllers.Loans
             return StatusCode((int)response.StatusCode, response);
         }
 
-        // The friend: my own requests, still waiting for an answer
+        // The friend: my own requests, still waiting for an answer; ?includeAnswered=true adds
+        // the finished ones (the Requests page's History, 10f)
         [HttpGet("mine")]
-        public async Task<IActionResult> Mine()
+        public async Task<IActionResult> Mine([FromQuery] bool includeAnswered = false)
         {
-            var response = await _requests.GetMineAsync(User.GetUserId());
+            var response = await _requests.GetMineAsync(User.GetUserId(), includeAnswered);
             return StatusCode((int)response.StatusCode, response);
         }
 

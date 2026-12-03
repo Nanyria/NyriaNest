@@ -130,7 +130,8 @@ export enum BorrowRequestStatus {
     Requested = 0,
     Lent = 1,       // accepted: a normal loan
     Declined = 2,
-    Cancelled = 3,  // withdrawn by the friend, or cancelled by an admin
+    Cancelled = 3,  // by an admin, sharing ended, or the book taken down (old rows: also withdrawn)
     Expired = 4,    // the owner didn't answer within a month
     Queued = 5,     // lent to another friend; this one became a reservation
+    Withdrawn = 6,  // the friend withdrew it (10f)
 }

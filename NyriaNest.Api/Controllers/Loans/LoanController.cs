@@ -30,6 +30,14 @@ namespace NyriaNest.Api.Controllers.Loans
             return StatusCode((int)response.StatusCode, response);
         }
 
+        // #85 10e: the books I borrowed from friends and gave back, newest return first
+        [HttpGet("loan-history")]
+        public async Task<IActionResult> GetLoanHistory()
+        {
+            var response = await _loans.GetLoanHistoryAsync(User.GetUserId());
+            return StatusCode((int)response.StatusCode, response);
+        }
+
         // #85: a friend's book. I say I returned it, and when; the owner confirms through
         // api/my/books/{id}/return. A book that isn't lent to me looks missing (404).
         // The body is optional: without a date it was returned today.

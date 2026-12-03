@@ -348,9 +348,11 @@ public class BorrowRequestServiceTests : IDisposable
         var result = await CancelAsync(_friend, asked.Result.Id);
 
         result.IsSuccess.Should().BeTrue(string.Join(", ", result.ErrorMessages));
+        result.Result.Status.Should().Be(BorrowRequestStatus.Withdrawn);
         using var db = _db.CreateContext();
         var request = await db.BorrowRequests.SingleAsync(Ct);
-        request.Status.Should().Be(BorrowRequestStatus.Cancelled);
+        // 10f: Withdrawn, so the friend's history can tell it from an admin's or the owner's cancel
+        request.Status.Should().Be(BorrowRequestStatus.Withdrawn);
         request.AnsweredAt.Should().Be(_clock.UtcNow);
     }
 

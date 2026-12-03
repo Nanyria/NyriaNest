@@ -72,6 +72,7 @@ public class BorrowRequestModelTests : IDisposable
     [InlineData(BorrowRequestStatus.Declined)]
     [InlineData(BorrowRequestStatus.Cancelled)]
     [InlineData(BorrowRequestStatus.Expired)]
+    [InlineData(BorrowRequestStatus.Withdrawn)]
     public async Task AFinishedRequest_DoesNotStopANewOne(BorrowRequestStatus finished)
     {
         // Only one open request per friend and book; the finished ones stay as the record
