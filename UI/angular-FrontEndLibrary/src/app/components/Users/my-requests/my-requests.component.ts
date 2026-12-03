@@ -10,6 +10,7 @@ import { AuthService } from '../../../Services/auth.service';
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
+import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 
 // One row: an open request (the book was free when I asked) or a reservation (it was
 // lent out). To the friend both are "Requested": when the book is free, the owner
@@ -80,6 +81,7 @@ export class MyRequestsComponent {
   private authService = inject(AuthService);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmService);
+  private counts = inject(MyBooksCountsService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
@@ -143,6 +145,7 @@ export class MyRequestsComponent {
       next: () => {
         this.toast.success(`Your request for "${r.title}" was withdrawn.`, 'x-circle');
         this.authService.refreshCurrentUser();
+        this.counts.refresh(); // the Requests tab's count
         this.refresh$.next();
       },
       error: (err) => {

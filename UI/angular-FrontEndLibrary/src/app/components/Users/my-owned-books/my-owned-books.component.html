@@ -1,20 +1,8 @@
-<!-- The title's rule runs up to the Add book button, like the toolbar on Manage books -->
-<div class="ob-toolbar">
-  <div class="nn-section-title ob-toolbar__title">
-    <i class="bi bi-bookshelf" aria-hidden="true"></i>
-    <div class="ob-heading">
-      <h1 class="ob-heading__title">My owned books</h1>
-      <p class="ob-heading__subtitle">Your own book collection</p>
-    </div>
-    <span class="nn-section-title__rule" aria-hidden="true"></span>
-  </div>
-  <a class="nn-btn nn-btn--primary ob-add" routerLink="/my/owned-books/add">
-    <i class="bi bi-plus-lg" aria-hidden="true"></i> Add book
-  </a>
-</div>
-
-<!-- Counted from the list, so they're only shown once it's loaded -->
+<!-- The section's heading and tabs are in the My books frame (UserPageComponent).
+     Counted from the list, so they're only shown once it's loaded; Add book sits at
+     the end of the row (an empty shelf has its own Add book button below). -->
 @if (counts(); as c) {
+  <div class="ob-summary">
   <ul class="ob-stats" aria-label="Your books at a glance">
     <li class="ob-stat ob-stat--total">
       <i class="bi bi-book ob-stat__icon" aria-hidden="true"></i>
@@ -32,6 +20,10 @@
       <span class="ob-stat__label">Lent out</span>
     </li>
   </ul>
+  <a class="nn-btn nn-btn--primary ob-add" routerLink="/my/owned-books/add">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Add book
+  </a>
+  </div>
 }
 
 @if (actionError(); as message) {

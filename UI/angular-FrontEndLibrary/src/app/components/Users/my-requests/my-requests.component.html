@@ -1,12 +1,3 @@
-<div class="nn-section-title mr-title">
-  <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-  <div class="mr-heading">
-    <h1 class="mr-heading__title">My requests</h1>
-    <p class="mr-heading__subtitle">Books you've asked friends to lend you</p>
-  </div>
-  <span class="nn-section-title__rule" aria-hidden="true"></span>
-</div>
-
 @let s = state();
 @if (s.kind === 'loading') {
   <p class="mr-state" aria-busy="true">Loading your requests…</p>

@@ -6,7 +6,91 @@
   padding: 0 var(--nn-space-4);
 }
 
-/* Same framed card as Library, Manage books and Add book, until #65-#68 redesign these pages */
+/* Same framed card as Library, Manage books and Add book. Header, divider, then the page. */
 .user-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
   padding: var(--nn-frame-pad);
+}
+
+/* ---------- Header: picture | title, tabs on the right ---------- */
+.user-header {
+  flex-wrap: wrap;
+  row-gap: var(--nn-space-2);
+}
+
+.user-logo {
+  width: 56px;
+  background-image: url('/assets/images/web-icons-1/icon-open-book.png');
+}
+
+/* The thin gold line between the picture and the title */
+.user-header__rule {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 0;
+  background-color: var(--nn-gold-soft);
+}
+
+.user-header__subtitle {
+  margin: 0;
+  font-family: var(--nn-font-display);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--nn-ink);
+}
+
+/* The tabs take the right-hand side and sit down on the divider below.
+   min-width: 0 lets them scroll instead of overflowing on a narrow screen. */
+.user-tabs {
+  margin-left: auto;
+  align-self: flex-end;
+  min-width: 0;
+  /* Down onto the divider's line: the panel's gap plus the divider's top half */
+  margin-bottom: calc(-1 * var(--nn-space-3) - 3px);
+}
+
+/* Title and subtitle stay beside the picture; the subtitle wraps if it must */
+.user-header .nn-admin-header__heading {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The gold line with the diamond, right under the tabs */
+.user-divider {
+  margin: 0;
+}
+
+/* ---------- Narrower screens: the tabs on their own row under the title ---------- */
+@media (max-width: 1099px) {
+  .user-tabs {
+    flex-basis: 100%;
+    margin-left: 0;
+    /* The divider is only its line here (no diamond), so less to come down */
+    margin-bottom: calc(-1 * var(--nn-space-3) - 1px);
+  }
+
+  /* The tabs now run across the middle, so the diamond would sit under them: a plain line */
+  .user-divider .nn-divider__mark {
+    display: none;
+  }
+
+  .user-divider {
+    gap: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .user-logo {
+    width: 42px;
+  }
+
+  .nn-admin-header__title {
+    font-size: 1.35rem;
+  }
+
+  .user-header__subtitle {
+    font-size: 0.85rem;
+  }
 }

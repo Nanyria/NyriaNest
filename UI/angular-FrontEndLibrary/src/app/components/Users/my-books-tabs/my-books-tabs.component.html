@@ -1,0 +1,21 @@
+<!-- The same names as the topbar's My books menu (nav-items.ts) -->
+<nav class="mbt" aria-label="My books">
+  <a class="mbt__tab" routerLink="/my/owned-books" routerLinkActive="is-current" ariaCurrentWhenActive="page">
+    <i class="bi bi-bookshelf" aria-hidden="true"></i> Owned books
+  </a>
+  <a class="mbt__tab" routerLink="/my/reading-list" routerLinkActive="is-current" ariaCurrentWhenActive="page">
+    <i class="bi bi-heart" aria-hidden="true"></i> Reading list
+  </a>
+  <a class="mbt__tab" routerLink="/my/loans" routerLinkActive="is-current" ariaCurrentWhenActive="page">
+    <i class="bi bi-book-half" aria-hidden="true"></i> Loans
+    @if (counts.loans(); as n) {
+      <span class="mbt__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
+    }
+  </a>
+  <a class="mbt__tab" routerLink="/my/requests" routerLinkActive="is-current" ariaCurrentWhenActive="page">
+    <i class="bi bi-hourglass-split" aria-hidden="true"></i> Requests
+    @if (counts.requests(); as n) {
+      <span class="mbt__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
+    }
+  </a>
+</nav>

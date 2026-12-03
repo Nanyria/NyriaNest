@@ -5,36 +5,21 @@
   gap: 10px;
 }
 
-/* ---------- Header ---------- */
-.ob-toolbar {
+/* ---------- Counters, with Add book at the end of the row ---------- */
+.ob-summary {
   display: flex;
   align-items: center;
-  gap: var(--nn-space-4);
-  flex-wrap: wrap;
+  gap: var(--nn-space-3);
 }
 
-/* Takes the free space, so its rule runs up to the button */
-.ob-toolbar__title {
-  flex: 1 1 240px;
-  margin: 0;
+.ob-summary .ob-stats {
+  flex: 1 1 auto;
 }
 
-/* Title with the subtitle under it; the icon and rule stay centred on both lines */
-.ob-heading__title {
-  margin: 0;
-  font-size: inherit;
-  line-height: 1.2;
+.ob-add {
+  white-space: nowrap;
 }
 
-.ob-heading__subtitle {
-  margin: 0;
-  font-family: var(--nn-font-body);
-  font-size: 0.95rem;
-  font-weight: 400;
-  color: var(--nn-ink);
-}
-
-/* ---------- Counters ---------- */
 .ob-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -83,15 +68,13 @@
   font-weight: 600;
   line-height: 1.1;
   color: var(--nn-ink-strong);
+  /* The display font's old-style figures make 1 and 0 look like "I" and "O" */
+  font-variant-numeric: lining-nums;
 }
 
 .ob-stat__label {
   font-size: 0.9rem;
   color: var(--nn-ink);
-}
-
-.ob-add {
-  white-space: nowrap;
 }
 
 .ob-alert {
@@ -279,8 +262,10 @@
 
 /* ---------- Phones: each row becomes a small card ---------- */
 @media (max-width: 640px) {
-  .ob-toolbar .ob-add {
-    width: 100%;
+  /* Add book goes full width under the counters */
+  .ob-summary {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   /* Three narrow counters still fit side by side: number over label, no icon */

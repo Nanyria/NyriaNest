@@ -36,10 +36,11 @@ export const MAIN_NAV: NavEntry[] = [
     label: 'My books',
     icon: 'nn-icon-mybooks',
     items: [
-      { label: 'My owned books', icon: 'bi-bookshelf', route: '/my/owned-books' },
+      // The same names as the tab row on these pages (my-books-tabs)
+      { label: 'Owned books', icon: 'bi-bookshelf', route: '/my/owned-books' },
       { label: 'Reading list', icon: 'bi-heart', route: '/my/reading-list' },
-      { label: 'Borrowed books', icon: 'bi-book-half', route: '/my/loans' },
-      { label: 'My requests', icon: 'bi-hourglass-split', route: '/my/requests' },
+      { label: 'Loans', icon: 'bi-book-half', route: '/my/loans' },
+      { label: 'Requests', icon: 'bi-hourglass-split', route: '/my/requests' },
     ],
   },
 ];
