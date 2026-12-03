@@ -113,6 +113,8 @@ export enum NotificationType {
     FriendAddedBook = 11,
     BookLoanChangedByAdmin = 12,
     BookStatusChangedByAdmin = 13,
+    SharingEnded = 14,
+    LoanRequestAccepted = 15,
 }
 
 // Travels as a number: must match the backend's FriendshipStatus (#84).

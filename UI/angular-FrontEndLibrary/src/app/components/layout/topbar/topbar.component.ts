@@ -121,7 +121,7 @@ export class TopbarComponent {
     const link = notificationLink(item.type);
     if (link) {
       this.openMenu = null;
-      this.router.navigateByUrl(link.route);
+      this.router.navigate([link.route], { queryParams: link.queryParams });
     }
   }
 
