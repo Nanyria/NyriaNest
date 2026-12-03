@@ -22,7 +22,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
-import { ScrollAreaComponent } from '../../layout/scroll-area/scroll-area.component';
+import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
+import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import {
   BookTypeOptions,
@@ -58,7 +59,8 @@ const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.rev
     BookCoverListComponent,
     BookPopupComponent,
     ScrollStripComponent,
-    ScrollAreaComponent,
+    FilterCardComponent,
+    FilterSectionComponent,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,

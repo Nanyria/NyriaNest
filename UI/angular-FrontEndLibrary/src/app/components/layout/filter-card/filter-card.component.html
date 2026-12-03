@@ -1,0 +1,22 @@
+<div class="nn-filter-panel__body nn-filter-panel__body--fixed-ends">
+  <header class="nn-filter-panel__heading">
+    <h2 [id]="titleId()">Filter</h2>
+    <button type="button" class="nn-link nn-filter-panel__reset" (click)="reset.emit()">Reset</button>
+    <button type="button" class="nn-filter-panel__close" aria-label="Close filters" (click)="closed.emit()">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="nn-divider"><span class="nn-divider__mark"></span></div>
+
+  <!-- Only the sections scroll, with no scrollbar: faded edges and round arrows -->
+  <app-scroll-area label="Filters">
+    <ng-content></ng-content>
+  </app-scroll-area>
+
+  <div class="nn-divider"><span class="nn-divider__mark"></span></div>
+
+  <button type="button" class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply" (click)="action.emit()">
+    <i class="bi bi-search" aria-hidden="true"></i>{{ actionLabel() }}
+  </button>
+</div>

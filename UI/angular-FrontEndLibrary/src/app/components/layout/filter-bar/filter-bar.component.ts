@@ -3,7 +3,8 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
-import { ScrollAreaComponent } from '../scroll-area/scroll-area.component';
+import { FilterCardComponent } from '../filter-card/filter-card.component';
+import { FilterSectionComponent } from '../filter-card/filter-section.component';
 import { ScrollStripComponent } from '../scroll-strip/scroll-strip.component';
 
 export interface FilterOption {
@@ -35,7 +36,7 @@ let nextId = 0;
 
 // The search and filters above a list (#85 10c), shared by the My books pages.
 // Sort (an icon with a menu) and search are always in view; the other filters open
-// in a "Filter" card (the Library's card, nn-filter-panel) under the Filters icon in
+// in a "Filter" card (app-filter-card, shared with the Library) under the Filters icon in
 // the search field, with a count. Whatever is on shows as chips (× removes one) even
 // while the card is closed, so a filtered list never looks like missing books.
 // Everything lives in the URL (?q=, ?sort=, ?{key}=), so refresh and Back keep it;
@@ -46,7 +47,7 @@ let nextId = 0;
   templateUrl: './filter-bar.component.html',
   styleUrls: ['./filter-bar.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, ScrollAreaComponent, ScrollStripComponent],
+  imports: [ReactiveFormsModule, FilterCardComponent, FilterSectionComponent, ScrollStripComponent],
 })
 export class FilterBarComponent {
   private route = inject(ActivatedRoute);

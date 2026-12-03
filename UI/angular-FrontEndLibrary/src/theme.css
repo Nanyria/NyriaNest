@@ -1305,7 +1305,8 @@ button.nn-stat[aria-pressed='true'] {
    pages' "Filter" (#85 10c). Only its look: each page places it (position, width).
    The frame is the Library cards' (nn-panel--framed). The heading and the button stay
    put; the fold-out sections between them scroll in an app-scroll-area (no scrollbar),
-   over the castle sketch.
+   over the castle sketch. The markup is written once: app-filter-card (the card) and
+   app-filter-section (a fold-out), in layout/filter-card. What they render:
    <aside class="nn-filter-panel nn-panel--framed" role="dialog" aria-labelledby="…">
      <div class="nn-filter-panel__body nn-filter-panel__body--fixed-ends">
      <header class="nn-filter-panel__heading"><h2 id="…">Filter</h2>
