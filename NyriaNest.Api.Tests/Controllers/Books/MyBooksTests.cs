@@ -149,6 +149,9 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         books[reportedBook].GetProperty("lentTo").GetString().Should().Be(anna.UserName);
         books[reportedBook].GetProperty("reportedReturnedDate").GetDateTime().Should().Be(reported);
         books[stillLent].GetProperty("reportedReturnedDate").ValueKind.Should().Be(JsonValueKind.Null);
+        // The delete dialog words a friend's loan differently from a name's
+        books[reportedBook].GetProperty("lentToFriend").GetBoolean().Should().BeTrue();
+        books[stillLent].GetProperty("lentToFriend").GetBoolean().Should().BeFalse();
 
         var one = await client.GetAsync($"api/my/books/{reportedBook}", Ct);
         one.StatusCode.Should().Be(HttpStatusCode.OK, await one.Content.ReadAsStringAsync(Ct));

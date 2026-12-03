@@ -449,9 +449,11 @@ export class MyOwnedBooksComponent {
     const lent = this.isLent(b);
     const confirmed = await this.confirmDialog.confirm({
       title: `Delete "${b.title}"?`,
-      message: lent
-        ? `It's marked as lent to ${b.lentTo}. Delete it anyway? The loan is removed too.`
-        : "This can't be undone.",
+      message: !lent
+        ? "This can't be undone."
+        : b.lentToFriend
+          ? `${b.lentTo} has it and will be told. Delete it anyway? The loan ends too.`
+          : `It's marked as lent to ${b.lentTo}. Delete it anyway? The loan is removed too.`,
       confirmLabel: 'Delete',
       danger: true,
       icon: 'trash3',
