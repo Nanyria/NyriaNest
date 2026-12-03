@@ -399,10 +399,10 @@ export class MyOwnedBooksComponent {
     const open = this.loanDialog();
     this.loanDialog.set(null);
     if (!saved || !open) return;
-    this.toast.success(
-      open.mode === 'lend' ? `"${open.book.title}" is lent out.` : `"${open.book.title}" is back on your shelf.`,
-      open.mode === 'lend' ? 'box-arrow-up-right' : 'box-arrow-in-down-left',
-    );
+    const title = open.book.title;
+    if (open.mode === 'lend') this.toast.success(`"${title}" is lent out.`, 'box-arrow-up-right');
+    else if (open.mode === 'due-date') this.toast.success(`The due date of "${title}" is changed.`, 'calendar-event');
+    else this.toast.success(`"${title}" is back on your shelf.`, 'box-arrow-in-down-left');
     this.afterChange(open.book.bookId);
   }
 

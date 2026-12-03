@@ -96,8 +96,7 @@ export const LanguageDisplayNames: { [key in LanguageEnums]: string } = {
 }   
 
 // Travels as a number: must match the backend's NotificationType exactly.
-// Never change or reuse a number, only add at the end. BookRemoved, BookLoanChangedByAdmin and
-// BookStatusChangedByAdmin are sent so far.
+// Never change or reuse a number, only add at the end. Where each one leads: notification-links.ts.
 export enum NotificationType {
     BookRemoved = 0,
     LoanRequested = 1,
@@ -116,6 +115,7 @@ export enum NotificationType {
     SharingEnded = 14,
     LoanRequestAccepted = 15,
     LoanRequestQueued = 16,
+    LoanDueDateChanged = 17,
 }
 
 // Travels as a number: must match the backend's FriendshipStatus (#84).

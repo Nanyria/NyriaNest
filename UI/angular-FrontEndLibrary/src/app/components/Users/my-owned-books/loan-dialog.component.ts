@@ -14,9 +14,10 @@ import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validatio
 import { Observable } from 'rxjs';
 import { MyBook } from '../../../Models/interfaces';
 import { MyBooksService } from '../../../Services/my-books.service';
-import { dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
+import { addMonths, dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
 
-export type LoanDialogMode = 'lend' | 'return';
+// due-date (#133): move the due date of a book that is lent out
+export type LoanDialogMode = 'lend' | 'return' | 'due-date';
 
 // "yyyy-MM-dd" strings compare correctly as text
 const notAfter = (max: () => string) => (c: AbstractControl): ValidationErrors | null =>
@@ -57,6 +58,12 @@ export class LoanDialogComponent implements OnInit {
     nonNullable: true,
     validators: [Validators.required, notAfter(() => this.today)],
   });
+  // Due on (#133): lent on + 1 month, following "Lent on" until the user changes it
+  // (dirty); not before lent on. A passed date is fine (recording an old loan).
+  readonly dueOn = new FormControl(addMonths(this.today, 1), {
+    nonNullable: true,
+    validators: [Validators.required, notBefore(() => this.lentOn.value)],
+  });
   // "Not before the lend day" is added in ngOnInit: validators run as soon as a
   // control is created, and the book input isn't set yet at that point (NG0950)
   readonly returnedOn = new FormControl(this.today, {
@@ -65,10 +72,20 @@ export class LoanDialogComponent implements OnInit {
   });
   // Bound with [formGroup] so (ngSubmit) fires and the browser's own submit
   // (which would reload the page) is stopped
-  readonly form = new FormGroup({ borrowerName: this.borrowerName, lentOn: this.lentOn, returnedOn: this.returnedOn });
+  readonly form = new FormGroup({
+    borrowerName: this.borrowerName,
+    lentOn: this.lentOn,
+    dueOn: this.dueOn,
+    returnedOn: this.returnedOn,
+  });
 
   constructor() {
     afterNextRender(() => this.dialog().nativeElement.showModal());
+    // Both controls live and die with this component, so no unsubscribe is needed
+    this.lentOn.valueChanges.subscribe((lentOn) => {
+      if (!this.dueOn.dirty && lentOn) this.dueOn.setValue(addMonths(lentOn, 1));
+      else this.dueOn.updateValueAndValidity(); // its minimum moved
+    });
   }
 
   ngOnInit(): void {
@@ -77,6 +94,39 @@ export class LoanDialogComponent implements OnInit {
     if (this.mode() === 'return' && reported) this.returnedOn.setValue(dateOnly(reported));
     this.returnedOn.addValidators(notBefore(() => this.lentOnDay()));
     this.returnedOn.updateValueAndValidity();
+    // Changing the due date: start from the current one, not before the day it was lent
+    if (this.mode() === 'due-date') {
+      const due = this.book().dueDate;
+      this.dueOn.setValidators([Validators.required, notBefore(() => this.lentOnDay())]);
+      this.dueOn.setValue(due ? dateOnly(due) : addMonths(this.lentOnDay() || this.today, 1));
+    }
+  }
+
+  /** The title and the save button */
+  actionText(): string {
+    switch (this.mode()) {
+      case 'lend':
+        return 'Lend';
+      case 'due-date':
+        return 'Change due date';
+      default:
+        return this.isConfirm() ? 'Confirm return' : 'Mark as returned';
+    }
+  }
+
+  icon(): string {
+    switch (this.mode()) {
+      case 'lend':
+        return 'bi-box-arrow-up-right';
+      case 'due-date':
+        return 'bi-calendar-event';
+      default:
+        return 'bi-box-arrow-in-down-left';
+    }
+  }
+
+  dueText(): string {
+    return formatDay(this.book().dueDate);
   }
 
   /** Return mode for a book the friend has reported returned: the owner confirms */
@@ -104,8 +154,11 @@ export class LoanDialogComponent implements OnInit {
     const b = this.book();
     let request: Observable<unknown>;
     if (this.mode() === 'lend') {
-      if (this.borrowerName.invalid || this.lentOn.invalid) return;
-      request = this.myBooks.lend(b.bookId, this.borrowerName.value.trim(), this.lentOn.value);
+      if (this.borrowerName.invalid || this.lentOn.invalid || this.dueOn.invalid) return;
+      request = this.myBooks.lend(b.bookId, this.borrowerName.value.trim(), this.lentOn.value, this.dueOn.value);
+    } else if (this.mode() === 'due-date') {
+      if (this.dueOn.invalid) return;
+      request = this.myBooks.changeDueDate(b.bookId, this.dueOn.value);
     } else {
       if (this.returnedOn.invalid) return;
       request = this.myBooks.markReturned(b.bookId, this.returnedOn.value);
@@ -118,7 +171,11 @@ export class LoanDialogComponent implements OnInit {
         this.saving.set(false);
         this.error.set(
           err?.error?.errorMessages?.[0] ??
-            (this.mode() === 'lend' ? "Couldn't lend the book. Try again." : "Couldn't mark the book as returned. Try again."),
+            (this.mode() === 'lend'
+              ? "Couldn't lend the book. Try again."
+              : this.mode() === 'due-date'
+                ? "Couldn't change the due date. Try again."
+                : "Couldn't mark the book as returned. Try again."),
         );
       },
     });

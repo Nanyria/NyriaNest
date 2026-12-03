@@ -32,10 +32,10 @@ export class BorrowRequestsService {
     );
   }
 
-  // The owner lends the book (a normal 1-month loan); the other open requests
-  // for it become reservations
-  accept(id: number): Observable<ApiResponse<BorrowRequest>> {
-    return this.http.put<ApiResponse<BorrowRequest>>(`${this.apiUrl}/${id}/accept`, {});
+  // The owner lends the book; the other open requests for it become reservations.
+  // dueDate (#133): "yyyy-MM-dd", today or later; left out = today + 1 month
+  accept(id: number, dueDate?: string): Observable<ApiResponse<BorrowRequest>> {
+    return this.http.put<ApiResponse<BorrowRequest>>(`${this.apiUrl}/${id}/accept`, dueDate ? { dueDate } : {});
   }
 
   decline(id: number): Observable<ApiResponse<BorrowRequest>> {
