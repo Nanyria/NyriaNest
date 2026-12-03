@@ -29,14 +29,18 @@ export function notificationLink(type: NotificationType): NotificationLink | nul
     // The friend: the owner lent them the book
     case NotificationType.LoanRequestAccepted:
       return { route: '/my/loans', label: 'Open Loans' };
-    // The friend: declined, lent to someone else (queued now), expired or cancelled by an
-    // admin; or the book is back and the owner has been asked again
-    case NotificationType.LoanRequestAnswered:
+    // The friend: their request is still open: lent to someone else, or the book is back
+    // and the owner chooses (#85 10j)
+    case NotificationType.LoanRequestQueued:
     case NotificationType.ReservationAvailable:
       return { route: '/my/requests', label: 'Open Requests' };
-    // The friend: the owner confirmed the return (Loans' history comes with 10e)
+    // The friend: their request is finished: declined, expired or cancelled by an admin.
+    // Before 10j a request lent to someone else was this type too; those old ones open History.
+    case NotificationType.LoanRequestAnswered:
+      return { route: '/my/requests', queryParams: { view: 'history' }, label: 'Open request history' };
+    // The friend: the owner confirmed the return
     case NotificationType.ReturnConfirmed:
-      return { route: '/my/loans', label: 'Open Loans' };
+      return { route: '/my/loans', queryParams: { view: 'history' }, label: 'Open loan history' };
 
     default:
       return null;

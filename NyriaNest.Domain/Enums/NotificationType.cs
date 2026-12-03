@@ -14,8 +14,9 @@
         /// <summary>Someone asked to borrow the user's book (#85/#86).</summary>
         LoanRequested = 1,
 
-        /// <summary>The owner declined the user's loan request, lent the book to someone else (the user is queued now),
-        /// or the request expired or an admin cancelled it (#85/#86). Lending it to the user is <see cref="LoanRequestAccepted"/>.</summary>
+        /// <summary>The user's loan request is finished: the owner declined it, it expired, or an admin cancelled it
+        /// (#85/#86). Lending it to the user is <see cref="LoanRequestAccepted"/>, to someone else <see cref="LoanRequestQueued"/>.
+        /// Before #85 step 10j a request queued behind someone else was this type too.</summary>
         LoanRequestAnswered = 2,
 
         /// <summary>A borrowed book is due back soon (#78).</summary>
@@ -30,7 +31,7 @@
         /// <summary>The owner confirmed the book is back (#85/#86).</summary>
         ReturnConfirmed = 6,
 
-        /// <summary>A book the user reserved or queued for is now free.</summary>
+        /// <summary>A book the user asked for while it was lent is back: their request is open again and the owner chooses (#85).</summary>
         ReservationAvailable = 7,
 
         /// <summary>An admin approved or declined the user's shared library offer (#88/#89).</summary>
@@ -51,11 +52,16 @@
         /// <summary>An admin marked the user's own book as lost or removed, or restored it, with a reason (#83).</summary>
         BookStatusChangedByAdmin = 13,
 
-        /// <summary>A friend stopped sharing their physical library (or the friendship ended), so the user's requests and reservations for their books were cancelled (#85).</summary>
+        /// <summary>A friend stopped sharing their physical library (or the friendship ended), so the user's requests for their books were cancelled (#85).</summary>
         SharingEnded = 14,
 
         /// <summary>The owner lent the user the book they asked for (#85): it's on the user's loans now.
         /// Its own type, apart from <see cref="LoanRequestAnswered"/>, so the notification can lead to Loans.</summary>
         LoanRequestAccepted = 15,
+
+        /// <summary>The owner lent the book the user asked for to someone else (#85 10j): the request stays open
+        /// (underneath it's queued until the book is back). Its own type, apart from <see cref="LoanRequestAnswered"/>,
+        /// so the notification leads to the open requests, not their history.</summary>
+        LoanRequestQueued = 16,
     }
 }

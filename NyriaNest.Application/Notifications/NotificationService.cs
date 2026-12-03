@@ -52,10 +52,10 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the friend the owner said no (#85). Doesn't save.</summary>
         void NotifyBorrowRequestDeclined(string borrowerId, Book book, string ownerUserName);
 
-        /// <summary>Tells the friend the book went to someone else and they're now in the queue (#85). Doesn't save.</summary>
+        /// <summary>Tells the friend the book went to someone else and their request stays open (#85; underneath it's queued). Doesn't save.</summary>
         void NotifyBorrowRequestQueued(string borrowerId, Book book, string ownerUserName);
 
-        /// <summary>Tells a friend in the queue that the book is back and the owner has been asked (#85). Doesn't save.</summary>
+        /// <summary>Tells a friend who asked while it was lent that the book is back: their request is open again and the owner chooses (#85). Doesn't save.</summary>
         void NotifyQueueTurn(string borrowerId, Book book, string ownerUserName);
 
         /// <summary>Tells the owner their book's queue opened, naming everyone waiting (#85). Doesn't save.</summary>
@@ -82,7 +82,7 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the owner an admin cancelled a friend's request for their book, and why (#85, support). Doesn't save.</summary>
         void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerUserName, string reason);
 
-        /// <summary>Tells a friend their requests and reservations for the owner's books were cancelled, once (#85). Doesn't save.</summary>
+        /// <summary>Tells a friend their requests for the owner's books were cancelled, once (#85). Doesn't save.</summary>
         void NotifySharingEnded(string friendId, string ownerUserName);
 
         /// <summary>The user's notifications, newest first, one page at a time; optionally unread only.</summary>
@@ -168,9 +168,11 @@ namespace NyriaNest.Application.Notifications
                 .Where(userId => userId != book.OwnerId);
             foreach (var userId in others)
             {
-                // The biggest loss is the one that's named: the loan, the queue, the request, the favorite
+                // The biggest loss is the one that's named: the loan, the place waiting, the request, the
+                // favorite. To a reader, asking for a lent book is a request too (#85 10j): the shared
+                // library is e-books only and never reserved, so a reservation is a friend's request.
                 var consequence = userId == borrower ? "so your loan of it ended."
-                    : reservers.Contains(userId) ? "so your reservation was cancelled."
+                    : reservers.Contains(userId) ? "so your request was cancelled."
                     : requesters.Contains(userId) ? "so your request to borrow it was cancelled."
                     : "so it's no longer in your favorites.";
                 AddRemovedNotification(userId, $"{whatHappened}, {consequence}");
@@ -227,12 +229,12 @@ namespace NyriaNest.Application.Notifications
 
         public void NotifyBorrowRequestQueued(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,
-                $"{ownerUserName} lent \"{book.Title}\" to someone else. You're in the queue for it now, in the order you asked.",
-                NotificationType.LoanRequestAnswered);
+                $"{ownerUserName} lent \"{book.Title}\" to someone else. Your request stays open.",
+                NotificationType.LoanRequestQueued);
 
         public void NotifyQueueTurn(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,
-                $"\"{book.Title}\" is back. {ownerUserName} has been asked to lend it to you.",
+                $"\"{book.Title}\" is back. Your request is open and {ownerUserName} has been notified.",
                 NotificationType.ReservationAvailable);
 
         public void NotifyQueueOpened(Book book, IReadOnlyList<string> waitingUserNames) =>
@@ -277,7 +279,7 @@ namespace NyriaNest.Application.Notifications
             _dbContext.NotificationItems.Add(new NotificationItem
             {
                 UserId = friendId,
-                Message = $"{ownerUserName} no longer shares their physical library with you, so your requests and reservations for {ownerUserName}'s books were cancelled.",
+                Message = $"{ownerUserName} no longer shares their physical library with you, so your requests for {ownerUserName}'s books were cancelled.",
                 Type = NotificationType.SharingEnded,
             });
 

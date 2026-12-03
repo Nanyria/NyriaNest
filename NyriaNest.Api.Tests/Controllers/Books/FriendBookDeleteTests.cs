@@ -94,7 +94,7 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
         await DeleteAsync(ownerClient, OwnerDeleteUrl(bookId), new { confirmLent = true });
 
         (await MessagesOf(borrower.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so your loan of it ended.");
-        (await MessagesOf(reserver.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so your reservation was cancelled.");
+        (await MessagesOf(reserver.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so it's no longer in your favorites.");
         (await MessagesOf(owner.Id)).Should().BeEmpty();
     }

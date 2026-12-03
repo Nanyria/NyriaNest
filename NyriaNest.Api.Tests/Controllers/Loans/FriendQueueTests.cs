@@ -118,8 +118,13 @@ public class FriendQueueTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var ownerTold = await NotificationsOf(owner.Id, bookId);
         ownerTold.Should().ContainSingle(n => n.Type == NotificationType.LoanRequested)
             .Which.Message.Should().Contain(first.UserName).And.Contain(second.UserName);
-        (await NotificationsOf(first.Id, bookId)).Should().ContainSingle(n => n.Type == NotificationType.ReservationAvailable);
-        (await NotificationsOf(second.Id, bookId)).Should().ContainSingle(n => n.Type == NotificationType.ReservationAvailable);
+        // 10j: no "asked to lend it to you": everyone's request is open, the owner chooses
+        var title = await factory.WithDbAsync(db => db.Books.Where(b => b.BookId == bookId).Select(b => b.Title).SingleAsync(Ct));
+        foreach (var friend in new[] { first, second })
+        {
+            (await NotificationsOf(friend.Id, bookId)).Should().ContainSingle(n => n.Type == NotificationType.ReservationAvailable)
+                .Which.Message.Should().Be($"\"{title}\" is back. Your request is open and {owner.UserName} has been notified.");
+        }
     }
 
     [Fact]

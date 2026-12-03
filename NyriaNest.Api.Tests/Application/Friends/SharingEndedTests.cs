@@ -70,7 +70,8 @@ public class SharingEndedTests : IDisposable
         // Told once, whatever was cancelled; nobody else is told
         var told = await db.NotificationItems.Where(n => n.UserId == _anna.Id).ToListAsync(Ct);
         told.Should().ContainSingle().Which.Type.Should().Be(NotificationType.SharingEnded);
-        told[0].Message.Should().Contain(_me.UserName);
+        told[0].Message.Should().Be(
+            $"{_me.UserName} no longer shares their physical library with you, so your requests for {_me.UserName}'s books were cancelled.");
         (await db.NotificationItems.AnyAsync(n => n.UserId != _anna.Id, Ct)).Should().BeFalse();
     }
 

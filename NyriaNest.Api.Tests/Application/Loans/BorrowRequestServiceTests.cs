@@ -281,13 +281,13 @@ public class BorrowRequestServiceTests : IDisposable
         queue[0].AvailabilityDate.Should().Be(_clock.UtcNow.AddMonths(1));
         queue[1].AvailabilityDate.Should().Be(_clock.UtcNow.AddMonths(2));
 
-        // Each is told it went to someone else and that they're in the queue
+        // Each is told it went to someone else and that their request stays open (10j: its own
+        // type, so it leads to the open requests; no queue or order in the words, the owner chooses)
         foreach (var queued in new[] { _otherFriend.Id, third.Id })
         {
-            var told = await assert.NotificationItems
-                .Where(n => n.UserId == queued && n.Type == NotificationType.LoanRequestAnswered)
-                .SingleAsync(Ct);
-            told.Message.Should().Contain("queue");
+            var told = await assert.NotificationItems.Where(n => n.UserId == queued).SingleAsync(Ct);
+            told.Type.Should().Be(NotificationType.LoanRequestQueued);
+            told.Message.Should().Be($"{_owner.UserName} lent \"The owner's paperback\" to someone else. Your request stays open.");
         }
     }
 

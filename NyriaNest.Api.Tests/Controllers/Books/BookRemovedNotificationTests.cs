@@ -36,7 +36,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await MessagesOf(reserver.Id)).Should().Equal(
-            "\"The Wicked King\" was removed from the shared library, so your reservation was cancelled.");
+            "\"The Wicked King\" was removed from the shared library, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal(
             "\"The Wicked King\" was removed from the shared library, so it's no longer in your favorites.");
         (await MessagesOf(bystander.Id)).Should().BeEmpty();
@@ -55,7 +55,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await MessagesOf(reader.Id)).Should().Equal(
-            "\"Both Ways\" was removed from the shared library, so your reservation was cancelled.");
+            "\"Both Ways\" was removed from the shared library, so your request was cancelled.");
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await MessagesOf(reader.Id)).Should().Equal(
-            "\"Reserved Twice\" was removed from the shared library, so your reservation was cancelled.");
+            "\"Reserved Twice\" was removed from the shared library, so your request was cancelled.");
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await MessagesOf(owner.Id)).Should().Equal(
             "An admin removed your book \"Alma's Hobbit\". Reason: Duplicate entry");
         (await MessagesOf(reserver.Id)).Should().Equal(
-            "\"Alma's Hobbit\" was removed, so your reservation was cancelled.");
+            "\"Alma's Hobbit\" was removed, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal(
             "\"Alma's Hobbit\" was removed, so it's no longer in your favorites.");
     }
