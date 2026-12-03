@@ -1303,40 +1303,62 @@ button.nn-stat[aria-pressed='true'] {
 /* ---------- Filter panel ----------
    The framed card of filters: the Library's "Refine your search" and the My books
    pages' "Filter" (#85 10c). Only its look: each page places it (position, width).
-   <aside class="nn-filter-panel" role="dialog" aria-labelledby="…">
-     <span class="nn-corner nn-corner--tl"></span> <span class="nn-corner nn-corner--tr"></span>
+   The frame is the Library cards' (nn-panel--framed). The heading and the button stay
+   put; the fold-out sections between them scroll in an app-scroll-area (no scrollbar),
+   over the castle sketch.
+   <aside class="nn-filter-panel nn-panel--framed" role="dialog" aria-labelledby="…">
+     <div class="nn-filter-panel__body nn-filter-panel__body--fixed-ends">
      <header class="nn-filter-panel__heading"><h2 id="…">Filter</h2>
        <button class="nn-link nn-filter-panel__reset">Reset</button>
        <button class="nn-filter-panel__close" aria-label="Close filters">×</button></header>
      <div class="nn-divider"><span class="nn-divider__mark"></span></div>
-     <fieldset><legend>Genre</legend><div class="nn-filter-panel__chips">nn-chip buttons…</div></fieldset>
-     <fieldset><legend>Status</legend><div class="nn-filter-panel__choices">label > radio + span…</div></fieldset>
-     <button class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply">…</button>
-     <span class="nn-filter-panel__art"></span></aside> */
+     <app-scroll-area>
+       <details class="nn-filter-panel__section"><summary>label + value</summary>
+         <app-scroll-strip class="nn-filter-panel__chips--row">nn-chip buttons…</app-scroll-strip></details>
+       <details class="nn-filter-panel__section"><summary>…</summary><fieldset>
+         <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">label > radio + span…</div></fieldset></details>
+     </app-scroll-area>
+     <div class="nn-divider">…</div>
+     <button class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply">…</button></div></aside> */
 .nn-filter-panel {
+  display: flex;
+  flex-direction: column;
+  color: var(--nn-ink);
+  box-shadow: var(--nn-shadow-raised);
+}
+
+.nn-filter-panel__body {
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--nn-space-5) var(--nn-space-5) 0;
-  color: var(--nn-ink);
-  background-color: var(--nn-surface);
-  border: 1px solid var(--nn-gold);
-  border-radius: var(--nn-radius-lg);
-  box-shadow: inset 0 0 0 4px var(--nn-surface), inset 0 0 0 5px var(--nn-gold-soft),
-    var(--nn-shadow-raised);
+  padding: var(--nn-frame-pad);
 }
 
-.nn-filter-panel .nn-corner {
-  width: 44px;
-  height: 50px;
-  top: 8px;
+/* The heading and the apply button stay put; only the sections between them scroll,
+   in an app-scroll-area (no scrollbar: faded edges with round arrows). Short content
+   keeps the card short. */
+.nn-filter-panel__body--fixed-ends {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.nn-filter-panel .nn-corner--tl {
-  left: 8px;
+.nn-filter-panel__body--fixed-ends > app-scroll-area {
+  position: relative;
+  flex: 0 1 auto;
 }
 
-.nn-filter-panel .nn-corner--tr {
-  right: 8px;
+/* The castle sketch as a background: at the bottom of the sections, just above the
+   Apply button; it stays put while the options scroll over it (the scroll area draws
+   after it, so it stays behind) */
+.nn-filter-panel__body--fixed-ends > app-scroll-area::before {
+  content: '';
+  position: absolute;
+  inset: auto -8px 0;
+  height: min(150px, 100%);
+  background: url('/assets/images/login-page/castle-sketch.png') no-repeat center bottom / contain;
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 .nn-filter-panel__heading {
@@ -1391,10 +1413,99 @@ button.nn-stat[aria-pressed='true'] {
   gap: var(--nn-space-2);
 }
 
-.nn-filter-panel__more {
-  gap: 2px;
-  background-color: var(--nn-surface-sunken);
+/* Chips in one row that scrolls sideways (inside app-scroll-strip), for long lists;
+   the round arrows are exactly as tall as the chips and centred on them */
+.nn-filter-panel__chips--row {
+  --strip-arrow-size: 38px;
+  --strip-arrow-font: 0.9rem;
+  --strip-pad: 4px 2px;
+}
+
+.nn-filter-panel__chips--row .nn-chip {
+  flex: 0 0 auto;
+  height: var(--strip-arrow-size);
+  white-space: nowrap;
+}
+
+/* A chip with a small round picture in front (a friend) */
+.nn-chip__picture {
+  width: 24px;
+  height: 24px;
+  margin: 0 8px 0 -10px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Fold-out sections: <details class="nn-filter-panel__section">
+     <summary><span class="nn-filter-panel__label">Genre</span>
+       <span class="nn-filter-panel__value">Any genre</span></summary> …options…
+   A closed section still says what's chosen, so no filter hides in it. */
+.nn-filter-panel__section {
+  border-bottom: 1px solid var(--nn-gold-soft);
+}
+
+.nn-filter-panel__section > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nn-space-3);
+  padding: var(--nn-space-3) var(--nn-space-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+.nn-filter-panel__section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nn-filter-panel__section > summary::after {
+  content: '\F282'; /* bootstrap-icons chevron-down */
+  align-self: center;
+  font-family: 'bootstrap-icons';
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  transition: transform 0.15s;
+}
+
+.nn-filter-panel__section[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.nn-filter-panel__label {
+  font: 600 1.25rem var(--nn-font-display);
+  color: var(--nn-ink-strong);
+}
+
+.nn-filter-panel__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nn-ink-muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An option that's on, other than "Any …" */
+.nn-filter-panel__value.is-set {
+  color: var(--nn-primary);
   font-weight: 600;
+}
+
+.nn-filter-panel__section > :not(summary) {
+  margin-bottom: var(--nn-space-4);
+}
+
+/* Radio buttons side by side, in even columns across the card (both classes, so it
+   wins over .nn-filter-panel__choices below whatever the order) */
+.nn-filter-panel__choices.nn-filter-panel__choices--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--nn-space-2) var(--nn-space-3);
+}
+
+/* A second row under a choice (the friends under "Friends' books") */
+.nn-filter-panel__sub {
+  margin-top: var(--nn-space-3);
 }
 
 .nn-filter-panel__choices {
@@ -1424,16 +1535,6 @@ button.nn-stat[aria-pressed='true'] {
   padding-top: 12px;
   padding-bottom: 12px;
   font-size: 1.15rem;
-}
-
-/* Castle sketch fading in under the apply button */
-.nn-filter-panel__art {
-  display: block;
-  height: 110px;
-  margin: var(--nn-space-2) -8px 0;
-  background: url('/assets/images/login-page/castle-sketch.png') no-repeat center bottom / contain;
-  opacity: 0.4;
-  pointer-events: none;
 }
 
 /* ---------- Book table ----------

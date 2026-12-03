@@ -3,6 +3,8 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
+import { ScrollAreaComponent } from '../scroll-area/scroll-area.component';
+import { ScrollStripComponent } from '../scroll-strip/scroll-strip.component';
 
 export interface FilterOption {
   value: string; // as it goes in the URL
@@ -15,7 +17,8 @@ export interface FilterDef {
   label: string;          // "Genre": the card's heading for it; also names the chip for screen readers
   allLabel: string;       // the "no filter" choice, e.g. "Any status" (a radio button with 'choices')
   options: FilterOption[];
-  /** 'chips' (default): click to filter, again to take it off, like Genre in the Library.
+  /** 'chips' (default): click to filter, again to take it off, in one row that scrolls
+   *  sideways, like Genre in the Library.
    *  'choices': radio buttons with allLabel first, like Availability in the Library. */
   kind?: 'chips' | 'choices';
 }
@@ -27,9 +30,6 @@ export interface OutsideChip {
   filter: string; // names the chip for screen readers
   label: string;
 }
-
-/** Chips shown before "More", as in the Library */
-const CHIPS_SHOWN = 8;
 
 let nextId = 0;
 
@@ -46,7 +46,7 @@ let nextId = 0;
   templateUrl: './filter-bar.component.html',
   styleUrls: ['./filter-bar.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ScrollAreaComponent, ScrollStripComponent],
 })
 export class FilterBarComponent {
   private route = inject(ActivatedRoute);
@@ -99,21 +99,22 @@ export class FilterBarComponent {
   }
 
   // ---------- The Filter card ----------
-  private readonly allChipsShown = signal<ReadonlySet<string>>(new Set());
+  /** The fold-out sections that start open: decided when the card opens (the first
+   *  filter, and any that's on), then left to the reader, so a click never folds one away */
+  readonly openSections = signal<ReadonlySet<string>>(new Set());
 
-  /** The chips in view: the first few, plus the one that's on; all after "More" */
-  chipOptions(f: FilterDef): FilterOption[] {
-    if (this.allChipsShown().has(f.key)) return f.options;
-    const on = this.valueOf(f.key);
-    return f.options.filter((o, i) => i < CHIPS_SHOWN || o.value === on);
+  toggleCard() {
+    if (!this.open()) {
+      const first = this.filters()[0]?.key;
+      this.openSections.set(new Set(this.filters().filter((f) => f.key === first || this.valueOf(f.key)).map((f) => f.key)));
+    }
+    this.open.set(!this.open());
   }
 
-  hiddenChipCount(f: FilterDef): number {
-    return f.options.length - this.chipOptions(f).length;
-  }
-
-  showAll(key: string) {
-    this.allChipsShown.update((s) => new Set(s).add(key));
+  /** What a section's header says is chosen: the choice, or "Any …" */
+  choiceOf(f: FilterDef): string {
+    const value = this.valueOf(f.key);
+    return value ? (f.options.find((o) => o.value === value)?.label ?? value) : f.allLabel;
   }
 
   /** "12 books", or "3 of 12 books" while a search or filter is on */

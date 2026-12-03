@@ -65,7 +65,7 @@
           [attr.aria-label]="chips().length ? 'Filters (' + chips().length + ' on)' : 'Filters'"
           [attr.aria-expanded]="open()"
           [attr.aria-controls]="panelId"
-          (click)="open.set(!open())"
+          (click)="toggleCard()"
         >
           <i class="bi bi-sliders" aria-hidden="true"></i>
           @if (chips().length) {
@@ -75,76 +75,78 @@
       }
     </div>
 
-    <!-- "Filter": the same framed card as the Library's "Refine your search" (the theme's
-         nn-filter-panel), under the Filters icon. A choice applies at once (the list is
-         already loaded, so there's nothing to wait for); the button closes it. -->
+    <!-- "Filter": the same framed card as the Library's (the theme's nn-filter-panel),
+         under the Filters icon. A choice applies at once (the list is already loaded,
+         so there's nothing to wait for); the button closes it. The heading and the
+         button stay put; the fold-out sections between them scroll (no scrollbar). -->
     @if (open()) {
-      <aside class="nn-filter-panel fb__panel" role="dialog" [id]="panelId" [attr.aria-labelledby]="panelId + '-title'">
-        <span class="nn-corner nn-corner--tl" aria-hidden="true"></span>
-        <span class="nn-corner nn-corner--tr" aria-hidden="true"></span>
+      <aside class="nn-filter-panel nn-panel--framed fb__panel" role="dialog" [id]="panelId" [attr.aria-labelledby]="panelId + '-title'">
+        <div class="nn-filter-panel__body nn-filter-panel__body--fixed-ends">
+          <header class="nn-filter-panel__heading">
+            <h2 [id]="panelId + '-title'">Filter</h2>
+            <button type="button" class="nn-link nn-filter-panel__reset" (click)="resetFilters()">Reset</button>
+            <button type="button" class="nn-filter-panel__close" aria-label="Close filters" (click)="open.set(false)">
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+          </header>
 
-        <header class="nn-filter-panel__heading">
-          <h2 [id]="panelId + '-title'">Filter</h2>
-          <button type="button" class="nn-link nn-filter-panel__reset" (click)="resetFilters()">Reset</button>
-          <button type="button" class="nn-filter-panel__close" aria-label="Close filters" (click)="open.set(false)">
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-          </button>
-        </header>
+          <div class="nn-divider"><span class="nn-divider__mark"></span></div>
 
-        <div class="nn-divider"><span class="nn-divider__mark"></span></div>
-
-        @for (f of shownFilters(); track f.key) {
-          <fieldset>
-            <legend>{{ f.label }}</legend>
-            @if (f.options.length === 0) {
-              <!-- An empty list (e.g. no loans yet) has nothing to filter by -->
-              <p class="nn-muted fb__no-options">Nothing to choose from yet.</p>
-            } @else if (f.kind === 'choices') {
-              <!-- Radio buttons, with "Any …" for no filter -->
-              <div class="nn-filter-panel__choices">
-                <label>
-                  <input type="radio" [name]="panelId + '-' + f.key" [checked]="valueOf(f.key) === ''" (change)="setFilter(f.key, '')" />
-                  <span>{{ f.allLabel }}</span>
-                </label>
-                @for (o of f.options; track o.value) {
-                  <label>
-                    <input type="radio" [name]="panelId + '-' + f.key" [checked]="valueOf(f.key) === o.value" (change)="setFilter(f.key, o.value)" />
-                    <span>{{ o.label }}</span>
-                  </label>
+          <app-scroll-area label="Filters">
+            @for (f of shownFilters(); track f.key) {
+              <!-- A closed section still says what's chosen -->
+              <details class="nn-filter-panel__section" [open]="openSections().has(f.key)">
+                <summary>
+                  <span class="nn-filter-panel__label">{{ f.label }}</span>
+                  <span class="nn-filter-panel__value" [class.is-set]="!!valueOf(f.key)">{{ choiceOf(f) }}</span>
+                </summary>
+                @if (f.options.length === 0) {
+                  <!-- An empty list (e.g. no loans yet) has nothing to filter by -->
+                  <p class="nn-muted fb__no-options">Nothing to choose from yet.</p>
+                } @else if (f.kind === 'choices') {
+                  <!-- Radio buttons side by side, with "Any …" for no filter -->
+                  <fieldset>
+                    <legend class="visually-hidden">{{ f.label }}</legend>
+                    <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">
+                      <label>
+                        <input type="radio" [name]="panelId + '-' + f.key" [checked]="valueOf(f.key) === ''" (change)="setFilter(f.key, '')" />
+                        <span>{{ f.allLabel }}</span>
+                      </label>
+                      @for (o of f.options; track o.value) {
+                        <label>
+                          <input type="radio" [name]="panelId + '-' + f.key" [checked]="valueOf(f.key) === o.value" (change)="setFilter(f.key, o.value)" />
+                          <span>{{ o.label }}</span>
+                        </label>
+                      }
+                    </div>
+                  </fieldset>
+                } @else {
+                  <!-- Chips in one row that scrolls sideways (arrows as tall as the chips;
+                       swipe on phones): click one to filter by it, again to take it off -->
+                  <app-scroll-strip class="nn-filter-panel__chips--row" [label]="f.label">
+                    @for (o of f.options; track o.value) {
+                      <button
+                        type="button"
+                        class="nn-chip"
+                        [class.is-active]="valueOf(f.key) === o.value"
+                        [attr.aria-pressed]="valueOf(f.key) === o.value"
+                        (click)="setFilter(f.key, valueOf(f.key) === o.value ? '' : o.value)"
+                      >
+                        {{ o.label }}
+                      </button>
+                    }
+                  </app-scroll-strip>
                 }
-              </div>
-            } @else {
-              <!-- Chips: click one to filter by it, again to take it off. A long list shows
-                   the first few (and the one that's on) behind "More", as in the Library. -->
-              <div class="nn-filter-panel__chips">
-                @for (o of chipOptions(f); track o.value) {
-                  <button
-                    type="button"
-                    class="nn-chip"
-                    [class.is-active]="valueOf(f.key) === o.value"
-                    [attr.aria-pressed]="valueOf(f.key) === o.value"
-                    (click)="setFilter(f.key, valueOf(f.key) === o.value ? '' : o.value)"
-                  >
-                    {{ o.label }}
-                  </button>
-                }
-                @if (hiddenChipCount(f) > 0) {
-                  <button type="button" class="nn-chip nn-filter-panel__more" (click)="showAll(f.key)">
-                    <i class="bi bi-plus" aria-hidden="true"></i>More
-                  </button>
-                }
-              </div>
+              </details>
             }
-          </fieldset>
-        }
+          </app-scroll-area>
 
-        <div class="nn-divider"><span class="nn-divider__mark"></span></div>
+          <div class="nn-divider"><span class="nn-divider__mark"></span></div>
 
-        <button type="button" class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply" (click)="open.set(false)">
-          <i class="bi bi-search" aria-hidden="true"></i>{{ showLabel() }}
-        </button>
-
-        <span class="nn-filter-panel__art" aria-hidden="true"></span>
+          <button type="button" class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply" (click)="open.set(false)">
+            <i class="bi bi-search" aria-hidden="true"></i>{{ showLabel() }}
+          </button>
+        </div>
       </aside>
     }
   </div>

@@ -201,8 +201,8 @@ export class MyOwnedBooksComponent {
     const formats = present(books.map((b) => b.bookType)).sort((a, b) => a - b);
     const statuses = (['shelf', 'lent', 'down'] as ShelfStatus[]).filter((st) => books.some((b) => this.shelfStatus(b) === st));
     return [
-      { key: 'genre', label: 'Genre', allLabel: 'All genres', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },
-      { key: 'bookType', label: 'Format', allLabel: 'All formats', options: formats.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })) },
+      { key: 'genre', label: 'Genre', allLabel: 'Any genre', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },
+      { key: 'bookType', label: 'Format', allLabel: 'Any format', options: formats.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })) },
       { key: 'status', label: 'Status', allLabel: 'Any status', kind: 'choices', options: statuses.map((st) => ({ value: st, label: STATUS_LABELS[st] })) },
     ];
   });

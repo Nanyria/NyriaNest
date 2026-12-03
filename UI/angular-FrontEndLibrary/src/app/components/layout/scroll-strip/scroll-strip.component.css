@@ -21,7 +21,8 @@
   position: relative; /* offsetLeft of the items is measured from here */
   display: flex;
   gap: var(--nn-space-3);
-  padding: 4px 2px 10px; /* room for the hover lift, focus ring and shadows */
+  /* room for the hover lift, focus ring and shadows; a container can set --strip-pad */
+  padding: var(--strip-pad, 4px 2px 10px);
   overflow-x: auto;
   scrollbar-width: none;
   /* Fade the edges that have more content beyond them */
@@ -44,8 +45,9 @@
   position: absolute;
   top: 50%;
   z-index: 2;
-  width: 42px;
-  height: 42px;
+  /* A container can match its items with --strip-arrow-size (e.g. the Filter card's chips) */
+  width: var(--strip-arrow-size, 42px);
+  height: var(--strip-arrow-size, 42px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -54,7 +56,7 @@
   background: radial-gradient(circle at 35% 30%, #f6e3b5, #e2c48a);
   box-shadow: var(--nn-shadow);
   color: var(--nn-ink-strong);
-  font-size: 1.1rem;
+  font-size: var(--strip-arrow-font, 1.1rem);
   cursor: pointer;
   transition: opacity 0.15s, transform 0.15s;
 }

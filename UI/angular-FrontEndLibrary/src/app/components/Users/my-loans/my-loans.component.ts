@@ -142,7 +142,7 @@ export class MyLoansComponent {
     {
       key: 'owner',
       label: 'Owner',
-      allLabel: 'All owners',
+      allLabel: 'Any owner',
       options: ownerOptions(this.view() === 'history' ? this.pastLoans() : this.loans()),
     },
   ]);

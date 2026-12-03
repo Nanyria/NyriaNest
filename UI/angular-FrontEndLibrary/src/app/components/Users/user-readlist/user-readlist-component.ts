@@ -89,9 +89,9 @@ export class UserReadlistComponent {
     const genres = present(books.map((b) => b.genre)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b]));
     const formats = present(books.map((b) => b.bookType)).sort((a, b) => a - b);
     return [
-      { key: 'genre', label: 'Genre', allLabel: 'All genres', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },
-      { key: 'bookType', label: 'Format', allLabel: 'All formats', options: formats.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })) },
-      { key: 'owner', label: 'Owner', allLabel: 'All owners', options: ownerOptions(books) },
+      { key: 'genre', label: 'Genre', allLabel: 'Any genre', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },
+      { key: 'bookType', label: 'Format', allLabel: 'Any format', options: formats.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })) },
+      { key: 'owner', label: 'Owner', allLabel: 'Any owner', options: ownerOptions(books) },
       // Friends' physical books only: can I borrow it?
       { key: 'status', label: 'Status', allLabel: 'Any status', kind: 'choices', options: lendingOptions(books) },
     ];

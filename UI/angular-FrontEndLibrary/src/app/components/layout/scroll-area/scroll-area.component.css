@@ -1,0 +1,93 @@
+/* A flex column all the way down, so the viewport takes whatever height the host is
+   given and scrolls inside it */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+}
+
+.area.can-scroll-up {
+  --fade-top: 40px;
+}
+
+.area.can-scroll-down {
+  --fade-bottom: 48px;
+}
+
+.area__viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Fade the edges that have more content beyond them */
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+
+.area__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+/* While it scrolls, room at the end, so at the bottom the last items sit clear of where
+   the down arrow was (and no item hides under the arrow for good). Only then: content
+   that fits keeps its own height. */
+.area.can-scroll-up .area__content,
+.area.can-scroll-down .area__content {
+  padding-bottom: calc(var(--area-arrow-size, 34px) + 8px);
+}
+
+/* Round gold arrows on the faded edges, as on the sideways strips */
+.area__arrow {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  width: var(--area-arrow-size, 34px);
+  height: var(--area-arrow-size, 34px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--nn-gold);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f6e3b5, #e2c48a);
+  box-shadow: var(--nn-shadow);
+  color: var(--nn-ink-strong);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.area__arrow--up {
+  top: 2px;
+}
+
+.area__arrow--down {
+  bottom: 2px;
+}
+
+.area__arrow:hover:not(:disabled) {
+  transform: translateX(-50%) scale(1.06);
+}
+
+/* At an end there's nothing more to scroll to */
+.area__arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}

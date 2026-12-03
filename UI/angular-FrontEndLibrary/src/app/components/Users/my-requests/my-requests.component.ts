@@ -138,12 +138,12 @@ export class MyRequestsComponent {
   // The filters offer only what the list on show has; History adds Status
   readonly filterDefs = computed((): FilterDef[] => {
     if (this.view() === 'current') {
-      return [{ key: 'owner', label: 'Owner', allLabel: 'All owners', options: requestOwnerOptions(this.allRows()) }];
+      return [{ key: 'owner', label: 'Owner', allLabel: 'Any owner', options: requestOwnerOptions(this.allRows()) }];
     }
     const rows = this.pastRows();
     return [
       { key: 'status', label: 'Status', allLabel: 'Any status', options: historyStatusOptions(rows), kind: 'choices' },
-      { key: 'owner', label: 'Owner', allLabel: 'All owners', options: requestOwnerOptions(rows) },
+      { key: 'owner', label: 'Owner', allLabel: 'Any owner', options: requestOwnerOptions(rows) },
     ];
   });
 
