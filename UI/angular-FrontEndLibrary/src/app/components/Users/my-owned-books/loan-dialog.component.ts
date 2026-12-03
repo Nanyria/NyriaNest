@@ -72,8 +72,20 @@ export class LoanDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // The friend said when it came back (#85): start from their date, the owner may change it
+    const reported = this.book().reportedReturnedDate;
+    if (this.mode() === 'return' && reported) this.returnedOn.setValue(dateOnly(reported));
     this.returnedOn.addValidators(notBefore(() => this.lentOnDay()));
     this.returnedOn.updateValueAndValidity();
+  }
+
+  /** Return mode for a book the friend has reported returned: the owner confirms */
+  isConfirm(): boolean {
+    return this.mode() === 'return' && !!this.book().reportedReturnedDate;
+  }
+
+  reportedText(): string {
+    return formatDay(this.book().reportedReturnedDate);
   }
 
   /** The day it was lent, the earliest it can have come back */
