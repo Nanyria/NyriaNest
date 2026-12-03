@@ -33,6 +33,17 @@ namespace NyriaNest.Application.DTOs.Books
         DateOnly? ReturnedOn,
         [MaxLength(BookChangeReason.MaxLength)] string? Reason);
 
+    /// <summary>
+    /// The body of PUT api/my/books/{id}/due-date (#133): the ongoing loan's new due date,
+    /// not before the book was lent. A passed date is fine: the loan is then overdue.
+    /// </summary>
+    public record ChangeDueDateRequest([Required] DateOnly? DueDate);
+
+    /// <summary>The body of PUT api/Book/{id}/due-date: the owner's request plus a reason, as for lending.</summary>
+    public record AdminChangeDueDateRequest(
+        [Required] DateOnly? DueDate,
+        [MaxLength(BookChangeReason.MaxLength)] string? Reason);
+
     public static class BorrowerNameLimit
     {
         public const int MaxLength = 100; // CheckedOutItem.BorrowerName's column

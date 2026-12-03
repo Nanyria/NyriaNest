@@ -91,6 +91,14 @@ public class BookController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
+    // #133: a new due date for a loan on someone's book; the owner and a friend who has it are told
+    [HttpPut("{bookId:int}/due-date")]
+    public async Task<IActionResult> ChangeDueDate(int bookId, [FromBody] AdminChangeDueDateRequest body)
+    {
+        var response = await _loanService.ChangeDueDateAsAdminAsync(bookId, User.GetUserId(), body);
+        return StatusCode((int)response.StatusCode, response);
+    }
+
     [HttpPut("{bookId:int}/admin-status")]
     public async Task<IActionResult> SetAdminStatus(int bookId, [FromBody] AdminStatusRequest body)
     {
