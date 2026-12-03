@@ -1,3 +1,98 @@
+<!-- The section's heading and tabs are in the My books frame (UserPageComponent).
+     Two cards as on Loans: Requested (every open request; the current list) and History
+     (10f: the answered ones, ?view=history; no number). History again = back. -->
+@let inHistory = view() === 'history';
+<ul class="nn-stats mr-stats" aria-label="Your requests at a glance">
+  <li>
+    <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory" (click)="showView('current')">
+      <i class="bi bi-hourglass-split nn-stat__icon" aria-hidden="true"></i>
+      <span class="nn-stat__number">{{ openCount() ?? '–' }}</span>
+      <span class="nn-stat__label">Requested</span>
+    </button>
+  </li>
+  <li>
+    <button type="button" class="nn-stat mr-stat--history" [attr.aria-pressed]="inHistory" (click)="showView('history')">
+      <i class="bi bi-clock-history nn-stat__icon" aria-hidden="true"></i>
+      <span class="nn-stat__label">History</span>
+    </button>
+  </li>
+</ul>
+
+@if (inHistory) {
+  @let h = history();
+  @if (h.kind === 'loading' || h.kind === 'idle') {
+    <p class="nn-page-state" aria-busy="true">Loading your past requests…</p>
+  } @else if (h.kind === 'error') {
+    <div class="nn-page-state">
+      <p>Couldn't load your past requests.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <app-filter-bar
+      [filters]="filterDefs()"
+      [sortOptions]="sortOptions.history"
+      [defaultSort]="defaultSort.history"
+      searchPlaceholder="Title, author or owner…"
+      [resultCount]="shownPast().length"
+      [totalCount]="h.rows.length"
+      [resultNoun]="['request', 'requests']"
+    />
+
+    @if (h.rows.length === 0) {
+      <div class="nn-page-state">
+        <p>Your requests show up here once they've been answered.</p>
+      </div>
+    } @else if (shownPast().length === 0) {
+      <div class="nn-page-state">
+        <p>No requests match these filters.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <div class="nn-table-wrap">
+        <table class="nn-table">
+          <thead>
+            <tr>
+              <th scope="col">Book</th>
+              <th scope="col">Owner</th>
+              <th scope="col">Status</th>
+              <th scope="col">Asked</th>
+              <th scope="col">Answered</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of shownPast(); track r.id) {
+              @let t = historyTags[r.status];
+              <tr class="nn-table__row">
+                <td>
+                  <div class="nn-table__book">
+                    <img class="nn-cover nn-table__cover" [src]="r.cover || fallbackCover" alt="" />
+                    <div>
+                      <div class="nn-table__title">{{ r.title }}</div>
+                      <div class="nn-table__author">{{ r.author }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="mr-cell-owner">
+                  <span class="mr-since-label">Owner </span>{{ r.owner }}
+                </td>
+                <td class="mr-cell-status">
+                  <span class="nn-tag" [class]="t.cls">{{ t.text }}</span>
+                  <div class="mr-detail">{{ t.detail(r.owner) }}</div>
+                </td>
+                <td class="mr-cell-since">
+                  <span class="mr-since-label">Asked </span>{{ formatMoment(r.askedAt) }}
+                </td>
+                <td class="mr-cell-since">
+                  <span class="mr-since-label">Answered </span>{{ formatMoment(r.answeredAt) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+} @else {
 @let s = state();
 @if (s.kind === 'loading') {
   <p class="nn-page-state" aria-busy="true">Loading your requests…</p>
@@ -11,8 +106,8 @@
        with no requests, so the page keeps its shape (as Loans). -->
   <app-filter-bar
     [filters]="filterDefs()"
-    [sortOptions]="sortOptions"
-    defaultSort="waiting"
+    [sortOptions]="sortOptions.current"
+    [defaultSort]="defaultSort.current"
     searchPlaceholder="Title, author or owner…"
     [resultCount]="rows().length"
     [totalCount]="s.rows.length"
@@ -78,4 +173,5 @@
     </table>
   </div>
   }
+}
 }

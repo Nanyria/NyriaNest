@@ -37,14 +37,34 @@
   white-space: nowrap;
 }
 
+/* ---------- The cards: the theme's nn-stats, the size of one of Loans' four ---------- */
+.mr-stats {
+  grid-auto-columns: calc((100% - 3 * var(--nn-space-3)) / 4);
+}
+
+/* History has no number (it opens the list): the word fills both rows, centred beside the icon */
+.mr-stat--history .nn-stat__label {
+  grid-row: 1 / span 2;
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+
 /* ---------- Phones: the book, status, waiting since and Withdraw, one under another ---------- */
 @media (max-width: 640px) {
+  /* Two cards share the width */
+  .mr-stats {
+    grid-auto-columns: 1fr;
+  }
+
   .mr-cell-status,
+  .mr-cell-owner,
   .mr-cell-since,
   .mr-cell-actions {
     grid-column: 1 / -1;
   }
 
+  /* History's Owner, as the dates: "Owner Anna" on its own line */
+  .mr-cell-owner,
   .mr-cell-since {
     font-size: 0.85rem;
     color: var(--nn-ink-muted);

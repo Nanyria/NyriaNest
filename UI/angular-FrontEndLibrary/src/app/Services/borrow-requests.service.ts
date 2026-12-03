@@ -23,9 +23,13 @@ export class BorrowRequestsService {
     return this.http.get<ApiResponse<BorrowRequest[]>>(`${this.apiUrl}/incoming`);
   }
 
-  // The friend: my open requests, longest waiting first
-  getMine(): Observable<ApiResponse<BorrowRequest[]>> {
-    return this.http.get<ApiResponse<BorrowRequest[]>>(`${this.apiUrl}/mine`);
+  // The friend: my open requests, longest waiting first. includeAnswered (10f): the finished
+  // ones follow, newest answer first (Queued left out)
+  getMine(includeAnswered = false): Observable<ApiResponse<BorrowRequest[]>> {
+    return this.http.get<ApiResponse<BorrowRequest[]>>(
+      `${this.apiUrl}/mine`,
+      includeAnswered ? { params: { includeAnswered: 'true' } } : {},
+    );
   }
 
   // The owner lends the book (a normal 1-month loan); the other open requests

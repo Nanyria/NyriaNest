@@ -1,121 +1,59 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, Observable, forkJoin, of } from 'rxjs';
-import { catchError, map, startWith, switchMap } from 'rxjs/operators';
-import { ApiResponse, BorrowRequest, MyReservation } from '../../../Models/interfaces';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BehaviorSubject, Observable, combineLatest, forkJoin, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
+import { ApiResponse, MyReservation } from '../../../Models/interfaces';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { WithdrawRequestService } from '../../../Services/withdraw-request.service';
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
-import { SHARED_LIBRARY_OWNER } from '../../../Helpers/my-loans';
+import { DATE_AND_TITLE_SORTS } from '../../../Helpers/sort-options';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
-
-// One row: an open request (the book was free when I asked) or a reservation (it was
-// lent out). To the friend both are "Requested": when the book is free, the owner
-// chooses between everyone who asked, so there's no place in line to show.
-export interface RequestRow {
-  kind: 'request' | 'reservation';
-  id: number;            // the request's id, or the reservation's
-  bookId: number;
-  title: string;
-  author: string;
-  cover: string | null;
-  owner: string | null;  // null for a shared-library book (only reservations)
-  waitingSince: string;
-  expectedBack: string | null;
-}
+import {
+  DEFAULT_REQUEST_SORT,
+  HISTORY_TAGS,
+  PastRequestRow,
+  RequestRow,
+  RequestsView,
+  fromRequest,
+  fromReservation,
+  historyStatusOptions,
+  longestWaitingFirst,
+  pastRequests,
+  readRequestsQuery,
+  requestOwnerOptions,
+  shownPastRequests,
+  shownRequests,
+} from '../../../Helpers/my-requests';
 
 type ViewState =
   | { kind: 'loading' }
   | { kind: 'error' }
   | { kind: 'ready'; rows: RequestRow[] };
 
-const fromRequest = (r: BorrowRequest): RequestRow => ({
-  kind: 'request',
-  id: r.id,
-  bookId: r.bookId,
-  title: r.bookTitle,
-  author: r.bookAuthor,
-  cover: r.coverImagePath,
-  owner: r.ownerUserName,
-  waitingSince: r.requestedAt,
-  expectedBack: null,
-});
+// History is loaded only when it's opened ('idle' until then)
+type HistoryState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; rows: PastRequestRow[] };
 
-const fromReservation = (r: MyReservation): RequestRow => ({
-  kind: 'reservation',
-  id: r.id,
-  bookId: r.bookId,
-  title: r.book.title,
-  author: r.book.author,
-  cover: r.book.coverImagePath,
-  owner: r.ownerUserName,
-  waitingSince: r.reservationDate,
-  expectedBack: r.expectedBackDate,
-});
-
-// Longest waiting first, as the owner sees them. ISO dates sort correctly as text.
-const longestWaitingFirst = (rows: RequestRow[]) =>
-  [...rows].sort((a, b) => a.waitingSince.localeCompare(b.waitingSince) || a.bookId - b.bookId);
-
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
-
-// ---------- Search, Owner and sort (#85 10f), in the URL as on Loans ----------
-export type RequestSort = 'waiting' | 'title';
-
-export interface RequestsQuery {
-  q?: string;
-  owner?: string;
-  sort: RequestSort;
-}
-
-const SORT_OPTIONS: FilterOption[] = [
-  { value: 'waiting', label: 'Longest waiting' },
-  { value: 'title', label: 'Title A → Z' },
-];
-
-export function readRequestsQuery(p: ParamMap): RequestsQuery {
-  return {
-    q: p.get('q') ?? undefined,
-    owner: p.get('owner') ?? undefined,
-    sort: p.get('sort') === 'title' ? 'title' : 'waiting',
-  };
-}
-
-/** The Owner filter's value: the friend's user name, or "Shared library" (as on Loans) */
-const ownerKey = (r: RequestRow) => r.owner ?? SHARED_LIBRARY_OWNER;
-
-/** Only the owners in the list: friends A → Z, then Shared library */
-export function requestOwnerOptions(rows: RequestRow[]): FilterOption[] {
-  const friends = [...new Set(rows.map((r) => r.owner).filter((n): n is string => !!n))].sort(byText);
-  const options = friends.map((n) => ({ value: n, label: n }));
-  if (rows.some((r) => !r.owner)) options.push({ value: SHARED_LIBRARY_OWNER, label: SHARED_LIBRARY_OWNER });
-  return options;
-}
-
-/** The rows to show: search (title, author, owner), Owner, then sorted (rows come longest waiting first) */
-export function shownRequests(rows: RequestRow[], query: RequestsQuery): RequestRow[] {
-  const text = query.q?.trim().toLowerCase();
-  const shown = rows.filter(
-    (r) =>
-      (!text ||
-        r.title.toLowerCase().includes(text) ||
-        r.author.toLowerCase().includes(text) ||
-        ownerKey(r).toLowerCase().includes(text)) &&
-      (query.owner === undefined || ownerKey(r) === query.owner),
-  );
-  return query.sort === 'title' ? [...shown].sort((a, b) => byText(a.title, b.title)) : shown;
-}
+// The same words on both views; the date is when I asked (Current) or it was answered (History)
+const SORT_OPTIONS: Record<RequestsView, FilterOption[]> = {
+  current: DATE_AND_TITLE_SORTS,
+  history: DATE_AND_TITLE_SORTS,
+};
 
 const resultOf = <T,>(res: ApiResponse<T[]>): T[] => {
   if (!res.isSuccess) throw new Error('not loaded');
   return res.result ?? [];
 };
 
-// My requests (#85 10a): the books I've asked friends to lend me, both kinds in one
-// list, with Withdraw. Replaces the old My reservations page. Search, Owner and sort
-// are in the filter bar (10f), kept in the URL.
+// Requests (#85 10a): the books I've asked friends to lend me, both kinds in one list, with
+// Withdraw. Replaces the old My reservations page. Search, Owner and sort are in the filter
+// bar (10f), kept in the URL. Two cards as on Loans: Requested (the open ones) and History
+// (10f: the answered ones, ?view=history, no number). The rules are in Helpers/my-requests.ts.
 @Component({
   selector: 'app-my-requests',
   standalone: true,
@@ -132,9 +70,13 @@ export class MyRequestsComponent {
   private userActions = inject(UserActionsService);
   private withdrawRequests = inject(WithdrawRequestService);
   private refresh$ = new BehaviorSubject<void>(undefined);
+  private historyRefresh$ = new BehaviorSubject<void>(undefined);
 
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly formatMoment = formatMoment;
+  readonly sortOptions = SORT_OPTIONS;
+  readonly defaultSort = DEFAULT_REQUEST_SORT;
+  readonly historyTags = HISTORY_TAGS;
 
   readonly state = toSignal(
     this.refresh$.pipe(
@@ -155,32 +97,81 @@ export class MyRequestsComponent {
     { initialValue: { kind: 'loading' } as ViewState },
   );
 
-  readonly sortOptions = SORT_OPTIONS;
-
   readonly query = toSignal(this.route.queryParamMap.pipe(map(readRequestsQuery)), {
     initialValue: readRequestsQuery(this.route.snapshot.queryParamMap),
   });
+
+  readonly view = computed(() => this.query().view);
+
+  // Loaded when History is opened, and again on Try again
+  readonly history = toSignal(
+    combineLatest([
+      this.route.queryParamMap.pipe(map((p) => readRequestsQuery(p).view), distinctUntilChanged()),
+      this.historyRefresh$,
+    ]).pipe(
+      switchMap(([view]) =>
+        view !== 'history'
+          ? of<HistoryState>({ kind: 'idle' })
+          : this.borrowRequests.getMine(true).pipe(
+              map((res): HistoryState => ({ kind: 'ready', rows: pastRequests(resultOf(res)) })),
+              catchError(() => of<HistoryState>({ kind: 'error' })),
+              startWith<HistoryState>({ kind: 'loading' }),
+            ),
+      ),
+    ),
+    { initialValue: { kind: 'idle' } as HistoryState },
+  );
 
   private readonly allRows = computed(() => {
     const s = this.state();
     return s.kind === 'ready' ? s.rows : [];
   });
 
-  readonly filterDefs = computed((): FilterDef[] => [
-    { key: 'owner', label: 'Owner', allLabel: 'All owners', options: requestOwnerOptions(this.allRows()) },
-  ]);
+  private readonly pastRows = computed(() => {
+    const h = this.history();
+    return h.kind === 'ready' ? h.rows : [];
+  });
+
+  /** The Requested card: every open request; null while loading or after an error ("–") */
+  readonly openCount = computed(() => (this.state().kind === 'ready' ? this.allRows().length : null));
+
+  // The filters offer only what the list on show has; History adds Status
+  readonly filterDefs = computed((): FilterDef[] => {
+    if (this.view() === 'current') {
+      return [{ key: 'owner', label: 'Owner', allLabel: 'All owners', options: requestOwnerOptions(this.allRows()) }];
+    }
+    const rows = this.pastRows();
+    return [
+      { key: 'status', label: 'Status', allLabel: 'Any status', options: historyStatusOptions(rows), kind: 'choices' },
+      { key: 'owner', label: 'Owner', allLabel: 'All owners', options: requestOwnerOptions(rows) },
+    ];
+  });
 
   readonly rows = computed(() => shownRequests(this.allRows(), this.query()));
+  readonly shownPast = computed(() => shownPastRequests(this.pastRows(), this.query()));
 
   retry() {
-    this.refresh$.next();
+    if (this.view() === 'history') this.historyRefresh$.next();
+    else this.refresh$.next();
+  }
+
+  // ---------- The cards: Requested (current) and History; History again = back ----------
+  // Each view has its own filters and sort, so switching clears them
+  showView(view: RequestsView) {
+    const next = view === 'history' && this.view() === 'history' ? 'current' : view;
+    if (next === this.view()) return;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: next === 'history' ? 'history' : null, q: null, owner: null, status: null, sort: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   // "No requests match": the search box follows the URL, so this clears it too
   clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: null, owner: null },
+      queryParams: { q: null, owner: null, status: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -199,7 +190,8 @@ export class MyRequestsComponent {
       : `checked out${back}`;
   }
 
-  // Asks first and says how it went (the same as in the Library); then the list reloads
+  // Asks first and says how it went (the same as in the Library); then the list reloads.
+  // A withdrawn request is history now, so History reloads too next time it's opened.
   async withdraw(r: RequestRow) {
     const withdrawn = await this.withdrawRequests.withdraw({
       title: r.title,
