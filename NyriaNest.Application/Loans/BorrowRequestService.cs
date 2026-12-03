@@ -24,7 +24,8 @@ namespace NyriaNest.Application.Loans
     public interface IBorrowRequestService
     {
         Task<APIResponse<BorrowRequestDto>> RequestAsync(string borrowerId, int bookId);
-        Task<APIResponse<BorrowRequestDto>> AcceptAsync(string ownerId, int requestId);
+        /// <summary>The owner lends the book to this friend, due on dueDate (today or later; a month from now when left out, #133).</summary>
+        Task<APIResponse<BorrowRequestDto>> AcceptAsync(string ownerId, int requestId, DateOnly? dueDate = null);
         Task<APIResponse<BorrowRequestDto>> DeclineAsync(string ownerId, int requestId);
         Task<APIResponse<BorrowRequestDto>> CancelAsync(string borrowerId, int requestId);
 
@@ -119,7 +120,7 @@ namespace NyriaNest.Application.Loans
             return saved ?? Ok(ToDto(request, book, borrowerName));
         }
 
-        public async Task<APIResponse<BorrowRequestDto>> AcceptAsync(string ownerId, int requestId)
+        public async Task<APIResponse<BorrowRequestDto>> AcceptAsync(string ownerId, int requestId, DateOnly? dueDate = null)
         {
             var request = await OwnersRequestAsync(ownerId, requestId);
             if (request == null)
@@ -134,6 +135,9 @@ namespace NyriaNest.Application.Loans
                 return Failure(HttpStatusCode.Conflict, "This book is already lent out. Mark it returned first.");
 
             var now = Now;
+            // #133: lent today, so due today at the earliest; a chosen day counts from midnight UTC
+            if (dueDate < DateOnly.FromDateTime(now))
+                return Failure(HttpStatusCode.BadRequest, "The due date can't be before today.");
             var ownerName = book.Owner?.UserName ?? "";
             var borrowerName = request.Borrower.UserName ?? "";
 
@@ -143,7 +147,9 @@ namespace NyriaNest.Application.Loans
                 BookId = book.BookId,
                 UserId = request.BorrowerId,
                 CheckOutDate = now,
-                ReturnDate = now.AddMonths(AvailabilityService.LoanPeriodMonths),
+                ReturnDate = dueDate is { } chosen
+                    ? chosen.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
+                    : now.AddMonths(AvailabilityService.LoanPeriodMonths),
             };
             _db.CheckOutItems.Add(loan);
             book.CheckedOutBy = loan;

@@ -245,6 +245,39 @@ public class BorrowRequestServiceTests : IDisposable
         told.BookId.Should().Be(_bookId);
     }
 
+    // #133: the owner chooses the due date when accepting, from today on (a month when left out)
+    [Theory]
+    [InlineData(0)]  // due the day it's lent
+    [InlineData(10)]
+    public async Task Accepting_with_a_due_date_uses_it(int daysFromToday)
+    {
+        var asked = await RequestAsync(_friend, _bookId);
+        var dueDate = DateOnly.FromDateTime(_clock.UtcNow).AddDays(daysFromToday);
+
+        var result = await AcceptAsync(_owner, asked.Result.Id, dueDate);
+
+        result.IsSuccess.Should().BeTrue(string.Join(", ", result.ErrorMessages));
+        using var db = _db.CreateContext();
+        var due = dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        (await db.CheckOutItems.SingleAsync(l => l.BookId == _bookId, Ct)).ReturnDate.Should().Be(due);
+        (await db.Books.SingleAsync(b => b.BookId == _bookId, Ct)).AvailabilityDate.Should().Be(due);
+    }
+
+    [Fact]
+    public async Task Accepting_with_a_due_date_before_today_is_400_and_lends_nothing()
+    {
+        var asked = await RequestAsync(_friend, _bookId);
+        var yesterday = DateOnly.FromDateTime(_clock.UtcNow).AddDays(-1);
+
+        var result = await AcceptAsync(_owner, asked.Result.Id, yesterday);
+
+        result.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var db = _db.CreateContext();
+        (await db.BorrowRequests.SingleAsync(Ct)).Status.Should().Be(BorrowRequestStatus.Requested);
+        (await db.CheckOutItems.AnyAsync(l => l.BookId == _bookId, Ct)).Should().BeFalse();
+        (await db.NotificationItems.AnyAsync(n => n.UserId == _friend.Id, Ct)).Should().BeFalse();
+    }
+
     [Fact]
     public async Task Accepting_one_puts_the_other_open_requests_in_the_queue_in_the_order_they_asked()
     {
@@ -489,10 +522,10 @@ public class BorrowRequestServiceTests : IDisposable
         return await Service(db).RequestAsync(who.Id, bookId);
     }
 
-    private async Task<APIResponse<BorrowRequestDto>> AcceptAsync(User who, int requestId)
+    private async Task<APIResponse<BorrowRequestDto>> AcceptAsync(User who, int requestId, DateOnly? dueDate = null)
     {
         using var db = _db.CreateContext();
-        return await Service(db).AcceptAsync(who.Id, requestId);
+        return await Service(db).AcceptAsync(who.Id, requestId, dueDate);
     }
 
     private async Task<APIResponse<BorrowRequestDto>> DeclineAsync(User who, int requestId)

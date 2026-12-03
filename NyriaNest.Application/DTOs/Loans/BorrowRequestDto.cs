@@ -29,6 +29,12 @@ namespace NyriaNest.Application.DTOs.Loans
         public int BookId { get; set; }
     }
 
+    /// <summary>
+    /// The body of PUT api/borrow-requests/{id}/accept, optional (#133). DueDate: today or later;
+    /// a month from now when left out.
+    /// </summary>
+    public record AcceptBorrowRequestDto(DateOnly? DueDate);
+
     /// <summary>The body of PUT api/borrow-requests/{id}/admin-cancel: the reason the friend and the owner are told (#50).</summary>
     public record AdminCancelBorrowRequestDto([MaxLength(BookChangeReason.MaxLength)] string? Reason);
 }
