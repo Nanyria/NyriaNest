@@ -10,13 +10,14 @@
 /* ---------- Shelf: one row of covers, title and author centred below ----------
    No card box, so the books read as if laid out on the parchment. The
    surrounding scroll strip does the scrolling. */
+/* The same scale as the compact grid (2026-12-03): 110px covers, 2:3 */
 .books--shelf {
   display: flex;
-  gap: var(--nn-space-5);
+  gap: var(--nn-space-4);
 }
 
 .books--shelf .book {
-  flex: 0 0 140px;
+  flex: 0 0 110px;
   padding: 0;
   border: none;
   background: none;
@@ -29,7 +30,7 @@
 
 .books--shelf .book__cover {
   width: 100%;
-  height: 210px;
+  height: 165px;
   object-fit: cover;
   box-shadow: 3px 5px 12px rgba(42, 22, 14, 0.35);
   transition: box-shadow 0.15s;
@@ -54,12 +55,12 @@
 }
 
 .books--shelf .book__title {
-  font-size: 1rem;
+  font-size: 0.92rem;
 }
 
 .books--shelf .book__author {
   max-width: 100%;
-  font-size: 0.92rem;
+  font-size: 0.82rem;
 }
 
 .book {
@@ -185,6 +186,37 @@
   margin-right: 2px;
 }
 
+/* ---------- The grid's covers: compact (2026-12-03, Library and Reading list) ----------
+   Only the plain grid: shelves and the list view keep their own sizes */
+.books--compact {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--nn-space-3);
+}
+
+.books--compact .book {
+  padding: var(--nn-space-2);
+}
+
+.books--compact .book__meta {
+  margin-top: var(--nn-space-2);
+}
+
+.books--compact .book__title {
+  font-size: 0.92rem;
+}
+
+.books--compact .book__author {
+  font-size: 0.82rem;
+}
+
+.books--compact .book__ribbon,
+.books--shelf .book__ribbon {
+  right: 6px;
+  width: 24px;
+  height: 30px;
+  font-size: 0.8rem;
+}
+
 /* ---------- List view: one compact row per book ---------- */
 .books--list {
   grid-template-columns: 1fr;
@@ -249,6 +281,12 @@
     gap: var(--nn-space-3);
   }
 
+  /* Compact: three covers across a phone */
+  .books--compact {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: var(--nn-space-2);
+  }
+
   .books--list {
     grid-template-columns: 1fr;
   }
@@ -261,4 +299,46 @@
   .books--list .book__reviews {
     display: none;
   }
+}
+
+/* A friend's book: the owner's picture (the name shows on hover) */
+.book__owner-avatar {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  align-self: center;
+  border: 1px solid var(--nn-border);
+  border-radius: 50%;
+  background-color: var(--nn-surface);
+  object-fit: cover;
+}
+
+/* On shelves it sits on the cover, where "Mine" goes */
+.book__owner-avatar--cover {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--nn-surface);
+  box-shadow: 0 1px 3px rgba(42, 22, 14, 0.35);
+}
+
+/* "Can I get it?": an icon in the bottom-left corner of the cover, in the theme's
+   status colours (the nn-tag--... class sets them; the ring matches the avatar's).
+   Shelves and grid; the list uses a tag. */
+.book__status-icon {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--nn-surface);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(42, 22, 14, 0.35);
+  font-size: 0.95rem;
+  line-height: 1;
 }

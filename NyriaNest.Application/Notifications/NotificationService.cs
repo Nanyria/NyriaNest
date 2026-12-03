@@ -43,6 +43,48 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the requester their friend request was accepted, and that nothing is shared yet (#84). Doesn't save.</summary>
         void NotifyFriendRequestAccepted(string requesterId, string accepterUserName);
 
+        /// <summary>Tells the owner a friend asks to borrow their book (#85). Doesn't save.</summary>
+        void NotifyBorrowRequested(Book book, string borrowerUserName);
+
+        /// <summary>Tells the friend the owner lent them the book, and when it's due (#85). Doesn't save.</summary>
+        void NotifyBorrowRequestAccepted(string borrowerId, Book book, string ownerUserName, DateTime dueDate);
+
+        /// <summary>Tells the friend the owner said no (#85). Doesn't save.</summary>
+        void NotifyBorrowRequestDeclined(string borrowerId, Book book, string ownerUserName);
+
+        /// <summary>Tells the friend the book went to someone else and their request stays open (#85; underneath it's queued). Doesn't save.</summary>
+        void NotifyBorrowRequestQueued(string borrowerId, Book book, string ownerUserName);
+
+        /// <summary>Tells a friend who asked while it was lent that the book is back: their request is open again and the owner chooses (#85). Doesn't save.</summary>
+        void NotifyQueueTurn(string borrowerId, Book book, string ownerUserName);
+
+        /// <summary>Tells the owner their book's queue opened, naming everyone waiting (#85). Doesn't save.</summary>
+        void NotifyQueueOpened(Book book, IReadOnlyList<string> waitingUserNames);
+
+        /// <summary>Tells the owner a friend says they returned the book, and when; the owner confirms (#85). Doesn't save.</summary>
+        void NotifyReturnReported(Book book, string borrowerUserName, DateOnly returnedOn);
+
+        /// <summary>Tells the friend the owner confirmed the book is back (#85). Doesn't save.</summary>
+        void NotifyReturnConfirmed(string borrowerId, Book book, string ownerUserName);
+
+        /// <summary>Reminds the owner a friend is still waiting for an answer (#85, the daily job). Doesn't save.</summary>
+        void NotifyRequestReminder(Book book, string borrowerUserName);
+
+        /// <summary>Tells the friend their request expired unanswered, and that they can ask again (#85, the daily job). Doesn't save.</summary>
+        void NotifyRequestExpired(string borrowerId, Book book, string ownerUserName);
+
+        /// <summary>Reminds the owner to confirm a return a friend reported (#85, the daily job). Doesn't save.</summary>
+        void NotifyReturnReminder(Book book, string borrowerUserName);
+
+        /// <summary>Tells the friend an admin cancelled their request, and why (#85, support). Doesn't save.</summary>
+        void NotifyRequestCancelledByAdmin(string borrowerId, Book book, string reason);
+
+        /// <summary>Tells the owner an admin cancelled a friend's request for their book, and why (#85, support). Doesn't save.</summary>
+        void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerUserName, string reason);
+
+        /// <summary>Tells a friend their requests for the owner's books were cancelled, once (#85). Doesn't save.</summary>
+        void NotifySharingEnded(string friendId, string ownerUserName);
+
         /// <summary>The user's notifications, newest first, one page at a time; optionally unread only.</summary>
         Task<APIResponse<PagedResult<NotificationItemDto>>> GetMyNotificationsAsync(string userId, bool unreadOnly, int page, int pageSize);
 
@@ -106,21 +148,32 @@ namespace NyriaNest.Application.Notifications
         /// <summary>One message to each person with a current interaction with the book, the owner excluded.</summary>
         private async Task NotifyOthersAsync(Book book, string whatHappened)
         {
-            // Everyone with a current interaction (#83): a reservation or a favorite. Past reviews
-            // and ratings don't count. Favorites go with the book, so they're read before the delete.
+            // Everyone with a current interaction (#83): a reservation or a favorite, and since #85 a
+            // friend who has the book and an open request. Past reviews, ratings and finished requests
+            // don't count. Favorites and requests go with the book, so they're read before the delete.
+            var borrower = book.CheckedOutBy?.UserId; // a friend's loan; a loan to a name has no user
             var reservers = book.Reservations.Select(r => r.UserId).ToHashSet();
+            var requesters = (await _dbContext.BorrowRequests
+                .Where(r => r.BookId == book.BookId && r.Status == BorrowRequestStatus.Requested)
+                .Select(r => r.BorrowerId)
+                .ToListAsync()).ToHashSet();
             var favoriters = await _dbContext.FavoriteItems
                 .Where(f => f.BookId == book.BookId)
                 .Select(f => f.UserId)
                 .ToListAsync();
 
-            // A set: one person can hold two reservations, or a reservation and a favorite. One message each.
-            var others = reservers.Union(favoriters).Where(userId => userId != book.OwnerId);
+            // A set: one person can be in several of these. One message each.
+            var others = (borrower is null ? Enumerable.Empty<string>() : [borrower])
+                .Union(reservers).Union(requesters).Union(favoriters)
+                .Where(userId => userId != book.OwnerId);
             foreach (var userId in others)
             {
-                // The reservation is the bigger loss, so it's the one that's named
-                var consequence = reservers.Contains(userId)
-                    ? "so your reservation was cancelled."
+                // The biggest loss is the one that's named: the loan, the place waiting, the request, the
+                // favorite. To a reader, asking for a lent book is a request too (#85 10j): the shared
+                // library is e-books only and never reserved, so a reservation is a friend's request.
+                var consequence = userId == borrower ? "so your loan of it ended."
+                    : reservers.Contains(userId) ? "so your request was cancelled."
+                    : requesters.Contains(userId) ? "so your request to borrow it was cancelled."
                     : "so it's no longer in your favorites.";
                 AddRemovedNotification(userId, $"{whatHappened}, {consequence}");
             }
@@ -156,6 +209,87 @@ namespace NyriaNest.Application.Notifications
                 UserId = requesterId,
                 Message = $"{accepterUserName} accepted your friend request. Do you want to share your library or e-books with {accepterUserName}? You can turn it on in Friends.",
                 Type = NotificationType.FriendRequestAccepted,
+            });
+
+        // ---- Borrow requests (#85). Each points at the book. ----
+
+        public void NotifyBorrowRequested(Book book, string borrowerUserName) =>
+            NotifyOwner(book, $"{borrowerUserName} asks to borrow \"{book.Title}\". You can answer in My books.",
+                NotificationType.LoanRequested);
+
+        public void NotifyBorrowRequestAccepted(string borrowerId, Book book, string ownerUserName, DateTime dueDate) =>
+            AddBookNotification(borrowerId, book,
+                $"{ownerUserName} lent you \"{book.Title}\". It's due back on {dueDate:yyyy-MM-dd}.",
+                NotificationType.LoanRequestAccepted);
+
+        public void NotifyBorrowRequestDeclined(string borrowerId, Book book, string ownerUserName) =>
+            AddBookNotification(borrowerId, book,
+                $"{ownerUserName} can't lend you \"{book.Title}\" this time.",
+                NotificationType.LoanRequestAnswered);
+
+        public void NotifyBorrowRequestQueued(string borrowerId, Book book, string ownerUserName) =>
+            AddBookNotification(borrowerId, book,
+                $"{ownerUserName} lent \"{book.Title}\" to someone else. Your request stays open.",
+                NotificationType.LoanRequestQueued);
+
+        public void NotifyQueueTurn(string borrowerId, Book book, string ownerUserName) =>
+            AddBookNotification(borrowerId, book,
+                $"\"{book.Title}\" is back. Your request is open and {ownerUserName} has been notified.",
+                NotificationType.ReservationAvailable);
+
+        public void NotifyQueueOpened(Book book, IReadOnlyList<string> waitingUserNames) =>
+            NotifyOwner(book, waitingUserNames.Count == 1
+                    ? $"\"{book.Title}\" is back, and {waitingUserNames[0]} is waiting to borrow it. You can answer in My books."
+                    : $"\"{book.Title}\" is back, and {waitingUserNames.Count} friends are waiting to borrow it: {string.Join(", ", waitingUserNames)}. You can choose in My books.",
+                NotificationType.LoanRequested);
+
+        public void NotifyReturnReported(Book book, string borrowerUserName, DateOnly returnedOn) =>
+            NotifyOwner(book, $"{borrowerUserName} says they returned \"{book.Title}\" on {returnedOn:yyyy-MM-dd}. Confirm it in My books once you have it.",
+                NotificationType.ReturnMarked);
+
+        public void NotifyReturnConfirmed(string borrowerId, Book book, string ownerUserName) =>
+            AddBookNotification(borrowerId, book,
+                $"{ownerUserName} confirmed that \"{book.Title}\" is back. Thanks for returning it!",
+                NotificationType.ReturnConfirmed);
+
+        public void NotifyRequestReminder(Book book, string borrowerUserName) =>
+            NotifyOwner(book, $"{borrowerUserName} is still waiting to borrow \"{book.Title}\". You can answer in My books.",
+                NotificationType.LoanRequested);
+
+        public void NotifyRequestExpired(string borrowerId, Book book, string ownerUserName) =>
+            AddBookNotification(borrowerId, book,
+                $"Your request to borrow \"{book.Title}\" expired because {ownerUserName} didn't answer. You can ask again.",
+                NotificationType.LoanRequestAnswered);
+
+        public void NotifyReturnReminder(Book book, string borrowerUserName) =>
+            NotifyOwner(book, $"{borrowerUserName} said they returned \"{book.Title}\". Please confirm it in My books once you have it.",
+                NotificationType.ReturnMarked);
+
+        public void NotifyRequestCancelledByAdmin(string borrowerId, Book book, string reason) =>
+            AddBookNotification(borrowerId, book,
+                $"An admin cancelled your request to borrow \"{book.Title}\". Reason: {reason}",
+                NotificationType.LoanRequestAnswered);
+
+        public void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerUserName, string reason) =>
+            NotifyOwner(book, $"An admin cancelled {borrowerUserName}'s request to borrow your book \"{book.Title}\". Reason: {reason}",
+                NotificationType.BookLoanChangedByAdmin);
+
+        // About several books, so it points at none
+        public void NotifySharingEnded(string friendId, string ownerUserName) =>
+            _dbContext.NotificationItems.Add(new NotificationItem
+            {
+                UserId = friendId,
+                Message = $"{ownerUserName} no longer shares their physical library with you, so your requests for {ownerUserName}'s books were cancelled.",
+                Type = NotificationType.SharingEnded,
+            });
+
+        private void AddBookNotification(string userId, Book book, string message, NotificationType type) =>
+            _dbContext.NotificationItems.Add(new NotificationItem
+            {
+                UserId = userId,
+                Message = message,
+                Type = type,
+                BookId = book.BookId,
             });
 
         // The book still exists here, so the notification points at it

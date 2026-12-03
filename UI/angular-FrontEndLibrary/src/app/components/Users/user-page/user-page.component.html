@@ -1,4 +1,24 @@
 <div class="user-content">
+  <!-- The same header as Library, Manage books and Friends, above the card: picture,
+       breadcrumb "Home / My books / Owned books", the page's name as the title. The tabs
+       (only icons on phones) share its row, standing on the
+       card's top edge, with the divider's ornament between (#85 10b). Built once, so
+       nothing here moves or reloads when you switch page. -->
+  <header class="nn-admin-header user-header">
+    <!-- Placeholder picture until My books has its own, like the Friends logo -->
+    <span class="nn-admin-header__compass user-logo" aria-hidden="true"></span>
+    <div class="nn-admin-header__heading user-heading">
+      <!-- As on Library: the title is the breadcrumb's last step, here the current page.
+           "My books" leads to the section's first page. -->
+      <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/home">Home</a> / <a routerLink="/my">My books</a>@if (currentPage(); as page) { / {{ page }}}
+      </nav>
+      <h1 class="nn-admin-header__title">{{ currentPage() ?? 'My books' }}</h1>
+    </div>
+    <span class="user-ornament" aria-hidden="true"></span>
+    <app-my-books-tabs class="user-tabs" />
+  </header>
+
   <div class="nn-panel nn-panel--framed user-panel">
     <router-outlet></router-outlet>
   </div>

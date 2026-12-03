@@ -12,26 +12,19 @@ import { NgTemplateOutlet } from '@angular/common';
 
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { LibraryService } from '../../../Services/library.services';
-import { BookService } from '../../../Services/book.services';
-import { UserActionsService } from '../../../Services/user-actions.service';
 import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
-import { ToastService } from '../../../Services/toast.service';
-import { ConfirmService } from '../../../Services/confirm.service';
-import { Observable } from 'rxjs';
+import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookStatusEnum, BookTypeEnums, GenreEnums } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../book-cover-list/book-cover-list.component';
+import { BookPopupComponent } from '../book-popup/book-popup.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import {
-  BookAction,
-  BookDetailsDialogComponent,
-  BookStatusLine,
-} from '../book-details-dialog/book-details-dialog.component';
-import { BookReview, MyBook } from '../../../Models/interfaces';
-import { MyBooksService } from '../../../Services/my-books.service';
-import { formatDay } from '../../../Helpers/loan-dates';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
+import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
+import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
+import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import {
   BookTypeOptions,
   GenreOptions,
@@ -42,16 +35,17 @@ import {
 } from '../../../Helpers/genre-styles/genre-cards';
 
 type StatusFilter = 'all' | 'available' | 'reserved' | 'checkedOut';
-type LibraryFilter = 'all' | 'mine' | 'shared';
-type SortOption = 'title' | 'author' | 'added' | 'newest' | 'popular';
+// Whose books: mine, friends' (shared with me), or the shared library's (no owner)
+type LibraryFilter = 'all' | 'mine' | 'friends' | 'shared';
+const LIBRARY_FILTER_VALUES: LibraryFilter[] = ['all', 'mine', 'friends', 'shared'];
+// Newest / oldest = added to the library (2026-12-03: the same words on every list);
+// publication has its own sort, "Publication year" (the newest published first)
+type SortOption = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular';
 type BookFormatFilter = 'physical' | 'ebook' | 'audiobook' | 'all';
-
-// Genre chips shown in the filter panel before "+ More" is pressed
-const FILTER_GENRES_SHOWN = 6;
 
 const byRecentlyAdded = (a: LibraryBook, b: LibraryBook) =>
   (Date.parse(b.dateAdded) || 0) - (Date.parse(a.dateAdded) || 0);
-const byNewest = (a: LibraryBook, b: LibraryBook) =>
+const byPublicationYear = (a: LibraryBook, b: LibraryBook) =>
   (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0);
 const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.reviewCount;
 
@@ -63,8 +57,10 @@ const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.rev
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BookCoverListComponent,
-    BookDetailsDialogComponent,
+    BookPopupComponent,
     ScrollStripComponent,
+    FilterCardComponent,
+    FilterSectionComponent,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -83,6 +79,9 @@ export class LibraryComponent implements AfterViewInit {
   selectedGenre: GenreEnums = GenreEnums.All;
   selectedStatus: StatusFilter = 'all';
   selectedLibrary: LibraryFilter = 'all';
+  // One friend's books (?owner=<user name>, as the Owner filter on Loans and Requests);
+  // the Friends page's Browse link sets it
+  selectedOwner = '';
   selectedBookFormat: BookFormatFilter = 'all';
   selectedMinimumRating = 0;
   sortBy: SortOption = 'title';
@@ -92,19 +91,22 @@ export class LibraryComponent implements AfterViewInit {
 
   // The filter panel edits a draft that only takes effect on "Apply filters"
   filtersOpen = false;
-  allFilterGenresShown = false;
   draft = {
     genre: GenreEnums.All,
     status: 'all' as StatusFilter,
     library: 'all' as LibraryFilter,
     format: 'all' as BookFormatFilter,
     minimumRating: 0,
+    owner: '', // one friend, under "Friends' books"
   };
+  // Which fold-out sections start open: decided when the panel opens (Genre, and any
+  // with a choice set), then left to the reader, so a click never folds one away
+  openSections = { genre: true, format: false, rating: false, library: false, status: false };
 
-  // Shared = not mine for now; friends' books get their own choice in #85
   libraryFilters: { value: LibraryFilter; label: string }[] = [
     { value: 'all', label: 'All libraries' },
     { value: 'mine', label: 'Mine' },
+    { value: 'friends', label: "Friends' books" },
     { value: 'shared', label: 'Shared library' },
   ];
   statusFilters: { value: StatusFilter; label: string }[] = [
@@ -120,10 +122,11 @@ export class LibraryComponent implements AfterViewInit {
   ];
   ratingFilters = [0, 3, 4, 5];
   sortOptions: { value: SortOption; label: string }[] = [
-    { value: 'title', label: 'Title (A–Z)' },
-    { value: 'author', label: 'Author (A–Z)' },
-    { value: 'added', label: 'Recently added' },
-    { value: 'newest', label: 'Newest published' },
+    SORT_TITLE,
+    SORT_AUTHOR,
+    SORT_NEWEST,
+    SORT_OLDEST,
+    { value: 'year', label: 'Publication year' },
     { value: 'popular', label: 'Most reviewed' },
   ];
   // One illustrated card per genre ("All" is the header link, not a card)
@@ -139,25 +142,19 @@ export class LibraryComponent implements AfterViewInit {
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;
-  // The book popup is open while a book is selected
+  @ViewChild('filterGenreStrip') filterGenreStrip?: ScrollStripComponent;
+  // The book popup (app-book-popup) is open while a book is selected
   selectedBook: LibraryBook | null = null;
-  selectedBookReviews: BookReview[] | null = null; // null while loading
-  ownBookLoan: MyBook | null = null; // my own selected book, with its loan
-  bookActions: BookAction[] = [];
   isSuperAdmin: boolean = false;
   bookTypeOptions = BookTypeOptions;
   genreOptions = GenreOptions;
   constructor(
     private libraryService: LibraryService,
-    private userActionsService: UserActionsService,
     private authService: AuthService,
     private libraryUi: LibraryUiService,
     private router: Router,
     private route: ActivatedRoute,
-    private toast: ToastService,
-    private confirmDialog: ConfirmService,
-    private bookService: BookService,
-    private myBooksService: MyBooksService,
+    private readingList: ReadingListService,
   ) {}
 
   ngOnInit(): void {
@@ -174,9 +171,6 @@ export class LibraryComponent implements AfterViewInit {
         this.user = user;
         this.currentUserId = user?.userId ?? '';
         this.isSuperAdmin = !!user?.isSuperAdmin; // <-- Set here, after user is loaded
-        if (this.selectedBook) {
-          this.updateBookActions(this.selectedBook);
-        }
       });
     // Genre, search and "see all" live in the URL (/library?genre=Fantasy&q=dune)
     // so the topbar search and links can point straight at a filtered view
@@ -187,6 +181,12 @@ export class LibraryComponent implements AfterViewInit {
         this.selectedGenre = genre ?? GenreEnums.All;
         this.searchTerm = params.get('q') ?? '';
         this.showAll = params.get('view') === 'all';
+        // Whose books (?library=mine|friends|shared, ?owner=<user name>), so a reload
+        // or a link (Friends' Browse) keeps them
+        const library = params.get('library') as LibraryFilter;
+        this.selectedLibrary = LIBRARY_FILTER_VALUES.includes(library) ? library : 'all';
+        this.selectedOwner = params.get('owner')?.trim() ?? '';
+        if (this.selectedOwner) this.selectedLibrary = 'friends';
         // The topbar's Filters button on other pages links here with
         // filters=open; open the panel and drop the flag from the URL
         if (params.get('filters') === 'open') {
@@ -214,10 +214,7 @@ export class LibraryComponent implements AfterViewInit {
         // The "…ByMe" flags come from the server, so an open popup takes the fresh copy
         if (this.selectedBook) {
           const fresh = this.books.find((b) => b.bookId === this.selectedBook!.bookId);
-          if (fresh) {
-            this.selectedBook = fresh;
-            this.updateBookActions(fresh);
-          }
+          if (fresh) this.selectedBook = fresh;
         }
       },
       () => {
@@ -247,10 +244,12 @@ export class LibraryComponent implements AfterViewInit {
       switch (this.sortBy) {
         case 'author':
           return (a.author ?? '').localeCompare(b.author ?? '');
-        case 'added':
-          return byRecentlyAdded(a, b);
         case 'newest':
-          return byNewest(a, b);
+          return byRecentlyAdded(a, b);
+        case 'oldest':
+          return byRecentlyAdded(b, a);
+        case 'year':
+          return byPublicationYear(a, b);
         case 'popular':
           return byMostReviewed(a, b);
         default:
@@ -326,10 +325,23 @@ export class LibraryComponent implements AfterViewInit {
         clear: () => (this.selectedMinimumRating = 0),
       });
     }
-    if (this.selectedLibrary !== 'all') {
+    if (this.selectedLibrary !== 'all' && !this.selectedOwner) {
       chips.push({
         label: this.libraryFilters.find((f) => f.value === this.selectedLibrary)!.label,
-        clear: () => (this.selectedLibrary = 'all'),
+        clear: () => {
+          this.selectedLibrary = 'all';
+          this.updateQueryParams();
+        },
+      });
+    }
+    if (this.selectedOwner) {
+      chips.push({
+        label: `${this.selectedOwner}'s books`,
+        clear: () => {
+          this.selectedOwner = '';
+          this.selectedLibrary = 'all';
+          this.updateQueryParams();
+        },
       });
     }
     if (this.selectedStatus !== 'all') {
@@ -355,17 +367,51 @@ export class LibraryComponent implements AfterViewInit {
   }
 
   // ---------- Filter panel ----------
-  get filterGenreChips() {
-    if (this.allFilterGenresShown) return this.genreCards;
-    // Keep the chosen genre visible even when it's past the first few
-    return this.genreCards.filter(
-      (genre, index) =>
-        index < FILTER_GENRES_SHOWN || genre.value === this.draft.genre,
-    );
+  /** The friends whose books are in the library (shared with me), A → Z, with their picture */
+  get friendOptions(): { name: string; picture: string }[] {
+    const friends = new Map<string, string>();
+    for (const b of this.books) {
+      if (!b.isMine && b.ownerName && !friends.has(b.ownerName)) {
+        friends.set(b.ownerName, b.ownerProfilePictureUrl || DEFAULT_PROFILE_PICTURE);
+      }
+    }
+    return [...friends]
+      .map(([name, picture]) => ({ name, picture }))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   }
 
-  get hiddenFilterGenreCount(): number {
-    return this.genreCards.length - this.filterGenreChips.length;
+  // What a closed section says is chosen
+  get genreSummary(): string {
+    return this.draft.genre === GenreEnums.All ? 'Any genre' : GenreOptions.displayNames[this.draft.genre];
+  }
+  get formatSummary(): string {
+    return this.formatFilters.find((f) => f.value === this.draft.format)?.label ?? 'Any format';
+  }
+  get ratingSummary(): string {
+    return this.ratingLabel(this.draft.minimumRating);
+  }
+  get librarySummary(): string {
+    const library = this.libraryFilters.find((f) => f.value === this.draft.library)!.label;
+    return this.draft.owner ? `${library} · ${this.draft.owner}` : library;
+  }
+  get statusSummary(): string {
+    return this.draft.status === 'all'
+      ? 'Any availability'
+      : this.statusFilters.find((f) => f.value === this.draft.status)!.label;
+  }
+
+  ratingLabel(rating: number): string {
+    return rating === 0 ? 'Any rating' : rating === 5 ? '5 stars' : `${rating}+ stars`;
+  }
+
+  setDraftLibrary(library: LibraryFilter) {
+    this.draft.library = library;
+    if (library !== 'friends') this.draft.owner = '';
+  }
+
+  // Click a friend to see only their books, again to see all friends' books
+  toggleDraftOwner(name: string) {
+    this.draft.owner = this.draft.owner === name ? '' : name;
   }
 
   openFilters() {
@@ -375,15 +421,26 @@ export class LibraryComponent implements AfterViewInit {
       library: this.selectedLibrary,
       format: this.selectedBookFormat,
       minimumRating: this.selectedMinimumRating,
+      owner: this.selectedOwner,
+    };
+    this.openSections = {
+      genre: true,
+      format: this.draft.format !== 'all',
+      rating: this.draft.minimumRating !== 0,
+      library: this.draft.library !== 'all',
+      status: this.draft.status !== 'all',
     };
     this.filtersOpen = true;
     this.libraryUi.filtersOpen.set(true);
+    // The genre row scrolls sideways: once the panel is drawn, bring the chosen genre into view
+    if (this.draft.genre !== GenreEnums.All) {
+      setTimeout(() => this.filterGenreStrip?.centerOn(`[data-genre="${this.draft.genre}"]`));
+    }
   }
 
   closeFilters() {
     this.filtersOpen = false;
     this.libraryUi.filtersOpen.set(false);
-    this.allFilterGenresShown = false;
   }
 
   resetDraftFilters() {
@@ -393,6 +450,7 @@ export class LibraryComponent implements AfterViewInit {
       library: 'all',
       format: 'all',
       minimumRating: 0,
+      owner: '',
     };
   }
 
@@ -400,6 +458,8 @@ export class LibraryComponent implements AfterViewInit {
     this.selectedGenre = this.draft.genre;
     this.selectedStatus = this.draft.status;
     this.selectedLibrary = this.draft.library;
+    // One friend's books only under Friends' books
+    this.selectedOwner = this.selectedLibrary === 'friends' ? this.draft.owner : '';
     this.selectedBookFormat = this.draft.format;
     this.selectedMinimumRating = this.draft.minimumRating;
     this.updateQueryParams();
@@ -414,11 +474,16 @@ export class LibraryComponent implements AfterViewInit {
   }
 
   private matchesLibrary(book: LibraryBook): boolean {
+    if (this.selectedOwner && (book.isMine || book.ownerName !== this.selectedOwner)) {
+      return false;
+    }
     switch (this.selectedLibrary) {
       case 'mine':
         return book.isMine;
+      case 'friends':
+        return !book.isMine && !!book.ownerName;
       case 'shared':
-        return !book.isMine;
+        return !book.isMine && !book.ownerName;
       default:
         return true;
     }
@@ -454,6 +519,8 @@ export class LibraryComponent implements AfterViewInit {
             : GenreEnums[this.selectedGenre],
         q: this.searchTerm.trim() || null,
         view: this.showAll ? 'all' : null,
+        library: this.selectedLibrary === 'all' ? null : this.selectedLibrary,
+        owner: this.selectedOwner || null,
       },
       replaceUrl: true,
     });
@@ -467,255 +534,21 @@ export class LibraryComponent implements AfterViewInit {
     this.selectedGenre = GenreEnums.All;
     this.selectedStatus = 'all';
     this.selectedLibrary = 'all';
+    this.selectedOwner = '';
     this.selectedBookFormat = 'all';
     this.selectedMinimumRating = 0;
     this.updateQueryParams();
   }
 
-  // The list carries most of what the popup shows; reviews are fetched, and for
-  // my own physical book who it's lent to
+  // The popup (app-book-popup) loads the rest and does the actions; it says "changed"
+  // after a request or withdraw, and getAllBooks hands it the fresh copy
   onBookRowClicked(book: LibraryBook) {
     this.selectedBook = book;
-    this.updateBookActions(book);
-    this.selectedBookReviews = null;
-    this.ownBookLoan = null;
-    const bookId = book.bookId;
-    if (book.isMine && book.bookType !== BookTypeEnums.EBook) {
-      this.myBooksService.get(+bookId).subscribe({
-        // Ignore a late answer for a book that's no longer open; on failure the
-        // status line keeps what the list says
-        next: (response) => {
-          if (this.selectedBook?.bookId === bookId && response.isSuccess) {
-            this.ownBookLoan = response.result;
-          }
-        },
-        error: () => {},
-      });
-    }
-    this.libraryService.getBookReviews(bookId).subscribe({
-      // Ignore a late answer for a book that's no longer open
-      next: (response: { result?: BookReview[] }) => {
-        if (this.selectedBook?.bookId === bookId) this.selectedBookReviews = response.result ?? [];
-      },
-      error: () => {
-        if (this.selectedBook?.bookId === bookId) this.selectedBookReviews = [];
-      },
-    });
   }
 
-  updateBookActions(book: LibraryBook) {
-    const isInReadList =
-      this.user?.readList?.some((item) => +item.bookId === +book.bookId) ??
-      false;
-    const readList: BookAction = {
-      label: isInReadList ? 'Remove from reading list' : 'Add to reading list',
-      // The same bookmark as the ribbon on the covers
-      icon: isInReadList ? 'bi-bookmark-fill' : 'bi-bookmark',
-      pressed: isInReadList,
-      action: () => this.toggleReadList(book),
-    };
-
-    // By format and owner. Physical books that aren't mine (friends', #85) get
-    // Borrow/Request, Return and Reserve there; the old borrow/reserve endpoints
-    // refuse owned books, so none of them now.
-    const download: BookAction[] =
-      book.bookType === BookTypeEnums.EBook && book.hasEpub && this.user
-        ? [{ label: 'Download', icon: 'bi-download', action: () => this.downloadEpub(book) }]
-        : [];
-    if (book.isMine) {
-      this.bookActions = [
-        ...download, // once owners have e-books
-        {
-          label: 'Manage in My owned books',
-          icon: 'bi-bookshelf',
-          action: () => this.manageOwnBook(book),
-        },
-        { label: 'Edit', icon: 'bi-pencil', action: () => this.editOwnBook(book) },
-        readList,
-      ];
-    } else if (book.bookType === BookTypeEnums.EBook) {
-      this.bookActions = [
-        ...download,
-        // Placeholder until e-books can be read online (e-book epic)
-        { label: 'Read online · coming soon', icon: 'bi-book-half', action: () => {}, disabled: true },
-        readList,
-      ];
-    } else {
-      this.bookActions = [readList];
-    }
-  }
-
-  // Lending, history and editing live on My owned books; its search finds the book
-  manageOwnBook(book: LibraryBook) {
-    this.closeBook();
-    this.router.navigate(['/my/owned-books'], { queryParams: { q: book.title } });
-  }
-
-  // Fetch the file, then hand it to the browser as a download named after the book
-  downloadEpub(book: LibraryBook) {
-    this.bookService.downloadEpub(book.bookId).subscribe({
-      next: (file) => {
-        const url = URL.createObjectURL(file);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${book.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'book'}.epub`;
-        link.click();
-        // Give the browser a moment to start the download before freeing the file
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      },
-      error: (err) => {
-        this.toast.error(
-          err?.status === 404
-            ? `The file for "${book.title}" is missing.`
-            : err?.status === 401
-              ? 'Log in to download e-books.'
-              : `Couldn't download "${book.title}".`,
-        );
-      },
-    });
-  }
-
-  editOwnBook(book: LibraryBook) {
-    this.closeBook();
-    this.router.navigate(['/my/owned-books', book.bookId, 'edit']);
-  }
-
-  // Can I get it? By format first: e-books are downloaded, physical books lent.
-  // Only my own physical books are in the Library for now; friends' come in #85.
-  get bookStatusLine(): BookStatusLine | null {
-    const book = this.selectedBook;
-    if (!book) return null;
-    if (book.bookType === BookTypeEnums.EBook) {
-      // The Download button says enough; only say why it's missing
-      if (!book.hasEpub) return { text: 'No file yet', tone: 'muted' };
-      return this.user ? null : { text: 'Log in to download', tone: 'muted' };
-    }
-    const overdue = book.bookStatus === BookStatusEnum.Overdue;
-    const lent = book.bookStatus === BookStatusEnum.CheckedOut || overdue;
-    if (book.isMine) {
-      // Who has it comes from api/my/books; until it's in (or if it fails), the list's status
-      const loan = this.ownBookLoan?.bookId === +book.bookId ? this.ownBookLoan : null;
-      if (loan) {
-        if (!loan.lentTo) return { text: 'On your shelf', tone: 'ok' };
-        return {
-          text: `Lent to ${loan.lentTo}`,
-          detail: `since ${formatDay(loan.lentOn)} · ${overdue ? 'was due' : 'due'} ${formatDay(loan.dueDate)}`,
-          tone: 'out',
-        };
-      }
-      return lent
-        ? { text: 'Lent out', tone: 'out' }
-        : { text: 'On your shelf', tone: 'ok' };
-    }
-    return lent ? { text: 'Checked out', tone: 'out' } : { text: 'Available', tone: 'ok' };
-  }
-  isBorrowDisabled(book: LibraryBook): boolean {
-    const isCheckedOutBySomeoneElse =
-      book.bookStatus === BookStatusEnum.CheckedOut && !book.isCheckedOutByMe;
-
-    // If the book is not checked out, but there are prior reservations (not by this user)
-    const hasPriorReservations =
-      book.bookStatus !== BookStatusEnum.CheckedOut &&
-      book.reservationCount > 0 &&
-      !book.isReservedByMe;
-
-    return isCheckedOutBySomeoneElse || hasPriorReservations;
-  }
-
-  // Not offered in the popup until #85 (friend loans); kept until then.
-  // After borrowing, returning or (un)reserving, reload the list: the server
-  // works out the new "…ByMe" flags and getAllBooks refreshes the open popup.
-  // Returning asks first; borrowing is one click, like on Manage books.
-  async toggleBorrow(book: LibraryBook) {
-    if (book.isCheckedOutByMe) {
-      const confirmed = await this.confirmDialog.confirm({
-        title: `Return "${book.title}"?`,
-        message: 'Someone else may borrow or reserve it once it is back.',
-        confirmLabel: 'Return book',
-        cancelLabel: 'Keep it',
-        icon: 'arrow-return-left',
-      });
-      if (!confirmed) return;
-      this.runAction(
-        this.userActionsService.returnBook(book.bookId),
-        { message: `You returned "${book.title}".`, icon: 'arrow-return-left' },
-        `Couldn't return "${book.title}".`,
-      );
-    } else {
-      this.runAction(
-        this.userActionsService.borrowBook(book.bookId),
-        { message: `You borrowed "${book.title}".`, icon: 'book' },
-        `Couldn't borrow "${book.title}".`,
-      );
-    }
-  }
-
-  // Cancelling gives up the place in the queue, so it asks first
-  async toggleReservation(book: LibraryBook) {
-    if (book.isReservedByMe) {
-      const confirmed = await this.confirmDialog.confirm({
-        title: 'Cancel your reservation?',
-        message: `You'll lose your place in the queue for "${book.title}".`,
-        confirmLabel: 'Cancel reservation',
-        cancelLabel: 'Keep reservation',
-        danger: true,
-        icon: 'calendar-x',
-      });
-      if (!confirmed) return;
-      this.runAction(
-        this.userActionsService.unreserveBook(book.bookId),
-        { message: `Your reservation for "${book.title}" was cancelled.`, icon: 'calendar-x' },
-        `Couldn't cancel the reservation for "${book.title}".`,
-      );
-    } else {
-      this.runAction(
-        this.userActionsService.reserveBook(book.bookId),
-        { message: `You reserved "${book.title}".`, icon: 'calendar-check' },
-        `Couldn't reserve "${book.title}".`,
-      );
-    }
-  }
-
+  // The ribbon on a cover; the reading list lives on the user, so the books needn't reload
   toggleReadList(book: LibraryBook) {
-    const isInReadList =
-      this.user?.readList?.some((item) => +item.bookId === +book.bookId) ??
-      false;
-    const obs = isInReadList
-      ? this.userActionsService.removeFromFavorites(book.bookId)
-      : this.userActionsService.addToFavorites(book.bookId);
-
-    // The reading list lives on the user, so the book list needn't reload
-    this.runAction(
-      obs,
-      isInReadList
-        ? { message: `"${book.title}" was removed from your reading list.`, icon: 'bookmark-dash' }
-        : { message: `"${book.title}" was added to your reading list.`, icon: 'bookmark-plus' },
-      isInReadList
-        ? `Couldn't remove "${book.title}" from your reading list.`
-        : `Couldn't add "${book.title}" to your reading list.`,
-      false,
-    );
-  }
-
-  // Runs a book action and says how it went in a toast. The server's own
-  // explanation (e.g. why a book can't be borrowed) follows the failure text.
-  private runAction(
-    action: Observable<unknown>,
-    success: { message: string; icon: string },
-    failure: string,
-    reloadBooks = true,
-  ) {
-    action.subscribe({
-      next: () => {
-        this.toast.success(success.message, success.icon);
-        this.authService.refreshCurrentUser();
-        if (reloadBooks) this.getAllBooks();
-      },
-      error: (err) => {
-        const reason: string | undefined = err?.error?.errorMessages?.[0];
-        this.toast.error(reason ? `${failure} ${reason}` : failure);
-      },
-    });
+    this.readingList.toggle(book, this.user);
   }
 
   retry() {

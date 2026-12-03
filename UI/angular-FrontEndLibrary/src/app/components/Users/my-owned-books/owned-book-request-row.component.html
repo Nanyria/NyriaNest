@@ -1,0 +1,29 @@
+@let r = request();
+<!-- Book (from the page, on the first friend's row only) · Asked by · Action -->
+<ng-content />
+<td class="obr-cell-user">
+  <div class="obr-name">{{ r.borrowerUserName }}</div>
+  <div class="obr-since">waiting since {{ formatMoment(r.requestedAt) }}</div>
+</td>
+<td class="obr-cell-actions">
+  <div class="obr-actions">
+    <button
+      type="button"
+      class="nn-btn nn-btn--primary"
+      [disabled]="busy()"
+      [attr.aria-label]="'Lend ' + bookTitle() + ' to ' + r.borrowerUserName"
+      (click)="lend()"
+    >
+      <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend to {{ r.borrowerUserName }}
+    </button>
+    <button
+      type="button"
+      class="nn-btn nn-btn--outline"
+      [disabled]="busy()"
+      [attr.aria-label]="'Decline ' + r.borrowerUserName + '\'s request for ' + bookTitle()"
+      (click)="decline()"
+    >
+      <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
+    </button>
+  </div>
+</td>

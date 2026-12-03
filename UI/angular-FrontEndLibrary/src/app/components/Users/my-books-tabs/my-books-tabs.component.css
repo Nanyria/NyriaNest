@@ -1,0 +1,113 @@
+/* Folder tabs standing on the My books card's top edge (mbt = my books tabs): cream with a
+   gold edge, the current one dark green like the topbar's active My books button. */
+.mbt {
+  display: flex;
+  gap: 6px;
+  /* One row: on a narrow screen it scrolls sideways instead of wrapping */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mbt::-webkit-scrollbar {
+  display: none;
+}
+
+.mbt__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 9px 18px 8px;
+  border: 1px solid var(--nn-gold-soft);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background-color: var(--nn-field);
+  color: var(--nn-ink-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mbt__tab .bi {
+  color: var(--nn-gold-ink);
+}
+
+.mbt__tab:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.mbt__tab.is-current {
+  background-color: var(--nn-primary);
+  border-color: var(--nn-primary-hover);
+  color: var(--nn-on-primary);
+}
+
+.mbt__tab.is-current .bi {
+  color: var(--nn-gold-soft);
+}
+
+.mbt__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background-color: var(--nn-surface-sunken);
+  color: var(--nn-ink-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.mbt__tab.is-current .mbt__count {
+  background-color: var(--nn-gold-soft);
+  color: var(--nn-primary-hover);
+}
+
+/* Things waiting for an answer (Owned books): amber, the Requested tag's colours,
+   also on the current tab */
+.mbt__count--waiting,
+.mbt__tab.is-current .mbt__count--waiting {
+  background-color: #f6e8c6;
+  color: #6e4b0c;
+}
+
+/* Below 1300px: only the icons (and counts), so the tabs still fit beside the title and
+   clear the ornament in the header's middle (measured: the worded tabs reach it below
+   about 1280px); the title says which page this is, and the words stay for screen
+   readers and on hover */
+@media (max-width: 1299px) {
+  .mbt {
+    gap: 4px;
+  }
+
+  .mbt__tab {
+    gap: 4px;
+    padding: 8px 14px 7px;
+    font-size: 1.1rem;
+  }
+
+  .mbt__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mbt__count {
+    font-size: 0.7rem;
+  }
+}
+
+/* Phones: the four tabs share the card's whole width, under the title */
+@media (max-width: 640px) {
+  .mbt {
+    width: 100%;
+  }
+
+  .mbt__tab {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 8px 6px 7px;
+  }
+}

@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Options;
 using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Application.Friends;
+using NyriaNest.Application.Loans;
 using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
@@ -41,7 +42,8 @@ public class FriendshipServiceTests : IDisposable
 
     private FriendshipService Service(AppDbContext db) =>
         new(db, new UserRepo(db), new NotificationService(db),
-            Options.Create(new SharingLimitsOptions { PhysicalLibrary = PhysicalLimit, Ebooks = EbookLimit }));
+            Options.Create(new SharingLimitsOptions { PhysicalLibrary = PhysicalLimit, Ebooks = EbookLimit }),
+            new AvailabilityService(new UserRepo(db), new BookRepo(db), db));
 
     /// <summary>Sends a request from <paramref name="from"/> and lets <paramref name="to"/> accept it.</summary>
     private async Task<int> BecomeFriendsAsync(User from, User to)
@@ -115,6 +117,32 @@ public class FriendshipServiceTests : IDisposable
         (await service.SharesWithAsync(_me.Id, _anna.Id, SharingSetting.Ebooks)).Should().BeTrue();
         (await service.SharesWithAsync(_anna.Id, _me.Id, SharingSetting.Ebooks)).Should().BeFalse();
         (await service.SharesWithAsync(_me.Id, _anna.Id, SharingSetting.PhysicalLibrary)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(FriendshipStatus.Pending)]
+    [InlineData(FriendshipStatus.Declined)]
+    public async Task A_request_that_isnt_accepted_shares_nothing_even_with_the_settings_on(FriendshipStatus status)
+    {
+        // #85: the rule moved to Domain (FriendSharing) and the Library uses it too;
+        // it mustn't rely on the UI never turning a setting on before accepting
+        using (var db = _db.CreateContext())
+        {
+            db.Friendships.Add(new Friendship
+            {
+                RequesterId = _me.Id,
+                AddresseeId = _anna.Id,
+                Status = status,
+                RequesterSharesPhysicalLibrary = true,
+                RequesterSharesEbooks = true,
+            });
+            db.SaveChanges();
+        }
+
+        using var assert = _db.CreateContext();
+        var service = Service(assert);
+        (await service.SharesWithAsync(_me.Id, _anna.Id, SharingSetting.PhysicalLibrary)).Should().BeFalse();
+        (await service.SharesWithAsync(_me.Id, _anna.Id, SharingSetting.Ebooks)).Should().BeFalse();
     }
 
     [Fact]

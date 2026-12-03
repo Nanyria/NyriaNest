@@ -37,7 +37,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await MessagesOf(reserver.Id)).Should().Equal(
-            "\"Frankenstein\" was removed from the shared library, so your reservation was cancelled.");
+            "\"Frankenstein\" was removed from the shared library, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal(
             "\"Frankenstein\" was removed from the shared library, so it's no longer in your favorites.");
         (await MessagesOf(bystander.Id)).Should().BeEmpty();
@@ -143,7 +143,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         ownerNotification.Message.Should().Be($"An admin marked your book \"Alma's Hobbit\" as {word}. Reason: Reported by the owner");
         ownerNotification.Type.Should().Be(NotificationType.BookStatusChangedByAdmin);
         ownerNotification.BookId.Should().Be(bookId); // the book still exists, so it can be linked
-        (await MessagesOf(reserver.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so your reservation was cancelled.");
+        (await MessagesOf(reserver.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so it's no longer in your favorites.");
         (await HistoryOf(bookId)).Should().Contain(h =>
             h.UserId == me.Id && h.BookStatus == status && h.Notes!.Contains("Reported by the owner"));

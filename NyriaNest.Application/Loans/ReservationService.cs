@@ -7,6 +7,7 @@ using NyriaNest.Application.DTOs.Users;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
+using NyriaNest.Domain.Rules;
 using System.Net;
 
 namespace NyriaNest.Application.Loans
@@ -16,16 +17,14 @@ namespace NyriaNest.Application.Loans
         Task<APIResponse<List<ReservationItemDto>>> GetReservedBooksAsync(string userId);
         Task<APIResponse<UserDto>> ReserveBookAsync(string userId, int bookId);
         Task<APIResponse<UserDto>> CancelReservationAsync(string userId, int bookId);
-        // Takes the user's reservation off the book and moves the queue up, without
-        // saving. Borrowing uses it too: a loan uses up the borrower's reservation.
-        bool RemoveReservation(User user, Book book);
         Task<APIResponse<List<BookReservationDto>>> GetBookReservationsAsync(int bookId);
     }
 
     /// <summary>
-    /// The reservation queue: the user's reservations (list, reserve, cancel) and a
-    /// book's whole queue for admins. Moved out of UserActionsService and BookService
-    /// unchanged (#116).
+    /// The reservation queue: the user's reservations (list, reserve, cancel) and a book's whole
+    /// queue for admins (#116). Since #85 the queue is for friends' physical books that are lent
+    /// out; a free book is asked for (BorrowRequestService), and when it comes back the queue
+    /// opens as requests. The shared library's e-books are read, not reserved.
     /// </summary>
     public class ReservationService : IReservationService
     {
@@ -67,12 +66,18 @@ namespace NyriaNest.Application.Loans
             // Query ReservationItems directly and include the Book
             var reservations = await _dbContext.ReservationItems
                 .Where(r => r.UserId == userId)
-                .Include(r => r.Book)
+                .Include(r => r.Book).ThenInclude(b => b.Owner)
+                .Include(r => r.Book).ThenInclude(b => b.Reservations)
+                .Include(r => r.Book).ThenInclude(b => b.CheckedOutBy)
                 .OrderByDescending(r => r.ReservationDate)
                 .ToListAsync();
 
             // Map to DTOs
             var reservationDtos = _mapper.Map<List<ReservationItemDto>>(reservations);
+
+            // The queue is oldest reservation first: my place is the number made before mine, plus one
+            foreach (var (reservation, dto) in reservations.Zip(reservationDtos))
+                dto.QueuePosition = reservation.Book.Reservations.Count(r => r.ReservationDate < reservation.ReservationDate) + 1;
 
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
@@ -97,14 +102,14 @@ namespace NyriaNest.Application.Loans
                 return response;
             }
 
-            // A book an admin has marked Lost or Removed can't be reserved, and neither can a book
-            // someone owns (#83): owners lend through api/my/books until friend loans (#85)
-            if (book.AdminStatus != null || book.OwnerId != null)
-            {
-                response.ErrorMessages.Add("This book isn't available.");
-                response.StatusCode = HttpStatusCode.Conflict;
-                return response;
-            }
+            // #85: the queue is for friends' physical books. The shared library holds e-books
+            // (ADR 0004), which are read without a loan, so there's nothing to wait for.
+            if (book.OwnerId == null)
+                return Refused(HttpStatusCode.BadRequest, "Books in the shared library are read, not reserved.");
+
+            // A friend's book has its own rules; null means they all pass
+            if (await FriendsBookRefusalAsync(book, userId) is { } refusal)
+                return refusal;
 
             if (user != null && book != null)
             {
@@ -140,6 +145,38 @@ namespace NyriaNest.Application.Loans
 
             return response;
         }
+        /// <summary>
+        /// #85: who may queue for a friend's book. A book you can't see (not shared with you, or taken
+        /// down) looks missing, as in the Library. The queue is for a book someone has; a free book is
+        /// asked for instead (when it comes back, the queue's reservations become requests).
+        /// </summary>
+        private async Task<APIResponse<UserDto>?> FriendsBookRefusalAsync(Book book, string userId)
+        {
+            var visible = await _dbContext.Books
+                .Where(BookVisibility.VisibleTo(userId, _dbContext.Friendships))
+                .AnyAsync(b => b.BookId == book.BookId);
+            if (!visible)
+                return Refused(HttpStatusCode.NotFound, $"Book {book.BookId} was not found.");
+            if (book.OwnerId == userId)
+                return Refused(HttpStatusCode.BadRequest, "This is your own book.");
+            if (book.CheckedOutBy == null)
+                return Refused(HttpStatusCode.Conflict, "This book is free right now. You can ask to borrow it instead.");
+
+            // Asking and reserving are one place in line, not two
+            var asked = await _dbContext.BorrowRequests.AnyAsync(r =>
+                r.BookId == book.BookId && r.BorrowerId == userId && r.Status == BorrowRequestStatus.Requested);
+            if (asked)
+                return Refused(HttpStatusCode.Conflict, "You've already asked to borrow this book.");
+            return null;
+        }
+
+        private static APIResponse<UserDto> Refused(HttpStatusCode status, string message) => new()
+        {
+            IsSuccess = false,
+            StatusCode = status,
+            ErrorMessages = { message },
+        };
+
         private void AddReservation(User user, Book book)
         {
             var reservation = new ReservationItem
@@ -160,7 +197,8 @@ namespace NyriaNest.Application.Loans
             _availability.RecalculateAvailabilityDates(book);
         }
 
-        public bool RemoveReservation(User user, Book book)
+        // Takes the user's reservation off the book and moves the queue up, without saving
+        private bool RemoveReservation(User user, Book book)
         {
             // Find the reservation item for the given book
             var reservationItem = user.ReservedBooks.FirstOrDefault(r => r.BookId == book.BookId);
@@ -196,9 +234,9 @@ namespace NyriaNest.Application.Loans
 
             if (user != null && book != null)
             {
-                // Use the refactored RemoveReservation method
                 if (RemoveReservation(user, book))
                 {
+
                     // Returned means "recalculate": Reserved if others are still queued, otherwise Available
                     await _availability.UpdateBookStatusAsync(book, user.Id, BookStatusEnum.Returned, $"Reservation cancelled by {user.UserName}");
 

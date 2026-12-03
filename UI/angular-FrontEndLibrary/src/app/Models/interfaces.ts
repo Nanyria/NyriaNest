@@ -5,7 +5,8 @@ import {
   BookTypeEnums,
   LanguageEnums,
   NotificationType,
-  FriendshipStatus
+  FriendshipStatus,
+  BorrowRequestStatus
 } from '../Helpers/Enums/enum';
 
 // Book interfaces
@@ -87,6 +88,7 @@ export interface MyBook extends Omit<EditBookDto, 'bookId'> {
   lentTo: string | null;
   lentOn: string | null;
   dueDate: string | null;
+  reportedReturnedDate: string | null; // the borrower says it's back (#85); the owner confirms
   dateAdded: string;
 }
 
@@ -114,6 +116,66 @@ export interface LibraryBook {
   isCheckedOutByMe: boolean;
   isReservedByMe: boolean;
   myReservationAvailableDate: string | null;
+
+  // Friends' books (#85)
+  ownerName: string | null;        // whose book it is; null for the shared library
+  ownerProfilePictureUrl: string | null; // the owner's avatar; null = show the default picture
+  myQueuePosition: number | null;  // 1 = next in line; null when I haven't reserved it
+  myRequestId: number | null;      // my open request to borrow it; null when I haven't asked or it was answered
+  expectedBackDate: string | null; // when the current loan is due; null when nobody has it
+                                   // (not availabilityDate, which moves with the queue)
+}
+
+// A friend's request to borrow a book (#85), as GET api/borrow-requests/incoming
+// (the owner's side) and /mine (the friend's side) list them, longest waiting first
+export interface BorrowRequest {
+  id: number;
+  bookId: number;
+  bookTitle: string;
+  bookAuthor: string;
+  coverImagePath: string | null;
+  ownerUserName: string;
+  borrowerId: string;
+  borrowerUserName: string;
+  status: BorrowRequestStatus;
+  requestedAt: string; // "waiting since": when they asked, or reserved if the queue opened it
+  availableAt: string; // when the book became free for this request
+  answeredAt: string | null;
+}
+
+// One of my reservations, as GET api/UserActions/reserved lists them. Since #85 a
+// friend's lent book is "requested" to the friend: no place in line is shown.
+export interface MyReservation {
+  id: number;
+  bookId: number;
+  book: { title: string; author: string; coverImagePath: string | null };
+  reservationDate: string;          // "waiting since"
+  ownerUserName: string | null;     // null for a shared-library book
+  expectedBackDate: string | null;  // when the current loan is due
+}
+
+// One of my current loans, as GET api/UserActions/checkedout lists them (#65, #85).
+export interface MyLoan {
+  id: number;
+  bookId: number;
+  // bookType: only a physical book is handed back, so only it can be reported returned
+  book: { title: string; author: string; coverImagePath: string | null; bookType: BookTypeEnums };
+  checkOutDate: string;
+  returnDate: string;                   // due date
+  ownerUserName: string | null;         // null for a shared-library book
+  reportedReturnedDate: string | null;  // I reported it returned; the owner hasn't confirmed yet
+}
+
+// A book I borrowed from a friend and gave back (#85 10e, GET api/UserActions/loan-history)
+export interface PastLoan {
+  bookId: number;
+  bookTitle: string;
+  bookAuthor: string;
+  coverImagePath: string | null;
+  bookType: BookTypeEnums;
+  ownerUserName: string | null;
+  lentOn: string;
+  returnedOn: string;  // the confirmed day (midnight), or the moment it was confirmed if that was the same day
 }
 
 // A review as the Library popup shows it (GET api/review/{bookId})

@@ -35,10 +35,20 @@ namespace NyriaNest.Application.DTOs.Books
 
         // Only about the logged-in user (false/null when not logged in)
         public bool IsMine { get; set; }
+        // #85: who owns the book, for the owner tag on friends' books. Null for the shared library.
+        public string? OwnerName { get; set; }
+        // #85: the owner's picture for the avatar on friends' books. Null when they have none
+        // (the page shows the default picture) or for the shared library.
+        public string? OwnerProfilePictureUrl { get; set; }
+        // #85: when the current loan is due ("expected back"); null when nobody has the book.
+        // Not AvailabilityDate, which is when the last one in the queue would get it.
+        public DateTime? ExpectedBackDate { get; set; }
         public bool IsCheckedOutByMe { get; set; }
         public bool IsReservedByMe { get; set; }
         public DateTime? MyReservationAvailableDate { get; set; }
         // 1 = next in line; null when I haven't reserved the book
         public int? MyQueuePosition { get; set; }
+        // #85: my open request to borrow it (to withdraw it); null when I haven't asked or it was answered
+        public int? MyRequestId { get; set; }
     }
 }

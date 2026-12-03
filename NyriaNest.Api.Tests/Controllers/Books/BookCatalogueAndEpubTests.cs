@@ -107,6 +107,31 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         Titles(await CatalogueAsync(admin, $"q={tag}&status=overdue")).Should().BeEmpty();
     }
 
+    // #85: due today is not overdue; overdue = the due day is before today. A due date is
+    // midnight of its day, so "before now" made a book overdue all through its due day
+    // (Loans and Owned books already go by the day).
+    [Fact]
+    public async Task Catalogue_Overdue_IsADueDayBeforeToday_NotTheDueDayItself()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var tag = Tag();
+        var yesterday = Book($"A due yesterday {tag}");
+        var today = Book($"B due today {tag}");
+        var tomorrow = Book($"C due tomorrow {tag}");
+        await AddBooksAsync(yesterday, today, tomorrow);
+        var midnight = DateTime.UtcNow.Date;
+        await factory.WithDbAsync(async db =>
+        {
+            foreach (var (book, dueInDays) in new[] { (yesterday, -1), (today, 0), (tomorrow, 1) })
+                db.CheckOutItems.Add(new() { BookId = book.BookId, BorrowerName = "Ruth (neighbour)", CheckOutDate = midnight.AddDays(-20), ReturnDate = midnight.AddDays(dueInDays) });
+            await db.SaveChangesAsync(Ct);
+        });
+
+        Titles(await CatalogueAsync(admin, $"q={tag}&status=overdue")).Should().Equal($"A due yesterday {tag}");
+        var items = (await CatalogueAsync(admin, $"q={tag}"))["items"]!.AsArray();
+        items.Select(i => (bool)i!["isOverdue"]!).Should().Equal(true, false, false);
+    }
+
     [Fact]
     public async Task Catalogue_ShowsTheBorrower_DueDate_AndNextInLine()
     {

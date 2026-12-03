@@ -18,6 +18,20 @@ export type NavEntry = NavItem | NavGroup;
 export const isNavGroup = (entry: NavEntry): entry is NavGroup =>
   'items' in entry;
 
+// The My books pages: the topbar's My books menu, and the tab row and header on those
+// pages (my-books-tabs, UserPageComponent), so the names are written once
+export const MY_BOOKS_NAV: NavGroup = {
+  id: 'my-books',
+  label: 'My books',
+  icon: 'nn-icon-mybooks',
+  items: [
+    { label: 'Owned books', icon: 'bi-bookshelf', route: '/my/owned-books' },
+    { label: 'Reading list', icon: 'bi-heart', route: '/my/reading-list' },
+    { label: 'Loans', icon: 'bi-book-half', route: '/my/loans' },
+    { label: 'Requests', icon: 'bi-hourglass-split', route: '/my/requests' },
+  ],
+};
+
 export const MAIN_NAV: NavEntry[] = [
   { label: 'Home', icon: 'nn-icon-home', route: '/home' },
   { label: 'Library', icon: 'nn-icon-library', route: '/library' },
@@ -31,17 +45,7 @@ export const MAIN_NAV: NavEntry[] = [
     ],
   },
   { label: 'Challenges', icon: 'nn-icon-challenges' },
-  {
-    id: 'my-books',
-    label: 'My books',
-    icon: 'nn-icon-mybooks',
-    items: [
-      { label: 'My owned books', icon: 'bi-bookshelf', route: '/my/owned-books' },
-      { label: 'Reading list', icon: 'bi-heart', route: '/my/reading-list' },
-      { label: 'Borrowed books', icon: 'bi-book-half', route: '/my/loans' },
-      { label: 'Reservations', icon: 'bi-bookmark', route: '/my/reservations' },
-    ],
-  },
+  MY_BOOKS_NAV,
 ];
 
 export const ADMIN_NAV: NavGroup = {

@@ -1,0 +1,136 @@
+<div class="fb" role="search">
+  <div class="fb__row">
+    <!-- Sort first: only the arrows icon; it opens a small menu of the choices (✓ = current).
+         Green while the sort isn't the default, since no text says which one is on. -->
+    @if (sortOptions().length > 1) {
+      <div class="fb__sort" (keydown.escape)="sortOpen.set(false)">
+        <button
+          type="button"
+          class="fb__sort-button"
+          [class.is-changed]="sort() !== defaultSort()"
+          [attr.aria-label]="'Sort: ' + sortLabel()"
+          [attr.title]="'Sort: ' + sortLabel()"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="sortOpen()"
+          [attr.aria-controls]="sortMenuId"
+          (click)="sortOpen.set(!sortOpen())"
+        >
+          <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
+        </button>
+        @if (sortOpen()) {
+          <div class="fb__sort-menu nn-panel" role="menu" [id]="sortMenuId" aria-label="Sort">
+            @for (o of sortOptions(); track o.value) {
+              <button
+                type="button"
+                role="menuitemradio"
+                [attr.aria-checked]="sort() === o.value"
+                (click)="setSort(o.value); sortOpen.set(false)"
+              >
+                <i class="bi bi-check-lg" [class.is-hidden]="sort() !== o.value" aria-hidden="true"></i>
+                {{ o.label }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- What you're looking at: "12 books · Newest first", or "3 of 12 books · …" with
+         the filters that are on (× removes one) and Clear all. The sort always shows,
+         since the sort button is only an icon. -->
+    <div class="fb__summary" role="status">
+      <span class="fb__total">{{ summary() }}</span>
+      @if (sortLabel()) {
+        <span class="fb__sorted">· {{ sortLabel() }}</span>
+      }
+      @for (c of allChips(); track c.key) {
+        <button type="button" class="fb__chip" [attr.aria-label]="'Remove filter ' + c.filter + ': ' + c.label" (click)="remove(c.key)">
+          {{ c.label }} <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      }
+      @if (hasAnything()) {
+        <button type="button" class="nn-link-button fb__clear" (click)="clearAll()">Clear all</button>
+      }
+    </div>
+
+    <!-- The Filters button sits inside the search field, as in the topbar's search;
+         nn-field__action turns green while the panel is open -->
+    <div class="nn-field fb__search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input class="nn-input" type="search" aria-label="Search" [formControl]="search" [placeholder]="searchPlaceholder()" />
+      @if (shownFilters().length) {
+        <button
+          type="button"
+          class="nn-field__action fb__toggle"
+          [attr.aria-label]="chips().length ? 'Filters (' + chips().length + ' on)' : 'Filters'"
+          [attr.aria-expanded]="open()"
+          [attr.aria-controls]="panelId"
+          (click)="toggleCard()"
+        >
+          <i class="bi bi-sliders" aria-hidden="true"></i>
+          @if (chips().length) {
+            <span class="fb__count" aria-hidden="true">{{ chips().length }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    <!-- "Filter" (app-filter-card, shared with the Library), under the Filters icon. A
+         choice applies at once (the list is already loaded, so there's nothing to wait
+         for); the button closes it. -->
+    @if (open()) {
+      <aside
+        app-filter-card
+        class="fb__panel"
+        [id]="panelId"
+        [titleId]="panelId + '-title'"
+        [actionLabel]="showLabel()"
+        (reset)="resetFilters()"
+        (closed)="open.set(false)"
+        (action)="open.set(false)"
+      >
+        @for (f of shownFilters(); track f.key) {
+          <details app-filter-section [label]="f.label" [choice]="choiceOf(f)" [isSet]="!!valueOf(f.key)" [startOpen]="openSections().has(f.key)">
+            @if (f.options.length === 0) {
+              <!-- An empty list (e.g. no loans yet) has nothing to filter by -->
+              <p class="nn-muted fb__no-options">Nothing to choose from yet.</p>
+            } @else if (f.kind === 'choices') {
+              <!-- Radio buttons side by side, with "Any …" for no filter -->
+              <fieldset>
+                <legend class="visually-hidden">{{ f.label }}</legend>
+                <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">
+                  <label>
+                    <input type="radio" [name]="panelId + '-' + f.key" [checked]="valueOf(f.key) === ''" (change)="setFilter(f.key, '')" />
+                    <span>{{ f.allLabel }}</span>
+                  </label>
+                  @for (o of f.options; track o.value) {
+                    <label>
+                      <input type="radio" [name]="panelId + '-' + f.key" [checked]="valueOf(f.key) === o.value" (change)="setFilter(f.key, o.value)" />
+                      <span>{{ o.label }}</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            } @else {
+              <!-- Chips in one row that scrolls sideways (arrows as tall as the chips;
+                   swipe on phones): click one to filter by it, again to take it off -->
+              <app-scroll-strip class="nn-filter-panel__chips--row" [label]="f.label">
+                @for (o of f.options; track o.value) {
+                  <button
+                    type="button"
+                    class="nn-chip"
+                    [class.is-active]="valueOf(f.key) === o.value"
+                    [attr.aria-pressed]="valueOf(f.key) === o.value"
+                    (click)="setFilter(f.key, valueOf(f.key) === o.value ? '' : o.value)"
+                  >
+                    {{ o.label }}
+                  </button>
+                }
+              </app-scroll-strip>
+            }
+          </details>
+        }
+      </aside>
+    }
+  </div>
+</div>

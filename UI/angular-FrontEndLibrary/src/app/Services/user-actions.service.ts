@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateReviewItemDto, ReviewItemDto, RatingItemDto } from '../Models/interfaces';
+import { ApiResponse, CreateReviewItemDto, MyLoan, PastLoan, ReviewItemDto, RatingItemDto } from '../Models/interfaces';
 import { CreateUserDto } from '../Models/interfaces';
 
 // Every action applies to the logged-in user: the API takes the user from the
@@ -17,11 +17,6 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
   addUser(user: CreateUserDto): Observable<any> {
     return this.http.post<any>(this.apiUrl, user);
   }
-  // Borrow a book
-  borrowBook(bookId: string): Observable<any> {
-    return this.http.put<any>(`${this.apiUrl}/borrow/${bookId}`, {});
-  }
-
   // Reserve a book
   reserveBook(bookId: string): Observable<any> {
     return this.http.put<any>(`${this.apiUrl}/reserve/${bookId}`, {});
@@ -32,14 +27,21 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
     return this.http.put<any>(`${this.apiUrl}/unreserve/${bookId}`, {});
   }
 
-  // Return a book
-  returnBook(bookId: string): Observable<any> {
-    return this.http.put<any>(`${this.apiUrl}/return/${bookId}`, {});
+  // My current loans (shared-library and friends' books)
+  getBorrowedBooks(): Observable<ApiResponse<MyLoan[]>> {
+    return this.http.get<ApiResponse<MyLoan[]>>(`${this.apiUrl}/checkedout`);
   }
 
-  // To add - list of borrowed books
-  getBorrowedBooks(): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/checkedout`);
+  // The friends' books I've given back, newest return first (#85 10e)
+  getLoanHistory(): Observable<ApiResponse<PastLoan[]>> {
+    return this.http.get<ApiResponse<PastLoan[]>>(`${this.apiUrl}/loan-history`);
+  }
+
+  // Tell the owner I've returned a friend's book (#85). returnedOn: 'YYYY-MM-DD',
+  // from the day I borrowed it up to today; left out = today. Reporting again changes the date.
+  reportReturned(bookId: number, returnedOn?: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/report-returned/${bookId}`,
+      returnedOn ? { returnedOn } : {});
   }
 
   // To add - list of reserved books

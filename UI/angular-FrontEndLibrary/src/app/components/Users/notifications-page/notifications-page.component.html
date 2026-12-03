@@ -45,7 +45,7 @@
               </div>
               @let link = notificationLink(item.type);
               @if (link) {
-                <a class="nn-btn nn-btn--outline notifications__mark" [routerLink]="link.route" (click)="markAsRead(item)">
+                <a class="nn-btn nn-btn--outline notifications__mark" [routerLink]="link.route" [queryParams]="link.queryParams" (click)="markAsRead(item)">
                   {{ link.label }}
                 </a>
               }

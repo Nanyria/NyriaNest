@@ -1117,6 +1117,518 @@ body:has(.nn-theme) > app-root {
   }
 }
 
+/* ---------- Page state ----------
+   A list page's loading, empty and error message, with its button under it:
+   <p class="nn-page-state" aria-busy="true">Loading your books…</p>
+   <div class="nn-page-state"><p>Couldn't load your books.</p> <button class="nn-btn …">Try again</button></div> */
+.nn-page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nn-space-3);
+  padding: var(--nn-space-4) 0;
+  margin: 0;
+}
+
+.nn-page-state p {
+  margin: 0;
+}
+
+/* ---------- Counters ----------
+   The row of numbers at the top of a My books page (Owned books, Loans). One
+   equal column per counter; icon on the left, number above its label:
+   <ul class="nn-stats" aria-label="…">
+     <li class="nn-stat nn-stat--lead"><i class="bi … nn-stat__icon" aria-hidden="true"></i>
+       <span class="nn-stat__number">12</span> <span class="nn-stat__label">Owned books</span></li>
+   A counter that filters the list is a button inside the li, pressed while its
+   filter is on (Loans: Due soon, Overdue):
+     <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li> */
+.nn-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--nn-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nn-stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 14px 18px;
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius-sm);
+  background-color: var(--nn-field);
+}
+
+/* The first counter, the whole collection */
+.nn-stat--lead {
+  background-color: var(--nn-surface-sunken);
+}
+
+button.nn-stat {
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+button.nn-stat:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+button.nn-stat[aria-pressed='true'] {
+  border-color: var(--nn-primary);
+  box-shadow: inset 0 0 0 1px var(--nn-primary);
+}
+
+.nn-stat__icon {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--nn-surface-sunken);
+  color: var(--nn-gold-ink);
+  font-size: 1.1rem;
+}
+
+.nn-stat--lead .nn-stat__icon {
+  background-color: var(--nn-field);
+}
+
+.nn-stat__number {
+  font-family: var(--nn-font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--nn-ink-strong);
+  /* The display font's old-style figures make 1 and 0 look like "I" and "O" */
+  font-variant-numeric: lining-nums;
+}
+
+.nn-stat__label {
+  font-size: 0.9rem;
+  color: var(--nn-ink);
+}
+
+/* Phones: three narrow counters still fit side by side: number over label, no icon */
+@media (max-width: 640px) {
+  .nn-stats {
+    gap: var(--nn-space-2);
+  }
+
+  .nn-stat {
+    grid-template-columns: 1fr;
+    padding: 10px 12px;
+  }
+
+  .nn-stat__icon {
+    display: none;
+  }
+
+  .nn-stat__number {
+    font-size: 1.35rem;
+  }
+
+  .nn-stat__label {
+    font-size: 0.8rem;
+  }
+}
+
+/* ---------- Dialog fields ----------
+   The fields in a small dialog that looks like the confirm dialog (its card is
+   confirm-dialog.component.css): lending or returning a book (Owned books) and
+   reporting a return (Loans).
+   <div class="nn-dialog__fields">
+     <p class="nn-dialog__context">Lent to Anna since 1 Nov 2026.</p>
+     <label class="nn-dialog__field"><span class="nn-field-label">Returned on</span> <input class="nn-input" …>
+       <span class="nn-dialog__hint is-error">Pick a day between …</span></label></div>
+   <p class="nn-dialog__alert" role="alert"><i class="bi bi-exclamation-circle"></i> The API's message</p> */
+.nn-dialog__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+  width: 100%;
+  text-align: left;
+}
+
+.nn-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.nn-dialog__field .nn-input {
+  background-color: var(--nn-field);
+}
+
+.nn-dialog__context {
+  margin: 0;
+  color: var(--nn-ink);
+}
+
+.nn-dialog__hint {
+  font-size: 0.85rem;
+}
+
+.nn-dialog__hint.is-error {
+  color: var(--nn-accent);
+}
+
+/* Same look as the alert on Manage books */
+.nn-dialog__alert {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #d99a93;
+  border-radius: var(--nn-radius-sm);
+  background-color: #f8e4e1;
+  color: var(--nn-accent);
+  text-align: left;
+}
+
+/* ---------- Filter panel ----------
+   The framed card of filters: the Library's "Refine your search" and the My books
+   pages' "Filter" (#85 10c). Only its look: each page places it (position, width).
+   The frame is the Library cards' (nn-panel--framed). The heading and the button stay
+   put; the fold-out sections between them scroll in an app-scroll-area (no scrollbar),
+   over the castle sketch. The markup is written once: app-filter-card (the card) and
+   app-filter-section (a fold-out), in layout/filter-card. What they render:
+   <aside class="nn-filter-panel nn-panel--framed" role="dialog" aria-labelledby="…">
+     <div class="nn-filter-panel__body nn-filter-panel__body--fixed-ends">
+     <header class="nn-filter-panel__heading"><h2 id="…">Filter</h2>
+       <button class="nn-link nn-filter-panel__reset">Reset</button>
+       <button class="nn-filter-panel__close" aria-label="Close filters">×</button></header>
+     <div class="nn-divider"><span class="nn-divider__mark"></span></div>
+     <app-scroll-area>
+       <details class="nn-filter-panel__section"><summary>label + value</summary>
+         <app-scroll-strip class="nn-filter-panel__chips--row">nn-chip buttons…</app-scroll-strip></details>
+       <details class="nn-filter-panel__section"><summary>…</summary><fieldset>
+         <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">label > radio + span…</div></fieldset></details>
+     </app-scroll-area>
+     <div class="nn-divider">…</div>
+     <button class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply">…</button></div></aside> */
+.nn-filter-panel {
+  display: flex;
+  flex-direction: column;
+  color: var(--nn-ink);
+  box-shadow: var(--nn-shadow-raised);
+}
+
+.nn-filter-panel__body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--nn-frame-pad);
+}
+
+/* The heading and the apply button stay put; only the sections between them scroll,
+   in an app-scroll-area (no scrollbar: faded edges with round arrows). Short content
+   keeps the card short. */
+.nn-filter-panel__body--fixed-ends {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nn-filter-panel__body--fixed-ends > app-scroll-area {
+  position: relative;
+  flex: 0 1 auto;
+}
+
+/* The castle sketch as a background: at the bottom of the sections, just above the
+   Apply button; it stays put while the options scroll over it (the scroll area draws
+   after it, so it stays behind) */
+.nn-filter-panel__body--fixed-ends > app-scroll-area::before {
+  content: '';
+  position: absolute;
+  inset: auto -8px 0;
+  height: min(150px, 100%);
+  background: url('/assets/images/login-page/castle-sketch.png') no-repeat center bottom / contain;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.nn-filter-panel__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  padding: 0 var(--nn-space-2);
+}
+
+.nn-filter-panel__heading h2 {
+  flex: 1;
+  font-size: 1.65rem;
+}
+
+.nn-filter-panel__reset {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--nn-font-body);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.nn-filter-panel__close {
+  padding: 6px;
+  border: none;
+  background: none;
+  color: var(--nn-ink-muted);
+  cursor: pointer;
+}
+
+.nn-filter-panel .nn-divider {
+  margin: var(--nn-space-3) 0;
+}
+
+.nn-filter-panel fieldset {
+  margin: 0 0 var(--nn-space-4);
+  padding: 0;
+  border: 0;
+}
+
+.nn-filter-panel legend {
+  float: none;
+  margin-bottom: var(--nn-space-2);
+  font: 600 1.25rem var(--nn-font-display);
+  color: var(--nn-ink-strong);
+}
+
+.nn-filter-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nn-space-2);
+}
+
+/* Chips in one row that scrolls sideways (inside app-scroll-strip), for long lists;
+   the round arrows are exactly as tall as the chips and centred on them */
+.nn-filter-panel__chips--row {
+  --strip-arrow-size: 38px;
+  --strip-arrow-font: 0.9rem;
+  --strip-pad: 4px 2px;
+}
+
+.nn-filter-panel__chips--row .nn-chip {
+  flex: 0 0 auto;
+  height: var(--strip-arrow-size);
+  white-space: nowrap;
+}
+
+/* A chip with a small round picture in front (a friend) */
+.nn-chip__picture {
+  width: 24px;
+  height: 24px;
+  margin: 0 8px 0 -10px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Fold-out sections: <details class="nn-filter-panel__section">
+     <summary><span class="nn-filter-panel__label">Genre</span>
+       <span class="nn-filter-panel__value">Any genre</span></summary> …options…
+   A closed section still says what's chosen, so no filter hides in it. */
+.nn-filter-panel__section {
+  border-bottom: 1px solid var(--nn-gold-soft);
+}
+
+.nn-filter-panel__section > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nn-space-3);
+  padding: var(--nn-space-3) var(--nn-space-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+.nn-filter-panel__section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nn-filter-panel__section > summary::after {
+  content: '\F282'; /* bootstrap-icons chevron-down */
+  align-self: center;
+  font-family: 'bootstrap-icons';
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  transition: transform 0.15s;
+}
+
+.nn-filter-panel__section[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.nn-filter-panel__label {
+  font: 600 1.25rem var(--nn-font-display);
+  color: var(--nn-ink-strong);
+}
+
+.nn-filter-panel__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nn-ink-muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An option that's on, other than "Any …" */
+.nn-filter-panel__value.is-set {
+  color: var(--nn-primary);
+  font-weight: 600;
+}
+
+.nn-filter-panel__section > :not(summary) {
+  margin-bottom: var(--nn-space-4);
+}
+
+/* Radio buttons side by side, in even columns across the card (both classes, so it
+   wins over .nn-filter-panel__choices below whatever the order) */
+.nn-filter-panel__choices.nn-filter-panel__choices--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--nn-space-2) var(--nn-space-3);
+}
+
+/* A second row under a choice (the friends under "Friends' books") */
+.nn-filter-panel__sub {
+  margin-top: var(--nn-space-3);
+}
+
+.nn-filter-panel__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+}
+
+.nn-filter-panel__choices label {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  cursor: pointer;
+}
+
+.nn-filter-panel__choices input[type='radio'] {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--nn-primary);
+}
+
+.nn-filter-panel__apply {
+  justify-content: center;
+  gap: var(--nn-space-2);
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-size: 1.15rem;
+}
+
+/* ---------- Book table ----------
+   The list of books on Manage books, My owned books and My requests:
+     <div class="nn-table-wrap"><table class="nn-table"> … <tr class="nn-table__row">
+     <td><div class="nn-table__book"><img class="nn-cover nn-table__cover"> <div>
+       <div class="nn-table__title"> <div class="nn-table__author"> …
+   On phones each nn-table__row becomes a small card: two columns, the first cell
+   (the book) across the top. Each page places its other cells itself. */
+
+/* position: relative keeps absolutely positioned children (e.g. the
+   visually-hidden "Actions" header) inside the scroll area; without it they
+   escape and make the whole page scroll sideways on phones */
+.nn-table-wrap {
+  position: relative;
+  overflow-x: auto;
+}
+
+.nn-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nn-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+  background-color: var(--nn-surface-sunken);
+  padding: 10px 12px;
+}
+
+.nn-table td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--nn-border);
+  vertical-align: middle;
+}
+
+.nn-table__book {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.nn-table__cover {
+  width: 36px;
+  height: 52px;
+  flex-shrink: 0;
+}
+
+.nn-table__title {
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+
+.nn-table__author {
+  color: var(--nn-ink);
+}
+
+@media (max-width: 640px) {
+  .nn-table,
+  .nn-table tbody,
+  .nn-table td {
+    display: block;
+  }
+
+  /* Hidden visually but still read out by screen readers */
+  .nn-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .nn-table tr.nn-table__row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px var(--nn-space-3);
+    padding: var(--nn-space-3) 0;
+    border-top: 1px solid var(--nn-border);
+  }
+
+  .nn-table td {
+    padding: 0;
+    border: none;
+  }
+
+  .nn-table__row td:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---------- Utilities ---------- */
 .nn-muted {
   color: var(--nn-ink-muted);

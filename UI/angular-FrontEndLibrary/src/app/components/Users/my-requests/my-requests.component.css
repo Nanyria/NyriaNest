@@ -1,0 +1,80 @@
+/* Laid out like My owned books (mr- = my requests) */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Loading, empty and error messages: the theme's nn-page-state */
+
+/* ---------- Table ---------- */
+/* The table, book cell and phone cards are the theme's nn-table */
+
+.mr-owner {
+  font-size: 0.85rem;
+}
+
+.mr-detail {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  margin-top: 3px;
+}
+
+.mr-cell-since {
+  white-space: nowrap;
+}
+
+/* The column header says it on wide screens; the card on a phone needs the words */
+.mr-since-label {
+  display: none;
+}
+
+.mr-cell-actions {
+  text-align: right;
+}
+
+.mr-cell-actions .nn-btn {
+  white-space: nowrap;
+}
+
+/* ---------- The cards: the theme's nn-stats, the size of one of Loans' four ---------- */
+.mr-stats {
+  grid-auto-columns: calc((100% - 3 * var(--nn-space-3)) / 4);
+}
+
+/* History has no number (it opens the list): the word fills both rows, centred beside the icon */
+.mr-stat--history .nn-stat__label {
+  grid-row: 1 / span 2;
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+
+/* ---------- Phones: the book, status, waiting since and Withdraw, one under another ---------- */
+@media (max-width: 640px) {
+  /* Two cards share the width */
+  .mr-stats {
+    grid-auto-columns: 1fr;
+  }
+
+  .mr-cell-status,
+  .mr-cell-owner,
+  .mr-cell-since,
+  .mr-cell-actions {
+    grid-column: 1 / -1;
+  }
+
+  /* History's Owner, as the dates: "Owner Anna" on its own line */
+  .mr-cell-owner,
+  .mr-cell-since {
+    font-size: 0.85rem;
+    color: var(--nn-ink-muted);
+  }
+
+  .mr-since-label {
+    display: inline;
+  }
+
+  .mr-cell-actions {
+    text-align: left;
+  }
+}

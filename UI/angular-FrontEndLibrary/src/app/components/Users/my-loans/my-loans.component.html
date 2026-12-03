@@ -1,0 +1,209 @@
+<!-- The section's heading and tabs are in the My books frame (UserPageComponent).
+     The counters count every loan and filter the list: Active = all current loans, Due soon,
+     Overdue, and History (10e: the ones given back, ?view=history). One at a time; again = all
+     current loans. Shown once the current loans have loaded, also with none (all 0). -->
+@if (counts(); as c) {
+  @let status = query().status;
+  @let inHistory = view() === 'history';
+  <ul class="nn-stats" aria-label="Your loans at a glance">
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory && !status" (click)="showStatus(null)">
+        <i class="bi bi-book-half nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.active }}</span>
+        <span class="nn-stat__label">Active</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat ml-stat--due-soon" [attr.aria-pressed]="!inHistory && status === 'due-soon'" (click)="showStatus('due-soon')">
+        <i class="bi bi-hourglass-split nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.dueSoon }}</span>
+        <span class="nn-stat__label">Due soon</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat ml-stat--overdue" [attr.aria-pressed]="!inHistory && status === 'overdue'" (click)="showStatus('overdue')">
+        <i class="bi bi-exclamation-lg nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.overdue }}</span>
+        <span class="nn-stat__label">Overdue</span>
+      </button>
+    </li>
+    <!-- No number: it opens the list, it doesn't count anything that needs attention -->
+    <li>
+      <button type="button" class="nn-stat ml-stat--history" [attr.aria-pressed]="inHistory" (click)="showHistory()">
+        <i class="bi bi-clock-history nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__label">History</span>
+      </button>
+    </li>
+  </ul>
+}
+
+@if (view() === 'history') {
+  @let h = history();
+  @if (h.kind === 'loading' || h.kind === 'idle') {
+    <p class="nn-page-state" aria-busy="true">Loading your past loans…</p>
+  } @else if (h.kind === 'error') {
+    <div class="nn-page-state">
+      <p>Couldn't load your past loans.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <app-filter-bar
+      [filters]="filterDefs()"
+      [sortOptions]="sortOptions.history"
+      [defaultSort]="defaultSort.history"
+      searchPlaceholder="Title, author or owner…"
+      [resultCount]="pastRows().length"
+      [totalCount]="h.loans.length"
+      [resultNoun]="['loan', 'loans']"
+    />
+
+    @if (h.loans.length === 0) {
+      <div class="nn-page-state">
+        <p>Books you borrow from friends show up here once you've given them back.</p>
+      </div>
+    } @else if (pastRows().length === 0) {
+      <div class="nn-page-state">
+        <p>No loans match these filters.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <div class="nn-table-wrap">
+        <table class="nn-table">
+          <thead>
+            <tr>
+              <th scope="col">Book</th>
+              <th scope="col">Owner</th>
+              <th scope="col">Lent</th>
+              <th scope="col">Returned</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of pastRows(); track l.bookId + l.lentOn) {
+              <tr class="nn-table__row">
+                <td>
+                  <div class="nn-table__book">
+                    <img class="nn-cover nn-table__cover" [src]="l.coverImagePath || fallbackCover" alt="" />
+                    <div>
+                      <div class="nn-table__title">{{ l.bookTitle }}</div>
+                      <div class="nn-table__author">{{ l.bookAuthor }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="ml-cell-owner">
+                  <span class="ml-date-label">Owner </span>{{ l.ownerUserName ?? 'Shared library' }}
+                </td>
+                <td class="ml-cell-date">
+                  <span class="ml-date-label">Lent </span>{{ formatMoment(l.lentOn) }}
+                </td>
+                <td class="ml-cell-date">
+                  <span class="ml-date-label">Returned </span>{{ formatMoment(l.returnedOn) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+} @else {
+@let s = state();
+@if (s.kind === 'loading') {
+  <p class="nn-page-state" aria-busy="true">Loading your loans…</p>
+} @else if (s.kind === 'error') {
+  <div class="nn-page-state">
+    <p>Couldn't load your loans.</p>
+    <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+  </div>
+} @else {
+  <!-- Search, Owner and sort, kept in the URL (the shared filter bar). Shown also
+       with no loans, so the page keeps its shape. -->
+  <app-filter-bar
+    [filters]="filterDefs()"
+    [sortOptions]="sortOptions.current"
+    [defaultSort]="defaultSort.current"
+    searchPlaceholder="Title, author or owner…"
+    [resultCount]="rows().length"
+    [totalCount]="s.loans.length"
+    [resultNoun]="['loan', 'loans']"
+  />
+
+  @if (s.loans.length === 0) {
+    <div class="nn-page-state">
+      <p>You haven't borrowed any books. Find your friends' books in the Library.</p>
+      <a class="nn-btn nn-btn--primary" routerLink="/library">
+        <i class="bi bi-book" aria-hidden="true"></i> Open the Library
+      </a>
+    </div>
+  } @else if (rows().length === 0) {
+    <div class="nn-page-state">
+      <p>No loans match these filters.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+    </div>
+  } @else {
+    <div class="nn-table-wrap">
+      <table class="nn-table">
+        <thead>
+          <tr>
+            <th scope="col">Book</th>
+            <th scope="col">Status</th>
+            <th scope="col">Lent</th>
+            <th scope="col">Due</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of rows(); track l.id) {
+            @let t = tag(l);
+            <tr class="nn-table__row">
+              <td>
+                <div class="nn-table__book">
+                  <img class="nn-cover nn-table__cover" [src]="l.book.coverImagePath || fallbackCover" alt="" />
+                  <div>
+                    <div class="nn-table__title">{{ l.book.title }}</div>
+                    <div class="nn-table__author">{{ l.book.author }}</div>
+                    <div class="ml-owner nn-muted">{{ l.ownerUserName ? 'Owned by ' + l.ownerUserName : 'Shared library' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="ml-cell-status">
+                <span class="nn-tag" [class]="t.cls">{{ t.text }}</span>
+                @if (detail(l); as d) {
+                  <div class="ml-detail">{{ d }}</div>
+                }
+              </td>
+              <td class="ml-cell-date">
+                <span class="ml-date-label">Lent </span>{{ formatDay(l.checkOutDate) }}
+              </td>
+              <td class="ml-cell-date">
+                <span class="ml-date-label">Due </span>{{ formatDay(l.returnDate) }}
+              </td>
+              <!-- Only a physical book is handed back (the shared library's e-books aren't) -->
+              <td class="ml-cell-actions">
+                @if (isPhysical(l.book.bookType)) {
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--outline"
+                    [attr.aria-label]="(l.reportedReturnedDate ? 'Change the return date for ' : 'Report returned: ') + l.book.title"
+                    (click)="reporting.set(l)"
+                  >
+                    @if (l.reportedReturnedDate) {
+                      <i class="bi bi-calendar-event" aria-hidden="true"></i> Change date
+                    } @else {
+                      <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Report returned
+                    }
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
+
+}
+
+@if (reporting(); as loan) {
+  <app-report-return-dialog [loan]="loan" (closed)="onReportClosed($event)" />
+}

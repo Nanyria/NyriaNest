@@ -76,6 +76,14 @@ export const BookTypeDisplayNames: { [key in BookTypeEnums]: string } = {
     [BookTypeEnums.EBook]: 'E-book',
     [BookTypeEnums.Audiobook]: 'Audiobook',
 }
+
+/** A book you can hand over: paperbacks and hardcovers (not audiobooks). Only friends'
+ *  books are physical (the shared library is e-books only), so this alone tells a
+ *  lendable book apart. The backend's rule is the same (BookVisibility, BookService). */
+export function isPhysical(bookType: BookTypeEnums): boolean {
+    return bookType === BookTypeEnums.Paperback || bookType === BookTypeEnums.Hardcover;
+}
+
 export enum LanguageEnums {
     Undefined,
     Swedish,
@@ -105,6 +113,9 @@ export enum NotificationType {
     FriendAddedBook = 11,
     BookLoanChangedByAdmin = 12,
     BookStatusChangedByAdmin = 13,
+    SharingEnded = 14,
+    LoanRequestAccepted = 15,
+    LoanRequestQueued = 16,
 }
 
 // Travels as a number: must match the backend's FriendshipStatus (#84).
@@ -112,4 +123,16 @@ export enum FriendshipStatus {
     Pending = 0,
     Accepted = 1,
     Declined = 2,
+}
+
+// Travels as a number: must match the backend's BorrowRequestStatus (#85).
+// Only Requested is open; the others are finished.
+export enum BorrowRequestStatus {
+    Requested = 0,
+    Lent = 1,       // accepted: a normal loan
+    Declined = 2,
+    Cancelled = 3,  // by an admin, sharing ended, or the book taken down (old rows: also withdrawn)
+    Expired = 4,    // the owner didn't answer within a month
+    Queued = 5,     // lent to another friend; this one became a reservation
+    Withdrawn = 6,  // the friend withdrew it (10f)
 }

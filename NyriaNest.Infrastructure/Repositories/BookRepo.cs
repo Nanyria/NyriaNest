@@ -39,7 +39,7 @@ namespace NyriaNest.Infrastructure.Repositories
 
         public async Task<Book?> GetVisibleByIdAsync(int id, string? userId)
         {
-            return await WithDetails(_db.Books.Where(BookVisibility.VisibleTo(userId)))
+            return await WithDetails(_db.Books.Where(BookVisibility.VisibleTo(userId, _db.Friendships)))
                 .FirstOrDefaultAsync(b => b.BookId == id);
         }
 
@@ -104,8 +104,8 @@ namespace NyriaNest.Infrastructure.Repositories
         {
             return await _db.Books
                 .AsNoTracking()
-                // The shared library and my own books, none marked Lost or Removed
-                .Where(BookVisibility.VisibleTo(userId))
+                // The shared library, my own books and shared friends' books, none marked Lost or Removed
+                .Where(BookVisibility.VisibleTo(userId, _db.Friendships))
                 .OrderBy(b => b.Title)
                 .Select(b => new LibraryBookDto
                 {
@@ -123,6 +123,9 @@ namespace NyriaNest.Infrastructure.Repositories
                     AvailabilityDate = b.AvailabilityDate,
                     DateAdded = b.DateAdded,
                     IsMine = userId != null && b.OwnerId == userId,
+                    // #85: the owner's avatar on friends' books (null for the shared library)
+                    OwnerName = b.Owner != null ? b.Owner.UserName : null,
+                    OwnerProfilePictureUrl = b.Owner != null ? b.Owner.ProfilePictureUrl : null,
 
                     ReviewCount = b.Reviews.Count,
                     AverageRating = b.Reviews
@@ -130,6 +133,7 @@ namespace NyriaNest.Infrastructure.Repositories
                         .Average(r => (double?)r.RatingItem!.Rating),
                     ReservationCount = b.Reservations.Count,
 
+                    ExpectedBackDate = b.CheckedOutBy != null ? b.CheckedOutBy.ReturnDate : null,
                     IsCheckedOutByMe = userId != null && b.CheckedOutBy != null && b.CheckedOutBy.UserId == userId,
                     IsReservedByMe = userId != null && b.Reservations.Any(r => r.UserId == userId),
                     MyReservationAvailableDate = b.Reservations
@@ -141,6 +145,11 @@ namespace NyriaNest.Infrastructure.Repositories
                     MyQueuePosition = b.Reservations
                         .Where(r => r.UserId == userId)
                         .Select(mine => (int?)(b.Reservations.Count(other => other.ReservationDate < mine.ReservationDate) + 1))
+                        .FirstOrDefault(),
+                    // Only an open request: a finished one is history, and I can ask again
+                    MyRequestId = _db.BorrowRequests
+                        .Where(r => r.BookId == b.BookId && r.BorrowerId == userId && r.Status == BorrowRequestStatus.Requested)
+                        .Select(r => (int?)r.Id)
                         .FirstOrDefault()
                 })
                 .ToListAsync();
@@ -150,7 +159,9 @@ namespace NyriaNest.Infrastructure.Repositories
         // project straight to the DTO so only the needed columns are loaded
         public async Task<PagedResult<AdminBookDto>> GetAdminCatalogueAsync(AdminCatalogueQuery q)
         {
-            var now = DateTime.UtcNow;
+            // Overdue = the due day is before today (#85). A due date is midnight of its day,
+            // so comparing with "now" made a book overdue all through its due day.
+            var today = DateTime.UtcNow.Date;
             var books = _db.Books.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(q.Q))
@@ -171,7 +182,7 @@ namespace NyriaNest.Infrastructure.Repositories
                 BookStatusEnum.Ready => books.Where(b => b.BookType == BookTypeEnums.EBook && b.AdminStatus == null && b.EpubFileKey != null),
                 BookStatusEnum.NoFile => books.Where(b => b.BookType == BookTypeEnums.EBook && b.AdminStatus == null && b.EpubFileKey == null),
                 BookStatusEnum.CheckedOut => books.Where(b => b.CheckedOutBy != null),
-                BookStatusEnum.Overdue => books.Where(b => b.CheckedOutBy != null && b.CheckedOutBy.ReturnDate < now),
+                BookStatusEnum.Overdue => books.Where(b => b.CheckedOutBy != null && b.CheckedOutBy.ReturnDate < today),
                 BookStatusEnum.Reserved => books.Where(b => b.AdminStatus == null && b.CheckedOutBy == null && b.Reservations.Any()),
                 BookStatusEnum.Lost => books.Where(b => b.AdminStatus == BookStatusEnum.Lost),
                 BookStatusEnum.Removed => books.Where(b => b.AdminStatus == BookStatusEnum.Removed),
@@ -208,7 +219,7 @@ namespace NyriaNest.Infrastructure.Repositories
                     PublicationYear = b.PublicationYear,
                     HasEpub = b.EpubFileKey != null,
                     BookStatus = b.BookStatus,
-                    IsOverdue = b.CheckedOutBy != null && b.CheckedOutBy.ReturnDate < now,
+                    IsOverdue = b.CheckedOutBy != null && b.CheckedOutBy.ReturnDate < today,
                     // A loan has a member or a name (#83); a name loan has no user
                     BorrowerName = b.CheckedOutBy != null ? b.CheckedOutBy.BorrowerName ?? b.CheckedOutBy.User!.UserName : null,
                     DueDate = b.CheckedOutBy != null ? b.CheckedOutBy.ReturnDate : null,

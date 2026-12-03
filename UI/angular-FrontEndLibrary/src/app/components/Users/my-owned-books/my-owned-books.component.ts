@@ -1,13 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
-import { MyBook, StatusHistoryItem } from '../../../Models/interfaces';
+import { BehaviorSubject, forkJoin, of } from 'rxjs';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import { BorrowRequest, MyBook, StatusHistoryItem } from '../../../Models/interfaces';
 import { MyBooksService } from '../../../Services/my-books.service';
+import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
+import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
+import { isLentOut, isReturnToConfirm } from '../../../Helpers/owned-books';
 import {
   BookStatusDisplayNames,
   BookStatusEnum,
@@ -16,15 +20,17 @@ import {
   GenreDisplayNames,
   GenreEnums,
 } from '../../../Helpers/Enums/enum';
-import { GenreOptions } from '../../../Helpers/Helper';
 import { PagerComponent } from '../../layout/pager/pager.component';
+import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
 import { LoanDialogComponent, LoanDialogMode } from './loan-dialog.component';
+import { OwnedBookRequestRowComponent } from './owned-book-request-row.component';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
 type ViewState =
   | { kind: 'loading' }
   | { kind: 'error' }
-  | { kind: 'ready'; books: MyBook[] };
+  // requests: friends' open requests for these books; null when they couldn't be loaded
+  | { kind: 'ready'; books: MyBook[]; requests: BorrowRequest[] | null };
 
 // The history open under one row
 type HistoryState =
@@ -38,29 +44,52 @@ const HISTORY_PREVIEW = 5;
 const newestFirst = (books: MyBook[]) =>
   [...books].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || b.bookId - a.bookId);
 
-type ShelfSort = 'added' | 'title' | 'author';
+// Newest / oldest = added (the shared sort words, Helpers/sort-options.ts)
+type ShelfSort = 'newest' | 'oldest' | 'title' | 'author';
+
+// Where a book is (#85 10c); a book an admin took down counts as taken down even if lent
+type ShelfStatus = 'shelf' | 'lent' | 'down';
+
+const STATUS_LABELS: Record<ShelfStatus, string> = {
+  shelf: 'At home',
+  lent: 'Lent out',
+  down: 'Taken down by an admin',
+};
+
+// What the Requests and Returns counters show (#85 10h): books friends have asked
+// for, and lent books whose borrower says they're back. Not a filter-bar filter
+// (the counters are the switch, as on Loans), so the bar's Clear all leaves it.
+type ShelfShow = 'requests' | 'returns';
 
 interface ShelfQuery {
   q?: string;
   genre?: GenreEnums;
   bookType?: BookTypeEnums;
+  status?: ShelfStatus;
+  show?: ShelfShow;
   sort: ShelfSort;
   page: number;
 }
 
 const PAGE_SIZE = 10;
 
-// As on Manage books, the URL query string holds the filters, so refresh and the
-// Back button keep them. Here they filter the loaded list instead of calling the API:
+const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT_AUTHOR];
+
+// The URL query string holds the filters (written by the filter bar), so refresh and
+// the Back button keep them. They filter the loaded list instead of calling the API:
 // a shelf is small, so every own book is loaded at once.
 function readQuery(p: ParamMap): ShelfQuery {
   const num = (k: string) => (p.has(k) ? Number(p.get(k)) : undefined);
   const sort = p.get('sort');
+  const status = p.get('status');
+  const show = p.get('show');
   return {
     q: p.get('q') ?? undefined,
     genre: num('genre'),
     bookType: num('bookType'),
-    sort: sort === 'title' || sort === 'author' ? sort : 'added',
+    status: status === 'shelf' || status === 'lent' || status === 'down' ? status : undefined,
+    show: show === 'requests' || show === 'returns' ? show : undefined,
+    sort: sort === 'oldest' || sort === 'title' || sort === 'author' ? sort : 'newest',
     page: Math.max(1, Math.floor(num('page') ?? 1) || 1),
   };
 }
@@ -75,28 +104,39 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity:
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, ReactiveFormsModule, LoanDialogComponent, PagerComponent],
+  imports: [RouterLink, NgTemplateOutlet, LoanDialogComponent, PagerComponent, FilterBarComponent, OwnedBookRequestRowComponent],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private myBooks = inject(MyBooksService);
+  private borrowRequests = inject(BorrowRequestsService);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmService);
+  private tabCounts = inject(MyBooksCountsService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
-  readonly bookTypeNames = BookTypeDisplayNames;
-  readonly genreNames = GenreDisplayNames;
   readonly historyPreview = HISTORY_PREVIEW;
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly formatMoment = formatMoment;
+  readonly formatDay = formatDay;
 
+  // The books and the requests for them, loaded together so the counters, the rows'
+  // tags and the panels agree. If only the requests fail, the books still show.
   readonly state = toSignal(
     this.refresh$.pipe(
       switchMap(() =>
-        this.myBooks.getAll().pipe(
-          map((res): ViewState => (res.isSuccess ? { kind: 'ready', books: newestFirst(res.result) } : { kind: 'error' })),
+        forkJoin({
+          books: this.myBooks.getAll(),
+          requests: this.borrowRequests.getIncoming().pipe(
+            map((res) => (res.isSuccess ? res.result ?? [] : null)),
+            catchError(() => of(null)),
+          ),
+        }).pipe(
+          map(({ books, requests }): ViewState =>
+            books.isSuccess ? { kind: 'ready', books: newestFirst(books.result), requests } : { kind: 'error' },
+          ),
           catchError(() => of<ViewState>({ kind: 'error' })),
           startWith<ViewState>({ kind: 'loading' }),
         ),
@@ -106,35 +146,65 @@ export class MyOwnedBooksComponent {
   );
 
   // The counters above the list. A book an admin took down counts as owned,
-  // but neither on the shelf nor lent out. null while loading or after an error.
+  // but neither on the shelf nor lent out. All 0 on an empty shelf; null while
+  // loading or after an error.
   readonly counts = computed(() => {
     const s = this.state();
-    if (s.kind !== 'ready' || s.books.length === 0) return null;
+    if (s.kind !== 'ready') return null;
     const lent = s.books.filter((b) => this.isLent(b)).length;
     const withdrawn = s.books.filter((b) => this.isWithdrawn(b) && !this.isLent(b)).length;
-    return { total: s.books.length, onShelf: s.books.length - lent - withdrawn, lent };
+    return {
+      total: s.books.length,
+      onShelf: s.books.length - lent - withdrawn,
+      lent,
+      requests: s.requests?.length ?? null, // every friend asking, not books
+      returns: s.books.filter((b) => this.hasReportedReturn(b)).length,
+    };
   });
 
-  // ---------- Search, filters and sorting ----------
-  // "None" and "All" are filter values, not real genres
-  readonly genreValues = GenreOptions.values.filter((g) => g !== GenreEnums.All && g !== GenreEnums.None);
+  // Each book's open requests, longest waiting first. ISO dates sort correctly as text.
+  readonly requestsByBook = computed(() => {
+    const s = this.state();
+    const byBook = new Map<number, BorrowRequest[]>();
+    if (s.kind !== 'ready' || !s.requests) return byBook;
+    const sorted = [...s.requests].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt) || a.id - b.id);
+    for (const r of sorted) byBook.set(r.bookId, [...(byBook.get(r.bookId) ?? []), r]);
+    return byBook;
+  });
 
+  requestsFor(b: MyBook): BorrowRequest[] {
+    return this.requestsByBook().get(b.bookId) ?? [];
+  }
+
+  hasReportedReturn(b: MyBook) {
+    return isReturnToConfirm(b);
+  }
+
+  // ---------- Search, filters and sorting (the filter bar writes them to the URL) ----------
   readonly query = toSignal(this.route.queryParamMap.pipe(map(readQuery)), {
     initialValue: readQuery(this.route.snapshot.queryParamMap),
   });
 
-  readonly search = new FormControl(this.query().q ?? '', { nonNullable: true });
+  readonly sortOptions = SORT_OPTIONS;
 
-  // Only the formats the user actually has (paperback, hardcover; e-books later)
-  readonly formatValues = computed(() => {
+  shelfStatus(b: MyBook): ShelfStatus {
+    if (this.isWithdrawn(b)) return 'down';
+    return this.isLent(b) ? 'lent' : 'shelf';
+  }
+
+  // Only what the shelf actually has, so a filter is never a list of empty choices
+  readonly filterDefs = computed((): FilterDef[] => {
     const s = this.state();
-    if (s.kind !== 'ready') return [];
-    return [...new Set(s.books.map((b) => b.bookType))].sort((a, b) => a - b);
-  });
-
-  readonly hasFilters = computed(() => {
-    const q = this.query();
-    return !!(q.q || q.genre !== undefined || q.bookType !== undefined);
+    const books = s.kind === 'ready' ? s.books : [];
+    const present = <T,>(values: T[]) => [...new Set(values)];
+    const genres = present(books.map((b) => b.genre)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b]));
+    const formats = present(books.map((b) => b.bookType)).sort((a, b) => a - b);
+    const statuses = (['shelf', 'lent', 'down'] as ShelfStatus[]).filter((st) => books.some((b) => this.shelfStatus(b) === st));
+    return [
+      { key: 'genre', label: 'Genre', allLabel: 'Any genre', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },
+      { key: 'bookType', label: 'Format', allLabel: 'Any format', options: formats.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })) },
+      { key: 'status', label: 'Status', allLabel: 'Any status', kind: 'choices', options: statuses.map((st) => ({ value: st, label: STATUS_LABELS[st] })) },
+    ];
   });
 
   // The rows to show: the loaded list (newest first) filtered and sorted by the URL
@@ -147,10 +217,14 @@ export class MyOwnedBooksComponent {
       (b) =>
         (!text || b.title.toLowerCase().includes(text) || b.author.toLowerCase().includes(text)) &&
         (q.genre === undefined || b.genre === q.genre) &&
-        (q.bookType === undefined || b.bookType === q.bookType),
+        (q.bookType === undefined || b.bookType === q.bookType) &&
+        (q.status === undefined || this.shelfStatus(b) === q.status) &&
+        (q.show !== 'requests' || this.requestsFor(b).length > 0) &&
+        (q.show !== 'returns' || this.hasReportedReturn(b)),
     );
     if (q.sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
     if (q.sort === 'author') return [...rows].sort((a, b) => byText(a.author, b.author) || byText(a.title, b.title));
+    if (q.sort === 'oldest') return [...rows].reverse();
     return rows;
   });
 
@@ -177,27 +251,73 @@ export class MyOwnedBooksComponent {
     });
   }
 
-  constructor() {
-    // Wait for a pause in typing before filtering
-    this.search.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((q) => this.setFilter({ q: q.trim() || null }));
-  }
-
-  /** Updates the URL; null removes a param. Any filter change goes back to page 1.
-   *  replaceUrl: typing doesn't fill the Back history. */
-  setFilter(patch: Record<string, string | number | null>) {
+  // "No books match": the search box follows the URL, so this clears it too
+  clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { ...patch, page: null },
+      queryParams: { q: null, genre: null, bookType: null, status: null, show: null, page: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
 
-  clearFilters() {
-    this.search.setValue('', { emitEvent: false });
-    this.setFilter({ q: null, genre: null, bookType: null });
+  // ---------- Counters: each filters the list, one at a time; again = all books ----------
+  // At home / Lent out set the Filter card's Status; Requests / Returns their own ?show=.
+  // Search, Genre and Format stay as they are.
+  private setCounter(status: ShelfStatus | null, show: ShelfShow | null) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { status, show, page: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** A counter at 0 is on (not just nothing matching the search): say so plainly */
+  emptyCounterView(): string | null {
+    const { show, status } = this.query();
+    const c = this.counts();
+    if (!show && status === 'shelf' && c?.onShelf === 0) return 'None of your books are at home right now.';
+    if (!show && status === 'lent' && c?.lent === 0) return "You haven't lent out any books right now.";
+    if (show === 'requests' && c?.requests === 0) return 'Nobody is asking to borrow your books right now.';
+    if (show === 'returns' && c?.returns === 0) return 'No returns to confirm right now.';
+    return null;
+  }
+
+  showAll() {
+    this.setCounter(null, null);
+  }
+
+  showStatus(status: ShelfStatus) {
+    const on = this.query().status === status && !this.query().show;
+    this.setCounter(on ? null : status, null);
+  }
+
+  showOnly(show: ShelfShow) {
+    this.setCounter(null, this.query().show === show ? null : show);
+  }
+
+  // ---------- Requests: answered in the Requests view (Book · Asked by · Action) ----------
+  /** A book friends have asked for: always on the shelf, as a lent book has reservations instead */
+  isRequested(b: MyBook) {
+    return !this.isWithdrawn(b) && !this.isLent(b) && this.requestsFor(b).length > 0;
+  }
+
+  // The counter that's on, as a chip in the filter bar (× = all books again)
+  readonly outsideChips = computed((): OutsideChip[] => {
+    const show = this.query().show;
+    if (!show) return [];
+    return [{ key: 'show', filter: 'Show', label: show === 'requests' ? 'Requests' : 'Returns' }];
+  });
+
+  /** Everyone else asking for the same book, for the lend confirm */
+  othersAsking(b: MyBook, r: BorrowRequest): string[] {
+    return this.requestsFor(b).filter((o) => o.id !== r.id).map((o) => o.borrowerUserName);
+  }
+
+  // A request was answered under a row: the book may be lent now, and the
+  // others asking for it turned into reservations
+  onRequestAnswered(b: MyBook) {
+    this.afterChange(b.bookId);
   }
 
   // Shown above the list when an action fails
@@ -209,13 +329,18 @@ export class MyOwnedBooksComponent {
     this.refresh$.next();
   }
 
+  /** "Paperback · Science Fiction", under the author */
+  bookMeta(b: MyBook): string {
+    return `${BookTypeDisplayNames[b.bookType]} · ${GenreDisplayNames[b.genre]}`;
+  }
+
   // ---------- Status ----------
   isWithdrawn(b: MyBook) {
     return b.adminStatus !== null;
   }
 
   isLent(b: MyBook) {
-    return !!b.lentTo;
+    return isLentOut(b);
   }
 
   isOverdue(b: MyBook) {
@@ -225,18 +350,22 @@ export class MyOwnedBooksComponent {
   statusLabel(b: MyBook): string {
     if (b.adminStatus === BookStatusEnum.Lost) return 'Lost';
     if (b.adminStatus === BookStatusEnum.Removed) return 'Removed by an admin';
+    if (this.hasReportedReturn(b)) return "Says it's back";
     if (this.isLent(b)) return `Lent to ${b.lentTo}`;
-    return 'On your shelf';
+    return this.isRequested(b) ? 'Requested' : 'At home';
   }
 
   statusClass(b: MyBook): string {
     if (this.isWithdrawn(b)) return 'nn-tag--withdrawn';
+    if (this.isRequested(b) || this.hasReportedReturn(b)) return 'nn-tag--reserved';
     if (!this.isLent(b)) return 'nn-tag--available';
     return this.isOverdue(b) ? 'nn-tag--overdue' : 'nn-tag--checked-out';
   }
 
   loanDetail(b: MyBook): string {
-    return this.isLent(b) ? `since ${formatDay(b.lentOn)} · due ${formatDay(b.dueDate)}` : '';
+    // A reported return and a request have their own line, with a link to answer
+    if (this.isLent(b) && !this.hasReportedReturn(b)) return `since ${formatDay(b.lentOn)} · due ${formatDay(b.dueDate)}`;
+    return '';
   }
 
   // ---------- ⋯ menu (same popover as Manage books) ----------
@@ -334,15 +463,17 @@ export class MyOwnedBooksComponent {
       next: () => {
         this.toast.success(`"${b.title}" was deleted.`, 'trash3');
         if (this.history()?.bookId === b.bookId) this.history.set(null);
-        this.refresh$.next();
+        this.refresh$.next(); // its requests are cancelled with it
       },
       error: (err) => this.actionError.set(err?.error?.errorMessages?.[0] ?? `Couldn't delete "${b.title}".`),
     });
   }
 
-  // Reload the list, and the open history if it's this book's
+  // Reload the list (with the requests: a book coming back reopens its queue),
+  // and the open history if it's this book's
   private afterChange(bookId: number) {
     this.refresh$.next();
+    this.tabCounts.refresh(); // the tab's count (confirming a return answers one)
     if (this.history()?.bookId === bookId) this.loadHistory(bookId);
   }
 }

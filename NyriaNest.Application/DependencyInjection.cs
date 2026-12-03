@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NyriaNest.Application.Accounts;
 using NyriaNest.Application.Books;
+using NyriaNest.Application.Common;
 using NyriaNest.Application.Friends;
 using NyriaNest.Application.Loans;
 using NyriaNest.Application.Mapping;
@@ -28,12 +29,20 @@ namespace NyriaNest.Application
             services.AddScoped<IAvailabilityService, AvailabilityService>();
             services.AddScoped<IReservationService, ReservationService>();
             services.AddScoped<ILoanService, LoanService>();
-            services.AddScoped<ILendingService, LendingService>();
+            services.AddScoped<IBorrowRequestService, BorrowRequestService>();
+            // #85: once-a-day work; DailyJobsService in the API runs every IDailyJob
+            services.AddScoped<IDailyJob, LendingJob>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IFriendshipService, FriendshipService>();
 
             // #84: the 100 / 10 sharing limits (ADR 0005); the class holds the defaults
             services.Configure<SharingLimitsOptions>(configuration.GetSection(SharingLimitsOptions.SectionName));
+
+            // #85: reminder and expiry timings; the class holds the defaults
+            services.Configure<LendingOptions>(configuration.GetSection(LendingOptions.SectionName));
+
+            // #85: new code asks this for the time, so tests can use a fake clock
+            services.AddSingleton(TimeProvider.System);
 
             services.AddAutoMapper(cfg =>
             {

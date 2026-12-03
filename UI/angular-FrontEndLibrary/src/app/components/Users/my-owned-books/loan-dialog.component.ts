@@ -31,7 +31,8 @@ const notBefore = (min: () => string) => (c: AbstractControl): ValidationErrors 
   selector: 'app-loan-dialog',
   standalone: true,
   templateUrl: './loan-dialog.component.html',
-  styleUrls: ['../../layout/confirm-dialog/confirm-dialog.component.css', './loan-dialog.component.css'],
+  // The card is the confirm dialog's; the fields are the theme's nn-dialog__ classes
+  styleUrls: ['../../layout/confirm-dialog/confirm-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
@@ -71,8 +72,20 @@ export class LoanDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // The friend said when it came back (#85): start from their date, the owner may change it
+    const reported = this.book().reportedReturnedDate;
+    if (this.mode() === 'return' && reported) this.returnedOn.setValue(dateOnly(reported));
     this.returnedOn.addValidators(notBefore(() => this.lentOnDay()));
     this.returnedOn.updateValueAndValidity();
+  }
+
+  /** Return mode for a book the friend has reported returned: the owner confirms */
+  isConfirm(): boolean {
+    return this.mode() === 'return' && !!this.book().reportedReturnedDate;
+  }
+
+  reportedText(): string {
+    return formatDay(this.book().reportedReturnedDate);
   }
 
   /** The day it was lent, the earliest it can have come back */
