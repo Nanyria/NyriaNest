@@ -24,10 +24,15 @@ export function notificationLink(type: NotificationType): NotificationLink | nul
     // The owner: an admin lent, returned, took down or restored a book, or cancelled a request
     case NotificationType.BookLoanChangedByAdmin:
     case NotificationType.BookStatusChangedByAdmin:
+    // The owner: a lent book is past its due date (#133)
+    case NotificationType.LoanOverdue:
       return { route: '/my/owned-books', label: 'Open Owned books' };
 
     // The friend: the owner lent them the book
     case NotificationType.LoanRequestAccepted:
+    // The friend: the due date is near, or the owner changed it (#133)
+    case NotificationType.ReturnReminderDue:
+    case NotificationType.LoanDueDateChanged:
       return { route: '/my/loans', label: 'Open Loans' };
     // The friend: their request is still open: lent to someone else, or the book is back
     // and the owner chooses (#85 10j)

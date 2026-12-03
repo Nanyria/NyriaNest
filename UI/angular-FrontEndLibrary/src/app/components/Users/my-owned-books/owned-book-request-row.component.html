@@ -26,4 +26,13 @@
       <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
     </button>
   </div>
+  @if (choosingDueDate()) {
+    <!-- A modal dialog: shown on top of the page, so its place in the cell doesn't matter -->
+    <app-lend-request-dialog
+      [bookTitle]="bookTitle()"
+      [borrowerName]="r.borrowerUserName"
+      [othersText]="othersText()"
+      (closed)="onLendDialogClosed($event)"
+    />
+  }
 </td>

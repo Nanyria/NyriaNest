@@ -11,9 +11,10 @@ namespace NyriaNest.Api.Tests.Controllers.Books;
 /// <summary>
 /// #83 step 4a: an owner lends their own book to a name (someone without an account) and
 /// marks it returned, through api/my/books/{id}/lend and /return. Both write one history row.
-/// Lending to a member (a user id) is refused until friends exist (#85). The due date is
-/// lend date + 14 days for now; choosing it is #133. Dates may be in the past, never the future,
-/// and a chosen date goes in the history note as yyyy-MM-dd.
+/// Lending to a member (a user id) is refused until friends exist (#85). Lend dates may be in
+/// the past, never the future, and a chosen date goes in the history note as yyyy-MM-dd.
+/// #133: the owner may choose the due date, not before the lend date (a past one is fine when
+/// recording a loan after the fact); left out, it's the lend date + 1 month, as for a friend's loan.
 /// </summary>
 public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -35,7 +36,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         loan.BorrowerName.Should().Be("Ruth (neighbour)");
         loan.UserId.Should().BeNull();
         loan.CheckOutDate.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
-        loan.ReturnDate.Should().Be(loan.CheckOutDate.AddDays(14));
+        loan.ReturnDate.Should().Be(loan.CheckOutDate.AddMonths(1));
         var book = await BookAsync(bookId);
         book.BookStatus.Should().Be(BookStatusEnum.CheckedOut);
         book.AvailabilityDate.Should().Be(loan.ReturnDate);
@@ -82,8 +83,71 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         var loan = await LoanOf(bookId);
         DateOnly.FromDateTime(loan.CheckOutDate).Should().Be(lentOn);
-        loan.ReturnDate.Should().Be(loan.CheckOutDate.AddDays(14));
+        loan.ReturnDate.Should().Be(loan.CheckOutDate.AddMonths(1));
         (await HistoryOf(bookId)).Single().Notes.Should().Contain(lentOn.ToString("yyyy-MM-dd"));
+    }
+
+    // ---- Due date (#133) ----
+
+    [Fact]
+    public async Task Lend_WithADueDate_UsesIt_AsTheLoansAndTheBooksDate()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id);
+        var dueDate = Today.AddDays(10);
+
+        var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", dueDate });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var loan = await LoanOf(bookId);
+        loan.ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        (await BookAsync(bookId)).AvailabilityDate.Should().Be(loan.ReturnDate);
+    }
+
+    [Fact]
+    public async Task Lend_DueTheDayItIsLent_IsAccepted()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id);
+
+        var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", dueDate = Today });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        DateOnly.FromDateTime((await LoanOf(bookId)).ReturnDate).Should().Be(Today);
+    }
+
+    [Fact]
+    public async Task Lend_AfterTheFact_WithADueDateThatHasPassed_IsAccepted()
+    {
+        // Lent a month and a half ago, due two weeks ago: recorded as it happened, so it's overdue
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id);
+        var dueDate = Today.AddDays(-14);
+
+        var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", lentOn = Today.AddDays(-45), dueDate });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        DateOnly.FromDateTime((await LoanOf(bookId)).ReturnDate).Should().Be(dueDate);
+    }
+
+    [Theory]
+    [InlineData(0, -1)]    // lent today, due yesterday
+    [InlineData(-10, -11)] // lent ten days ago, due the day before
+    public async Task Lend_DueBeforeTheLendDate_Returns400_AndLendsNothing(int lentDaysFromToday, int dueDaysFromToday)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id);
+
+        var response = await LendAsync(client, bookId, new
+        {
+            borrowerName = "Ruth",
+            lentOn = Today.AddDays(lentDaysFromToday),
+            dueDate = Today.AddDays(dueDaysFromToday),
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LoanCountOf(bookId)).Should().Be(0);
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
     }
 
     [Fact]

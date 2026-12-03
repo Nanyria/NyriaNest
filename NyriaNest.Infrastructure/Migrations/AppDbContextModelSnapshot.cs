@@ -310,7 +310,10 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Property<DateTime>("CheckOutDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("ReminderEmailSent")
+                    b.Property<DateTime?>("DueSoonReminderSentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("OverdueNoticeSentAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("ReportedReturnedDate")

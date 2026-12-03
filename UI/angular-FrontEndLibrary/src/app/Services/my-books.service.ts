@@ -37,9 +37,15 @@ export class MyBooksService {
     return this.http.get<ApiResponse<StatusHistoryItem[]>>(`${this.apiUrl}/${bookId}/history`);
   }
 
-  // Dates as "yyyy-MM-dd"; neither may be in the future
-  lend(bookId: number, borrowerName: string, lentOn: string): Observable<ApiResponse<unknown>> {
-    return this.http.post<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/lend`, { borrowerName, lentOn });
+  // Dates as "yyyy-MM-dd"; lentOn may not be in the future. dueDate (#133): not before lentOn;
+  // left out = lentOn + 1 month
+  lend(bookId: number, borrowerName: string, lentOn: string, dueDate?: string): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/lend`, { borrowerName, lentOn, dueDate });
+  }
+
+  // The owner moves the due date of an ongoing loan (#133), "yyyy-MM-dd", not before the lend date
+  changeDueDate(bookId: number, dueDate: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/due-date`, { dueDate });
   }
 
   markReturned(bookId: number, returnedOn: string): Observable<ApiResponse<unknown>> {

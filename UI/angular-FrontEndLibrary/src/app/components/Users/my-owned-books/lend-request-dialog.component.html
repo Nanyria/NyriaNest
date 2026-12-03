@@ -1,0 +1,40 @@
+<!-- Same card as the confirm dialog (its CSS is shared), with a due date -->
+<dialog
+  #dialog
+  class="confirm nn-panel--framed nn-compact"
+  aria-labelledby="lend-request-title"
+  (close)="onNativeClose()"
+  (click)="onClick($event)"
+>
+  <form class="confirm__body" novalidate [formGroup]="form" (ngSubmit)="save()">
+    <span class="confirm__seal" aria-hidden="true"><i class="bi bi-box-arrow-up-right"></i></span>
+    <h2 id="lend-request-title" class="confirm__title">Lend "{{ bookTitle() }}" to {{ borrowerName() }}?</h2>
+    <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
+
+    @if (othersText()) {
+      <p class="nn-dialog__context">{{ othersText() }}</p>
+    }
+
+    <div class="nn-dialog__fields">
+      <label class="nn-dialog__field">
+        <span class="nn-field-label">Due on</span>
+        <input
+          class="nn-input"
+          type="date"
+          [min]="today"
+          [formControl]="dueOn"
+          [attr.aria-invalid]="submitted() && dueOn.invalid"
+          autofocus
+        />
+        @if (submitted() && dueOn.invalid) {
+          <span class="nn-dialog__hint is-error">Pick today or a later day.</span>
+        }
+      </label>
+    </div>
+
+    <div class="confirm__actions">
+      <button type="button" class="nn-btn nn-btn--outline" (click)="close(null)">Cancel</button>
+      <button type="submit" class="nn-btn nn-btn--ornate nn-btn--primary">Lend to {{ borrowerName() }}</button>
+    </div>
+  </form>
+</dialog>

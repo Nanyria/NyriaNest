@@ -241,6 +241,12 @@
                           <button type="button" (click)="openLoanDialog(b, 'return')">
                             <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Mark returned
                           </button>
+                          <!-- Not once the friend says it's back: only the return is left to confirm -->
+                          @if (!hasReportedReturn(b)) {
+                            <button type="button" (click)="openLoanDialog(b, 'due-date')">
+                              <i class="bi bi-calendar-event" aria-hidden="true"></i> Change due date
+                            </button>
+                          }
                         } @else {
                           <button type="button" (click)="openLoanDialog(b, 'lend')">
                             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend

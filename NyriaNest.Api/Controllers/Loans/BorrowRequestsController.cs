@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NyriaNest.Api.Auth;
 using NyriaNest.Application.DTOs.Loans;
 using NyriaNest.Application.Loans;
@@ -47,11 +48,13 @@ namespace NyriaNest.Api.Controllers.Loans
             return StatusCode((int)response.StatusCode, response);
         }
 
-        // The owner lends the book to this friend; anyone else who asked joins the queue
+        // The owner lends the book to this friend; anyone else who asked joins the queue.
+        // The body is optional: the due date the owner chose (#133), a month when left out.
         [HttpPut("{id:int}/accept")]
-        public async Task<IActionResult> Accept([FromRoute] int id)
+        public async Task<IActionResult> Accept([FromRoute] int id,
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] AcceptBorrowRequestDto? body)
         {
-            var response = await _requests.AcceptAsync(User.GetUserId(), id);
+            var response = await _requests.AcceptAsync(User.GetUserId(), id, body?.DueDate);
             return StatusCode((int)response.StatusCode, response);
         }
 

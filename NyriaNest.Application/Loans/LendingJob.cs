@@ -16,7 +16,9 @@ namespace NyriaNest.Application.Loans
     ///   became free for it (AvailableAt), and again every as many days;
     /// - expires a request the owner hasn't answered after RequestExpiryMonths and tells the friend,
     ///   who can ask again. Nothing is handed on: the whole queue was asked for when the book came back;
-    /// - reminds the owner every RequestReminderDays about a return a friend reported and they haven't confirmed.
+    /// - reminds the owner every RequestReminderDays about a return a friend reported and they haven't confirmed;
+    /// - #133: reminds a friend DueSoonReminderDays before their loan is due, and tells the owner the day
+    ///   after a loan's due date (to a friend or a name); each once per due date.
     /// What was sent is remembered on the rows, so running twice on the same day sends nothing twice.
     /// </summary>
     public class LendingJob : IDailyJob
@@ -89,10 +91,43 @@ namespace NyriaNest.Application.Loans
                 returnReminders++;
             }
 
+            // ---- #133: due soon (the friend) and overdue (the owner), once per due date ----
+            // A reported return is left out: the owner is reminded to confirm it instead (above).
+            // Days are compared in UTC; due today isn't overdue.
+            var today = DateOnly.FromDateTime(now);
+            var current = await _db.CheckOutItems
+                .Include(l => l.User)
+                .Include(l => l.Book).ThenInclude(b => b.Owner)
+                .Where(l => l.ReportedReturnedDate == null && l.Book.OwnerId != null
+                    && (l.OverdueNoticeSentAt == null || (l.UserId != null && l.DueSoonReminderSentAt == null)))
+                .ToListAsync(ct);
+
+            int dueSoon = 0, overdue = 0;
+            foreach (var loan in current)
+            {
+                var due = DateOnly.FromDateTime(loan.ReturnDate);
+                if (today > due)
+                {
+                    if (loan.OverdueNoticeSentAt != null)
+                        continue;
+                    _notifications.NotifyLoanOverdue(loan.Book, loan.BorrowerName ?? loan.User?.UserName ?? "", due);
+                    loan.OverdueNoticeSentAt = now;
+                    overdue++;
+                }
+                else if (loan.UserId != null && loan.DueSoonReminderSentAt == null
+                    && today >= due.AddDays(-_options.DueSoonReminderDays))
+                {
+                    _notifications.NotifyLoanDueSoon(loan.UserId, loan.Book, loan.Book.Owner?.UserName ?? "", due);
+                    loan.DueSoonReminderSentAt = now;
+                    dueSoon++;
+                }
+            }
+
             await _db.SaveChangesAsync(ct);
-            var result = new LendingJobResult(requestReminders, expired, returnReminders);
-            _logger.LogInformation("Lending job: {RequestReminders} request reminders, {Expired} expired, {ReturnReminders} return reminders.",
-                result.RequestReminders, result.Expired, result.ReturnReminders);
+            var result = new LendingJobResult(requestReminders, expired, returnReminders, dueSoon, overdue);
+            _logger.LogInformation("Lending job: {RequestReminders} request reminders, {Expired} expired, {ReturnReminders} return reminders, " +
+                "{DueSoon} due soon, {Overdue} overdue.",
+                result.RequestReminders, result.Expired, result.ReturnReminders, result.DueSoonReminders, result.OverdueNotices);
             return result;
         }
 
@@ -102,5 +137,5 @@ namespace NyriaNest.Application.Loans
     }
 
     /// <summary>What one run of the daily job did, for the log.</summary>
-    public record LendingJobResult(int RequestReminders, int Expired, int ReturnReminders);
+    public record LendingJobResult(int RequestReminders, int Expired, int ReturnReminders, int DueSoonReminders, int OverdueNotices);
 }

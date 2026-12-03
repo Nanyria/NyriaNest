@@ -233,16 +233,112 @@ public class LendingJobTests : IDisposable
     }
 
     [Fact]
-    public async Task A_loan_that_isnt_reported_returned_isnt_mentioned()
+    public async Task A_loan_that_isnt_reported_returned_isnt_mentioned_until_it_is_nearly_due()
     {
-        // Overdue loans are a later issue (#78); this job only nudges about unconfirmed returns
-        await LoanAsync(reportedReturnedOn: null);
-        _clock.Advance(TimeSpan.FromDays(60));
+        await LoanAsync(reportedReturnedOn: null); // due in 10 days
+        _clock.Advance(TimeSpan.FromDays(6));
 
         var result = await RunAsync();
 
         result.ReturnReminders.Should().Be(0);
         (await NotificationsAsync()).Should().BeEmpty();
+    }
+
+    // ---- #133: due soon (the friend) and overdue (the owner) ----
+
+    [Fact]
+    public async Task Three_days_before_the_due_date_the_friend_is_reminded_once()
+    {
+        var loanId = await LoanAsync(reportedReturnedOn: null); // due in 10 days
+        _clock.Advance(TimeSpan.FromDays(7));
+
+        var result = await RunAsync();
+        _clock.Advance(TimeSpan.FromDays(1));
+        await RunAsync(); // the next day: nothing new
+
+        result.DueSoonReminders.Should().Be(1);
+        var told = await NotificationsAsync();
+        told.Should().ContainSingle();
+        told[0].UserId.Should().Be(_friend.Id);
+        told[0].Type.Should().Be(NotificationType.ReturnReminderDue);
+        told[0].BookId.Should().Be(_bookId);
+        told[0].Message.Should().Contain("The owner's paperback").And.Contain(_owner.UserName);
+        (await LoanByIdAsync(loanId)).DueSoonReminderSentAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task On_the_due_date_the_owner_isnt_told_yet_and_the_day_after_once()
+    {
+        var loanId = await LoanAsync(reportedReturnedOn: null, dueSoonSent: true); // due in 10 days
+        _clock.Advance(TimeSpan.FromDays(10));
+        (await RunAsync()).OverdueNotices.Should().Be(0);
+
+        _clock.Advance(TimeSpan.FromDays(1));
+        var result = await RunAsync();
+        _clock.Advance(TimeSpan.FromDays(5));
+        await RunAsync(); // later: nothing new
+
+        result.OverdueNotices.Should().Be(1);
+        var told = await NotificationsAsync();
+        told.Should().ContainSingle();
+        told[0].UserId.Should().Be(_owner.Id);
+        told[0].Type.Should().Be(NotificationType.LoanOverdue);
+        told[0].BookId.Should().Be(_bookId);
+        told[0].Message.Should().Contain("The owner's paperback").And.Contain(_friend.UserName);
+        (await LoanByIdAsync(loanId)).OverdueNoticeSentAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_loan_to_a_name_gets_no_due_soon_reminder_but_the_owner_is_told_when_it_is_overdue()
+    {
+        await LoanAsync(reportedReturnedOn: null, borrowerName: "Ruth");
+        _clock.Advance(TimeSpan.FromDays(8));
+        await RunAsync();
+        (await NotificationsAsync()).Should().BeEmpty();
+
+        _clock.Advance(TimeSpan.FromDays(3));
+        await RunAsync();
+
+        var told = (await NotificationsAsync()).Single();
+        told.UserId.Should().Be(_owner.Id);
+        told.Type.Should().Be(NotificationType.LoanOverdue);
+        told.Message.Should().Contain("Ruth");
+    }
+
+    [Fact]
+    public async Task A_reported_return_gets_neither_reminder()
+    {
+        // The owner is reminded to confirm it instead (above)
+        await LoanAsync(reportedReturnedOn: FakeClock.Start.AddDays(9));
+        _clock.Advance(TimeSpan.FromDays(11));
+
+        var result = await RunAsync();
+
+        result.DueSoonReminders.Should().Be(0);
+        result.OverdueNotices.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_loan_first_seen_when_overdue_only_tells_the_owner()
+    {
+        await LoanAsync(reportedReturnedOn: null);
+        _clock.Advance(TimeSpan.FromDays(15));
+
+        var result = await RunAsync();
+
+        result.DueSoonReminders.Should().Be(0);
+        result.OverdueNotices.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task The_due_soon_days_come_from_the_settings()
+    {
+        await LoanAsync(reportedReturnedOn: null); // due in 10 days
+        _clock.Advance(TimeSpan.FromDays(5));
+
+        var result = await RunAsync(new LendingOptions { DueSoonReminderDays = 5 });
+
+        result.DueSoonReminders.Should().Be(1);
     }
 
     // ---- Helpers ----
@@ -273,23 +369,31 @@ public class LendingJobTests : IDisposable
         return request.Id;
     }
 
-    /// <summary>The book lent to the friend a while ago, reported returned on the given day (or not at all).</summary>
-    private async Task<int> LoanAsync(DateTime? reportedReturnedOn)
+    /// <summary>The book lent to the friend (or a name) a while ago, due in 10 days, reported returned on the given day (or not at all).</summary>
+    private async Task<int> LoanAsync(DateTime? reportedReturnedOn, string? borrowerName = null, bool dueSoonSent = false)
     {
         using var db = _db.CreateContext();
         var loan = new CheckedOutItem
         {
             BookId = _bookId,
-            UserId = _friend.Id,
+            UserId = borrowerName == null ? _friend.Id : null,
+            BorrowerName = borrowerName,
             CheckOutDate = FakeClock.Start.AddDays(-20),
             ReturnDate = FakeClock.Start.AddDays(10),
             ReportedReturnedDate = reportedReturnedOn,
+            DueSoonReminderSentAt = dueSoonSent ? FakeClock.Start.AddDays(7) : null,
         };
         db.CheckOutItems.Add(loan);
         var book = await db.Books.SingleAsync(b => b.BookId == _bookId, Ct);
         book.BookStatus = BookStatusEnum.CheckedOut;
         await db.SaveChangesAsync(Ct);
         return loan.Id;
+    }
+
+    private async Task<CheckedOutItem> LoanByIdAsync(int id)
+    {
+        using var db = _db.CreateContext();
+        return await db.CheckOutItems.AsNoTracking().SingleAsync(l => l.Id == id, Ct);
     }
 
     private async Task<BorrowRequest> RequestAsync(int id)

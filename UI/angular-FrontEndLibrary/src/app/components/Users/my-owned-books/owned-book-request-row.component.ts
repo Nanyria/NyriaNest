@@ -6,6 +6,7 @@ import { ConfirmService } from '../../../Services/confirm.service';
 import { ToastService } from '../../../Services/toast.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { formatMoment } from '../../../Helpers/loan-dates';
+import { LendRequestDialogComponent } from './lend-request-dialog.component';
 
 /** "Bo", "Bo and Cy", "Bo, Cy and Di" */
 export function joinNames(names: string[]): string {
@@ -24,6 +25,7 @@ export function joinNames(names: string[]): string {
   templateUrl: './owned-book-request-row.component.html',
   styleUrls: ['./owned-book-request-row.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LendRequestDialogComponent],
   host: { class: 'nn-table__row obr-row' },
 })
 export class OwnedBookRequestRowComponent {
@@ -45,22 +47,26 @@ export class OwnedBookRequestRowComponent {
   /** Being answered: the buttons are disabled meanwhile */
   readonly busy = signal(false);
 
-  async lend() {
+  /** The lend dialog is open: the owner picks the due date (#133) */
+  readonly choosingDueDate = signal(false);
+
+  othersText(): string {
+    const others = this.others();
+    return others.length
+      ? `${joinNames(others)} ${others.length === 1 ? 'keeps' : 'keep'} waiting; when it's back you choose again.`
+      : '';
+  }
+
+  lend() {
+    this.choosingDueDate.set(true);
+  }
+
+  async onLendDialogClosed(dueDate: string | null) {
+    this.choosingDueDate.set(false);
+    if (!dueDate) return;
     const title = this.bookTitle();
     const who = this.request().borrowerUserName;
-    const others = this.others();
-    const confirmed = await this.confirmDialog.confirm({
-      title: `Lend "${title}" to ${who}?`,
-      message:
-        `It's lent for one month.` +
-        (others.length
-          ? ` ${joinNames(others)} ${others.length === 1 ? 'keeps' : 'keep'} waiting; when it's back you choose again.`
-          : ''),
-      confirmLabel: `Lend to ${who}`,
-      icon: 'box-arrow-up-right',
-    });
-    if (!confirmed) return;
-    await this.answer(this.borrowRequests.accept(this.request().id), {
+    await this.answer(this.borrowRequests.accept(this.request().id, dueDate), {
       done: `"${title}" is lent to ${who}.`,
       icon: 'box-arrow-up-right',
       failure: `Couldn't lend "${title}" to ${who}.`,

@@ -387,13 +387,13 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return client.SendAsync(request, Ct);
     }
 
-    // A loan lent on a past date starts at midnight UTC that day and is due 14 days later
+    // A loan lent on a past date starts at midnight UTC that day and is due a month later (#133)
     private static void ShouldBeLent(JsonElement book, string borrower, DateTime lentOn)
     {
         book.GetProperty("bookStatus").GetInt32().Should().Be((int)BookStatusEnum.CheckedOut);
         book.GetProperty("lentTo").GetString().Should().Be(borrower);
         book.GetProperty("lentOn").GetDateTime().Should().BeCloseTo(lentOn, TimeSpan.FromSeconds(1));
-        book.GetProperty("dueDate").GetDateTime().Should().BeCloseTo(lentOn.AddDays(14), TimeSpan.FromSeconds(1));
+        book.GetProperty("dueDate").GetDateTime().Should().BeCloseTo(lentOn.AddMonths(1), TimeSpan.FromSeconds(1));
     }
 
     private static async Task<JsonElement> ResultAsync(HttpResponseMessage response)

@@ -50,6 +50,24 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
         loan.UserId.Should().Be(friend.Id);
     }
 
+    // #133: the body is optional (above: none, a month); with one, the owner's due date is used
+    [Fact]
+    public async Task Accept_with_a_due_date_in_the_body_uses_it()
+    {
+        var (ownerClient, owner) = await factory.LoginAsAsync();
+        var (friendClient, friend) = await factory.LoginAsAsync();
+        var bookId = await SharedBookAsync(owner, friend);
+        var asked = await friendClient.PostAsJsonAsync(Url, new { bookId }, Ct);
+        var id = (await ResultOf(asked)).GetProperty("id").GetInt32();
+        var dueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(21);
+
+        var accepted = await ownerClient.PutAsJsonAsync($"{Url}/{id}/accept", new { dueDate }, Ct);
+
+        accepted.StatusCode.Should().Be(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
+        var loan = await factory.WithDbAsync(db => db.CheckOutItems.SingleAsync(l => l.BookId == bookId, Ct));
+        loan.ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+    }
+
     [Fact]
     public async Task Decline_and_cancel_have_their_own_routes()
     {

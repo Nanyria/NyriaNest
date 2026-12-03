@@ -86,5 +86,13 @@ public class MyBooksController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
+    // #133: a new due date for the ongoing loan; a friend who has the book is told
+    [HttpPut("{bookId:int}/due-date")]
+    public async Task<IActionResult> ChangeDueDate(int bookId, [FromBody] ChangeDueDateRequest body)
+    {
+        var response = await _loanService.ChangeOwnDueDateAsync(bookId, User.GetUserId(), body);
+        return StatusCode((int)response.StatusCode, response);
+    }
+
     public record DeleteMyBookRequest(bool ConfirmLent);
 }

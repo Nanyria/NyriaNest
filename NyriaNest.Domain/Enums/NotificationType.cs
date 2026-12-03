@@ -63,5 +63,9 @@
         /// (underneath it's queued until the book is back). Its own type, apart from <see cref="LoanRequestAnswered"/>,
         /// so the notification leads to the open requests, not their history.</summary>
         LoanRequestQueued = 16,
+
+        /// <summary>The owner (or an admin) changed the due date of the book the user has borrowed (#133).
+        /// Leads to the user's loans.</summary>
+        LoanDueDateChanged = 17,
     }
 }
