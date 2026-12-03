@@ -14,7 +14,8 @@
         /// <summary>Someone asked to borrow the user's book (#85/#86).</summary>
         LoanRequested = 1,
 
-        /// <summary>The owner approved or declined the user's loan request (#85/#86).</summary>
+        /// <summary>The owner declined the user's loan request, lent the book to someone else (the user is queued now),
+        /// or the request expired or an admin cancelled it (#85/#86). Lending it to the user is <see cref="LoanRequestAccepted"/>.</summary>
         LoanRequestAnswered = 2,
 
         /// <summary>A borrowed book is due back soon (#78).</summary>
@@ -52,5 +53,9 @@
 
         /// <summary>A friend stopped sharing their physical library (or the friendship ended), so the user's requests and reservations for their books were cancelled (#85).</summary>
         SharingEnded = 14,
+
+        /// <summary>The owner lent the user the book they asked for (#85): it's on the user's loans now.
+        /// Its own type, apart from <see cref="LoanRequestAnswered"/>, so the notification can lead to Loans.</summary>
+        LoanRequestAccepted = 15,
     }
 }

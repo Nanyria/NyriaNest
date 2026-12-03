@@ -218,7 +218,7 @@ namespace NyriaNest.Application.Notifications
         public void NotifyBorrowRequestAccepted(string borrowerId, Book book, string ownerUserName, DateTime dueDate) =>
             AddBookNotification(borrowerId, book,
                 $"{ownerUserName} lent you \"{book.Title}\". It's due back on {dueDate:yyyy-MM-dd}.",
-                NotificationType.LoanRequestAnswered);
+                NotificationType.LoanRequestAccepted);
 
         public void NotifyBorrowRequestDeclined(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,

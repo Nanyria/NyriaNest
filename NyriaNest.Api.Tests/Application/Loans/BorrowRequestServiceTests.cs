@@ -239,8 +239,9 @@ public class BorrowRequestServiceTests : IDisposable
         history.Notes.Should().Contain(_friend.UserName);
         history.Timestamp.Should().Be(acceptedAt);
 
+        // Its own type, so the notification leads to Loans (declined / queued lead to Requests)
         var told = await db.NotificationItems.SingleAsync(n => n.UserId == _friend.Id, Ct);
-        told.Type.Should().Be(NotificationType.LoanRequestAnswered);
+        told.Type.Should().Be(NotificationType.LoanRequestAccepted);
         told.BookId.Should().Be(_bookId);
     }
 
