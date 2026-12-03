@@ -62,6 +62,14 @@
   color: var(--nn-primary-hover);
 }
 
+/* Things waiting for an answer (Owned books): amber, the Requested tag's colours,
+   also on the current tab */
+.mbt__count--waiting,
+.mbt__tab.is-current .mbt__count--waiting {
+  background-color: #f6e8c6;
+  color: #6e4b0c;
+}
+
 /* Below 1300px: only the icons (and counts), so the tabs still fit beside the title and
    clear the ornament in the header's middle (measured: the worded tabs reach it below
    about 1280px); the title says which page this is, and the words stay for screen

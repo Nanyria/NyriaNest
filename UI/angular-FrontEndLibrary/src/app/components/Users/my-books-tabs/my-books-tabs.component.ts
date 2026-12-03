@@ -25,8 +25,9 @@ export class MyBooksTabsComponent implements OnInit {
 
   readonly pages = MY_BOOKS_NAV.items;
 
-  /** The count on a tab: current loans, open requests; null for the others (no badge) */
+  /** The count on a tab: things to answer, current loans, open requests; null for the others (no badge) */
   countFor(route: string | undefined): number | null {
+    if (route === '/my/owned-books') return this.counts.toAnswer();
     if (route === '/my/loans') return this.counts.loans();
     if (route === '/my/requests') return this.counts.requests();
     return null;

@@ -12,7 +12,12 @@
       <i class="bi {{ item.icon }}" aria-hidden="true"></i>
       <span class="mbt__label">{{ item.label }}</span>
       @if (countFor(item.route); as n) {
-        <span class="mbt__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
+        <!-- Owned books counts what waits for an answer (requests + returns): amber, like its counters -->
+        @if (item.route === '/my/owned-books') {
+          <span class="mbt__count mbt__count--waiting" [attr.aria-label]="'(' + n + ' to answer)'">{{ n }}</span>
+        } @else {
+          <span class="mbt__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
+        }
       }
     </a>
   }

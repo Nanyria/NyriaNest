@@ -9,6 +9,8 @@ import { MyBooksService } from '../../../Services/my-books.service';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
+import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { isLentOut, isReturnToConfirm } from '../../../Helpers/owned-books';
 import {
   BookStatusDisplayNames,
   BookStatusEnum,
@@ -114,6 +116,7 @@ export class MyOwnedBooksComponent {
   private borrowRequests = inject(BorrowRequestsService);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmService);
+  private tabCounts = inject(MyBooksCountsService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly historyPreview = HISTORY_PREVIEW;
@@ -176,7 +179,7 @@ export class MyOwnedBooksComponent {
   }
 
   hasReportedReturn(b: MyBook) {
-    return this.isLent(b) && !!b.reportedReturnedDate;
+    return isReturnToConfirm(b);
   }
 
   // ---------- Search, filters and sorting (the filter bar writes them to the URL) ----------
@@ -338,7 +341,7 @@ export class MyOwnedBooksComponent {
   }
 
   isLent(b: MyBook) {
-    return !!b.lentTo;
+    return isLentOut(b);
   }
 
   isOverdue(b: MyBook) {
@@ -471,6 +474,7 @@ export class MyOwnedBooksComponent {
   // and the open history if it's this book's
   private afterChange(bookId: number) {
     this.refresh$.next();
+    this.tabCounts.refresh(); // the tab's count (confirming a return answers one)
     if (this.history()?.bookId === bookId) this.loadHistory(bookId);
   }
 }
