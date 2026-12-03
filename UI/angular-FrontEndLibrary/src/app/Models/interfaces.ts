@@ -153,6 +153,18 @@ export interface MyReservation {
   expectedBackDate: string | null;  // when the current loan is due
 }
 
+// One of my current loans, as GET api/UserActions/checkedout lists them (#65, #85).
+export interface MyLoan {
+  id: number;
+  bookId: number;
+  // bookType: only a physical book is handed back, so only it can be reported returned
+  book: { title: string; author: string; coverImagePath: string | null; bookType: BookTypeEnums };
+  checkOutDate: string;
+  returnDate: string;                   // due date
+  ownerUserName: string | null;         // null for a shared-library book
+  reportedReturnedDate: string | null;  // I reported it returned; the owner hasn't confirmed yet
+}
+
 // A review as the Library popup shows it (GET api/review/{bookId})
 export interface BookReview {
   userName: string;

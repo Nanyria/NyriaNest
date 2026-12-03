@@ -76,6 +76,14 @@ export const BookTypeDisplayNames: { [key in BookTypeEnums]: string } = {
     [BookTypeEnums.EBook]: 'E-book',
     [BookTypeEnums.Audiobook]: 'Audiobook',
 }
+
+/** A book you can hand over: paperbacks and hardcovers (not audiobooks). Only friends'
+ *  books are physical (the shared library is e-books only), so this alone tells a
+ *  lendable book apart. The backend's rule is the same (BookVisibility, BookService). */
+export function isPhysical(bookType: BookTypeEnums): boolean {
+    return bookType === BookTypeEnums.Paperback || bookType === BookTypeEnums.Hardcover;
+}
+
 export enum LanguageEnums {
     Undefined,
     Swedish,

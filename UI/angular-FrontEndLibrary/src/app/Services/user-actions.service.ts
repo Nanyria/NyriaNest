@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateReviewItemDto, ReviewItemDto, RatingItemDto } from '../Models/interfaces';
+import { ApiResponse, CreateReviewItemDto, MyLoan, ReviewItemDto, RatingItemDto } from '../Models/interfaces';
 import { CreateUserDto } from '../Models/interfaces';
 
 // Every action applies to the logged-in user: the API takes the user from the
@@ -27,9 +27,16 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
     return this.http.put<any>(`${this.apiUrl}/unreserve/${bookId}`, {});
   }
 
-  // To add - list of borrowed books
-  getBorrowedBooks(): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/checkedout`);
+  // My current loans (shared-library and friends' books)
+  getBorrowedBooks(): Observable<ApiResponse<MyLoan[]>> {
+    return this.http.get<ApiResponse<MyLoan[]>>(`${this.apiUrl}/checkedout`);
+  }
+
+  // Tell the owner I've returned a friend's book (#85). returnedOn: 'YYYY-MM-DD',
+  // from the day I borrowed it up to today; left out = today. Reporting again changes the date.
+  reportReturned(bookId: number, returnedOn?: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/report-returned/${bookId}`,
+      returnedOn ? { returnedOn } : {});
   }
 
   // To add - list of reserved books

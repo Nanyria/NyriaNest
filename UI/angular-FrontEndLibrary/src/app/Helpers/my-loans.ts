@@ -1,0 +1,115 @@
+// The Loans page's logic (#85 10d), kept free of Angular so it's easy to follow
+// and to check: a loan's state, the counters, the Owner filter's options, and
+// filtering and sorting the list. The page reads its filters from the URL.
+import { ParamMap } from '@angular/router';
+import { MyLoan } from '../Models/interfaces';
+import { dateOnly, todayIso } from './loan-dates';
+
+/** Due within this many days (today included) = "Due soon" */
+export const DUE_SOON_DAYS = 7;
+
+/** The Owner filter's value for shared-library loans. Has a space, so it can't be a user name. */
+export const SHARED_LIBRARY_OWNER = 'Shared library';
+
+/**
+ * - reported: I said I returned it; waiting for the owner to confirm. No due marks then.
+ * - overdue: the due day is before today
+ * - dueSoon: due today or within DUE_SOON_DAYS
+ * - active: none of these
+ */
+export type LoanState = 'reported' | 'overdue' | 'dueSoon' | 'active';
+
+/** The counters that filter: Active (no param) shows them all */
+export type LoanStatusFilter = 'due-soon' | 'overdue';
+
+export type LoanSort = 'due' | 'title';
+
+export interface LoansQuery {
+  q?: string;
+  owner?: string;
+  status?: LoanStatusFilter;
+  sort: LoanSort;
+}
+
+export interface LoanCounts {
+  active: number;
+  dueSoon: number;
+  overdue: number;
+}
+
+/** Whole days from one "yyyy-MM-dd" to another (negative if `to` is earlier) */
+export function daysBetween(from: string, to: string): number {
+  const ms = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`);
+  return Math.round(ms / 86_400_000);
+}
+
+/** Days left until the due day: 0 = due today, -2 = two days overdue */
+export function daysLeft(loan: MyLoan, today = todayIso()): number {
+  return daysBetween(today, dateOnly(loan.returnDate));
+}
+
+export function loanState(loan: MyLoan, today = todayIso()): LoanState {
+  if (loan.reportedReturnedDate) return 'reported';
+  const left = daysLeft(loan, today);
+  if (left < 0) return 'overdue';
+  return left <= DUE_SOON_DAYS ? 'dueSoon' : 'active';
+}
+
+/** Active counts every current loan; a reported return is in neither Due soon nor Overdue */
+export function loanCounts(loans: MyLoan[], today = todayIso()): LoanCounts {
+  const states = loans.map((l) => loanState(l, today));
+  return {
+    active: loans.length,
+    dueSoon: states.filter((s) => s === 'dueSoon').length,
+    overdue: states.filter((s) => s === 'overdue').length,
+  };
+}
+
+/** The Owner filter's value for a loan: the friend's user name, or SHARED_LIBRARY_OWNER */
+export function ownerKey(loan: MyLoan): string {
+  return loan.ownerUserName ?? SHARED_LIBRARY_OWNER;
+}
+
+const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
+
+/** Only the owners in the list: friends A → Z, then Shared library */
+export function ownerOptions(loans: MyLoan[]): { value: string; label: string }[] {
+  const friends = [...new Set(loans.map((l) => l.ownerUserName).filter((n): n is string => !!n))].sort(byText);
+  const options = friends.map((n) => ({ value: n, label: n }));
+  if (loans.some((l) => !l.ownerUserName)) options.push({ value: SHARED_LIBRARY_OWNER, label: SHARED_LIBRARY_OWNER });
+  return options;
+}
+
+export function readLoansQuery(p: ParamMap): LoansQuery {
+  const status = p.get('status');
+  return {
+    q: p.get('q') ?? undefined,
+    owner: p.get('owner') ?? undefined,
+    status: status === 'due-soon' || status === 'overdue' ? status : undefined,
+    sort: p.get('sort') === 'title' ? 'title' : 'due',
+  };
+}
+
+/** The rows to show: search (title, author, owner), Owner, status counter, then sorted */
+export function shownLoans(loans: MyLoan[], query: LoansQuery, today = todayIso()): MyLoan[] {
+  const text = query.q?.trim().toLowerCase();
+  const wanted: LoanState | undefined =
+    query.status === 'due-soon' ? 'dueSoon' : query.status === 'overdue' ? 'overdue' : undefined;
+  const rows = loans.filter(
+    (l) =>
+      (!text ||
+        l.book.title.toLowerCase().includes(text) ||
+        l.book.author.toLowerCase().includes(text) ||
+        ownerKey(l).toLowerCase().includes(text)) &&
+      (query.owner === undefined || ownerKey(l) === query.owner) &&
+      (wanted === undefined || loanState(l, today) === wanted),
+  );
+  if (query.sort === 'title') return [...rows].sort((a, b) => byText(a.book.title, b.book.title));
+  // Due soonest: reported returns last (nothing is due any more), ties by title
+  return [...rows].sort(
+    (a, b) =>
+      Number(!!a.reportedReturnedDate) - Number(!!b.reportedReturnedDate) ||
+      dateOnly(a.returnDate).localeCompare(dateOnly(b.returnDate)) ||
+      byText(a.book.title, b.book.title),
+  );
+}
