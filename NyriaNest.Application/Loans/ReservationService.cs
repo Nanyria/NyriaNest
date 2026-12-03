@@ -68,6 +68,7 @@ namespace NyriaNest.Application.Loans
                 .Where(r => r.UserId == userId)
                 .Include(r => r.Book).ThenInclude(b => b.Owner)
                 .Include(r => r.Book).ThenInclude(b => b.Reservations)
+                .Include(r => r.Book).ThenInclude(b => b.CheckedOutBy)
                 .OrderByDescending(r => r.ReservationDate)
                 .ToListAsync();
 

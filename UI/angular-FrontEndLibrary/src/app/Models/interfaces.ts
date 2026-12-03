@@ -121,6 +121,8 @@ export interface LibraryBook {
   ownerProfilePictureUrl: string | null; // the owner's avatar; null = show the default picture
   myQueuePosition: number | null;  // 1 = next in line; null when I haven't reserved it
   myRequestId: number | null;      // my open request to borrow it; null when I haven't asked or it was answered
+  expectedBackDate: string | null; // when the current loan is due; null when nobody has it
+                                   // (not availabilityDate, which moves with the queue)
 }
 
 // A friend's request to borrow a book (#85), as GET api/borrow-requests/incoming

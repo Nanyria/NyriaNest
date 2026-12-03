@@ -133,6 +133,7 @@ namespace NyriaNest.Infrastructure.Repositories
                         .Average(r => (double?)r.RatingItem!.Rating),
                     ReservationCount = b.Reservations.Count,
 
+                    ExpectedBackDate = b.CheckedOutBy != null ? b.CheckedOutBy.ReturnDate : null,
                     IsCheckedOutByMe = userId != null && b.CheckedOutBy != null && b.CheckedOutBy.UserId == userId,
                     IsReservedByMe = userId != null && b.Reservations.Any(r => r.UserId == userId),
                     MyReservationAvailableDate = b.Reservations

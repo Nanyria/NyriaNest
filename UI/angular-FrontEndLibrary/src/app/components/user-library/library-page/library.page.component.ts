@@ -652,7 +652,7 @@ export class LibraryComponent implements AfterViewInit {
     if (book.isCheckedOutByMe) {
       return {
         text: 'You have it',
-        detail: `${overdue ? 'was due' : 'due'} ${formatDay(book.availabilityDate)} · return it from My loans`,
+        detail: `${overdue ? 'was due' : 'due'} ${formatDay(book.expectedBackDate)} · return it from My loans`,
         tone: overdue ? 'out' : 'ok',
       };
     }
@@ -663,7 +663,7 @@ export class LibraryComponent implements AfterViewInit {
     if (book.isReservedByMe) {
       return {
         text: 'Requested',
-        detail: `lent out, expected back ${formatDay(book.availabilityDate)} · ${owner} chooses when it's back`,
+        detail: `lent out, expected back ${formatDay(book.expectedBackDate)} · ${owner} chooses when it's back`,
         tone: 'muted',
       };
     }
@@ -671,7 +671,7 @@ export class LibraryComponent implements AfterViewInit {
       const waiting = book.reservationCount;
       return {
         text: 'Lent out',
-        detail: `expected back ${formatDay(book.availabilityDate)}${waiting > 0 ? ` · ${waiting} waiting` : ''}`,
+        detail: `expected back ${formatDay(book.expectedBackDate)}${waiting > 0 ? ` · ${waiting} waiting` : ''}`,
         tone: 'out',
       };
     }

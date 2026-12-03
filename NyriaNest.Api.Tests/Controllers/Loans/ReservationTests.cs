@@ -234,6 +234,31 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         items[bosBook].GetProperty("queuePosition").GetInt32().Should().Be(1);
     }
 
+    // #85 10a: "lent out, expected back …" is the current loan's due date, not the queue-based
+    // AvailabilityDate (when the last one in line would get it): the owner chooses who's next
+    [Fact]
+    public async Task List_ExpectedBack_IsWhenTheLoanIsDue_NotShiftedByTheQueue()
+    {
+        var owner = await factory.CreateUserAsync();
+        var ahead = await FriendOfAsync(owner);
+        var (client, me) = await LoggedInFriendOfAsync(owner);
+        var bookId = await LentBookAsync(owner, dueInDays: 10);
+        await AddReservationAsync(bookId, ahead.Id, daysAgo: 2, availableInDays: 10);
+        await AddReservationAsync(bookId, me.Id, daysAgo: 1, availableInDays: 40);
+        await factory.WithDbAsync(async db =>
+        {
+            (await db.Books.FindAsync([bookId], Ct))!.AvailabilityDate = DateTime.UtcNow.AddDays(40);
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var response = await client.GetAsync(ListUrl, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var mine = (await ResultOf(response)).EnumerateArray().Single();
+        mine.GetProperty("expectedBackDate").GetDateTime()
+            .Should().BeCloseTo(DateTime.UtcNow.AddDays(10), TimeSpan.FromMinutes(1));
+    }
+
     // Unlike the reading list, an empty list here is an empty 200
     [Fact]
     public async Task List_WhenEmpty_IsAnEmpty200()

@@ -40,6 +40,9 @@ namespace NyriaNest.Application.DTOs.Books
         // #85: the owner's picture for the avatar on friends' books. Null when they have none
         // (the page shows the default picture) or for the shared library.
         public string? OwnerProfilePictureUrl { get; set; }
+        // #85: when the current loan is due ("expected back"); null when nobody has the book.
+        // Not AvailabilityDate, which is when the last one in the queue would get it.
+        public DateTime? ExpectedBackDate { get; set; }
         public bool IsCheckedOutByMe { get; set; }
         public bool IsReservedByMe { get; set; }
         public DateTime? MyReservationAvailableDate { get; set; }

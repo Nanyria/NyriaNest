@@ -15,5 +15,8 @@ namespace NyriaNest.Application.DTOs.History
         public string? OwnerUserName { get; set; }
         // #85: my place in the book's queue, 1 = next in line (as MyQueuePosition in the Library)
         public int QueuePosition { get; set; }
+        // #85: when the current loan is due ("expected back"); null when nobody has the book.
+        // AvailabilityDate above is the queue-based date, which the friend isn't shown.
+        public DateTime? ExpectedBackDate { get; set; }
     }
 }

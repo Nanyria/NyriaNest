@@ -68,6 +68,39 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         books[othersBook].GetProperty("myRequestId").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
+    // ---- #85 10a: "expected back" is when the current loan is due ----
+
+    [Fact]
+    public async Task ALentFriendsBook_ExpectedBack_IsWhenTheLoanIsDue_NotWhenTheQueueEnds()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await FriendsAsync(friend, me, friendShares: true);
+        var lent = await AddBookAsync(friend.Id, "Friend shares: lent out");
+        var free = await AddBookAsync(friend.Id, "Friend shares: on the shelf");
+        await factory.WithDbAsync(async db =>
+        {
+            var book = (await db.Books.FindAsync([lent], Ct))!;
+            book.BookStatus = BookStatusEnum.CheckedOut;
+            // As AvailabilityService leaves it with two in the queue: a month after the due date
+            book.AvailabilityDate = DateTime.UtcNow.AddDays(10).AddMonths(1);
+            db.CheckOutItems.Add(new CheckedOutItem
+            {
+                BookId = lent,
+                BorrowerName = "Grandma",
+                CheckOutDate = DateTime.UtcNow,
+                ReturnDate = DateTime.UtcNow.AddDays(10),
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var books = await LibraryAsync(client);
+
+        books[lent].GetProperty("expectedBackDate").GetDateTime()
+            .Should().BeCloseTo(DateTime.UtcNow.AddDays(10), TimeSpan.FromMinutes(1));
+        books[free].GetProperty("expectedBackDate").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
     // ---- The Library list ----
 
     [Fact]
