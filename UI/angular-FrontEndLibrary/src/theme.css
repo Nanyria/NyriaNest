@@ -1117,6 +1117,97 @@ body:has(.nn-theme) > app-root {
   }
 }
 
+/* ---------- Book table ----------
+   The list of books on Manage books, My owned books and My requests:
+     <div class="nn-table-wrap"><table class="nn-table"> … <tr class="nn-table__row">
+     <td><div class="nn-table__book"><img class="nn-cover nn-table__cover"> <div>
+       <div class="nn-table__title"> <div class="nn-table__author"> …
+   On phones each nn-table__row becomes a small card: two columns, the first cell
+   (the book) across the top. Each page places its other cells itself. */
+
+/* position: relative keeps absolutely positioned children (e.g. the
+   visually-hidden "Actions" header) inside the scroll area; without it they
+   escape and make the whole page scroll sideways on phones */
+.nn-table-wrap {
+  position: relative;
+  overflow-x: auto;
+}
+
+.nn-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nn-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+  background-color: var(--nn-surface-sunken);
+  padding: 10px 12px;
+}
+
+.nn-table td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--nn-border);
+  vertical-align: middle;
+}
+
+.nn-table__book {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.nn-table__cover {
+  width: 36px;
+  height: 52px;
+  flex-shrink: 0;
+}
+
+.nn-table__title {
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+
+.nn-table__author {
+  color: var(--nn-ink);
+}
+
+@media (max-width: 640px) {
+  .nn-table,
+  .nn-table tbody,
+  .nn-table td {
+    display: block;
+  }
+
+  /* Hidden visually but still read out by screen readers */
+  .nn-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .nn-table tr.nn-table__row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px var(--nn-space-3);
+    padding: var(--nn-space-3) 0;
+    border-top: 1px solid var(--nn-border);
+  }
+
+  .nn-table td {
+    padding: 0;
+    border: none;
+  }
+
+  .nn-table__row td:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---------- Utilities ---------- */
 .nn-muted {
   color: var(--nn-ink-muted);

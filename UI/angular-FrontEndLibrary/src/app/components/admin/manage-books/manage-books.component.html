@@ -130,8 +130,8 @@
           }
         </div>
       } @else {
-        <div class="mb-table-wrap">
-          <table class="mb-table">
+        <div class="nn-table-wrap">
+          <table class="nn-table">
             <thead>
               <tr>
                 <th scope="col">Book</th>
@@ -143,13 +143,13 @@
             </thead>
             <tbody>
               @for (b of p.items; track b.bookId) {
-                <tr>
+                <tr class="nn-table__row">
                   <td>
-                    <div class="mb-book">
-                      <img class="nn-cover mb-cover" [src]="b.coverImagePath || fallbackCover" alt="" />
+                    <div class="nn-table__book">
+                      <img class="nn-cover nn-table__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
                       <div>
-                        <div class="mb-title">{{ b.title }}</div>
-                        <div class="mb-author">{{ b.author }}</div>
+                        <div class="nn-table__title">{{ b.title }}</div>
+                        <div class="nn-table__author">{{ b.author }}</div>
                         @let owner = ownerTag(b);
                         <span
                           class="nn-tag mb-owner"

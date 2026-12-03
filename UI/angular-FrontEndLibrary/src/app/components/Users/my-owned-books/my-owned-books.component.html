@@ -112,8 +112,8 @@
           <button type="button" class="nn-link-button" (click)="clearFilters()">Clear filters</button>
         </p>
       }
-      <div class="ob-table-wrap">
-        <table class="ob-table">
+      <div class="nn-table-wrap">
+        <table class="nn-table">
           <thead>
             <tr>
               <th scope="col">Book</th>
@@ -125,13 +125,13 @@
           </thead>
           <tbody>
             @for (b of pageBooks(); track b.bookId) {
-              <tr class="ob-row" [class.has-history]="isHistoryOpen(b)">
+              <tr class="nn-table__row" [class.has-history]="isHistoryOpen(b)">
                 <td>
-                  <div class="ob-book">
-                    <img class="nn-cover ob-cover" [src]="b.coverImagePath || fallbackCover" alt="" />
+                  <div class="nn-table__book">
+                    <img class="nn-cover nn-table__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
                     <div>
-                      <div class="ob-title">{{ b.title }}</div>
-                      <div class="ob-author">{{ b.author }}</div>
+                      <div class="nn-table__title">{{ b.title }}</div>
+                      <div class="nn-table__author">{{ b.author }}</div>
                       <div class="ob-meta nn-muted">{{ bookTypeNames[b.bookType] }} · {{ genreNames[b.genre] }}</div>
                     </div>
                   </div>
