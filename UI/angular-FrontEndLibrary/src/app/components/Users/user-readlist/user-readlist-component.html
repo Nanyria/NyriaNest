@@ -1,25 +1,71 @@
-@if (readList.length) {
-<div>
-  <table class="table table-striped">
-    <thead>
-      <tr>
-        <th>Boktitel</th>
-        <th>Författare</th>
-        <th>Tillagd i läslista</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (readList of readList; track readList) {
-      <tr>
-        <td>{{ readList.book?.title }}</td>
-        <td>{{ readList.book?.author }}</td>
-        <td>{{ readList.createdAt | date:'yyyy-MM-dd' }}</td>
-        <td></td>
-      </tr>
-      }
-    </tbody>
-  </table>
-</div>
+<!-- The section's heading and tabs are in the My books frame (UserPageComponent).
+     The cards: All works; To read, Reading and Read are placeholders until reading
+     state exists (#137), shown so the page already has its shape. -->
+<ul class="nn-stats rl-stats" aria-label="Your reading list at a glance">
+  <li>
+    <button type="button" class="nn-stat nn-stat--lead" aria-pressed="true">
+      <i class="bi bi-bookmark nn-stat__icon" aria-hidden="true"></i>
+      <span class="nn-stat__number">{{ count() ?? '–' }}</span>
+      <span class="nn-stat__label">All</span>
+    </button>
+  </li>
+  @for (card of [
+    { label: 'To read', icon: 'bi-bookmark-plus' },
+    { label: 'Reading', icon: 'bi-book-half' },
+    { label: 'Read', icon: 'bi-check2-circle' }
+  ]; track card.label) {
+    <li>
+      <button type="button" class="nn-stat rl-stat--soon" disabled [attr.aria-label]="card.label + ', coming soon'">
+        <i class="bi nn-stat__icon" [class]="card.icon" aria-hidden="true"></i>
+        <span class="nn-stat__label">{{ card.label }} <span class="rl-soon" aria-hidden="true">Soon</span></span>
+      </button>
+    </li>
+  }
+</ul>
+
+@let s = state();
+@if (s.kind === 'loading') {
+  <p class="nn-page-state" aria-busy="true">Loading your reading list…</p>
+} @else if (s.kind === 'error') {
+  <div class="nn-page-state">
+    <p>Couldn't load your reading list.</p>
+    <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+  </div>
 } @else {
-<div>Inga reservationer.</div>
+  <!-- Search, filters and sort, kept in the URL (the shared filter bar). Shown also with
+       an empty list, so the page keeps its shape (as the other My books pages). -->
+  <app-filter-bar
+    [filters]="filterDefs()"
+    [sortOptions]="sortOptions"
+    defaultSort="newest"
+    searchPlaceholder="Title, author or owner…"
+    [resultCount]="rows().length"
+    [totalCount]="books().length"
+  />
+
+  @if (books().length === 0) {
+    <div class="nn-page-state">
+      <p>Bookmark books in the Library to keep them here.</p>
+      <a class="nn-btn nn-btn--primary" routerLink="/library">
+        <i class="bi bi-book" aria-hidden="true"></i> Open the Library
+      </a>
+    </div>
+  } @else if (rows().length === 0) {
+    <div class="nn-page-state">
+      <p>No books match these filters.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+    </div>
+  } @else {
+    <!-- The Library's covers: owner picture, status icon, and the bookmark ribbon -->
+    <app-book-cover-list
+      [books]="rows()"
+      [user]="user()"
+      [currentUserId]="user()?.userId ?? ''"
+      viewMode="grid"
+      (bookRowClicked)="open($event)"
+      (readListToggled)="toggle($event)"
+    />
+  }
 }
+
+<app-book-popup [book]="openBook()" [user]="user()" (closed)="close()" (changed)="reload()" />

@@ -1,4 +1,4 @@
-<ul class="books" [class.books--list]="viewMode === 'list'" [class.books--shelf]="shelf">
+<ul class="books" [class.books--list]="viewMode === 'list'" [class.books--shelf]="shelf" [class.books--compact]="viewMode === 'grid' && !shelf">
   @for (book of books; track book.bookId) {
     <li
       class="book"
