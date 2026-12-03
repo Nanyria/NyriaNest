@@ -355,6 +355,8 @@ namespace NyriaNest.Application.Loans
                 return Failure(HttpStatusCode.BadRequest, ReasonMessage);
 
             loan.ReturnDate = DueDateOf(loan.CheckOutDate, newDate);
+            loan.DueSoonReminderSentAt = null; // the daily job reminds again for the new date
+            loan.OverdueNoticeSentAt = null;
             _availability.RecalculateAvailabilityDates(book); // the book's date, and any queue's estimates
 
             var borrower = loan.BorrowerName ?? loan.User?.UserName ?? "";

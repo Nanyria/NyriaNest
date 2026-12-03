@@ -22,7 +22,10 @@ namespace NyriaNest.Domain.Entities
         public Book Book { get; set; }
         public DateTime CheckOutDate { get; set; }
         public DateTime ReturnDate { get; set; }
-        public DateTime? ReminderEmailSent { get; set; }
+        // #133, the daily job: when the friend was reminded the book is due soon, and when the owner
+        // was told it's overdue. Once per due date: changing the due date clears both.
+        public DateTime? DueSoonReminderSentAt { get; set; }
+        public DateTime? OverdueNoticeSentAt { get; set; }
 
         // #85: a friend reports the book returned, with the date they gave it back. It isn't a
         // return until the owner confirms (and may change the date); then the loan is removed.

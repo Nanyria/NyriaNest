@@ -85,6 +85,12 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the friend who has the book that its due date changed, and who changed it: the owner's name, or "An admin" (#133). Doesn't save.</summary>
         void NotifyLoanDueDateChanged(string borrowerId, Book book, string changedBy, DateOnly dueDate);
 
+        /// <summary>Reminds the friend who has the book that it's due back soon (#133, the daily job). Doesn't save.</summary>
+        void NotifyLoanDueSoon(string borrowerId, Book book, string ownerUserName, DateOnly dueDate);
+
+        /// <summary>Tells the owner their lent book is past its due date (#133, the daily job). Doesn't save.</summary>
+        void NotifyLoanOverdue(Book book, string borrower, DateOnly dueDate);
+
         /// <summary>Tells the owner an admin changed the due date of their lent book, and why (#133). Doesn't save.</summary>
         void NotifyOwnerOfAdminDueDateChange(Book book, string borrower, DateOnly dueDate, string reason);
 
@@ -284,6 +290,15 @@ namespace NyriaNest.Application.Notifications
             AddBookNotification(borrowerId, book,
                 $"{changedBy} changed the due date of \"{book.Title}\". It's now due back on {dueDate:yyyy-MM-dd}.",
                 NotificationType.LoanDueDateChanged);
+
+        public void NotifyLoanDueSoon(string borrowerId, Book book, string ownerUserName, DateOnly dueDate) =>
+            AddBookNotification(borrowerId, book,
+                $"\"{book.Title}\" is due back to {ownerUserName} on {dueDate:yyyy-MM-dd}.",
+                NotificationType.ReturnReminderDue);
+
+        public void NotifyLoanOverdue(Book book, string borrower, DateOnly dueDate) =>
+            NotifyOwner(book, $"\"{book.Title}\" was due back from {borrower} on {dueDate:yyyy-MM-dd}. You can change the due date or mark it returned in My books.",
+                NotificationType.LoanOverdue);
 
         public void NotifyOwnerOfAdminDueDateChange(Book book, string borrower, DateOnly dueDate, string reason) =>
             NotifyOwner(book, $"An admin changed the due date of your book \"{book.Title}\", lent to {borrower}, to {dueDate:yyyy-MM-dd}. Reason: {reason}",

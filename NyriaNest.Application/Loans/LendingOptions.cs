@@ -16,5 +16,8 @@ namespace NyriaNest.Application.Loans
 
         /// <summary>A request the owner hasn't answered expires after this many months; the friend may ask again.</summary>
         public int RequestExpiryMonths { get; set; } = 1;
+
+        /// <summary>#133: a friend who has the book is reminded this many days before it's due.</summary>
+        public int DueSoonReminderDays { get; set; } = 3;
     }
 }

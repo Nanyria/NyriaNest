@@ -54,7 +54,10 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ChangeAsync(client, bookId, new { dueDate });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
+        var loan = await LoanOf(bookId);
+        loan.ReturnDate.Should().Be(Midnight(dueDate));
+        loan.DueSoonReminderSentAt.Should().BeNull(); // the daily job reminds again for the new date
+        loan.OverdueNoticeSentAt.Should().BeNull();
         var told = await NotificationsOf(friend.Id);
         told.Should().ContainSingle();
         told[0].Type.Should().Be(NotificationType.LoanDueDateChanged);
@@ -230,6 +233,9 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 UserId = borrowerId,
                 CheckOutDate = lentAt,
                 ReturnDate = lentAt.AddMonths(1),
+                // As if both reminders went out for the old date; a new date starts them over
+                DueSoonReminderSentAt = DateTime.UtcNow,
+                OverdueNoticeSentAt = DateTime.UtcNow,
             });
             await db.SaveChangesAsync(Ct);
         });
