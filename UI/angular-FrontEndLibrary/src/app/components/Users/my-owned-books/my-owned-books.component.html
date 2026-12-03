@@ -2,22 +2,70 @@
      Counted from the list, so they're only shown once it's loaded (all 0 on an empty
      shelf); Add book sits at the end of the row. -->
 @if (counts(); as c) {
+  @let show = query().show;
+  @let status = query().status;
   <div class="ob-summary">
   <ul class="nn-stats" aria-label="Your books at a glance">
-    <li class="nn-stat nn-stat--lead">
-      <i class="bi bi-book nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ c.total }}</span>
-      <span class="nn-stat__label">{{ c.total === 1 ? 'Owned book' : 'Owned books' }}</span>
+    <!-- Every counter filters the list, one at a time (as on Loans); again = all books.
+         At home and Lent out are the Filter card's Status, so its chip shows too.
+         All clickable also at 0: the list then says nothing is there. -->
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!status && !show" (click)="showAll()">
+        <i class="bi bi-book nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.total }}</span>
+        <span class="nn-stat__label">All books</span>
+      </button>
     </li>
-    <li class="nn-stat">
-      <i class="bi bi-bookshelf nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ c.onShelf }}</span>
-      <span class="nn-stat__label">On your shelves</span>
+    <li>
+      <button
+        type="button"
+        class="nn-stat"
+        [attr.aria-pressed]="status === 'shelf' && !show"
+        (click)="showStatus('shelf')"
+      >
+        <i class="bi bi-house nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.onShelf }}</span>
+        <span class="nn-stat__label">At home</span>
+      </button>
     </li>
-    <li class="nn-stat">
-      <i class="bi bi-person nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ c.lent }}</span>
-      <span class="nn-stat__label">Lent out</span>
+    <li>
+      <button
+        type="button"
+        class="nn-stat"
+        [attr.aria-pressed]="status === 'lent' && !show"
+        (click)="showStatus('lent')"
+      >
+        <i class="bi bi-person nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.lent }}</span>
+        <span class="nn-stat__label">Lent out</span>
+      </button>
+    </li>
+    <!-- Requests and Returns wait for an answer: amber when there are any -->
+    <li>
+      <button
+        type="button"
+        class="nn-stat"
+        [class.ob-stat--waiting]="!!c.requests"
+        [attr.aria-pressed]="show === 'requests'"
+        (click)="showOnly('requests')"
+      >
+        <i class="bi bi-envelope-paper nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.requests ?? '–' }}</span>
+        <span class="nn-stat__label">Requests</span>
+      </button>
+    </li>
+    <li>
+      <button
+        type="button"
+        class="nn-stat"
+        [class.ob-stat--waiting]="c.returns > 0"
+        [attr.aria-pressed]="show === 'returns'"
+        (click)="showOnly('returns')"
+      >
+        <i class="bi bi-box-arrow-in-down-left nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.returns }}</span>
+        <span class="nn-stat__label">Returns</span>
+      </button>
     </li>
   </ul>
   <a class="nn-btn nn-btn--primary ob-add" routerLink="/my/owned-books/add">
@@ -42,9 +90,15 @@
   </div>
 } @else {
     @let books = s.books;
+    @if (s.requests === null) {
+      <p class="ob-alert" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i> Couldn't load your friends' requests.
+        <button type="button" class="nn-link-button" (click)="retry()">Try again</button>
+      </p>
+    }
       <!-- Search, sort and the other filters, kept in the URL (the shared filter bar).
            Shown also on an empty shelf, so the page keeps its shape (as Loans). -->
-      <app-filter-bar [filters]="filterDefs()" [sortOptions]="sortOptions" defaultSort="added" [resultCount]="shownBooks().length" [totalCount]="books.length" />
+      <app-filter-bar [filters]="filterDefs()" [sortOptions]="sortOptions" defaultSort="added" [resultCount]="shownBooks().length" [totalCount]="books.length" [outsideChips]="outsideChips()" />
 
       @let rows = shownBooks();
       @if (books.length === 0) {
@@ -52,11 +106,75 @@
         <div class="nn-page-state">
           <p>Add the books on your shelf to keep track of who has borrowed them.</p>
         </div>
+      } @else if (rows.length === 0 && emptyCounterView(); as message) {
+        <!-- A counter at 0 was pressed: not a filter that went wrong -->
+        <div class="nn-page-state">
+          <p>{{ message }}</p>
+          <button type="button" class="nn-btn nn-btn--outline" (click)="showAll()">Show all books</button>
+        </div>
       } @else if (rows.length === 0) {
         <div class="nn-page-state">
           <p>No books match these filters.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
         </div>
+      } @else if (query().show; as show) {
+      <!-- Requests / Returns: only what waits for an answer, as Book · User · Action.
+           A book several friends asked for spans their rows. -->
+      <div class="nn-table-wrap">
+        <table class="nn-table ob-answer-table">
+          <thead>
+            <tr>
+              <th scope="col">Book</th>
+              <th scope="col">{{ show === 'requests' ? 'Asked by' : 'Borrowed by' }}</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of pageBooks(); track b.bookId) {
+              @if (show === 'requests') {
+                @let asking = requestsFor(b);
+                @for (r of asking; track r.id; let first = $first) {
+                  <tr
+                    app-owned-book-request-row
+                    [class.ob-same-book]="!first"
+                    [bookTitle]="b.title"
+                    [request]="r"
+                    [others]="othersAsking(b, r)"
+                    (answered)="onRequestAnswered(b)"
+                  >
+                    @if (first) {
+                      <td class="ob-answer-book" [attr.rowspan]="asking.length"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
+                    }
+                  </tr>
+                }
+              } @else {
+                <tr class="nn-table__row">
+                  <td class="ob-answer-book"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
+                  <td class="ob-answer-user">
+                    <div class="ob-answer-user__name">{{ b.lentTo }}</div>
+                    <div class="ob-detail">says it was returned on {{ formatDay(b.reportedReturnedDate) }}</div>
+                  </td>
+                  <td class="ob-answer-actions">
+                    <button type="button" class="nn-btn nn-btn--primary" [attr.aria-label]="'Confirm ' + b.title + ' is back'" (click)="openLoanDialog(b, 'return')">
+                      <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Confirm return
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (rows.length > pageSize) {
+      <app-pager
+        [page]="currentPage()"
+        [pageSize]="pageSize"
+        [totalCount]="rows.length"
+        [itemsOnPage]="pageBooks().length"
+        (pageChange)="goToPage($event)"
+      />
+      }
       } @else {
       <div class="nn-table-wrap">
         <table class="nn-table">
@@ -72,20 +190,26 @@
           <tbody>
             @for (b of pageBooks(); track b.bookId) {
               <tr class="nn-table__row" [class.has-history]="isHistoryOpen(b)">
-                <td>
-                  <div class="nn-table__book">
-                    <img class="nn-cover nn-table__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
-                    <div>
-                      <div class="nn-table__title">{{ b.title }}</div>
-                      <div class="nn-table__author">{{ b.author }}</div>
-                      <div class="ob-meta nn-muted">{{ bookTypeNames[b.bookType] }} · {{ genreNames[b.genre] }}</div>
-                    </div>
-                  </div>
-                </td>
+                <td><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
                 <td class="ob-cell-status">
                   <span class="nn-tag" [class]="statusClass(b)">{{ statusLabel(b) }}</span>
                   @if (loanDetail(b); as detail) {
                     <div class="ob-detail" [class.is-overdue]="isOverdue(b)">{{ detail }}</div>
+                  }
+                  <!-- Waiting for an answer: answered in the Requests / Returns view, one place only -->
+                  @if (isRequested(b)) {
+                    @let n = requestsFor(b).length;
+                    <div class="ob-detail">
+                      {{ n }} {{ n === 1 ? 'friend' : 'friends' }} asking ·
+                      <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'requests', page: null }" queryParamsHandling="merge"
+                        [attr.aria-label]="'Answer the requests for ' + b.title">Answer</a>
+                    </div>
+                  } @else if (hasReportedReturn(b)) {
+                    <div class="ob-detail">
+                      {{ b.lentTo }}, {{ formatDay(b.reportedReturnedDate) }} ·
+                      <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'returns', page: null }" queryParamsHandling="merge"
+                        [attr.aria-label]="'Confirm that ' + b.title + ' is back'">Confirm</a>
+                    </div>
                   }
                 </td>
                 <td class="ob-col-reading"><span class="nn-muted" aria-label="Not available yet">—</span></td>
@@ -195,3 +319,15 @@
 @if (loanDialog(); as d) {
   <app-loan-dialog [book]="d.book" [mode]="d.mode" (closed)="onLoanDialogClosed($event)" />
 }
+
+<!-- Cover, title, author and format · genre: the first cell of both tables -->
+<ng-template #bookInfo let-b>
+  <div class="nn-table__book">
+    <img class="nn-cover nn-table__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
+    <div>
+      <div class="nn-table__title">{{ b.title }}</div>
+      <div class="nn-table__author">{{ b.author }}</div>
+      <div class="ob-meta nn-muted">{{ bookMeta(b) }}</div>
+    </div>
+  </div>
+</ng-template>

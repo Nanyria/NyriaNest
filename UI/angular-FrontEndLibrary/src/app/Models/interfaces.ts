@@ -88,6 +88,7 @@ export interface MyBook extends Omit<EditBookDto, 'bookId'> {
   lentTo: string | null;
   lentOn: string | null;
   dueDate: string | null;
+  reportedReturnedDate: string | null; // the borrower says it's back (#85); the owner confirms
   dateAdded: string;
 }
 

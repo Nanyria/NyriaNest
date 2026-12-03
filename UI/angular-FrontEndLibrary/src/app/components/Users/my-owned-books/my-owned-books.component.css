@@ -17,6 +17,12 @@
   flex: 1 1 auto;
 }
 
+/* Requests and Returns wait for an answer: amber, the Requested tag's colours */
+.ob-stat--waiting .nn-stat__icon {
+  background-color: #f6e8c6;
+  color: #6e4b0c;
+}
+
 .ob-add {
   white-space: nowrap;
 }
@@ -139,6 +145,28 @@
   color: var(--nn-ink-muted);
   font-size: 0.9rem;
   white-space: nowrap;
+}
+
+/* ---------- Requests / Returns: Book · User · Action ---------- */
+.ob-answer-book {
+  width: 45%;
+  vertical-align: top;
+}
+
+.ob-answer-user__name {
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+
+.ob-answer-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* "1 friend asking · Answer", "alma.reads, 2 Dec · Confirm" */
+.ob-answer-link {
+  color: var(--nn-primary);
+  font-weight: 600;
 }
 
 /* Type · genre under the author */
