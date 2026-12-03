@@ -397,6 +397,7 @@ namespace NyriaNest.Application.Loans
             Id = r.Id,
             BookId = book.BookId,
             BookTitle = book.Title,
+            BookAuthor = book.Author,
             CoverImagePath = book.CoverImagePath,
             OwnerUserName = book.Owner?.UserName ?? "",
             BorrowerId = r.BorrowerId,

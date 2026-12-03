@@ -134,6 +134,7 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
 
         var first = requests[0];
         first.GetProperty("bookTitle").GetString().Should().Be("My paperback");
+        first.GetProperty("bookAuthor").GetString().Should().Be("Test Author");
         first.GetProperty("coverImagePath").GetString().Should().Be("covers/mine.jpg");
         first.GetProperty("ownerUserName").GetString().Should().Be(owner.UserName);
         first.GetProperty("requestedAt").GetDateTime().Should().BeCloseTo(now.AddDays(-10), TimeSpan.FromSeconds(1));
@@ -206,6 +207,7 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
         requests.Should().OnlyContain(r => r.GetProperty("borrowerId").GetString() == friend.Id);
         requests.Should().OnlyContain(r => r.GetProperty("status").GetInt32() == (int)BorrowRequestStatus.Requested);
         requests[1].GetProperty("coverImagePath").GetString().Should().Be("covers/annas.jpg");
+        requests.Should().OnlyContain(r => r.GetProperty("bookAuthor").GetString() == "Test Author");
         requests[0].GetProperty("requestedAt").GetDateTime().Should().BeCloseTo(now.AddDays(-9), TimeSpan.FromSeconds(1));
     }
 
