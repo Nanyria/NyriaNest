@@ -10,6 +10,7 @@ import { MyBooksCountsService } from '../../../Services/my-books-counts.service'
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { ReportReturnDialogComponent } from './report-return-dialog.component';
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
+import { DATE_AND_TITLE_SORTS } from '../../../Helpers/sort-options';
 import { isPhysical } from '../../../Helpers/Enums/enum';
 import {
   DEFAULT_SORT,
@@ -37,15 +38,10 @@ type HistoryState =
   | { kind: 'error' }
   | { kind: 'ready'; loans: PastLoan[] };
 
+// The same words on both views; the date is when it was lent (Current) or came back (History)
 const SORT_OPTIONS: Record<LoansView, FilterOption[]> = {
-  current: [
-    { value: 'due', label: 'Due soonest' },
-    { value: 'title', label: 'Title A → Z' },
-  ],
-  history: [
-    { value: 'returned', label: 'Returned, newest first' },
-    { value: 'title', label: 'Title A → Z' },
-  ],
+  current: DATE_AND_TITLE_SORTS,
+  history: DATE_AND_TITLE_SORTS,
 };
 
 const TAGS: Record<LoanState, { text: string; cls: string }> = {

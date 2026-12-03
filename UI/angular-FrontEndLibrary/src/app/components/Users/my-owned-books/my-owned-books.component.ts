@@ -10,6 +10,7 @@ import { BorrowRequestsService } from '../../../Services/borrow-requests.service
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import { isLentOut, isReturnToConfirm } from '../../../Helpers/owned-books';
 import {
   BookStatusDisplayNames,
@@ -43,7 +44,8 @@ const HISTORY_PREVIEW = 5;
 const newestFirst = (books: MyBook[]) =>
   [...books].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || b.bookId - a.bookId);
 
-type ShelfSort = 'added' | 'title' | 'author';
+// Newest / oldest = added (the shared sort words, Helpers/sort-options.ts)
+type ShelfSort = 'newest' | 'oldest' | 'title' | 'author';
 
 // Where a book is (#85 10c); a book an admin took down counts as taken down even if lent
 type ShelfStatus = 'shelf' | 'lent' | 'down';
@@ -71,11 +73,7 @@ interface ShelfQuery {
 
 const PAGE_SIZE = 10;
 
-const SORT_OPTIONS: FilterOption[] = [
-  { value: 'added', label: 'Recently added' },
-  { value: 'title', label: 'Title A → Z' },
-  { value: 'author', label: 'Author A → Z' },
-];
+const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT_AUTHOR];
 
 // The URL query string holds the filters (written by the filter bar), so refresh and
 // the Back button keep them. They filter the loaded list instead of calling the API:
@@ -91,7 +89,7 @@ function readQuery(p: ParamMap): ShelfQuery {
     bookType: num('bookType'),
     status: status === 'shelf' || status === 'lent' || status === 'down' ? status : undefined,
     show: show === 'requests' || show === 'returns' ? show : undefined,
-    sort: sort === 'title' || sort === 'author' ? sort : 'added',
+    sort: sort === 'oldest' || sort === 'title' || sort === 'author' ? sort : 'newest',
     page: Math.max(1, Math.floor(num('page') ?? 1) || 1),
   };
 }
@@ -226,6 +224,7 @@ export class MyOwnedBooksComponent {
     );
     if (q.sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
     if (q.sort === 'author') return [...rows].sort((a, b) => byText(a.author, b.author) || byText(a.title, b.title));
+    if (q.sort === 'oldest') return [...rows].reverse();
     return rows;
   });
 

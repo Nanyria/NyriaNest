@@ -25,10 +25,12 @@ export type LoanStatusFilter = 'due-soon' | 'overdue';
 /** Current = the loans I have now (the default); History = the ones I've given back (10e) */
 export type LoansView = 'current' | 'history';
 
-/** Current: due soonest (default) · title. History: returned, newest first (default) · title. */
-export type LoanSort = 'due' | 'returned' | 'title';
+/** The shared sort words (Helpers/sort-options.ts). Newest / oldest: Current by when it was lent
+ *  (oldest first = due soonest, a friend's loan always runs a month), History by when it came back. */
+export type LoanSort = 'newest' | 'oldest' | 'title';
 
-export const DEFAULT_SORT: Record<LoansView, LoanSort> = { current: 'due', history: 'returned' };
+/** Current: oldest first (what's due soonest on top). History: newest first (the latest return). */
+export const DEFAULT_SORT: Record<LoansView, LoanSort> = { current: 'oldest', history: 'newest' };
 
 export interface LoansQuery {
   view: LoansView;
@@ -98,11 +100,15 @@ export function readLoansQuery(p: ParamMap): LoansQuery {
     q: p.get('q') ?? undefined,
     owner: p.get('owner') ?? undefined,
     status: view === 'current' && (status === 'due-soon' || status === 'overdue') ? status : undefined,
-    sort: p.get('sort') === 'title' ? 'title' : DEFAULT_SORT[view],
+    sort: readSort(p.get('sort'), DEFAULT_SORT[view]),
   };
 }
 
-/** History's rows: search (title, author, owner), Owner, then newest return first or by title */
+function readSort(value: string | null, fallback: LoanSort): LoanSort {
+  return value === 'newest' || value === 'oldest' || value === 'title' ? value : fallback;
+}
+
+/** History's rows: search (title, author, owner), Owner, then by return (newest or oldest first) or title */
 export function shownPastLoans(loans: PastLoan[], query: LoansQuery): PastLoan[] {
   const text = query.q?.trim().toLowerCase();
   const rows = loans.filter(
@@ -114,7 +120,8 @@ export function shownPastLoans(loans: PastLoan[], query: LoansQuery): PastLoan[]
       (query.owner === undefined || ownerKey(l) === query.owner),
   );
   // The API sends them newest return first
-  return query.sort === 'title' ? [...rows].sort((a, b) => byText(a.bookTitle, b.bookTitle)) : rows;
+  if (query.sort === 'title') return [...rows].sort((a, b) => byText(a.bookTitle, b.bookTitle));
+  return query.sort === 'oldest' ? [...rows].reverse() : rows;
 }
 
 /** The rows to show: search (title, author, owner), Owner, status counter, then sorted */
@@ -132,11 +139,13 @@ export function shownLoans(loans: MyLoan[], query: LoansQuery, today = todayIso(
       (wanted === undefined || loanState(l, today) === wanted),
   );
   if (query.sort === 'title') return [...rows].sort((a, b) => byText(a.book.title, b.book.title));
-  // Due soonest: reported returns last (nothing is due any more), ties by title
+  // By when it was lent (oldest first = due soonest); reported returns last either way
+  // (nothing is due any more), ties by title. ISO dates sort correctly as text.
+  const newestFirst = query.sort === 'newest' ? -1 : 1;
   return [...rows].sort(
     (a, b) =>
       Number(!!a.reportedReturnedDate) - Number(!!b.reportedReturnedDate) ||
-      dateOnly(a.returnDate).localeCompare(dateOnly(b.returnDate)) ||
+      newestFirst * a.checkOutDate.localeCompare(b.checkOutDate) ||
       byText(a.book.title, b.book.title),
   );
 }

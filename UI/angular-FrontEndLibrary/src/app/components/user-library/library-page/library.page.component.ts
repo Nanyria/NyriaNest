@@ -32,6 +32,7 @@ import { MyBooksService } from '../../../Services/my-books.service';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
 import { WithdrawRequestService } from '../../../Services/withdraw-request.service';
 import { formatDay } from '../../../Helpers/loan-dates';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import {
   BookTypeOptions,
@@ -44,7 +45,9 @@ import {
 
 type StatusFilter = 'all' | 'available' | 'reserved' | 'checkedOut';
 type LibraryFilter = 'all' | 'mine' | 'shared';
-type SortOption = 'title' | 'author' | 'added' | 'newest' | 'popular';
+// Newest / oldest = added to the library (2026-12-03: the same words on every list);
+// publication has its own sort, "Publication year" (the newest published first)
+type SortOption = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular';
 type BookFormatFilter = 'physical' | 'ebook' | 'audiobook' | 'all';
 
 // Genre chips shown in the filter panel before "+ More" is pressed
@@ -52,7 +55,7 @@ const FILTER_GENRES_SHOWN = 6;
 
 const byRecentlyAdded = (a: LibraryBook, b: LibraryBook) =>
   (Date.parse(b.dateAdded) || 0) - (Date.parse(a.dateAdded) || 0);
-const byNewest = (a: LibraryBook, b: LibraryBook) =>
+const byPublicationYear = (a: LibraryBook, b: LibraryBook) =>
   (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0);
 const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.reviewCount;
 
@@ -121,10 +124,11 @@ export class LibraryComponent implements AfterViewInit {
   ];
   ratingFilters = [0, 3, 4, 5];
   sortOptions: { value: SortOption; label: string }[] = [
-    { value: 'title', label: 'Title (A–Z)' },
-    { value: 'author', label: 'Author (A–Z)' },
-    { value: 'added', label: 'Recently added' },
-    { value: 'newest', label: 'Newest published' },
+    SORT_TITLE,
+    SORT_AUTHOR,
+    SORT_NEWEST,
+    SORT_OLDEST,
+    { value: 'year', label: 'Publication year' },
     { value: 'popular', label: 'Most reviewed' },
   ];
   // One illustrated card per genre ("All" is the header link, not a card)
@@ -249,10 +253,12 @@ export class LibraryComponent implements AfterViewInit {
       switch (this.sortBy) {
         case 'author':
           return (a.author ?? '').localeCompare(b.author ?? '');
-        case 'added':
-          return byRecentlyAdded(a, b);
         case 'newest':
-          return byNewest(a, b);
+          return byRecentlyAdded(a, b);
+        case 'oldest':
+          return byRecentlyAdded(b, a);
+        case 'year':
+          return byPublicationYear(a, b);
         case 'popular':
           return byMostReviewed(a, b);
         default:

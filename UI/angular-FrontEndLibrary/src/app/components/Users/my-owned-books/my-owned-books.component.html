@@ -98,7 +98,7 @@
     }
       <!-- Search, sort and the other filters, kept in the URL (the shared filter bar).
            Shown also on an empty shelf, so the page keeps its shape (as Loans). -->
-      <app-filter-bar [filters]="filterDefs()" [sortOptions]="sortOptions" defaultSort="added" [resultCount]="shownBooks().length" [totalCount]="books.length" [outsideChips]="outsideChips()" />
+      <app-filter-bar [filters]="filterDefs()" [sortOptions]="sortOptions" defaultSort="newest" [resultCount]="shownBooks().length" [totalCount]="books.length" [outsideChips]="outsideChips()" />
 
       @let rows = shownBooks();
       @if (books.length === 0) {
