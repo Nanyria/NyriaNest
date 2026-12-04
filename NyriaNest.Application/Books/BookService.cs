@@ -37,6 +37,7 @@ namespace NyriaNest.Application.Books
         Task<APIResponse<int>> AddOwnBookAsync(SlimBookDto bookDto, string ownerId);
         Task<APIResponse<bool>> UpdateOwnBookAsync(int id, string ownerId, SlimBookDto bookDto);
         Task<APIResponse<bool>> DeleteOwnBookAsync(int id, string ownerId, bool confirmLent);
+        Task<APIResponse<bool>> MarkOwnBookLostAsync(int id, string ownerId, string? notes);
         Task<APIResponse<List<StatusHistoryItemDto>>> GetOwnBookHistoryAsync(int id, string ownerId);
     }
     public class BookService : IBookService
@@ -520,6 +521,23 @@ namespace NyriaNest.Application.Books
                 return Failure<bool>(HttpStatusCode.NotFound, "Book not found.");
 
             return await DeleteAsActorAsync(book, ownerId, reason: null, confirmLent);
+        }
+
+        // #134: the owner marks their own book lost; the note is optional, so it's one click
+        public async Task<APIResponse<bool>> MarkOwnBookLostAsync(int id, string ownerId, string? notes)
+        {
+            var book = await GetOwnAsync(id, ownerId);
+            if (book == null)
+                return Failure<bool>(HttpStatusCode.NotFound, "Book not found.");
+            // Removed is the admin's, and the owner can't change it
+            if (book.AdminStatus != null)
+                return Failure<bool>(HttpStatusCode.BadRequest, "An admin has removed this book.");
+
+            book.BookStatus = BookStatusEnum.Lost;
+            await _bookRepo.UpdateAsync(book);
+            await _bookRepo.SaveAsync();
+
+            return new APIResponse<bool> { Result = true, IsSuccess = true, StatusCode = HttpStatusCode.OK };
         }
         public async Task<APIResponse<bool>> UpdateBookInfoAsync(int id, SlimBookDto updatedBook, string actorId, string? reason = null)
         {
