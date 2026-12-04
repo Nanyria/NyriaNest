@@ -101,7 +101,7 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Owner_OfABookThatIsntLent_Gets409()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await ChangeAsync(client, bookId, new { dueDate = Today.AddDays(10) });
 
@@ -188,21 +188,11 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private Task<HttpResponseMessage> AdminChangeAsync(HttpClient client, int bookId, object body) =>
         client.PutAsJsonAsync($"api/Book/{bookId}/due-date", body, Ct);
 
-    private Task<int> AddBookAsync(string ownerId, string title = "Lendable", BookStatusEnum status = BookStatusEnum.Available) =>
-        factory.WithDbAsync(async db =>
-        {
-            var book = TestData.Book(title, status: status);
-            book.OwnerId = ownerId;
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
-
     // Lent at midnight lentDaysAgo days ago, due a month later
     private async Task<int> AddLentBookAsync(string ownerId, string? borrowerName = null, string? borrowerId = null,
         string title = "Lendable", int lentDaysAgo = 0)
     {
-        var bookId = await AddBookAsync(ownerId, title, BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(ownerId, title: title, status: BookStatusEnum.CheckedOut);
         await factory.WithDbAsync(async db =>
         {
             var lentAt = Midnight(Today.AddDays(-lentDaysAgo));

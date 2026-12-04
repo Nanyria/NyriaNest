@@ -22,7 +22,7 @@ public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory
     {
         var (client, me) = await factory.LoginAsAsync();
         var other = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
 
         var response = await client.PostAsJsonAsync("api/UserActions/newReview", new
         {
@@ -146,17 +146,9 @@ public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory
         reviewText = "Changed",
     };
 
-    private Task<int> AddBookAsync() => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book($"Book {Guid.NewGuid():N}"[..13]);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
-
     private async Task<int> AddReviewAsync(string userId, int? rating = null)
     {
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
         return await factory.WithDbAsync(async db =>
         {
             var review = new ReviewItem

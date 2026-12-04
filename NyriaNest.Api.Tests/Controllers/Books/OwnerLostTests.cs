@@ -25,7 +25,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task MarkLost_MyBookOnTheShelf_WithoutABody_MakesItLost_AndKeepsItInMyList()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/lost", null, Ct);
 
@@ -41,7 +41,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task MarkLost_WithANote_Works()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PostAsJsonAsync($"api/my/books/{bookId}/lost",
             new { notes = "Left it on the train" }, Ct);
@@ -57,7 +57,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, _) = await factory.LoginAsAsync();
         var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        var bookId = await AddBookAsync(owner);
+        var bookId = await factory.AddBookAsync(owner);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/lost", null, Ct);
 
@@ -79,7 +79,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task MarkLost_MyBookAnAdminRemoved_Returns400_AndChangesNothing()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, adminStatus: BookStatusEnum.Removed);
+        var bookId = await factory.AddBookAsync(me.Id, takenDown: BookStatusEnum.Removed);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/lost", null, Ct);
 
@@ -139,7 +139,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         string expectedNote)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = lentTo == null ? await AddBookAsync(me.Id) : await AddLentBookAsync(me.Id, borrowerName: lentTo);
+        var bookId = lentTo == null ? await factory.AddBookAsync(me.Id) : await AddLentBookAsync(me.Id, borrowerName: lentTo);
 
         var response = await MarkLostAsync(client, bookId, lostByFriend: lostByFriend, notes: notes);
 
@@ -188,7 +188,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task MarkLost_ReturnedFirst_OnTheShelf_IsIgnored()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await MarkLostAsync(client, bookId, returnedFirst: true);
 
@@ -225,7 +225,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var requester = await factory.CreateUserAsync();
         var both = await factory.CreateUserAsync();
         var bystander = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id, title: "Gone missing");
         await AddFavoriteAsync(bookId, favoriter.Id);
         await AddFavoriteAsync(bookId, both.Id);
         var requestId = await AddRequestAsync(bookId, requester.Id);
@@ -297,7 +297,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         await AddFavoriteAsync(bookId, favoriter.Id);
         (await MarkLostAsync(client, bookId)).StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -314,7 +314,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Found_MyLostBook_MakesItAvailable_AndWritesAFoundRow()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         (await MarkLostAsync(client, bookId)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
@@ -334,7 +334,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Found_MyBookAnAdminMarkedLost_Works()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, adminStatus: BookStatusEnum.Lost);
+        var bookId = await factory.AddBookAsync(me.Id, takenDown: BookStatusEnum.Lost);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
 
@@ -346,7 +346,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Found_MyBookThatIsntLost_Returns400()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
 
@@ -360,7 +360,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Found_MyLostBookAnAdminRemoved_Returns400_AndChangesNothing()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, adminStatus: BookStatusEnum.Lost);
+        var bookId = await factory.AddBookAsync(me.Id, takenDown: BookStatusEnum.Lost);
         await factory.WithDbAsync(async db =>
         {
             var book = await db.Books.SingleAsync(b => b.BookId == bookId, Ct);
@@ -383,7 +383,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, _) = await factory.LoginAsAsync();
         var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        var bookId = await AddBookAsync(owner, adminStatus: BookStatusEnum.Lost);
+        var bookId = await factory.AddBookAsync(owner, takenDown: BookStatusEnum.Lost);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
 
@@ -410,17 +410,6 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 h.GetProperty("notes").GetString()))
             .ToList();
     }
-
-    private Task<int> AddBookAsync(string? ownerId, BookStatusEnum? adminStatus = null) =>
-        factory.WithDbAsync(async db =>
-        {
-            var book = TestData.Book("Gone missing");
-            book.OwnerId = ownerId;
-            TestData.TakeDown(book, adminStatus);
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
 
     // Lent to a name, or to a friend (borrowerId), who may have reported it returned
     private Task<int> AddLentBookAsync(string ownerId, string? borrowerName = null, string? borrowerId = null,

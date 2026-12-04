@@ -35,7 +35,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task EmptyDescriptionAndCover_AreSavedAsNull_ClearingTheOldValues(string empty)
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(b => { b.BookDescription = "Old description"; b.CoverImagePath = "old-cover.jpg"; });
+        var bookId = await factory.AddBookAsync(setup: b => { b.BookDescription = "Old description"; b.CoverImagePath = "old-cover.jpg"; });
 
         var response = await admin.PutAsJsonAsync($"api/Book/{bookId}", Body(bookDescription: empty, coverImagePath: empty), Ct);
 
@@ -51,7 +51,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // 0 is None, and used to be ignored as "not sent". The type can't be 0 any more:
         // the shared library has e-books only (#83, see "Which types a book may have" below)
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(b => { b.Genre = GenreEnums.Fiction; b.Language = LanguageEnums.English; });
+        var bookId = await factory.AddBookAsync(setup: b => { b.Genre = GenreEnums.Fiction; b.Language = LanguageEnums.English; });
 
         var response = await admin.PutAsJsonAsync($"api/Book/{bookId}",
             Body(genre: default(GenreEnums), language: default(LanguageEnums)), Ct);
@@ -124,7 +124,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // book with reservations crashed on exactly that (object cycle)
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var reader = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(b => b.BookStatus = BookStatusEnum.Reserved);
+        var bookId = await factory.AddBookAsync(setup: b => b.BookStatus = BookStatusEnum.Reserved);
         await factory.WithDbAsync(async db =>
         {
             db.ReservationItems.Add(new() { BookId = bookId, UserId = reader.Id, ReservationDate = DateTime.UtcNow });
@@ -146,7 +146,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = owned ? await factory.CreateUserAsync() : null;
-        var bookId = await AddBookAsync(b => b.OwnerId = owner?.Id);
+        var bookId = await factory.AddBookAsync(setup: b => b.OwnerId = owner?.Id);
 
         var response = await admin.GetAsync($"api/Book/{bookId}", Ct);
 
@@ -177,7 +177,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task AdminEdit_ASharedBook_ToAnythingButAnEbook_Returns400_AndChangesNothing(BookTypeEnums type)
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(b => b.Title = "Original");
+        var bookId = await factory.AddBookAsync(setup: b => b.Title = "Original");
 
         var response = await admin.PutAsJsonAsync($"api/Book/{bookId}", Body(title: "Changed", bookType: type), Ct);
 
@@ -196,7 +196,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(b => { b.Title = "Original"; b.OwnerId = owner.Id; b.BookType = BookTypeEnums.Paperback; });
+        var bookId = await factory.AddBookAsync(setup: b => { b.Title = "Original"; b.OwnerId = owner.Id; b.BookType = BookTypeEnums.Paperback; });
 
         var response = await admin.PutAsJsonAsync($"api/Book/{bookId}",
             Body(title: "Changed", bookType: type, reason: "Wrong or missing details"), Ct);
@@ -231,17 +231,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         reason,
     };
 
-    private Task<int> AddBookAsync(Action<Book>? setup = null) => factory.WithDbAsync(async db =>
-    {
-        // A shared-library book, so an e-book
-        var book = TestData.Ebook("Test book");
-        setup?.Invoke(book);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
-
-    private Task<int> AddEbookWithEpubAsync(string key, string? ownerId = null) => AddBookAsync(b =>
+    private Task<int> AddEbookWithEpubAsync(string key, string? ownerId = null) => factory.AddBookAsync(setup: b =>
     {
         b.OwnerId = ownerId;
         b.EpubFileKey = key;

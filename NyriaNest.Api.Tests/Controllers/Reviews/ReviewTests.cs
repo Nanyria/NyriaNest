@@ -32,7 +32,7 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Create_SavesTheReview_AndItsRating_AsMe_AndReturns201()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
 
         var response = await client.PostAsJsonAsync(NewReviewUrl,
             new { userId = IgnoredUserId, bookId, reviewHeader = "Loved it", reviewText = "Dragons everywhere", ratingItem = new { rating = 8 } }, Ct);
@@ -50,7 +50,7 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Create_WithoutARating_SavesJustTheReview()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
 
         var response = await client.PostAsJsonAsync(NewReviewUrl, new { userId = IgnoredUserId, bookId, reviewHeader = "Fine", reviewText = "Just fine" }, Ct);
 
@@ -76,8 +76,8 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, _) = await factory.LoginAsAsync();
         var (otherClient, _) = await factory.LoginAsAsync();
-        var mine = await AddBookAsync("Mine");
-        var theirs = await AddBookAsync("Theirs");
+        var mine = await factory.AddBookAsync(title: "Mine");
+        var theirs = await factory.AddBookAsync(title: "Theirs");
         await client.PostAsJsonAsync(NewReviewUrl, new { userId = IgnoredUserId, bookId = mine, reviewHeader = "Mine", reviewText = "x" }, Ct);
         await otherClient.PostAsJsonAsync(NewReviewUrl, new { userId = IgnoredUserId, bookId = theirs, reviewHeader = "Theirs", reviewText = "x" }, Ct);
 
@@ -107,7 +107,7 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (first, firstUser) = await factory.LoginAsAsync();
         var (second, secondUser) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
         await first.PostAsJsonAsync(NewReviewUrl, new { userId = IgnoredUserId, bookId, reviewHeader = "Older", reviewText = "x", createdAt = DateTime.UtcNow.AddDays(-2) }, Ct);
         await second.PostAsJsonAsync(NewReviewUrl, new { userId = IgnoredUserId, bookId, reviewHeader = "Newer", reviewText = "x", createdAt = DateTime.UtcNow }, Ct);
 
@@ -186,17 +186,9 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private record SavedReview(int Id, int BookId, string? ReviewHeader, string? ReviewText, int? Rating);
 
-    private Task<int> AddBookAsync(string title = "Review book") => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
-
     private async Task<int> CreateReviewAsync(HttpClient client, int? rating)
     {
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
         object body = rating is null
             ? new { userId = IgnoredUserId, bookId, reviewHeader = "Header", reviewText = "Text" }
             : new { userId = IgnoredUserId, bookId, reviewHeader = "Header", reviewText = "Text", ratingItem = new { rating } };

@@ -36,8 +36,8 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var other = await factory.CreateUserAsync();
-        var myBook = await BookAsync();
-        var theirBook = await BookAsync();
+        var myBook = await factory.AddBookAsync();
+        var theirBook = await factory.AddBookAsync();
         await AddCurrentLoanAsync(myBook, me.Id);
         await AddCurrentLoanAsync(theirBook, other.Id);
 
@@ -55,8 +55,8 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var anna = await factory.CreateUserAsync();
         var bo = await factory.CreateUserAsync();
         var reported = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc);
-        var annasBook = await BookAsync(ownerId: anna.Id);
-        var bosBook = await BookAsync(ownerId: bo.Id);
+        var annasBook = await factory.AddBookAsync(anna.Id);
+        var bosBook = await factory.AddBookAsync(bo.Id);
         await AddCurrentLoanAsync(annasBook, me.Id, reportedReturned: reported);
         await AddCurrentLoanAsync(bosBook, me.Id);
 
@@ -72,7 +72,7 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task CheckedOut_has_no_owner_for_a_shared_library_book()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var sharedBook = await BookAsync();
+        var sharedBook = await factory.AddBookAsync();
         await AddCurrentLoanAsync(sharedBook, me.Id);
 
         var loans = await MyLoansAsync(client);
@@ -118,8 +118,8 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var anna = await factory.CreateUserAsync();
         var bo = await factory.CreateUserAsync();
         var day = DateTime.UtcNow.Date;
-        var annas = await BookAsync(anna.Id, "Anna's paperback");
-        var bos = await BookAsync(bo.Id, "Bo's hardcover");
+        var annas = await factory.AddBookAsync(anna.Id, title: "Anna's paperback");
+        var bos = await factory.AddBookAsync(bo.Id, title: "Bo's hardcover");
 
         // Anna's book, twice: lent day -30, back day -20; lent again day -10, back day -5
         await LoanAsync(annas, me.Id, lentAt: day.AddDays(-30).AddHours(9), returnedAt: day.AddDays(-20));
@@ -148,7 +148,7 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (boClient, bo) = await factory.LoginAsAsync();
         var anna = await factory.CreateUserAsync();
         var day = DateTime.UtcNow.Date.AddDays(-3);
-        var book = await BookAsync(anna.Id, "Busy paperback");
+        var book = await factory.AddBookAsync(anna.Id, title: "Busy paperback");
 
         await LoanAsync(book, bo.Id, lentAt: day.AddDays(-7), returnedAt: day.AddHours(10));
         await LoanAsync(book, me.Id, lentAt: day.AddHours(11), returnedAt: day);
@@ -167,7 +167,7 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var anna = await factory.CreateUserAsync();
         var day = DateTime.UtcNow.Date;
-        var book = await BookAsync(anna.Id, "Again");
+        var book = await factory.AddBookAsync(anna.Id, title: "Again");
 
         await LoanAsync(book, me.Id, lentAt: day.AddDays(-20), returnedAt: day.AddDays(-15));
         await LoanAsync(book, me.Id, lentAt: day.AddDays(-3), returnedAt: null);
@@ -221,16 +221,6 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
             await db.SaveChangesAsync(Ct);
         }
         return true;
-    });
-
-    /// <summary>A book of <paramref name="ownerId"/>'s, or a shared library book when null.</summary>
-    private Task<int> BookAsync(string? ownerId = null, string title = "A book") => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title);
-        book.OwnerId = ownerId;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
     });
 
     /// <summary>A paperback of <paramref name="owner"/>'s, shared with <paramref name="friend"/> (the friendship made once).</summary>

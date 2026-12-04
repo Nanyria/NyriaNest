@@ -34,7 +34,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var (owner, friend) = await OwnerAndFriendAsync();
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id, title: Title);
         var reported = Today.AddDays(-3);
         await LendAsync(bookId, friend, reportedReturnedOn: reported);
 
@@ -58,7 +58,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (owner, friend) = await OwnerAndFriendAsync();
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id, title: Title);
         await LendAsync(bookId, friend, reportedReturnedOn: Today);
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/return", new { reason = " " }, Ct);
@@ -74,7 +74,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (owner, friend) = await OwnerAndFriendAsync();
         var waiting = await factory.CreateUserAsync();
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id, title: Title);
         await LendAsync(bookId, friend, reportedReturnedOn: Today);
         await factory.WithDbAsync(async db =>
         {
@@ -96,7 +96,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var (owner, friend) = await OwnerAndFriendAsync();
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id, title: Title);
         var requestId = await OpenRequestAsync(bookId, friend);
 
         var response = await admin.PutAsJsonAsync($"api/borrow-requests/{requestId}/admin-cancel", new { reason = Reason }, Ct);
@@ -130,7 +130,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (owner, friend) = await OwnerAndFriendAsync();
-        var requestId = await OpenRequestAsync(await BookOfAsync(owner), friend);
+        var requestId = await OpenRequestAsync(await factory.AddBookAsync(owner.Id, title: Title), friend);
 
         var response = await admin.PutAsJsonAsync($"api/borrow-requests/{requestId}/admin-cancel", new { reason }, Ct);
 
@@ -144,7 +144,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (owner, friend) = await OwnerAndFriendAsync();
-        var requestId = await OpenRequestAsync(await BookOfAsync(owner), friend, BorrowRequestStatus.Declined);
+        var requestId = await OpenRequestAsync(await factory.AddBookAsync(owner.Id, title: Title), friend, BorrowRequestStatus.Declined);
 
         var response = await admin.PutAsJsonAsync($"api/borrow-requests/{requestId}/admin-cancel", new { reason = Reason }, Ct);
 
@@ -167,7 +167,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (ownerClient, owner) = await factory.LoginAsAsync();
         var (friendClient, friend) = await factory.LoginAsAsync();
-        var requestId = await OpenRequestAsync(await BookOfAsync(owner), friend);
+        var requestId = await OpenRequestAsync(await factory.AddBookAsync(owner.Id, title: Title), friend);
 
         var asOwner = await ownerClient.PutAsJsonAsync($"api/borrow-requests/{requestId}/admin-cancel", new { reason = Reason }, Ct);
         var asFriend = await friendClient.PutAsJsonAsync($"api/borrow-requests/{requestId}/admin-cancel", new { reason = Reason }, Ct);
@@ -185,10 +185,10 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (owner, friend) = await OwnerAndFriendAsync();
         var other = await factory.CreateUserAsync();
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id, title: Title);
         var older = await OpenRequestAsync(bookId, friend, BorrowRequestStatus.Declined, daysAgo: 5);
         var newer = await OpenRequestAsync(bookId, other, daysAgo: 1);
-        await OpenRequestAsync(await BookOfAsync(owner), friend); // another book's
+        await OpenRequestAsync(await factory.AddBookAsync(owner.Id, title: Title), friend); // another book's
 
         var response = await admin.GetAsync($"api/Book/{bookId}/borrow-requests", Ct);
 
@@ -205,7 +205,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (user, owner) = await factory.LoginAsAsync();
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id, title: Title);
 
         (await user.GetAsync($"api/Book/{bookId}/borrow-requests", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await admin.GetAsync("api/Book/999999/borrow-requests", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -215,15 +215,6 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
 
     private async Task<(User Owner, User Friend)> OwnerAndFriendAsync() =>
         (await factory.CreateUserAsync(), await factory.CreateUserAsync());
-
-    private Task<int> BookOfAsync(User owner) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(Title);
-        book.OwnerId = owner.Id;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     private Task LendAsync(int bookId, User friend, DateOnly? reportedReturnedOn) => factory.WithDbAsync(async db =>
     {

@@ -21,8 +21,8 @@ public class BookHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var reader = await factory.CreateUserAsync(Roles.User);
-        var bookId = await AddBookAsync("History book");
-        var otherBookId = await AddBookAsync("Other book");
+        var bookId = await factory.AddBookAsync(title: "History book");
+        var otherBookId = await factory.AddBookAsync(title: "Other book");
         var start = new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);
         await AddHistoryAsync(bookId, reader.Id, BookStatusEnum.Reserved, start);
         await AddHistoryAsync(bookId, reader.Id, BookStatusEnum.CheckedOut, start.AddDays(2));
@@ -43,7 +43,7 @@ public class BookHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // The entity hides its Book ([JsonIgnore]), so a title in the response means a DTO
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var reader = await factory.CreateUserAsync(Roles.User);
-        var bookId = await AddBookAsync("Titled book");
+        var bookId = await factory.AddBookAsync(title: "Titled book");
         await AddHistoryAsync(bookId, reader.Id, BookStatusEnum.CheckedOut, DateTime.UtcNow);
 
         var response = await admin.GetAsync($"api/Book/history/{bookId}", Ct);
@@ -72,7 +72,7 @@ public class BookHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task History_OfABookWithoutEntries_IsEmpty()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync("New book");
+        var bookId = await factory.AddBookAsync(title: "New book");
 
         var response = await admin.GetAsync($"api/Book/history/{bookId}", Ct);
 
@@ -94,14 +94,6 @@ public class BookHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- Helpers ----
-
-    private Task<int> AddBookAsync(string title) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title: title);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     private Task AddHistoryAsync(int bookId, string userId, BookStatusEnum status, DateTime when) =>
         factory.WithDbAsync(async db =>

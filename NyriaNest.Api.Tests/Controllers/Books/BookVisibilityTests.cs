@@ -30,8 +30,8 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Library_ForAVisitor_HasSharedBooks_ButNobodysOwnBooks()
     {
         var owner = await factory.CreateUserAsync();
-        var shared = await AddBookAsync(ownerId: null, "Visitor sees: shared");
-        var owned = await AddBookAsync(owner.Id, "Visitor sees: owned");
+        var shared = await factory.AddBookAsync(title: "Visitor sees: shared");
+        var owned = await factory.AddBookAsync(owner.Id, title: "Visitor sees: owned");
         using var visitor = factory.CreateClient();
 
         var books = await LibraryAsync(visitor);
@@ -45,9 +45,9 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var someoneElse = await factory.CreateUserAsync();
-        var shared = await AddBookAsync(ownerId: null, "User sees: shared");
-        var mine = await AddBookAsync(me.Id, "User sees: mine");
-        var theirs = await AddBookAsync(someoneElse.Id, "User sees: theirs");
+        var shared = await factory.AddBookAsync(title: "User sees: shared");
+        var mine = await factory.AddBookAsync(me.Id, title: "User sees: mine");
+        var theirs = await factory.AddBookAsync(someoneElse.Id, title: "User sees: theirs");
 
         var books = await LibraryAsync(client);
 
@@ -63,7 +63,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Library_HidesBooksAnAdminMarkedLostOrRemoved_EvenFromTheirOwner(Whose whose, BookStatusEnum adminStatus)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(whose == Whose.Mine ? me.Id : null, "Taken down", adminStatus);
+        var bookId = await factory.AddBookAsync(whose == Whose.Mine ? me.Id : null, title: "Taken down", takenDown: adminStatus);
 
         var books = await LibraryAsync(client);
 
@@ -78,7 +78,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Favorite_ABookICanSee_Works(Whose whose)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(await OwnerForAsync(whose, me.Id), "Favorite me");
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me.Id), title: "Favorite me");
 
         var response = await client.PutAsync(FavoriteUrl(bookId), null, Ct);
 
@@ -93,7 +93,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Favorite_ABookICantSee_Is404_AndSavesNothing(Whose whose, BookStatusEnum? adminStatus)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(await OwnerForAsync(whose, me.Id), "Can't favorite", adminStatus);
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me.Id), title: "Can't favorite", takenDown: adminStatus);
 
         var response = await client.PutAsync(FavoriteUrl(bookId), null, Ct);
 
@@ -109,7 +109,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task BookReviews_OfABookICanSee_Work(Whose whose)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(await OwnerForAsync(whose, me.Id), "Read my reviews");
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me.Id), title: "Read my reviews");
 
         var response = await client.GetAsync(BookReviewsUrl(bookId), Ct);
 
@@ -123,7 +123,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task BookReviews_OfABookICantSee_Are404(Whose whose, BookStatusEnum? adminStatus)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(await OwnerForAsync(whose, me.Id), "Hidden reviews", adminStatus);
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me.Id), title: "Hidden reviews", takenDown: adminStatus);
 
         var response = await client.GetAsync(BookReviewsUrl(bookId), Ct);
 
@@ -134,7 +134,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task BookReviews_OfSomeonesOwnBook_Are404_ForAVisitor()
     {
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id, "Private shelf");
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Private shelf");
         using var visitor = factory.CreateClient();
 
         var response = await visitor.GetAsync(BookReviewsUrl(bookId), Ct);
@@ -148,7 +148,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task NewReview_OnABookICanSee_Works(Whose whose)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(await OwnerForAsync(whose, me.Id), "Review me");
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me.Id), title: "Review me");
 
         var response = await client.PostAsJsonAsync(NewReviewUrl, ReviewBody(bookId), Ct);
 
@@ -163,7 +163,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task NewReview_OnABookICantSee_Is404_AndSavesNothing(Whose whose, BookStatusEnum? adminStatus)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(await OwnerForAsync(whose, me.Id), "Can't review", adminStatus);
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me.Id), title: "Can't review", takenDown: adminStatus);
 
         var response = await client.PostAsJsonAsync(NewReviewUrl, ReviewBody(bookId), Ct);
 
@@ -183,16 +183,6 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Whose.Mine => myId,
         _ => (await factory.CreateUserAsync()).Id,
     };
-
-    private Task<int> AddBookAsync(string? ownerId, string title, BookStatusEnum? adminStatus = null) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title, ownerId == null ? BookTypeEnums.EBook : BookTypeEnums.Paperback);
-        book.OwnerId = ownerId;
-        TestData.TakeDown(book, adminStatus);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     // Every book in the list: its id and its isMine flag
     private static async Task<Dictionary<int, bool>> LibraryAsync(HttpClient client)

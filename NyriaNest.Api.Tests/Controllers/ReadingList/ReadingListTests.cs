@@ -23,7 +23,7 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Add_PutsTheBookOnMyList_AndReturns201()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync("Dragon Tales");
+        var bookId = await factory.AddBookAsync(title: "Dragon Tales");
 
         var response = await client.PutAsync(AddUrl(bookId), null, Ct);
 
@@ -36,7 +36,7 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Add_TheSameBookTwice_Returns409_AndKeepsOneEntry()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
         await client.PutAsync(AddUrl(bookId), null, Ct);
 
         var again = await client.PutAsync(AddUrl(bookId), null, Ct);
@@ -61,8 +61,8 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, _) = await factory.LoginAsAsync();
         var (otherClient, _) = await factory.LoginAsAsync();
-        var mine = await AddBookAsync("Mine");
-        var theirs = await AddBookAsync("Theirs");
+        var mine = await factory.AddBookAsync(title: "Mine");
+        var theirs = await factory.AddBookAsync(title: "Theirs");
         await client.PutAsync(AddUrl(mine), null, Ct);
         await otherClient.PutAsync(AddUrl(theirs), null, Ct);
 
@@ -91,7 +91,7 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Remove_TakesTheBookOffMyList_AndReturns200()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
         await client.PutAsync(AddUrl(bookId), null, Ct);
 
         var response = await client.DeleteAsync(RemoveUrl(bookId), Ct);
@@ -104,7 +104,7 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Remove_ABookNotOnMyList_Returns404()
     {
         var (client, _) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
 
         var response = await client.DeleteAsync(RemoveUrl(bookId), Ct);
 
@@ -116,7 +116,7 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, _) = await factory.LoginAsAsync();
         var (otherClient, other) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync();
+        var bookId = await factory.AddBookAsync();
         await otherClient.PutAsync(AddUrl(bookId), null, Ct);
 
         var response = await client.DeleteAsync(RemoveUrl(bookId), Ct);
@@ -126,14 +126,6 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- helpers ----
-
-    private Task<int> AddBookAsync(string title = "Reading list book") => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     private Task<List<int>> BooksOnListOf(string userId) => factory.WithDbAsync(db =>
         db.FavoriteItems.Where(f => f.UserId == userId).Select(f => f.BookId).ToListAsync(Ct));

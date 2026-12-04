@@ -23,7 +23,7 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_ValidEpub_SavesTheWholeFile_AndItsName()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(BookTypeEnums.EBook);
+        var bookId = await factory.AddBookAsync(type: BookTypeEnums.EBook);
         var epub = ValidEpub();
         byte[]? saved = null;
         factory.FileStorage
@@ -45,7 +45,7 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_Replacing_DeletesTheOldFile()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(BookTypeEnums.EBook);
+        var bookId = await factory.AddBookAsync(type: BookTypeEnums.EBook);
         await admin.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(ValidEpub(), "first.epub", TestFiles.EpubContentType), Ct);
         var firstKey = await factory.WithDbAsync(db =>
             db.Books.Where(b => b.BookId == bookId).Select(b => b.EpubFileKey).SingleAsync(Ct));
@@ -62,7 +62,7 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_InvalidFile_Returns400_AndSavesNothing(string fileName, bool validContent, string message)
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(BookTypeEnums.EBook);
+        var bookId = await factory.AddBookAsync(type: BookTypeEnums.EBook);
         var content = validContent ? ValidEpub() : Encoding.UTF8.GetBytes("just some text, not a zip file at all, long enough to read");
 
         var response = await admin.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(content, fileName, TestFiles.EpubContentType), Ct);
@@ -76,7 +76,7 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_EmptyFile_Returns400()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(BookTypeEnums.EBook);
+        var bookId = await factory.AddBookAsync(type: BookTypeEnums.EBook);
 
         var response = await admin.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form([], "empty.epub", TestFiles.EpubContentType), Ct);
 
@@ -88,7 +88,7 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_ToAPaperback_Returns400()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(BookTypeEnums.Paperback);
+        var bookId = await factory.AddBookAsync(type: BookTypeEnums.Paperback);
 
         var response = await admin.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(ValidEpub(), "book.epub", TestFiles.EpubContentType), Ct);
 
@@ -160,12 +160,4 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
         factory.FileStorage.Verify(
             s => s.SaveAsync(It.IsAny<Stream>(), It.Is<string>(k => k.StartsWith($"{bookId}/")), It.IsAny<CancellationToken>()),
             Times.Never);
-
-    private Task<int> AddBookAsync(BookTypeEnums type) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(type: type);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 }

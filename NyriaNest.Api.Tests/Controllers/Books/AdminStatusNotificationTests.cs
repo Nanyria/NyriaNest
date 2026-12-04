@@ -29,7 +29,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var reserver = await factory.CreateUserAsync();
         var favoriter = await factory.CreateUserAsync();
         var bystander = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Frankenstein", BookStatusEnum.Reserved);
+        var bookId = await factory.AddBookAsync(title: "Frankenstein", status: BookStatusEnum.Reserved);
         await AddReservationAsync(bookId, reserver.Id);
         await AddFavoriteAsync(bookId, favoriter.Id);
 
@@ -51,7 +51,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("An E-book Can't Go Missing", BookStatusEnum.Available);
+        var bookId = await factory.AddBookAsync(title: "An E-book Can't Go Missing");
         await AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Gone");
@@ -68,7 +68,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Taken Down, Then Gone", BookStatusEnum.Available);
+        var bookId = await factory.AddBookAsync(title: "Taken Down, Then Gone");
         await AddFavoriteAsync(bookId, favoriter.Id);
 
         const string removedMessage =
@@ -87,7 +87,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Back Again", BookStatusEnum.Available);
+        var bookId = await factory.AddBookAsync(title: "Back Again");
         await AddFavoriteAsync(bookId, favoriter.Id);
         (await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null)).StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -110,7 +110,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Alma's Rebecca", BookStatusEnum.Available, ownerId: owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Alma's Rebecca");
         await AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, status, notes);
@@ -133,7 +133,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var owner = await factory.CreateUserAsync();
         var reserver = await factory.CreateUserAsync();
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Alma's Hobbit", BookStatusEnum.Available, ownerId: owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Alma's Hobbit");
         await AddFavoriteAsync(bookId, owner.Id); // the owner's reading list: no second message
         await AddReservationAsync(bookId, reserver.Id); // left over from before owned books were guarded
         await AddFavoriteAsync(bookId, favoriter.Id);
@@ -156,7 +156,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("The Admin's Own Book", BookStatusEnum.Available, ownerId: me.Id);
+        var bookId = await factory.AddBookAsync(me.Id, title: "The Admin's Own Book");
         await AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null);
@@ -173,7 +173,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Still Hidden", BookStatusEnum.Removed, ownerId: owner.Id, adminStatus: BookStatusEnum.Removed);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Still Hidden", status: BookStatusEnum.Removed, takenDown: BookStatusEnum.Removed);
 
         var response = await RestoreAsync(admin, bookId, notes);
 
@@ -187,7 +187,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Found Again", BookStatusEnum.Removed, ownerId: owner.Id, adminStatus: BookStatusEnum.Removed);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Found Again", status: BookStatusEnum.Removed, takenDown: BookStatusEnum.Removed);
 
         var response = await RestoreAsync(admin, bookId, "Removed by mistake");
 
@@ -210,7 +210,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Lent to Ruth", BookStatusEnum.CheckedOut, ownerId: owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to Ruth", status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
 
         var takeDown = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, "Inappropriate content");
@@ -239,7 +239,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     {
         var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Lent to Ruth", BookStatusEnum.CheckedOut, ownerId: owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to Ruth", status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Reported by the owner");
@@ -264,7 +264,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var friend = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Lent to a friend", BookStatusEnum.CheckedOut, ownerId: owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to a friend", status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, userId: friend.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Reported by the owner");
@@ -287,7 +287,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var borrower = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("Lent to a member", BookStatusEnum.CheckedOut, ownerId: owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to a member", status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, userId: borrower.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, "Inappropriate content");
@@ -326,17 +326,6 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         };
         return client.SendAsync(request, Ct);
     }
-
-    private Task<int> AddBookAsync(string title, BookStatusEnum status, string? ownerId = null, BookStatusEnum? adminStatus = null) =>
-        factory.WithDbAsync(async db =>
-        {
-            var book = TestData.Book(title: title, status: status);
-            book.OwnerId = ownerId;
-            TestData.TakeDown(book, adminStatus);
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
 
     private Task AddReservationAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
     {

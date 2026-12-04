@@ -31,7 +31,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id, "Their book");
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Their book");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend", new { borrowerName = "Ruth", reason }, Ct);
 
@@ -46,7 +46,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var bystander = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id, "The Hobbit");
+        var bookId = await factory.AddBookAsync(owner.Id, title: "The Hobbit");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
             new { borrowerName = "Ruth", reason = "The page showed it as available" }, Ct);
@@ -71,7 +71,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id, "Their book");
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Their book");
         var dueDate = Today.AddDays(20);
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
@@ -86,7 +86,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id, "Their book");
+        var bookId = await factory.AddBookAsync(owner.Id, title: "Their book");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
             new { borrowerName = "Ruth", dueDate = Today.AddDays(-1), reason = "Lent at the book club" }, Ct);
@@ -99,7 +99,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
     public async Task AdminLend_TheirOwnBook_NeedsNoReason_AndTellsNoOne()
     {
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(adminUser.Id, "Admin's own book");
+        var bookId = await factory.AddBookAsync(adminUser.Id, title: "Admin's own book");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend", new { borrowerName = "Ruth" }, Ct);
 
@@ -112,7 +112,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
     public async Task AdminLend_ASharedLibraryBook_Returns400_AndLendsNothing()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(ownerId: null, "Shared book");
+        var bookId = await factory.AddBookAsync(title: "Shared book");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
             new { borrowerName = "Ruth", reason = "Testing" }, Ct);
@@ -177,19 +177,9 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
 
     // ---- Helpers ----
 
-    private Task<int> AddBookAsync(string? ownerId, string title, BookStatusEnum status = BookStatusEnum.Available) =>
-        factory.WithDbAsync(async db =>
-        {
-            var book = TestData.Book(title, status: status);
-            book.OwnerId = ownerId;
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
-
     private async Task<int> AddLentBookAsync(string ownerId, string borrowerName, string title = "Lent out")
     {
-        var bookId = await AddBookAsync(ownerId, title, BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(ownerId, title: title, status: BookStatusEnum.CheckedOut);
         await factory.WithDbAsync(async db =>
         {
             db.CheckOutItems.Add(new CheckedOutItem

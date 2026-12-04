@@ -56,7 +56,7 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task GetNotifications_ReturnsTypeAndBookId_AndIncludesReadOnes()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync("Linked Book");
+        var bookId = await factory.AddBookAsync(title: "Linked Book");
         await AddNotificationAsync(me.Id, "about a book", minutesAgo: 1, isRead: true, bookId: bookId);
 
         var item = (await GetPageAsync(client, "api/notifications")).GetProperty("items")[0];
@@ -207,7 +207,7 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync("Soon Gone");
+        var bookId = await factory.AddBookAsync(title: "Soon Gone");
         await AddNotificationAsync(me.Id, "about Soon Gone", minutesAgo: 1, bookId: bookId);
 
         var delete = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
@@ -225,7 +225,7 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (reader, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync("The Cruel Prince", BookStatusEnum.Reserved);
+        var bookId = await factory.AddBookAsync(title: "The Cruel Prince", status: BookStatusEnum.Reserved);
         await factory.WithDbAsync(async db =>
         {
             db.ReservationItems.Add(new() { BookId = bookId, UserId = me.Id, ReservationDate = DateTime.UtcNow.AddDays(-1) });
@@ -263,14 +263,6 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         db.NotificationItems.Add(notification);
         await db.SaveChangesAsync(Ct);
         return notification.Id;
-    });
-
-    private Task<int> AddBookAsync(string title, BookStatusEnum status = BookStatusEnum.Available) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title: title, status: status);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
     });
 
     private Task<bool> IsReadAsync(int notificationId) => factory.WithDbAsync(db =>

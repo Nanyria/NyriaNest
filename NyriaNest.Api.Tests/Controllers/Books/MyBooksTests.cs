@@ -63,9 +63,9 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var someoneElse = await factory.CreateUserAsync();
-        var mine = await AddBookAsync(me.Id, "Mine");
-        await AddBookAsync(someoneElse.Id, "Theirs");
-        await AddBookAsync(ownerId: null, "Shared");
+        var mine = await factory.AddBookAsync(me.Id, title: "Mine");
+        await factory.AddBookAsync(someoneElse.Id, title: "Theirs");
+        await factory.AddBookAsync(title: "Shared");
 
         var response = await client.GetAsync("api/my/books", Ct);
 
@@ -79,7 +79,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Get_MyBook_ReturnsIt()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, "Mine");
+        var bookId = await factory.AddBookAsync(me.Id, title: "Mine");
         var added = new DateTime(2026, 3, 14, 9, 30, 0, DateTimeKind.Utc);
         await factory.WithDbAsync(async db =>
         {
@@ -102,8 +102,8 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task List_ShowsWhoMyBookIsLentTo_AndSince()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var lent = await AddBookAsync(me.Id, "A lent");
-        var onShelf = await AddBookAsync(me.Id, "B on the shelf");
+        var lent = await factory.AddBookAsync(me.Id, title: "A lent");
+        var onShelf = await factory.AddBookAsync(me.Id, title: "B on the shelf");
         var lentOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3));
         (await client.PostAsJsonAsync($"api/my/books/{lent}/lend",
             new { borrowerName = "Ruth (neighbour)", lentOn = lentOn.ToString("yyyy-MM-dd") }, Ct))
@@ -155,7 +155,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Get_MyLentBook_ShowsTheLoan()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, "Mine");
+        var bookId = await factory.AddBookAsync(me.Id, title: "Mine");
         var lentOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5));
         (await client.PostAsJsonAsync($"api/my/books/{bookId}/lend",
             new { borrowerName = "Sam", lentOn = lentOn.ToString("yyyy-MM-dd") }, Ct))
@@ -171,8 +171,8 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task List_ShowsMyBookAnAdminRemoved_WithItsAdminStatus()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var removed = await AddBookAsync(me.Id, "A removed");
-        var fine = await AddBookAsync(me.Id, "B fine");
+        var removed = await factory.AddBookAsync(me.Id, title: "A removed");
+        var fine = await factory.AddBookAsync(me.Id, title: "B fine");
         await factory.WithDbAsync(async db =>
         {
             var book = await db.Books.SingleAsync(b => b.BookId == removed, Ct);
@@ -198,8 +198,8 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // The owner sees what an admin did to their book: that's what the admin's reason is for
         var (client, me) = await factory.LoginAsAsync();
         var admin = await factory.CreateUserAsync(Roles.Admin);
-        var bookId = await AddBookAsync(me.Id, "Mine");
-        var otherBookId = await AddBookAsync(me.Id, "Also mine");
+        var bookId = await factory.AddBookAsync(me.Id, title: "Mine");
+        var otherBookId = await factory.AddBookAsync(me.Id, title: "Also mine");
         var start = new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);
         await AddHistoryAsync(bookId, me.Id, BookStatusEnum.Added, start, "Added");
         await AddHistoryAsync(bookId, admin.Id, BookStatusEnum.Available, start.AddDays(1), "Edited by an admin: Wrong or missing details");
@@ -222,7 +222,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Edit_MyBook_SavesWhatWasSent()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, "Old title");
+        var bookId = await factory.AddBookAsync(me.Id, title: "Old title");
 
         var response = await client.PutAsJsonAsync($"api/my/books/{bookId}",
             Body(title: "New title", bookType: BookTypeEnums.Hardcover), Ct);
@@ -241,7 +241,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         // Add and edit share one type check; the Add theory tries every refused type
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, "Mine");
+        var bookId = await factory.AddBookAsync(me.Id, title: "Mine");
 
         var response = await client.PutAsJsonAsync($"api/my/books/{bookId}", Body(title: "Changed", bookType: BookTypeEnums.EBook), Ct);
 
@@ -257,7 +257,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Delete_MyBook_RemovesIt()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, "Mine");
+        var bookId = await factory.AddBookAsync(me.Id, title: "Mine");
 
         var response = await DeleteAsync(client, bookId);
 
@@ -381,15 +381,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         book.GetProperty("dueDate").GetDateTime().Should().BeCloseTo(lentOn.AddMonths(1), TimeSpan.FromSeconds(1));
     }
 
-    private Task<int> AddBookAsync(string? ownerId, string title) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title);
-        book.OwnerId = ownerId;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
-
     private Task AddHistoryAsync(int bookId, string userId, BookStatusEnum status, DateTime timestamp, string notes) =>
         factory.WithDbAsync(async db =>
         {
@@ -407,7 +398,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private async Task<int> AddNotMineAsync(bool ownedBySomeoneElse)
     {
         var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        return await AddBookAsync(owner, "Not mine");
+        return await factory.AddBookAsync(owner, title: "Not mine");
     }
 
     // Lent to a name, or to a member (borrowerId), who may have reported it returned

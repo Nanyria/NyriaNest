@@ -27,7 +27,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Lend_ToAName_SavesTheLoan_MarksTheBookLent_AndRecordsIt()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth (neighbour)" });
 
@@ -51,7 +51,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Lend_TrimsTheName()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await LendAsync(client, bookId, new { borrowerName = "  Ruth  " });
 
@@ -63,7 +63,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Lend_ANameOf100Characters_IsAccepted()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await LendAsync(client, bookId, new { borrowerName = new string('a', 100) });
 
@@ -75,7 +75,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         // Recording a loan after the fact: lent two weeks ago, added to NyriaNest today
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         var lentOn = Today.AddDays(-14);
 
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", lentOn });
@@ -93,7 +93,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Lend_WithADueDate_UsesIt_AsTheLoansAndTheBooksDate()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         var dueDate = Today.AddDays(10);
 
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", dueDate });
@@ -108,7 +108,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Lend_DueTheDayItIsLent_IsAccepted()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", dueDate = Today });
 
@@ -121,7 +121,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         // Lent a month and a half ago, due two weeks ago: recorded as it happened, so it's overdue
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         var dueDate = Today.AddDays(-14);
 
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", lentOn = Today.AddDays(-45), dueDate });
@@ -136,7 +136,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Lend_DueBeforeTheLendDate_Returns400_AndLendsNothing(int lentDaysFromToday, int dueDaysFromToday)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await LendAsync(client, bookId, new
         {
@@ -154,7 +154,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Lend_WithAFutureDate_Returns400_AndLendsNothing()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", lentOn = Today.AddDays(1) });
 
@@ -172,7 +172,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var member = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         object body = borrower switch
         {
             "member" => new { borrowerUserId = member.Id },
@@ -267,7 +267,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Return_ABookThatIsntLent_Returns409()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await ReturnAsync(client, bookId, new { });
 
@@ -282,7 +282,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // the friend's report; the details are in FriendReturnTests.
         var (client, me) = await factory.LoginAsAsync();
         var member = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(me.Id, BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(me.Id, status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, userId: member.Id);
 
         var response = await ReturnAsync(client, bookId, new { });
@@ -329,25 +329,15 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private Task<HttpResponseMessage> ReturnAsync(HttpClient client, int bookId, object body) =>
         client.PostAsJsonAsync($"api/my/books/{bookId}/return", body, Ct);
 
-    private Task<int> AddBookAsync(string? ownerId, BookStatusEnum status = BookStatusEnum.Available) =>
-        factory.WithDbAsync(async db =>
-        {
-            var book = TestData.Book("Lendable", status: status);
-            book.OwnerId = ownerId;
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
-
     private async Task<int> AddNotMineAsync(bool ownedBySomeoneElse)
     {
         var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        return await AddBookAsync(owner);
+        return await factory.AddBookAsync(owner);
     }
 
     private async Task<int> AddLentBookAsync(string ownerId, string borrowerName, int lentDaysAgo = 0)
     {
-        var bookId = await AddBookAsync(ownerId, BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(ownerId, status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, borrowerName: borrowerName, lentDaysAgo: lentDaysAgo);
         return bookId;
     }

@@ -25,7 +25,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var borrower = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, borrower.Id);
 
         var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
@@ -40,7 +40,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var borrower = await factory.CreateUserAsync();
         var next = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, borrower.Id);
         await AddReservationAsync(bookId, next.Id);
 
@@ -55,7 +55,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var reader = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.Reserved);
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
         await AddReservationAsync(bookId, reader.Id);
 
         var response = await admin.DeleteAsync($"api/User/{reader.Id}", Ct);
@@ -71,7 +71,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var first = await factory.CreateUserAsync();
         var next = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.Reserved);
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
         await AddReservationAsync(bookId, first.Id, daysAgo: 2, availableInDays: 0);
         await AddReservationAsync(bookId, next.Id, daysAgo: 1, availableInDays: 30);
 
@@ -88,7 +88,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var borrower = await factory.CreateUserAsync();
         var next = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
         await AddLoanAsync(bookId, borrower.Id, dueInDays: 20);
         await AddReservationAsync(bookId, next.Id, availableInDays: 20);
 
@@ -99,16 +99,6 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- Helpers ----
-
-    private Task<int> AddBookAsync(BookStatusEnum status = BookStatusEnum.Available, BookStatusEnum? adminStatus = null) =>
-        factory.WithDbAsync(async db =>
-        {
-            var book = TestData.Book(status: status);
-            TestData.TakeDown(book, adminStatus);
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
 
     private Task AddLoanAsync(int bookId, string userId, int dueInDays = 14) => factory.WithDbAsync(async db =>
     {

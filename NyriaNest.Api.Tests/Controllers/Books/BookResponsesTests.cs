@@ -62,7 +62,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task GetBook_HasTheBooksValues_IncludingItsEpub()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(b =>
+        var bookId = await factory.AddBookAsync(setup: b =>
         {
             b.Title = "Edit me";
             b.BookDescription = "About the book";
@@ -155,20 +155,11 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     // ---- Helpers ----
 
-    private Task<int> AddBookAsync(Action<Book>? setup = null) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book();
-        setup?.Invoke(book);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
-
     /// <summary>A book with one reservation and one review: the case that looped.</summary>
     private async Task<int> ReservedAndReviewedBookAsync(Action<Book>? setup = null)
     {
         var reader = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(b => { b.BookStatus = BookStatusEnum.Reserved; setup?.Invoke(b); });
+        var bookId = await factory.AddBookAsync(setup: b => { b.BookStatus = BookStatusEnum.Reserved; setup?.Invoke(b); });
         await factory.WithDbAsync(async db =>
         {
             db.ReservationItems.Add(new() { BookId = bookId, UserId = reader.Id, ReservationDate = DateTime.UtcNow });

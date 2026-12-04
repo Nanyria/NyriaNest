@@ -47,7 +47,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task OwnerUpload_AValidImage_SavesItUnderTheBook_AndMakesItTheCover(string type)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         var image = type switch { "png" => Png(), "jpg" => Jpeg(), _ => Webp() };
         byte[]? saved = null;
         string? savedKey = null;
@@ -72,7 +72,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task OwnerUpload_TheCoverUrl_DoesntGiveAwayTheFile()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
 
@@ -86,7 +86,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, _) = await factory.LoginAsAsync();
         var other = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(other.Id);
+        var bookId = await factory.AddBookAsync(other.Id);
 
         var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
 
@@ -99,7 +99,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task OwnerUpload_ToASharedLibraryBook_Returns404_AndSavesNothing()
     {
         var (client, _) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(ownerId: null);
+        var bookId = await factory.AddBookAsync();
 
         var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
 
@@ -111,7 +111,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task AdminUpload_ToASharedLibraryBook_MakesItTheCover()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(ownerId: null);
+        var bookId = await factory.AddBookAsync();
 
         var response = await admin.PutAsync(AdminCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
 
@@ -127,7 +127,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // Admins can fix anything on an own book, the cover included
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id);
 
         var response = await admin.PutAsync(AdminCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
 
@@ -139,7 +139,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task AdminUpload_AsANonAdmin_Returns403_AndSavesNothing()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PutAsync(AdminCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
 
@@ -164,7 +164,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_Replacing_DeletesTheOldUpload_AndChangesTheUrl()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "first.png"), Ct);
         var first = await BookAsync(bookId);
 
@@ -181,7 +181,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         // A cover is a URL or an upload, never both
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, cover: "https://example.com/cover.jpg");
+        var bookId = await factory.AddBookAsync(me.Id, setup: b => b.CoverImagePath = "https://example.com/cover.jpg");
 
         var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
 
@@ -203,7 +203,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_SomethingThatIsntJpegPngOrWebp_Returns400_AndSavesNothing(string fileName, byte[] content)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(content, fileName), Ct);
 
@@ -217,7 +217,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_LargerThan2MB_Returns400_AndSavesNothing()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(MaxSize + 1), "big.png"), Ct);
 
@@ -230,7 +230,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_Exactly2MB_Works()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(MaxSize), "max.png"), Ct);
 
@@ -241,7 +241,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Upload_EmptyFile_Returns400()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form([], "empty.png"), Ct);
 
@@ -256,7 +256,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Get_ServesTheBooksUpload_WithoutLogin_WithItsType_AndCachedForLong()
     {
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id);
         var key = $"covers/{bookId}/{Guid.NewGuid():N}.webp";
         await SetUploadAsync(bookId, key);
         var image = Webp();
@@ -280,8 +280,8 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Get_ABookWithAPastedUrlOrNoCover_Returns404_WithoutTouchingStorage()
     {
         var owner = await factory.CreateUserAsync();
-        var pasted = await AddBookAsync(owner.Id, cover: "https://example.com/cover.jpg");
-        var none = await AddBookAsync(owner.Id);
+        var pasted = await factory.AddBookAsync(owner.Id, setup: b => b.CoverImagePath = "https://example.com/cover.jpg");
+        var none = await factory.AddBookAsync(owner.Id);
         using var client = factory.CreateClient();
 
         (await client.GetAsync($"api/Library/{pasted}/cover", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -305,7 +305,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Get_AFileMissingFromStorage_Returns404()
     {
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id);
+        var bookId = await factory.AddBookAsync(owner.Id);
         await SetUploadAsync(bookId, $"covers/{bookId}/{Guid.NewGuid():N}.png");
         using var client = factory.CreateClient();
 
@@ -323,7 +323,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Edit_FromAnUploadToAPastedUrlOrNone_DeletesTheUpload(string? newCover)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
         var uploadKey = (await BookAsync(bookId)).CoverImageKey!;
 
@@ -340,7 +340,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Edit_WithTheBooksCurrentCoverUrl_KeepsTheUpload()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
         var before = await BookAsync(bookId);
 
@@ -360,11 +360,11 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // again deletes nothing, because only a book's own key is ever deleted
         var (client, me) = await factory.LoginAsAsync();
         var otherOwner = await factory.CreateUserAsync();
-        var otherBookId = await AddBookAsync(otherOwner.Id);
+        var otherBookId = await factory.AddBookAsync(otherOwner.Id);
         var otherKey = $"covers/{otherBookId}/{Guid.NewGuid():N}.png";
         await SetUploadAsync(otherBookId, otherKey);
         var othersUrl = (await BookAsync(otherBookId)).CoverImagePath;
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
 
         var saved = await client.PutAsJsonAsync($"api/my/books/{bookId}", EditBody(othersUrl), Ct);
         var cleared = await client.PutAsJsonAsync($"api/my/books/{bookId}", EditBody(null), Ct);
@@ -381,7 +381,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Add_WithAnotherBooksCoverUrl_IsJustAUrl()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var otherBookId = await AddBookAsync(me.Id);
+        var otherBookId = await factory.AddBookAsync(me.Id);
         await SetUploadAsync(otherBookId, $"covers/{otherBookId}/{Guid.NewGuid():N}.png");
         var othersUrl = (await BookAsync(otherBookId)).CoverImagePath;
 
@@ -401,7 +401,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task EditAndUpload_KeepTheDateTheBookWasAdded(string who)
     {
         var (client, me) = who == "owner" ? await factory.LoginAsAsync() : await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(who == "owner" ? me.Id : null);
+        var bookId = await factory.AddBookAsync(who == "owner" ? me.Id : null);
         var added = new DateTime(2024, 3, 1, 12, 0, 0, DateTimeKind.Utc);
         await factory.WithDbAsync(async db =>
         {
@@ -427,7 +427,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task OwnerDelete_ABookWithAnUploadedCover_DeletesTheFile()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id);
+        var bookId = await factory.AddBookAsync(me.Id);
         var key = $"covers/{bookId}/{Guid.NewGuid():N}.png";
         await SetUploadAsync(bookId, key);
 
@@ -441,7 +441,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task AdminDelete_ABookWithAnUploadedCover_DeletesTheFile()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await AddBookAsync(ownerId: null);
+        var bookId = await factory.AddBookAsync();
         var key = $"covers/{bookId}/{Guid.NewGuid():N}.png";
         await SetUploadAsync(bookId, key);
 
@@ -455,7 +455,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Delete_ABookWithAPastedUrl_DeletesNoCoverFile()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, cover: "https://example.com/cover.jpg");
+        var bookId = await factory.AddBookAsync(me.Id, setup: b => b.CoverImagePath = "https://example.com/cover.jpg");
 
         var response = await client.DeleteAsync($"api/my/books/{bookId}", Ct);
 
@@ -477,18 +477,6 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         bookType,
         language = LanguageEnums.English,
     };
-
-    private Task<int> AddBookAsync(string? ownerId, string? cover = null) =>
-        factory.WithDbAsync(async db =>
-        {
-            // Shared-library books are e-books, own books physical
-            var book = TestData.Book("Cover test", ownerId == null ? BookTypeEnums.EBook : BookTypeEnums.Paperback, BookStatusEnum.Available);
-            book.OwnerId = ownerId;
-            book.CoverImagePath = cover;
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
 
     /// <summary>A book with an uploaded cover, as an upload leaves it.</summary>
     private Task SetUploadAsync(int bookId, string key) =>

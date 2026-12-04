@@ -89,7 +89,7 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (owner, _) = await OwnerAsync();
         var (friendClient, _) = await FriendOfAsync(owner);
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id);
         await LendAsync(bookId, borrowerName: "Grandma");
 
         var response = await friendClient.PutAsync(ReportUrl(bookId), null, Ct);
@@ -212,19 +212,10 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (owner, ownerClient) = await OwnerAsync();
         var (friendClient, friend) = await FriendOfAsync(owner);
-        var bookId = await BookOfAsync(owner);
+        var bookId = await factory.AddBookAsync(owner.Id);
         await LendAsync(bookId, userId: friend.Id, lentDaysAgo: lentDaysAgo);
         return (owner, ownerClient, friend, friendClient, bookId);
     }
-
-    private Task<int> BookOfAsync(User owner) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book("A friend's paperback");
-        book.OwnerId = owner.Id;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     private Task LendAsync(int bookId, string? userId = null, string? borrowerName = null, int lentDaysAgo = 7) =>
         factory.WithDbAsync(async db =>

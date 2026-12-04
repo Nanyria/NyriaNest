@@ -23,7 +23,7 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var first = await factory.CreateUserAsync();
         var second = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.Reserved);
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
         await AddReservationAsync(bookId, first.Id, daysAgo: 2);
         await AddReservationAsync(bookId, second.Id, daysAgo: 1);
 
@@ -39,8 +39,8 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var reader = await factory.CreateUserAsync();
-        var deleted = await AddBookAsync(BookStatusEnum.Reserved);
-        var kept = await AddBookAsync(BookStatusEnum.Reserved);
+        var deleted = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
+        var kept = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
         await AddReservationAsync(deleted, reader.Id, daysAgo: 1);
         await AddReservationAsync(kept, reader.Id, daysAgo: 1);
 
@@ -59,7 +59,7 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var holder = await factory.CreateUserAsync();
         var reader = await factory.CreateUserAsync();
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
         await factory.WithDbAsync(async db =>
         {
             db.CheckOutItems.Add(new() { BookId = bookId, UserId = holder.Id, CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(14) });
@@ -80,14 +80,6 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- Helpers ----
-
-    private Task<int> AddBookAsync(BookStatusEnum status) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(status: status);
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     private Task AddReservationAsync(int bookId, string userId, int daysAgo) => factory.WithDbAsync(async db =>
     {

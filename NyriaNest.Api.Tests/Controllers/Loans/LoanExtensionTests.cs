@@ -102,7 +102,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var bookId = who switch
         {
             "lentToAName" => await AddLentBookAsync(ownerUser.Id, borrowerName: "Ruth"),
-            "notLent" => await AddBookAsync(ownerUser.Id),
+            "notLent" => await factory.AddBookAsync(ownerUser.Id),
             _ => await AddLentBookAsync(ownerUser.Id, friend.Id),
         };
 
@@ -329,21 +329,11 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return value.ValueKind == JsonValueKind.Null ? null : DateOnly.Parse(value.GetString()![..10]);
     }
 
-    private Task<int> AddBookAsync(string ownerId, string title = "Lendable", BookStatusEnum status = BookStatusEnum.Available) =>
-        factory.WithDbAsync(async db =>
-        {
-            var book = TestData.Book(title, status: status);
-            book.OwnerId = ownerId;
-            db.Books.Add(book);
-            await db.SaveChangesAsync(Ct);
-            return book.BookId;
-        });
-
     // Lent 20 days ago, due in 10 days; as if both reminders went out for that date
     private async Task<int> AddLentBookAsync(string ownerId, string? borrowerId = null, string? borrowerName = null,
         string title = "Lendable")
     {
-        var bookId = await AddBookAsync(ownerId, title, BookStatusEnum.CheckedOut);
+        var bookId = await factory.AddBookAsync(ownerId, title: title, status: BookStatusEnum.CheckedOut);
         await factory.WithDbAsync(async db =>
         {
             db.CheckOutItems.Add(new CheckedOutItem
