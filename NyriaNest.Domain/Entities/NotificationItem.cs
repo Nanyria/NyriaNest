@@ -10,13 +10,13 @@ namespace NyriaNest.Domain.Entities
         public int Id { get; set; }
 
         [Required]
-        public string UserId { get; set; }
+        public string UserId { get; set; } = null!;
 
         [ForeignKey("UserId")]
-        public User User { get; set; }
+        public User User { get; set; } = null!;
 
         [Required]
-        public string Message { get; set; }
+        public string Message { get; set; } = null!;
 
         public bool IsRead { get; set; } = false;
 

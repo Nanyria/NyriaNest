@@ -13,7 +13,7 @@ namespace NyriaNest.Domain.Entities
         public int BookId { get; set; }
         [Required]
         [JsonIgnore]
-        public Book Book { get; set; }
+        public Book Book { get; set; } = null!;
         [ForeignKey("User")]
         public string? UserId { get; set; }
         [JsonIgnore]
