@@ -15,10 +15,19 @@ namespace NyriaNest.Api.Tests.Controllers.Books;
 /// #39 part C: PUT api/Book/{bookId}, which the edit book page uses. It always
 /// sends every field, so what it sends is what gets saved. The books here are
 /// shared-library e-books, except where an owner's e-book changes type.
+/// #83 step 6b: which types a book may have depends on the book, not on who changes it.
+/// The shared library has e-books only (ADR 0004), also when an admin adds one; an owned book
+/// has the types owners can have (physical for now, e-books later), also when an admin edits it.
 /// </summary>
 public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
+    private const string SharedLibraryMessage = "The shared library has e-books only.";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public static TheoryData<BookTypeEnums> NotEbooks => new()
+    {
+        BookTypeEnums.Paperback, BookTypeEnums.Hardcover, BookTypeEnums.Audiobook, BookTypeEnums.Undefined,
+    };
 
     [Theory]
     [InlineData("")]
@@ -40,7 +49,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task GenreAndLanguage_AreSavedAsSent_IncludingTheDefaultValues()
     {
         // 0 is None, and used to be ignored as "not sent". The type can't be 0 any more:
-        // the shared library has e-books only (#83, SharedLibraryTypeTests)
+        // the shared library has e-books only (#83, see "Which types a book may have" below)
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var bookId = await AddBookAsync(b => { b.Genre = GenreEnums.Fiction; b.Language = LanguageEnums.English; });
 
@@ -147,16 +156,69 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         result.GetProperty("ownerName").GetString().Should().Be(owner?.UserName);
     }
 
+    // ---- Which types a book may have ----
+
+    [Theory]
+    [MemberData(nameof(NotEbooks))]
+    public async Task AdminAdd_AnythingButAnEbook_Returns400_AndAddsNothing(BookTypeEnums type)
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var title = $"Not an e-book {Guid.NewGuid():N}";
+
+        var response = await admin.PostAsJsonAsync("api/Book", Body(title: title, bookType: type), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain(SharedLibraryMessage);
+        (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.Title == title, Ct))).Should().BeFalse();
+    }
+
+    [Theory]
+    [MemberData(nameof(NotEbooks))]
+    public async Task AdminEdit_ASharedBook_ToAnythingButAnEbook_Returns400_AndChangesNothing(BookTypeEnums type)
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var bookId = await AddBookAsync(b => b.Title = "Original");
+
+        var response = await admin.PutAsJsonAsync($"api/Book/{bookId}", Body(title: "Changed", bookType: type), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain(SharedLibraryMessage);
+        var book = await BookAsync(bookId);
+        book.BookType.Should().Be(BookTypeEnums.EBook);
+        book.Title.Should().Be("Original");
+    }
+
+    [Theory]
+    [InlineData(BookTypeEnums.EBook)] // owners get e-books later; then this case moves to "allowed"
+    [InlineData(BookTypeEnums.Audiobook)]
+    [InlineData(BookTypeEnums.Undefined)]
+    public async Task AdminEdit_SomeoneElsesBook_ToATypeOwnersCantHave_Returns400_AndChangesNothing(BookTypeEnums type)
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var bookId = await AddBookAsync(b => { b.Title = "Original"; b.OwnerId = owner.Id; b.BookType = BookTypeEnums.Paperback; });
+
+        var response = await admin.PutAsJsonAsync($"api/Book/{bookId}",
+            Body(title: "Changed", bookType: type, reason: "Wrong or missing details"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var book = await BookAsync(bookId);
+        book.BookType.Should().Be(BookTypeEnums.Paperback);
+        book.Title.Should().Be("Original");
+        (await factory.WithDbAsync(db => db.StatusHistoryItems.AnyAsync(h => h.BookId == bookId, Ct))).Should().BeFalse();
+    }
+
     // ---- Helpers ----
 
-    /// <summary>What the edit page sends: every field.</summary>
+    /// <summary>What the edit page sends: every field, and a reason for someone else's book.</summary>
     private static object Body(
         string title = "Test book",
         string? bookDescription = "A description",
         string? coverImagePath = "cover.jpg",
         GenreEnums genre = GenreEnums.Fiction,
         LanguageEnums language = LanguageEnums.English,
-        BookTypeEnums bookType = BookTypeEnums.EBook) => new
+        BookTypeEnums bookType = BookTypeEnums.EBook,
+        string? reason = null) => new
     {
         title,
         author = "Test Author",
@@ -166,6 +228,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         genre,
         bookType,
         language,
+        reason,
     };
 
     private Task<int> AddBookAsync(Action<Book>? setup = null) => factory.WithDbAsync(async db =>
