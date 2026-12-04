@@ -301,8 +301,7 @@ namespace NyriaNest.Application.Reviews
             await _dbContext.SaveChangesAsync();
 
             response.IsSuccess = true;
-            response.StatusCode = HttpStatusCode.OK;
-            response.Result = null; // Rating is deleted, so return null
+            response.StatusCode = HttpStatusCode.OK; // no Result: the rating is deleted
             return response;
         }
 

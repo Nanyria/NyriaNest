@@ -38,7 +38,7 @@ namespace NyriaNest.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public async Task<T> GetByIdAsync<T>(string id) where T : User
+        public async Task<T?> GetByIdAsync<T>(string id) where T : User
         {
             return await _db.Set<T>()
                 .Include(u => u.ReservedBooks)
@@ -50,21 +50,21 @@ namespace NyriaNest.Infrastructure.Repositories
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 
-        public async Task<T> GetByEmailAsync<T>(string email) where T : User
+        public async Task<T?> GetByEmailAsync<T>(string email) where T : User
         {
             return await _db.Set<T>()
                 .Include(u => u.ReservedBooks)
                 .Include(u => u.CheckedOutBooks)
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
+                .FirstOrDefaultAsync(u => u.Email!.ToLower() == email.ToLower());
         }
 
-        public async Task<T> GetByUserNameAsync<T>(string userName) where T : User
+        public async Task<T?> GetByUserNameAsync<T>(string userName) where T : User
         {
             return await _db.Set<T>()
                 .Include(u => u.UserHistory)
                 .Include(u => u.ReservedBooks)
                 .Include(u => u.CheckedOutBooks)
-                .FirstOrDefaultAsync(u => u.UserName.ToLower() == userName.ToLower());
+                .FirstOrDefaultAsync(u => u.UserName!.ToLower() == userName.ToLower());
         }
 
         public async Task SaveAsync()

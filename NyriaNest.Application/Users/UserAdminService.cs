@@ -298,6 +298,7 @@ namespace NyriaNest.Application.Users
                 if (changesRole)
                 {
                     var currentRoles = targetRoles;
+                    var newRole = userToUpdate.Role!; // changesRole means Role is set
                     // Remove all current roles
                     if (currentRoles.Any())
                     {
@@ -309,14 +310,14 @@ namespace NyriaNest.Application.Users
                         }
                     }
                     // Add new role
-                    var addResult = await _userManager.AddToRoleAsync(user, userToUpdate.Role);
+                    var addResult = await _userManager.AddToRoleAsync(user, newRole);
                     if (!addResult.Succeeded)
                     {
                         response.ErrorMessages.AddRange(addResult.Errors.Select(e => e.Description));
                         return response;
                     }
                     // Update the User.Role property
-                    user.Role = userToUpdate.Role;
+                    user.Role = newRole;
                 }
                 var updateResult = await _userManager.UpdateAsync(user);
                 if (!updateResult.Succeeded)

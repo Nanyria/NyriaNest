@@ -12,10 +12,10 @@ namespace NyriaNest.Infrastructure.Services
 
         public EmailService(IConfiguration configuration)
         {
-            _fromAddress = configuration["Email:From"];
+            _fromAddress = configuration["Email:From"]!;
             _smtpClient = new SmtpClient(configuration["Email:SmtpHost"])
             {
-                Port = int.Parse(configuration["Email:SmtpPort"]),
+                Port = int.Parse(configuration["Email:SmtpPort"]!),
                 Credentials = new NetworkCredential(
                     configuration["Email:Username"],
                     configuration["Email:Password"]),
