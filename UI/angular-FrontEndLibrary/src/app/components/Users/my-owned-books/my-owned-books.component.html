@@ -252,6 +252,13 @@
                             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend
                           </button>
                         }
+                        <button type="button" (click)="openLostDialog(b)">
+                          <i class="bi bi-question-octagon" aria-hidden="true"></i> Mark as lost
+                        </button>
+                      } @else if (isLostOnly(b)) {
+                        <button type="button" (click)="markFound(b)">
+                          <i class="bi bi-check-circle" aria-hidden="true"></i> Found it
+                        </button>
                       }
                       <button type="button" [attr.aria-expanded]="isHistoryOpen(b)" (click)="toggleHistory(b)">
                         <i class="bi bi-clock-history" aria-hidden="true"></i>
@@ -324,6 +331,10 @@
 
 @if (loanDialog(); as d) {
   <app-loan-dialog [book]="d.book" [mode]="d.mode" (closed)="onLoanDialogClosed($event)" />
+}
+
+@if (lostDialog(); as b) {
+  <app-lost-dialog [book]="b" (closed)="onLostDialogClosed($event)" />
 }
 
 <!-- Cover, title, author and format · genre: the first cell of both tables -->
