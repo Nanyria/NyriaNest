@@ -156,7 +156,8 @@ public class DemoDataSeederTests
 
         await RunSeederAsync(api);
 
-        (await CountsAsync(api)).Should().Be((Users: 1, Books: 1, Loans: 0), "only the SuperAdmin and the HasData e-book");
+        // Users, books, loans: only the SuperAdmin and the HasData e-book
+        (await CountsAsync(api)).Should().Be((1, 1, 0));
     }
 
     [Fact]
@@ -168,7 +169,8 @@ public class DemoDataSeederTests
 
         _ = api.Services; // starts the API, which runs InitialiseDatabaseAsync
 
-        (await CountsAsync(api)).Should().Be((Users: 1, Books: 1, Loans: 0));
+        // Users, books, loans
+        (await CountsAsync(api)).Should().Be((1, 1, 0));
     }
 
     // ---- Helpers ----
