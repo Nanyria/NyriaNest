@@ -36,12 +36,12 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, "Copyright question");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(reserver.Id)).Should().Equal(
+        (await factory.MessagesOf(reserver.Id)).Should().Equal(
             "\"Frankenstein\" was removed from the shared library, so your request was cancelled.");
-        (await MessagesOf(favoriter.Id)).Should().Equal(
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal(
             "\"Frankenstein\" was removed from the shared library, so it was removed from your reading list.");
-        (await MessagesOf(bystander.Id)).Should().BeEmpty();
-        (await ReservationCountOf(bookId)).Should().Be(0);
+        (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
+        (await factory.ReservationCountOf(bookId)).Should().Be(0);
         (await FavoriteCountOf(bookId)).Should().Be(0);
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Removed);
     }
@@ -60,7 +60,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("E-books can't be lost.");
         (await BookAsync(bookId)).AdminStatus.Should().BeNull();
         (await FavoriteCountOf(bookId)).Should().Be(1);
-        (await MessagesOf(favoriter.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(favoriter.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -75,11 +75,11 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
             "\"Taken Down, Then Gone\" was removed from the shared library, so it was removed from your reading list.";
 
         (await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await MessagesOf(favoriter.Id)).Should().Equal(removedMessage); // told at Removed...
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal(removedMessage); // told at Removed...
         var delete = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         delete.StatusCode.Should().Be(HttpStatusCode.OK, await delete.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(favoriter.Id)).Should().Equal(removedMessage); // ...and not again at the delete
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal(removedMessage); // ...and not again at the delete
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).AdminStatus.Should().BeNull();
-        (await MessagesOf(favoriter.Id)).Should().ContainSingle("only the Removed message, nothing on restore");
+        (await factory.MessagesOf(favoriter.Id)).Should().ContainSingle("only the Removed message, nothing on restore");
     }
 
     // ---- Someone else's book: the owner rule ----
@@ -118,8 +118,8 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await BookAsync(bookId)).AdminStatus.Should().BeNull();
         (await FavoriteCountOf(bookId)).Should().Be(1);
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
-        (await MessagesOf(favoriter.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(favoriter.Id)).Should().BeEmpty();
     }
 
     // The others are told what happened: removed, or (#134) marked as lost
@@ -141,13 +141,13 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await SetStatusAsync(admin, bookId, status, "Reported by the owner");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var ownerNotification = (await NotificationsOf(owner.Id)).Should().ContainSingle().Subject;
+        var ownerNotification = (await factory.NotificationsOf(owner.Id)).Should().ContainSingle().Subject;
         ownerNotification.Message.Should().Be($"An admin marked your book \"Alma's Hobbit\" as {word}. Reason: Reported by the owner");
         ownerNotification.Type.Should().Be(NotificationType.BookStatusChangedByAdmin);
         ownerNotification.BookId.Should().Be(bookId); // the book still exists, so it can be linked
-        (await MessagesOf(reserver.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so your request was cancelled.");
-        (await MessagesOf(favoriter.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so it was removed from your reading list.");
-        (await HistoryOf(bookId)).Should().Contain(h =>
+        (await factory.MessagesOf(reserver.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so your request was cancelled.");
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so it was removed from your reading list.");
+        (await factory.HistoryOf(bookId)).Should().Contain(h =>
             h.UserId == me.Id && h.BookStatus == status && h.Notes!.Contains("Reported by the owner"));
     }
 
@@ -162,8 +162,8 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(favoriter.Id)).Should().Equal("\"The Admin's Own Book\" was removed, so it was removed from your reading list.");
-        (await MessagesOf(me.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal("\"The Admin's Own Book\" was removed, so it was removed from your reading list.");
+        (await factory.MessagesOf(me.Id)).Should().BeEmpty();
     }
 
     [Theory]
@@ -179,7 +179,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await BookAsync(bookId)).AdminStatus.Should().Be(BookStatusEnum.Removed);
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -193,11 +193,11 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).AdminStatus.Should().BeNull();
-        var ownerNotification = (await NotificationsOf(owner.Id)).Should().ContainSingle().Subject;
+        var ownerNotification = (await factory.NotificationsOf(owner.Id)).Should().ContainSingle().Subject;
         ownerNotification.Message.Should().Be("An admin restored your book \"Found Again\". Reason: Removed by mistake");
         ownerNotification.Type.Should().Be(NotificationType.BookStatusChangedByAdmin);
         ownerNotification.BookId.Should().Be(bookId);
-        (await HistoryOf(bookId)).Should().Contain(h => h.UserId == me.Id && h.Notes == "Restored by admin: Removed by mistake");
+        (await factory.HistoryOf(bookId)).Should().Contain(h => h.UserId == me.Id && h.Notes == "Restored by admin: Removed by mistake");
     }
 
     // ---- Someone else's book lent to a name (#83 step 8e) ----
@@ -219,7 +219,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var takenDown = await BookAsync(bookId);
         takenDown.AdminStatus.Should().Be(BookStatusEnum.Removed);
         takenDown.BookStatus.Should().Be(BookStatusEnum.Removed);
-        (await LoanOf(bookId))!.BorrowerName.Should().Be("Ruth (neighbour)");
+        (await factory.LoanOrNullOf(bookId))!.BorrowerName.Should().Be("Ruth (neighbour)");
 
         var restore = await RestoreAsync(admin, bookId, "Removed by mistake");
 
@@ -227,7 +227,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var restored = await BookAsync(bookId);
         restored.AdminStatus.Should().BeNull();
         restored.BookStatus.Should().Be(BookStatusEnum.CheckedOut); // lent as before
-        (await LoanOf(bookId))!.BorrowerName.Should().Be("Ruth (neighbour)");
+        (await factory.LoanOrNullOf(bookId))!.BorrowerName.Should().Be("Ruth (neighbour)");
     }
 
     // ---- Lost on a lent book (#134): the same rule as when the owner marks it lost ----
@@ -246,8 +246,8 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
-        (await LoanOf(bookId)).Should().BeNull();
-        (await HistoryOf(bookId)).Should().ContainSingle(h => h.BookStatus == BookStatusEnum.Lost)
+        (await factory.LoanOrNullOf(bookId)).Should().BeNull();
+        (await factory.HistoryOf(bookId)).Should().ContainSingle(h => h.BookStatus == BookStatusEnum.Lost)
             .Which.Should().Match<StatusHistoryItem>(h =>
                 h.UserId == me.Id && h.Notes == "Lost while lent to Ruth (neighbour): Reported by the owner");
 
@@ -271,12 +271,12 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
-        (await LoanOf(bookId)).Should().BeNull();
-        (await MessagesOf(friend.Id)).Should().Equal(
+        (await factory.LoanOrNullOf(bookId)).Should().BeNull();
+        (await factory.MessagesOf(friend.Id)).Should().Equal(
             "\"Lent to a friend\" was marked as lost, so your loan was cancelled.");
-        (await MessagesOf(owner.Id)).Should().Equal(
+        (await factory.MessagesOf(owner.Id)).Should().Equal(
             "An admin marked your book \"Lent to a friend\" as lost. Reason: Reported by the owner");
-        (await HistoryOf(bookId)).Should().Contain(h => h.BookStatus == BookStatusEnum.Lost
+        (await factory.HistoryOf(bookId)).Should().Contain(h => h.BookStatus == BookStatusEnum.Lost
             && h.Notes == $"Lost while lent to {friend.UserName}: Reported by the owner");
     }
 
@@ -295,7 +295,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("This book is checked out. Return it first.");
         (await BookAsync(bookId)).AdminStatus.Should().BeNull();
-        (await LoanOf(bookId))!.UserId.Should().Be(borrower.Id);
+        (await factory.LoanOrNullOf(bookId))!.UserId.Should().Be(borrower.Id);
     }
 
     // ---- Helpers ----
@@ -314,9 +314,6 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
             });
             await db.SaveChangesAsync(Ct);
         });
-
-    private Task<CheckedOutItem?> LoanOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.AsNoTracking().SingleOrDefaultAsync(c => c.BookId == bookId, Ct));
 
     private Task<HttpResponseMessage> SetStatusAsync(HttpClient client, int bookId, BookStatusEnum status, string? notes) =>
         client.PutAsJsonAsync($"api/Book/{bookId}/admin-status", new { status, notes }, Ct);
@@ -356,18 +353,6 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
 
-    private Task<int> ReservationCountOf(int bookId) => factory.WithDbAsync(db =>
-        db.ReservationItems.CountAsync(r => r.BookId == bookId, Ct));
-
     private Task<int> FavoriteCountOf(int bookId) => factory.WithDbAsync(db =>
         db.FavoriteItems.CountAsync(f => f.BookId == bookId, Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
-
-    private Task<List<NotificationItem>> NotificationsOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.AsNoTracking().Where(n => n.UserId == userId).ToListAsync(Ct));
-
-    private Task<List<string>> MessagesOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
 }

@@ -284,7 +284,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("Ruth (neighbour)");
         (await BookExistsAsync(bookId)).Should().BeTrue();
-        (await LoanCountOf(bookId)).Should().Be(1);
+        (await factory.LoanCountOf(bookId)).Should().Be(1);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookExistsAsync(bookId)).Should().BeFalse();
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
     // ---- Not mine: someone else's book or a shared-library book looks missing ----
@@ -457,7 +457,4 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<bool> BookExistsAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AnyAsync(b => b.BookId == bookId, Ct));
-
-    private Task<int> LoanCountOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.CountAsync(l => l.BookId == bookId, Ct));
 }

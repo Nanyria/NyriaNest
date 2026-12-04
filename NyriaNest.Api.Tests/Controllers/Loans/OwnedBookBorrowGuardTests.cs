@@ -32,7 +32,7 @@ public class OwnedBookBorrowGuardTests(ApiFactory factory) : IClassFixture<ApiFa
 
         response.StatusCode.Should().Be(expected);
         (await factory.WithDbAsync(db => db.ReservationItems.AnyAsync(r => r.BookId == bookId, Ct))).Should().BeFalse();
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Available);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Available);
     }
 
     // ---- Helpers ----
@@ -45,7 +45,4 @@ public class OwnedBookBorrowGuardTests(ApiFactory factory) : IClassFixture<ApiFa
         await db.SaveChangesAsync(Ct);
         return book.BookId;
     });
-
-    private Task<BookStatusEnum> StatusOf(int bookId) => factory.WithDbAsync(db =>
-        db.Books.Where(b => b.BookId == bookId).Select(b => b.BookStatus).SingleAsync(Ct));
 }

@@ -31,7 +31,7 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.BookId == bookId, Ct))).Should().BeFalse();
-        (await ReservationCountOf(bookId)).Should().Be(0);
+        (await factory.ReservationCountOf(bookId)).Should().Be(0);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.DeleteAsync($"api/Book/{deleted}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await ReservationCountOf(kept)).Should().Be(1);
+        (await factory.ReservationCountOf(kept)).Should().Be(1);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain(holder.UserName).And.Contain("Delete it anyway?");
         (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.BookId == bookId, Ct))).Should().BeTrue();
-        (await ReservationCountOf(bookId)).Should().Be(1);
+        (await factory.ReservationCountOf(bookId)).Should().Be(1);
     }
 
     // ---- Helpers ----
@@ -89,7 +89,4 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         db.ReservationItems.Add(new() { BookId = bookId, UserId = userId, ReservationDate = DateTime.UtcNow.AddDays(-daysAgo) });
         await db.SaveChangesAsync(Ct);
     });
-
-    private Task<int> ReservationCountOf(int bookId) => factory.WithDbAsync(db =>
-        db.ReservationItems.CountAsync(r => r.BookId == bookId, Ct));
 }

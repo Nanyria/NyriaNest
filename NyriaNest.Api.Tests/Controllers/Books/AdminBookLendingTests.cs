@@ -35,8 +35,8 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend", new { borrowerName = "Ruth", reason }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(0);
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -51,17 +51,17 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
             new { borrowerName = "Ruth", reason = "The page showed it as available" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).BorrowerName.Should().Be("Ruth");
+        (await factory.LoanOf(bookId)).BorrowerName.Should().Be("Ruth");
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.CheckedOut);
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].BookStatus.Should().Be(BookStatusEnum.CheckedOut);
         history[0].UserId.Should().Be(adminUser.Id);
         history[0].Notes.Should().Contain("Ruth").And.Contain("The page showed it as available");
-        var messages = await MessagesOf(owner.Id);
+        var messages = await factory.MessagesOf(owner.Id);
         messages.Should().ContainSingle();
         messages[0].Should().Contain("The Hobbit").And.Contain("Ruth").And.Contain("The page showed it as available");
-        (await MessagesOf(bystander.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
     }
 
     // #133: the same due date rules as the owner's lend
@@ -77,7 +77,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
             new { borrowerName = "Ruth", dueDate, reason = "Lent at the book club" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
             new { borrowerName = "Ruth", dueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1), reason = "Lent at the book club" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
     [Fact]
@@ -103,8 +103,8 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend", new { borrowerName = "Ruth" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanCountOf(bookId)).Should().Be(1);
-        (await MessagesOf(adminUser.Id)).Should().BeEmpty();
+        (await factory.LoanCountOf(bookId)).Should().Be(1);
+        (await factory.MessagesOf(adminUser.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
             new { borrowerName = "Ruth", reason = "Testing" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
     [Fact]
@@ -145,8 +145,8 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/return", new { reason }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(1);
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.LoanCountOf(bookId)).Should().Be(1);
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -161,17 +161,17 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
             new { reason = "Return button didn't work" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].BookStatus.Should().Be(BookStatusEnum.Returned);
         history[0].UserId.Should().Be(adminUser.Id);
         history[0].Notes.Should().Contain("Ruth").And.Contain("Return button didn't work");
-        var messages = await MessagesOf(owner.Id);
+        var messages = await factory.MessagesOf(owner.Id);
         messages.Should().ContainSingle();
         messages[0].Should().Contain("Rebecca").And.Contain("Return button didn't work");
-        (await MessagesOf(bystander.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
     }
 
     // ---- Not an admin ----
@@ -220,16 +220,4 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
-
-    private Task<CheckedOutItem> LoanOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.AsNoTracking().SingleAsync(l => l.BookId == bookId, Ct));
-
-    private Task<int> LoanCountOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.CountAsync(l => l.BookId == bookId, Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
-
-    private Task<List<string>> MessagesOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
 }

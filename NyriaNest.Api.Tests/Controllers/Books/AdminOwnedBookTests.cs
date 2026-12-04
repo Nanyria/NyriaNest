@@ -34,7 +34,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await BookAsync(bookId)).Title.Should().Be("Original title");
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var book = await BookAsync(bookId);
         book.Title.Should().Be("Fixed title");
         book.OwnerId.Should().Be(owner.Id);
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].UserId.Should().Be(adminUser.Id);
         history[0].BookStatus.Should().Be(BookStatusEnum.Available); // the book's current status
@@ -67,7 +67,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).Title.Should().Be("Renamed shared book");
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.PutAsJsonAsync($"api/Book/{bookId}", EditBody("Renamed", reason: null), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
     // ---- Delete ----
@@ -98,7 +98,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await BookExistsAsync(bookId)).Should().BeTrue();
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -113,10 +113,10 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookExistsAsync(bookId)).Should().BeFalse();
-        var messages = await MessagesOf(owner.Id);
+        var messages = await factory.MessagesOf(owner.Id);
         messages.Should().ContainSingle();
         messages[0].Should().Contain("The Duplicate Book").And.Contain("Duplicate");
-        (await MessagesOf(bystander.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -131,8 +131,8 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("Ruth (neighbour)");
         (await BookExistsAsync(bookId)).Should().BeTrue();
-        (await LoanCountOf(bookId)).Should().Be(1);
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.LoanCountOf(bookId)).Should().Be(1);
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -146,8 +146,8 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookExistsAsync(bookId)).Should().BeFalse();
-        (await LoanCountOf(bookId)).Should().Be(0);
-        (await MessagesOf(owner.Id)).Should().ContainSingle();
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
+        (await factory.MessagesOf(owner.Id)).Should().ContainSingle();
     }
 
     // ---- Helpers ----
@@ -208,13 +208,4 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<bool> BookExistsAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AnyAsync(b => b.BookId == bookId, Ct));
-
-    private Task<int> LoanCountOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.CountAsync(l => l.BookId == bookId, Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
-
-    private Task<List<string>> MessagesOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
 }

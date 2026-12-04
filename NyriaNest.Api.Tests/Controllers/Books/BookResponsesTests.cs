@@ -96,7 +96,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         ((bool)(await ResultOf(response))).Should().BeTrue();
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Removed);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Removed);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         ((bool)(await ResultOf(response))).Should().BeTrue();
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Reserved, "the queue is still there");
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Reserved, "the queue is still there");
     }
 
     // ---- Adding a book: returns the new book's id ----
@@ -180,9 +180,6 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         });
         return bookId;
     }
-
-    private Task<BookStatusEnum> StatusOf(int bookId) => factory.WithDbAsync(db =>
-        db.Books.Where(b => b.BookId == bookId).Select(b => b.BookStatus).SingleAsync(Ct));
 
     /// <summary>The start of a real EPUB (what the API checks), as in EpubUploadTests.</summary>
     private static MultipartFormDataContent EbookForm(string title)

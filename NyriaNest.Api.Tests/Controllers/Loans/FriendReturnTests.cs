@@ -35,14 +35,14 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await friendClient.PutAsJsonAsync(ReportUrl(bookId), new { returnedOn = yesterday }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var loan = await LoanOf(bookId);
+        var loan = await factory.LoanOrNullOf(bookId);
         loan.Should().NotBeNull("a reported return isn't a return until the owner confirms");
         loan!.UserId.Should().Be(friend.Id);
         loan.ReportedReturnedDate.Should().Be(Midnight(yesterday));
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
-        (await HistoryOf(bookId)).Should().BeEmpty("nothing is recorded until it's confirmed");
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
+        (await factory.HistoryOf(bookId)).Should().BeEmpty("nothing is recorded until it's confirmed");
 
-        var told = await NotificationsOf(owner.Id, bookId);
+        var told = await factory.NotificationsOf(owner.Id, bookId);
         told.Should().ContainSingle().Which.Type.Should().Be(NotificationType.ReturnMarked);
         told[0].Message.Should().Contain(friend.UserName);
     }
@@ -55,7 +55,7 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await friendClient.PutAsync(ReportUrl(bookId), null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId))!.ReportedReturnedDate.Should().Be(Midnight(Today));
+        (await factory.LoanOrNullOf(bookId))!.ReportedReturnedDate.Should().Be(Midnight(Today));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var again = await friendClient.PutAsJsonAsync(ReportUrl(bookId), new { returnedOn = Today.AddDays(-2) }, Ct);
 
         again.StatusCode.Should().Be(HttpStatusCode.OK, await again.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId))!.ReportedReturnedDate.Should().Be(Midnight(Today.AddDays(-2)));
+        (await factory.LoanOrNullOf(bookId))!.ReportedReturnedDate.Should().Be(Midnight(Today.AddDays(-2)));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
             var response = await client.PutAsync(ReportUrl(bookId), null, Ct);
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
-        (await LoanOf(bookId))!.ReportedReturnedDate.Should().BeNull();
+        (await factory.LoanOrNullOf(bookId))!.ReportedReturnedDate.Should().BeNull();
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         future.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         beforeLoan.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanOf(bookId))!.ReportedReturnedDate.Should().BeNull();
+        (await factory.LoanOrNullOf(bookId))!.ReportedReturnedDate.Should().BeNull();
     }
 
     [Fact]
@@ -131,17 +131,17 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ownerClient.PostAsync(ConfirmUrl(bookId), null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).Should().BeNull();
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Available);
+        (await factory.LoanOrNullOf(bookId)).Should().BeNull();
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Available);
 
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].BookStatus.Should().Be(BookStatusEnum.Returned);
         history[0].UserId.Should().Be(owner.Id);
         history[0].Timestamp.Should().Be(Midnight(reported), "the confirmed date is the one recorded");
         history[0].Notes.Should().Contain(friend.UserName);
 
-        (await NotificationsOf(friend.Id, bookId)).Should().ContainSingle()
+        (await factory.NotificationsOf(friend.Id, bookId)).Should().ContainSingle()
             .Which.Type.Should().Be(NotificationType.ReturnConfirmed);
     }
 
@@ -154,7 +154,7 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ownerClient.PostAsJsonAsync(ConfirmUrl(bookId), new { returnedOn = Today.AddDays(-1) }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await HistoryOf(bookId)).Single().Timestamp.Should().Be(Midnight(Today.AddDays(-1)));
+        (await factory.HistoryOf(bookId)).Single().Timestamp.Should().Be(Midnight(Today.AddDays(-1)));
     }
 
     [Fact]
@@ -165,9 +165,9 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ownerClient.PostAsync(ConfirmUrl(bookId), null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).Should().BeNull();
-        (await HistoryOf(bookId)).Single().Timestamp.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
-        (await NotificationsOf(friend.Id, bookId)).Should().ContainSingle(n => n.Type == NotificationType.ReturnConfirmed);
+        (await factory.LoanOrNullOf(bookId)).Should().BeNull();
+        (await factory.HistoryOf(bookId)).Single().Timestamp.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        (await factory.NotificationsOf(friend.Id, bookId)).Should().ContainSingle(n => n.Type == NotificationType.ReturnConfirmed);
     }
 
     [Fact]
@@ -252,16 +252,4 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
             book.AvailabilityDate = lentAt.AddMonths(1);
             await db.SaveChangesAsync(Ct);
         });
-
-    private Task<CheckedOutItem?> LoanOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.AsNoTracking().SingleOrDefaultAsync(l => l.BookId == bookId, Ct));
-
-    private Task<BookStatusEnum> StatusOf(int bookId) => factory.WithDbAsync(db =>
-        db.Books.Where(b => b.BookId == bookId).Select(b => b.BookStatus).SingleAsync(Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
-
-    private Task<List<NotificationItem>> NotificationsOf(string userId, int bookId) => factory.WithDbAsync(db =>
-        db.NotificationItems.Where(n => n.UserId == userId && n.BookId == bookId).ToListAsync(Ct));
 }

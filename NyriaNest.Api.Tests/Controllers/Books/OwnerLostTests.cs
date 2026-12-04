@@ -107,7 +107,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
-        (await LoanOfAsync(bookId)).Should().BeNull();
+        (await factory.LoanOrNullOf(bookId)).Should().BeNull();
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
-        (await LoanOfAsync(bookId)).Should().BeNull();
+        (await factory.LoanOrNullOf(bookId)).Should().BeNull();
     }
 
     // ---- History ----
@@ -174,7 +174,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
-        (await LoanOfAsync(bookId)).Should().BeNull();
+        (await factory.LoanOrNullOf(bookId)).Should().BeNull();
         var history = await HistoryAsync(client, bookId);
         var returned = history.Single(h => h.Status == BookStatusEnum.Returned);
         var lost = history.Single(h => h.Status == BookStatusEnum.Lost);
@@ -208,7 +208,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.CheckedOut);
-        (await LoanOfAsync(bookId)).Should().NotBeNull();
+        (await factory.LoanOrNullOf(bookId)).Should().NotBeNull();
         (await HistoryAsync(client, bookId)).Should().NotContain(h => h.Status == BookStatusEnum.Lost);
     }
 
@@ -233,13 +233,13 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await MarkLostAsync(client, bookId);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(favoriter.Id)).Should().Equal(
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal(
             "\"Gone missing\" was marked as lost by its owner, so it was removed from your reading list.");
-        (await MessagesOf(requester.Id)).Should().Equal(
+        (await factory.MessagesOf(requester.Id)).Should().Equal(
             "\"Gone missing\" was marked as lost by its owner, so your request to borrow it was cancelled.");
-        (await MessagesOf(both.Id)).Should().ContainSingle();
-        (await MessagesOf(me.Id)).Should().BeEmpty();
-        (await MessagesOf(bystander.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(both.Id)).Should().ContainSingle();
+        (await factory.MessagesOf(me.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
         (await factory.WithDbAsync(db => db.FavoriteItems.CountAsync(f => f.BookId == bookId, Ct))).Should().Be(0);
         (await factory.WithDbAsync(db => db.BorrowRequests.SingleAsync(r => r.Id == requestId, Ct)))
             .Status.Should().Be(BorrowRequestStatus.Cancelled);
@@ -261,9 +261,9 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await MarkLostAsync(client, bookId, lostByFriend: lostByFriend);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(friend.Id)).Should().Equal(
+        (await factory.MessagesOf(friend.Id)).Should().Equal(
             "\"Lent out\" was marked as lost by its owner, so your loan was cancelled.");
-        (await MessagesOf(waiting.Id)).Should().Equal(
+        (await factory.MessagesOf(waiting.Id)).Should().Equal(
             "\"Lent out\" was marked as lost by its owner, so your request was cancelled.");
         (await factory.WithDbAsync(db => db.ReservationItems.CountAsync(r => r.BookId == bookId, Ct))).Should().Be(0);
     }
@@ -282,9 +282,9 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await MarkLostAsync(client, bookId, returnedFirst: true);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(friend.Id)).Should().Equal(
+        (await factory.MessagesOf(friend.Id)).Should().Equal(
             $"{me.UserName} confirmed that \"Lent out\" is back. Thanks for returning it!");
-        (await MessagesOf(waiting.Id)).Should().Equal(
+        (await factory.MessagesOf(waiting.Id)).Should().Equal(
             "\"Lent out\" was marked as lost by its owner, so your request was cancelled.");
         (await factory.WithDbAsync(db => db.BorrowRequests.CountAsync(
             r => r.BookId == bookId && r.Status == BorrowRequestStatus.Requested, Ct))).Should().Be(0);
@@ -303,8 +303,8 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(favoriter.Id)).Should().ContainSingle("only the lost message, nothing on found");
-        (await MessagesOf(me.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(favoriter.Id)).Should().ContainSingle("only the lost message, nothing on found");
+        (await factory.MessagesOf(me.Id)).Should().BeEmpty();
     }
 
     // ---- Found again ----
@@ -479,10 +479,4 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await db.SaveChangesAsync(Ct);
         return request.Id;
     });
-
-    private Task<List<string>> MessagesOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
-
-    private Task<CheckedOutItem?> LoanOfAsync(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.AsNoTracking().SingleOrDefaultAsync(c => c.BookId == bookId, Ct));
 }

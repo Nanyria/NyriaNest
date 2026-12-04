@@ -43,10 +43,10 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await FriendSeesRequestedAsync(friend, bookId)).Should().Be(wanted);
         (await OwnerSeesRequestedAsync(owner, bookId)).Should().Be(wanted);
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate)); // nothing changes until the owner answers
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate)); // nothing changes until the owner answers
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
 
-        var told = (await NotificationsOf(ownerUser.Id)).Single();
+        var told = (await factory.NotificationsOf(ownerUser.Id)).Single();
         told.Type.Should().Be(NotificationType.LoanExtensionRequested);
         told.BookId.Should().Be(bookId);
         told.Message.Should().Contain(friendUser.UserName!).And.Contain("The Hobbit").And.Contain(Iso(wanted));
@@ -64,7 +64,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await OwnerSeesRequestedAsync(owner, bookId)).Should().Be(Today.AddDays(30));
-        (await NotificationsOf(ownerUser.Id)).Should().HaveCount(2); // told again with the new date
+        (await factory.NotificationsOf(ownerUser.Id)).Should().HaveCount(2); // told again with the new date
     }
 
     [Theory]
@@ -87,7 +87,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await OwnerSeesRequestedAsync(owner, bookId)).Should().BeNull();
-        (await NotificationsOf(ownerUser.Id)).Should().BeEmpty();
+        (await factory.NotificationsOf(ownerUser.Id)).Should().BeEmpty();
     }
 
     [Theory]
@@ -110,7 +110,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await AskAsync(who == "theOwner" ? owner : other, bookId, new { dueDate = Today.AddDays(30) });
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await NotificationsOf(ownerUser.Id)).Should().BeEmpty();
+        (await factory.NotificationsOf(ownerUser.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -135,17 +135,17 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ApproveAsync(owner, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var loan = await LoanOf(bookId);
+        var loan = await factory.LoanOf(bookId);
         loan.ReturnDate.Should().Be(Midnight(wanted));
         loan.DueSoonReminderSentAt.Should().BeNull(); // #133's reminders start over for the new date
         loan.OverdueNoticeSentAt.Should().BeNull();
         (await BookAsync(bookId)).AvailabilityDate.Should().Be(Midnight(wanted));
         (await OwnerSeesRequestedAsync(owner, bookId)).Should().BeNull(); // answered: no longer open
-        var history = (await HistoryOf(bookId)).Single();
+        var history = (await factory.HistoryOf(bookId)).Single();
         history.UserId.Should().Be(ownerUser.Id);
         history.Notes.Should().Contain(Iso(wanted));
 
-        var told = (await NotificationsOf(friendUser.Id)).Single(); // only the answer, not also "due date changed"
+        var told = (await factory.NotificationsOf(friendUser.Id)).Single(); // only the answer, not also "due date changed"
         told.Type.Should().Be(NotificationType.LoanExtensionAnswered);
         told.BookId.Should().Be(bookId);
         told.Message.Should().Contain(ownerUser.UserName!).And.Contain("The Hobbit").And.Contain(Iso(wanted));
@@ -163,8 +163,8 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ApproveAsync(owner, bookId, new { dueDate = given });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(given));
-        (await NotificationsOf(friendUser.Id)).Single().Message.Should().Contain(Iso(given));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(given));
+        (await factory.NotificationsOf(friendUser.Id)).Single().Message.Should().Contain(Iso(given));
     }
 
     [Fact]
@@ -178,11 +178,11 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await DeclineAsync(owner, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
         (await FriendSeesRequestedAsync(friend, bookId)).Should().BeNull();
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
 
-        var told = (await NotificationsOf(friendUser.Id)).Single();
+        var told = (await factory.NotificationsOf(friendUser.Id)).Single();
         told.Type.Should().Be(NotificationType.LoanExtensionAnswered);
         told.Message.Should().Contain(ownerUser.UserName!).And.Contain("The Hobbit").And.Contain(Iso(DueDate));
     }
@@ -201,8 +201,8 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
             : await DeclineAsync(owner, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
-        (await NotificationsOf(friend.Id)).Should().BeEmpty();
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
+        (await factory.NotificationsOf(friend.Id)).Should().BeEmpty();
     }
 
     [Theory]
@@ -221,7 +221,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
             : await DeclineAsync(friend, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
         (await FriendSeesRequestedAsync(friend, bookId)).Should().Be(Today.AddDays(24));
     }
 
@@ -239,7 +239,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await AdminApproveAsync(admin, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
         (await FriendSeesRequestedAsync(friend, bookId)).Should().Be(Today.AddDays(24));
     }
 
@@ -256,11 +256,11 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await AdminApproveAsync(admin, bookId, new { reason = "The owner asked on the phone" });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(wanted));
-        var history = (await HistoryOf(bookId)).Single();
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(wanted));
+        var history = (await factory.HistoryOf(bookId)).Single();
         history.UserId.Should().Be(adminUser.Id);
         history.Notes.Should().Contain("The owner asked on the phone");
-        (await NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
+        (await factory.NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
     }
 
     [Fact]
@@ -275,9 +275,9 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await AdminDeclineAsync(admin, bookId, new { reason = "The owner asked on the phone" });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
         (await FriendSeesRequestedAsync(friend, bookId)).Should().BeNull();
-        (await NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
+        (await factory.NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
     }
 
     [Fact]
@@ -385,13 +385,4 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
-
-    private Task<CheckedOutItem> LoanOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.AsNoTracking().SingleAsync(l => l.BookId == bookId, Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
-
-    private Task<List<NotificationItem>> NotificationsOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.AsNoTracking().Where(n => n.UserId == userId).ToListAsync(Ct));
 }

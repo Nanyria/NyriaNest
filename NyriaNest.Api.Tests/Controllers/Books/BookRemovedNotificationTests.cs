@@ -35,11 +35,11 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(reserver.Id)).Should().Equal(
+        (await factory.MessagesOf(reserver.Id)).Should().Equal(
             "\"The Wicked King\" was removed from the shared library, so your request was cancelled.");
-        (await MessagesOf(favoriter.Id)).Should().Equal(
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal(
             "\"The Wicked King\" was removed from the shared library, so it was removed from your reading list.");
-        (await MessagesOf(bystander.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(reader.Id)).Should().Equal(
+        (await factory.MessagesOf(reader.Id)).Should().Equal(
             "\"Both Ways\" was removed from the shared library, so your request was cancelled.");
     }
 
@@ -71,7 +71,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(reader.Id)).Should().Equal(
+        (await factory.MessagesOf(reader.Id)).Should().Equal(
             "\"Reserved Twice\" was removed from the shared library, so your request was cancelled.");
     }
 
@@ -93,7 +93,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(reviewer.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(reviewer.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(me.Id)).Should().Equal(
+        (await factory.MessagesOf(me.Id)).Should().Equal(
             "\"The Admin's Favorite\" was removed from the shared library, so it was removed from your reading list.");
     }
 
@@ -129,9 +129,9 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await MessagesOf(holder.Id)).Should().BeEmpty();
-        (await MessagesOf(reserver.Id)).Should().BeEmpty();
-        (await MessagesOf(favoriter.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(holder.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(reserver.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(favoriter.Id)).Should().BeEmpty();
     }
 
     // ---- An admin deletes someone's own book ----
@@ -151,11 +151,11 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await DeleteWithBodyAsync(admin, $"api/Book/{bookId}", new { reason = "Duplicate entry" });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(owner.Id)).Should().Equal(
+        (await factory.MessagesOf(owner.Id)).Should().Equal(
             "An admin removed your book \"Alma's Hobbit\". Reason: Duplicate entry");
-        (await MessagesOf(reserver.Id)).Should().Equal(
+        (await factory.MessagesOf(reserver.Id)).Should().Equal(
             "\"Alma's Hobbit\" was removed, so your request was cancelled.");
-        (await MessagesOf(favoriter.Id)).Should().Equal(
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal(
             "\"Alma's Hobbit\" was removed, so it was removed from your reading list.");
     }
 
@@ -173,9 +173,9 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await ownerClient.DeleteAsync($"api/my/books/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(favoriter.Id)).Should().Equal(
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal(
             "\"Boris's Dune\" was removed by its owner, so it was removed from your reading list.");
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     // ---- Helpers ----
@@ -206,7 +206,4 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var request = new HttpRequestMessage(HttpMethod.Delete, url) { Content = JsonContent.Create(body) };
         return client.SendAsync(request, Ct);
     }
-
-    private Task<List<string>> MessagesOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
 }

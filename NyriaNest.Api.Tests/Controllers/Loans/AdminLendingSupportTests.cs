@@ -42,15 +42,15 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.WithDbAsync(db => db.CheckOutItems.AnyAsync(l => l.BookId == bookId, Ct))).Should().BeFalse();
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].UserId.Should().Be(adminUser.Id);
         history[0].BookStatus.Should().Be(BookStatusEnum.Returned);
         history[0].Timestamp.Should().Be(Midnight(reported));
         history[0].Notes.Should().Contain(friend.UserName).And.Contain("by an admin").And.Contain(Reason);
 
-        (await MessagesOf(owner.Id)).Should().ContainSingle().Which.Should().Contain(Title).And.Contain(Reason);
-        (await NotificationsOf(friend.Id)).Should().ContainSingle().Which.Type.Should().Be(NotificationType.ReturnConfirmed);
+        (await factory.MessagesOf(owner.Id)).Should().ContainSingle().Which.Should().Contain(Title).And.Contain(Reason);
+        (await factory.NotificationsOf(friend.Id)).Should().ContainSingle().Which.Type.Should().Be(NotificationType.ReturnConfirmed);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await factory.WithDbAsync(db => db.CheckOutItems.AnyAsync(l => l.BookId == bookId, Ct))).Should().BeTrue();
-        (await MessagesOf(friend.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(friend.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -107,17 +107,17 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
         request.AnsweredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
 
         // The book's history, as for the admin's other actions on a book; its status doesn't change
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].UserId.Should().Be(adminUser.Id);
         history[0].BookStatus.Should().Be(BookStatusEnum.Available);
         history[0].Notes.Should().Contain(friend.UserName).And.Contain("cancelled by an admin").And.Contain(Reason);
 
-        var friendTold = await NotificationsOf(friend.Id);
+        var friendTold = await factory.NotificationsOf(friend.Id);
         friendTold.Should().ContainSingle();
         friendTold[0].Type.Should().Be(NotificationType.LoanRequestAnswered);
         friendTold[0].Message.Should().Contain(Title).And.Contain(Reason);
-        var ownerTold = await NotificationsOf(owner.Id);
+        var ownerTold = await factory.NotificationsOf(owner.Id);
         ownerTold.Should().ContainSingle();
         ownerTold[0].Type.Should().Be(NotificationType.BookLoanChangedByAdmin);
         ownerTold[0].Message.Should().Contain(friend.UserName).And.Contain(Reason);
@@ -136,7 +136,7 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await StatusOf(requestId)).Should().Be(BorrowRequestStatus.Requested);
-        (await MessagesOf(friend.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(friend.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -258,15 +258,6 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
 
     private Task<BorrowRequestStatus> StatusOf(int requestId) => factory.WithDbAsync(db =>
         db.BorrowRequests.Where(r => r.Id == requestId).Select(r => r.Status).SingleAsync(Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
-
-    private Task<List<NotificationItem>> NotificationsOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.AsNoTracking().Where(n => n.UserId == userId).ToListAsync(Ct));
-
-    private async Task<List<string>> MessagesOf(string userId) =>
-        (await NotificationsOf(userId)).Select(n => n.Message).ToList();
 
     private static async Task<JsonElement> ResultOf(HttpResponseMessage response)
     {

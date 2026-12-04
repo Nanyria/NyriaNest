@@ -32,7 +32,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth (neighbour)" });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var loan = await LoanOf(bookId);
+        var loan = await factory.LoanOf(bookId);
         loan.BorrowerName.Should().Be("Ruth (neighbour)");
         loan.UserId.Should().BeNull();
         loan.CheckOutDate.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
@@ -40,7 +40,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var book = await BookAsync(bookId);
         book.BookStatus.Should().Be(BookStatusEnum.CheckedOut);
         book.AvailabilityDate.Should().Be(loan.ReturnDate);
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].BookStatus.Should().Be(BookStatusEnum.CheckedOut);
         history[0].UserId.Should().Be(me.Id);
@@ -56,7 +56,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "  Ruth  " });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).BorrowerName.Should().Be("Ruth");
+        (await factory.LoanOf(bookId)).BorrowerName.Should().Be("Ruth");
     }
 
     [Fact]
@@ -81,10 +81,10 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", lentOn });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var loan = await LoanOf(bookId);
+        var loan = await factory.LoanOf(bookId);
         DateOnly.FromDateTime(loan.CheckOutDate).Should().Be(lentOn);
         loan.ReturnDate.Should().Be(loan.CheckOutDate.AddMonths(1));
-        (await HistoryOf(bookId)).Single().Notes.Should().Contain(lentOn.ToString("yyyy-MM-dd"));
+        (await factory.HistoryOf(bookId)).Single().Notes.Should().Contain(lentOn.ToString("yyyy-MM-dd"));
     }
 
     // ---- Due date (#133) ----
@@ -99,7 +99,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", dueDate });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var loan = await LoanOf(bookId);
+        var loan = await factory.LoanOf(bookId);
         loan.ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
         (await BookAsync(bookId)).AvailabilityDate.Should().Be(loan.ReturnDate);
     }
@@ -113,7 +113,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", dueDate = Today });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        DateOnly.FromDateTime((await LoanOf(bookId)).ReturnDate).Should().Be(Today);
+        DateOnly.FromDateTime((await factory.LoanOf(bookId)).ReturnDate).Should().Be(Today);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", lentOn = Today.AddDays(-45), dueDate });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        DateOnly.FromDateTime((await LoanOf(bookId)).ReturnDate).Should().Be(dueDate);
+        DateOnly.FromDateTime((await factory.LoanOf(bookId)).ReturnDate).Should().Be(dueDate);
     }
 
     [Theory]
@@ -146,7 +146,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
     }
 
@@ -159,7 +159,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth", lentOn = Today.AddDays(1) });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
     [Theory]
@@ -186,7 +186,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, body);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
     }
 
@@ -199,7 +199,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Sam" });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await LoanOf(bookId)).BorrowerName.Should().Be("Ruth");
+        (await factory.LoanOf(bookId)).BorrowerName.Should().Be("Ruth");
     }
 
     // ---- Return ----
@@ -213,11 +213,11 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.PostAsync($"api/my/books/{bookId}/return", null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
         var book = await BookAsync(bookId);
         book.BookStatus.Should().Be(BookStatusEnum.Available);
         book.AvailabilityDate.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1)); // available from now, as when added
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle(); // "Returned" only, no extra "Available" row
         history[0].BookStatus.Should().Be(BookStatusEnum.Returned);
         history[0].UserId.Should().Be(me.Id);
@@ -234,7 +234,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ReturnAsync(client, bookId, new { returnedOn });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await HistoryOf(bookId)).Single().Notes.Should().Contain(returnedOn.ToString("yyyy-MM-dd"));
+        (await factory.HistoryOf(bookId)).Single().Notes.Should().Contain(returnedOn.ToString("yyyy-MM-dd"));
     }
 
     [Fact]
@@ -259,8 +259,8 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ReturnAsync(client, bookId, new { returnedOn = Today.AddDays(daysFromToday) });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanCountOf(bookId)).Should().Be(1);
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.LoanCountOf(bookId)).Should().Be(1);
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ReturnAsync(client, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ReturnAsync(client, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
     // ---- Not mine: someone else's book or a shared-library book looks missing ----
@@ -305,7 +305,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await LendAsync(client, bookId, new { borrowerName = "Ruth" });
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LoanCountOf(bookId)).Should().Be(0);
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ReturnAsync(client, bookId, new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LoanCountOf(bookId)).Should().Be(1);
+        (await factory.LoanCountOf(bookId)).Should().Be(1);
     }
 
     [Theory]
@@ -380,13 +380,4 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
-
-    private Task<CheckedOutItem> LoanOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.AsNoTracking().SingleAsync(l => l.BookId == bookId, Ct));
-
-    private Task<int> LoanCountOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.CountAsync(l => l.BookId == bookId, Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
 }

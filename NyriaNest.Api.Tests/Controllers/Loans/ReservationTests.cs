@@ -37,7 +37,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.PutAsync(ReserveUrl(bookId), null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
         (await ReservationOf(bookId, first.Id))!.AvailabilityDate.Should().BeCloseTo(due, TimeSpan.FromMinutes(1));
         (await ReservationOf(bookId, me.Id))!.AvailabilityDate.Should().BeCloseTo(due.AddMonths(1), TimeSpan.FromMinutes(1));
         (await AvailabilityDateOf(bookId)).Should().BeCloseTo(due.AddMonths(1), TimeSpan.FromMinutes(1));
@@ -55,7 +55,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         again.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await again.Content.ReadAsStringAsync(Ct)).Should().Contain("Book already reserved by user.");
-        (await ReservationCountOf(bookId, me.Id)).Should().Be(1);
+        (await factory.ReservationCountOf(bookId, me.Id)).Should().Be(1);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("Book already checked out by user.");
-        (await ReservationCountOf(bookId, me.Id)).Should().Be(0);
+        (await factory.ReservationCountOf(bookId, me.Id)).Should().Be(0);
     }
 
     // #85: was 409 ("This book isn't available."). A friend's book an admin took down can't be
@@ -86,7 +86,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.PutAsync(ReserveUrl(bookId), null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await ReservationCountOf(bookId, me.Id)).Should().Be(0);
+        (await factory.ReservationCountOf(bookId, me.Id)).Should().Be(0);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("read, not reserved");
-        (await ReservationCountOf(bookId, me.Id)).Should().Be(0);
+        (await factory.ReservationCountOf(bookId, me.Id)).Should().Be(0);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await ReservationOf(bookId, other.Id)).Should().NotBeNull();
         (await factory.WithDbAsync(db => db.CheckOutItems.Where(c => c.BookId == bookId).Select(c => c.UserId).SingleAsync(Ct)))
             .Should().Be(holder.Id);
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("Book not reserved by user.");
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
     }
 
     [Fact]
@@ -345,12 +345,6 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<ReservationItem?> ReservationOf(int bookId, string userId) => factory.WithDbAsync(db =>
         db.ReservationItems.AsNoTracking().SingleOrDefaultAsync(r => r.BookId == bookId && r.UserId == userId, Ct));
-
-    private Task<int> ReservationCountOf(int bookId, string userId) => factory.WithDbAsync(db =>
-        db.ReservationItems.CountAsync(r => r.BookId == bookId && r.UserId == userId, Ct));
-
-    private Task<BookStatusEnum> StatusOf(int bookId) => factory.WithDbAsync(db =>
-        db.Books.Where(b => b.BookId == bookId).Select(b => b.BookStatus).SingleAsync(Ct));
 
     private Task<DateTime> AvailabilityDateOf(int bookId) => factory.WithDbAsync(db =>
         db.Books.Where(b => b.BookId == bookId).Select(b => b.AvailabilityDate).SingleAsync(Ct));

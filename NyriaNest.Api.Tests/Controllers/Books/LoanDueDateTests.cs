@@ -34,9 +34,9 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ChangeAsync(client, bookId, new { dueDate });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
         (await BookAsync(bookId)).AvailabilityDate.Should().Be(Midnight(dueDate));
-        var history = await HistoryOf(bookId);
+        var history = await factory.HistoryOf(bookId);
         history.Should().ContainSingle();
         history[0].BookStatus.Should().Be(BookStatusEnum.CheckedOut); // still lent
         history[0].UserId.Should().Be(me.Id);
@@ -54,16 +54,16 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ChangeAsync(client, bookId, new { dueDate });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var loan = await LoanOf(bookId);
+        var loan = await factory.LoanOf(bookId);
         loan.ReturnDate.Should().Be(Midnight(dueDate));
         loan.DueSoonReminderSentAt.Should().BeNull(); // the daily job reminds again for the new date
         loan.OverdueNoticeSentAt.Should().BeNull();
-        var told = await NotificationsOf(friend.Id);
+        var told = await factory.NotificationsOf(friend.Id);
         told.Should().ContainSingle();
         told[0].Type.Should().Be(NotificationType.LoanDueDateChanged);
         told[0].BookId.Should().Be(bookId);
         told[0].Message.Should().Contain("The Hobbit").And.Contain(dueDate.ToString("yyyy-MM-dd")).And.Contain(me.UserName!);
-        (await NotificationsOf(me.Id)).Should().BeEmpty();
+        (await factory.NotificationsOf(me.Id)).Should().BeEmpty();
     }
 
     [Theory]
@@ -78,7 +78,7 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ChangeAsync(client, bookId, new { dueDate });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
     }
 
     [Theory]
@@ -88,14 +88,14 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var bookId = await AddLentBookAsync(me.Id, borrowerName: "Ruth", lentDaysAgo: 3);
-        var before = (await LoanOf(bookId)).ReturnDate;
+        var before = (await factory.LoanOf(bookId)).ReturnDate;
         object request = body == "beforeLent" ? new { dueDate = Today.AddDays(-4) } : new { };
 
         var response = await ChangeAsync(client, bookId, request);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanOf(bookId)).ReturnDate.Should().Be(before);
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(before);
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await ChangeAsync(client, bookId, new { dueDate = Today.AddDays(10) });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
     [Fact]
@@ -116,12 +116,12 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, _) = await factory.LoginAsAsync();
         var owner = await factory.CreateUserAsync();
         var bookId = await AddLentBookAsync(owner.Id, borrowerName: "Ruth");
-        var before = (await LoanOf(bookId)).ReturnDate;
+        var before = (await factory.LoanOf(bookId)).ReturnDate;
 
         var response = await ChangeAsync(client, bookId, new { dueDate = Today.AddDays(10) });
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LoanOf(bookId)).ReturnDate.Should().Be(before);
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(before);
     }
 
     [Fact]
@@ -142,13 +142,13 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var bookId = await AddLentBookAsync(owner.Id, borrowerName: "Ruth");
-        var before = (await LoanOf(bookId)).ReturnDate;
+        var before = (await factory.LoanOf(bookId)).ReturnDate;
 
         var response = await AdminChangeAsync(admin, bookId, new { dueDate = Today.AddDays(10), reason });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LoanOf(bookId)).ReturnDate.Should().Be(before);
-        (await NotificationsOf(owner.Id)).Should().BeEmpty();
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(before);
+        (await factory.NotificationsOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -163,16 +163,16 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await AdminChangeAsync(admin, bookId, new { dueDate, reason = "Asked by the owner on the phone" });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
-        var history = (await HistoryOf(bookId)).Single();
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
+        var history = (await factory.HistoryOf(bookId)).Single();
         history.UserId.Should().Be(adminUser.Id);
         history.Notes.Should().Contain("Asked by the owner on the phone");
 
-        var ownerTold = (await NotificationsOf(owner.Id)).Single();
+        var ownerTold = (await factory.NotificationsOf(owner.Id)).Single();
         ownerTold.Type.Should().Be(NotificationType.BookLoanChangedByAdmin);
         ownerTold.Message.Should().Contain("The Hobbit").And.Contain(dueDate.ToString("yyyy-MM-dd"))
             .And.Contain("Asked by the owner on the phone");
-        var friendTold = (await NotificationsOf(friend.Id)).Single();
+        var friendTold = (await factory.NotificationsOf(friend.Id)).Single();
         friendTold.Type.Should().Be(NotificationType.LoanDueDateChanged);
         friendTold.Message.Should().Contain("The Hobbit").And.Contain(dueDate.ToString("yyyy-MM-dd"));
     }
@@ -186,7 +186,7 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await AdminChangeAsync(admin, bookId, new { dueDate = Today.AddDays(10) });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await NotificationsOf(adminUser.Id)).Should().BeEmpty();
+        (await factory.NotificationsOf(adminUser.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -244,13 +244,4 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
-
-    private Task<CheckedOutItem> LoanOf(int bookId) => factory.WithDbAsync(db =>
-        db.CheckOutItems.AsNoTracking().SingleAsync(l => l.BookId == bookId, Ct));
-
-    private Task<List<StatusHistoryItem>> HistoryOf(int bookId) => factory.WithDbAsync(db =>
-        db.StatusHistoryItems.AsNoTracking().Where(h => h.BookId == bookId).ToListAsync(Ct));
-
-    private Task<List<NotificationItem>> NotificationsOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.AsNoTracking().Where(n => n.UserId == userId).ToListAsync(Ct));
 }

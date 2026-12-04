@@ -40,7 +40,7 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
         body.Should().Contain(borrower.UserName).And.Contain("Delete it anyway?");
         (await BookExistsAsync(bookId)).Should().BeTrue();
         (await factory.WithDbAsync(db => db.CheckOutItems.AnyAsync(l => l.BookId == bookId, Ct))).Should().BeTrue();
-        (await MessagesOf(borrower.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(borrower.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -74,9 +74,9 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         await DeleteAsync(ownerClient, OwnerDeleteUrl(bookId), new { confirmLent = true });
 
-        (await MessagesOf(borrower.Id)).Should().Equal(
+        (await factory.MessagesOf(borrower.Id)).Should().Equal(
             $"\"{Title}\" was removed by its owner, so your loan was cancelled.");
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -93,10 +93,10 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         await DeleteAsync(ownerClient, OwnerDeleteUrl(bookId), new { confirmLent = true });
 
-        (await MessagesOf(borrower.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so your loan was cancelled.");
-        (await MessagesOf(reserver.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so your request was cancelled.");
-        (await MessagesOf(favoriter.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so it was removed from your reading list.");
-        (await MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(borrower.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so your loan was cancelled.");
+        (await factory.MessagesOf(reserver.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so your request was cancelled.");
+        (await factory.MessagesOf(favoriter.Id)).Should().Equal($"\"{Title}\" was removed by its owner, so it was removed from your reading list.");
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
     [Fact]
@@ -113,9 +113,9 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
         var response = await DeleteAsync(ownerClient, OwnerDeleteUrl(bookId), new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(asking.Id)).Should().Equal(
+        (await factory.MessagesOf(asking.Id)).Should().Equal(
             $"\"{Title}\" was removed by its owner, so your request to borrow it was cancelled.");
-        (await MessagesOf(declined.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(declined.Id)).Should().BeEmpty();
     }
 
     // ---- An admin deletes it ----
@@ -135,9 +135,9 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(owner.Id)).Should().Equal($"An admin removed your book \"{Title}\". Reason: Duplicate entry");
-        (await MessagesOf(borrower.Id)).Should().Equal($"\"{Title}\" was removed, so your loan was cancelled.");
-        (await MessagesOf(asking.Id)).Should().Equal($"\"{Title}\" was removed, so your request to borrow it was cancelled.");
+        (await factory.MessagesOf(owner.Id)).Should().Equal($"An admin removed your book \"{Title}\". Reason: Duplicate entry");
+        (await factory.MessagesOf(borrower.Id)).Should().Equal($"\"{Title}\" was removed, so your loan was cancelled.");
+        (await factory.MessagesOf(asking.Id)).Should().Equal($"\"{Title}\" was removed, so your request to borrow it was cancelled.");
     }
 
     // ---- An admin takes it down ----
@@ -158,7 +158,7 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
         var request = await factory.WithDbAsync(db => db.BorrowRequests.AsNoTracking().SingleAsync(r => r.Id == requestId, Ct));
         request.Status.Should().Be(BorrowRequestStatus.Cancelled);
         request.AnsweredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
-        (await MessagesOf(asking.Id)).Should().Equal($"\"{Title}\" was removed, so your request to borrow it was cancelled.");
+        (await factory.MessagesOf(asking.Id)).Should().Equal($"\"{Title}\" was removed, so your request to borrow it was cancelled.");
     }
 
     // ---- Helpers ----
@@ -232,7 +232,4 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
         client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, url) { Content = JsonContent.Create(body) }, Ct);
 
     private Task<bool> BookExistsAsync(int bookId) => factory.WithDbAsync(db => db.Books.AnyAsync(b => b.BookId == bookId, Ct));
-
-    private Task<List<string>> MessagesOf(string userId) => factory.WithDbAsync(db =>
-        db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
 }

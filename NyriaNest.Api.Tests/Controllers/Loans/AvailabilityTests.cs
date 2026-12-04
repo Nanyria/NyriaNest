@@ -83,7 +83,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Available);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Available);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Reserved);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Reserved);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.DeleteAsync($"api/User/{reader.Id}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Available);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Available);
         (await HistoryOf(bookId, adminUser.Id)).Should().BeEmpty("the status update after a deletion has no user, so it writes no entry");
     }
 
@@ -130,7 +130,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.DeleteAsync($"api/User/{first.Id}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await StatusOf(bookId)).Should().Be(BookStatusEnum.Reserved);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Reserved);
         (await ReservationDateOf(bookId, next.Id)).Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
     }
 
@@ -182,9 +182,6 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<DateTime?> ReservationDateOf(int bookId, string userId) => factory.WithDbAsync(db =>
         db.ReservationItems.Where(r => r.BookId == bookId && r.UserId == userId).Select(r => r.AvailabilityDate).SingleAsync(Ct));
-
-    private Task<BookStatusEnum> StatusOf(int bookId) => factory.WithDbAsync(db =>
-        db.Books.Where(b => b.BookId == bookId).Select(b => b.BookStatus).SingleAsync(Ct));
 
     private Task<DateTime> AvailabilityDateOf(int bookId) => factory.WithDbAsync(db =>
         db.Books.Where(b => b.BookId == bookId).Select(b => b.AvailabilityDate).SingleAsync(Ct));
