@@ -4,14 +4,16 @@ using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Domain.Constants;
 using NyriaNest.Domain.Enums;
 using System.Net;
+using System.Net.Http.Json;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
 /// <summary>
-/// #39 part B: DELETE api/Book/{bookId}. A book someone has borrowed is deleted only after a
-/// confirm (#85); a book with only reservations can be, and its reservations go with it
-/// (decided in #39). Who is told, and what they're told, is tested in
-/// BookRemovedNotificationTests (#75, #83).
+/// #39 part B: deleting a book. A book someone has borrowed is deleted only after a confirm
+/// (#85), whether the owner (DELETE api/my/books/{bookId}) or an admin (DELETE api/Book/{bookId})
+/// deletes it; a book with only reservations can be, and its reservations go with it (decided in
+/// #39). Deleting after the confirm is in FriendBookDeleteTests; who is told, and what they're
+/// told, in BookRemovedNotificationTests (#75, #83).
 /// </summary>
 public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -50,34 +52,42 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.ReservationCountOf(kept)).Should().Be(1);
     }
 
-    [Fact]
-    public async Task Delete_ACheckedOutBook_WithoutConfirming_Returns409_KeepsEverything_AndTellsNoOne()
+    // Deleting it would end someone's loan, so it asks first, naming who has it, and changes nothing
+    // (#85: was "Return this book before deleting it.")
+    [Theory]
+    [InlineData(false, false, false)] // the owner; lent to a name
+    [InlineData(false, false, true)]  // the owner; lent to a friend
+    [InlineData(true, false, false)]  // an admin, someone's book; lent to a name
+    [InlineData(true, true, true)]    // an admin, a shared-library book; a member has it
+    public async Task Delete_ALentBook_WithoutConfirming_Returns409_NamingTheBorrower_KeepsEverything_AndTellsNoOne(
+        bool byAdmin, bool shared, bool toAMember)
     {
-        // Deleting it would end someone's loan, so it asks first (#85: was "Return this book before
-        // deleting it."). Deleting after the confirm is in FriendBookDeleteTests.
-        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var holder = await factory.CreateUserAsync();
+        var (client, me) = await factory.LoginAsAsync(byAdmin ? Roles.Admin : Roles.User);
+        var owner = byAdmin ? await factory.CreateUserAsync() : me;
+        var member = await factory.CreateUserAsync();
         var reader = await factory.CreateUserAsync();
         var favoriter = await factory.CreateUserAsync();
-        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
-        await factory.WithDbAsync(async db =>
-        {
-            db.CheckOutItems.Add(new() { BookId = bookId, UserId = holder.Id, CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(14) });
-            db.FavoriteItems.Add(new() { BookId = bookId, UserId = favoriter.Id });
-            await db.SaveChangesAsync(Ct);
-        });
-        await factory.AddReservationAsync(bookId, reader.Id, daysAgo: 1);
+        var bookId = await factory.AddBookAsync(shared ? null : owner.Id, status: BookStatusEnum.CheckedOut);
+        await factory.AddLoanAsync(bookId, borrowerId: toAMember ? member.Id : null, borrowerName: "Ruth (neighbour)");
+        await factory.AddReservationAsync(bookId, reader.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
 
-        var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
+        var response = byAdmin
+            ? await DeleteWithBodyAsync(client, $"api/Book/{bookId}", shared ? new { } : new { reason = "Duplicate" })
+            : await DeleteWithBodyAsync(client, $"api/my/books/{bookId}", new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain(holder.UserName).And.Contain("Delete it anyway?");
+        (await response.Content.ReadAsStringAsync(Ct)).Should()
+            .Contain(toAMember ? member.UserName : "Ruth (neighbour)").And.Contain("Delete it anyway?");
         (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.BookId == bookId, Ct))).Should().BeTrue();
+        (await factory.LoanCountOf(bookId)).Should().Be(1);
         (await factory.ReservationCountOf(bookId)).Should().Be(1);
-        (await factory.MessagesOf(holder.Id)).Should().BeEmpty();
-        (await factory.MessagesOf(reader.Id)).Should().BeEmpty();
-        (await factory.MessagesOf(favoriter.Id)).Should().BeEmpty();
+        foreach (var user in new[] { owner, member, reader, favoriter })
+            (await factory.MessagesOf(user.Id)).Should().BeEmpty();
     }
 
     // ---- Helpers ----
+
+    private static Task<HttpResponseMessage> DeleteWithBodyAsync(HttpClient client, string url, object body) =>
+        client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, url) { Content = JsonContent.Create(body) }, Ct);
 }

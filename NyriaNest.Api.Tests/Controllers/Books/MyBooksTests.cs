@@ -265,34 +265,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await BookExistsAsync(bookId)).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task Delete_MyLentBook_WithoutConfirming_Returns409_AndKeepsTheBookAndTheLoan()
-    {
-        // The client asks "has it been returned? delete anyway?" and sends confirmLent
-        var (client, me) = await factory.LoginAsAsync();
-        var bookId = await factory.AddLentBookAsync(me.Id, borrowerName: "Ruth (neighbour)");
-
-        var response = await DeleteAsync(client, bookId);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("Ruth (neighbour)");
-        (await BookExistsAsync(bookId)).Should().BeTrue();
-        (await factory.LoanCountOf(bookId)).Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Delete_MyLentBook_WhenConfirmed_RemovesTheBookAndTheLoan()
-    {
-        var (client, me) = await factory.LoginAsAsync();
-        var bookId = await factory.AddLentBookAsync(me.Id, borrowerName: "Ruth (neighbour)");
-
-        var response = await DeleteAsync(client, bookId, new { confirmLent = true });
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await BookExistsAsync(bookId)).Should().BeFalse();
-        (await factory.LoanCountOf(bookId)).Should().Be(0);
-    }
-
     // ---- Not mine: someone else's book or a shared-library book looks missing ----
 
     public static TheoryData<bool> NotMine => new() { true, false }; // true = another user's, false = shared library

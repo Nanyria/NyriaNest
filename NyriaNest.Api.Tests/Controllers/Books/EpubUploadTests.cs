@@ -6,6 +6,7 @@ using NyriaNest.Domain.Constants;
 using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Text;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -109,6 +110,7 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync(Ct));
         var book = await factory.WithDbAsync(db => db.Books.SingleAsync(b => b.Title == title, Ct));
+        (await ResultOf(response)).GetInt32().Should().Be(book.BookId, "the response is the new book's id");
         book.BookType.Should().Be(BookTypeEnums.EBook);
         book.EpubFileName.Should().Be("new.epub");
         book.EpubFileKey.Should().StartWith($"{book.BookId}/");

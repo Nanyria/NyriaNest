@@ -127,6 +127,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await DeleteWithBodyAsync(admin, $"api/Book/{bookId}", new { reason = "Duplicate entry" });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.BookId == bookId, Ct))).Should().BeFalse();
         (await factory.MessagesOf(owner.Id)).Should().Equal(
             "An admin removed your book \"Alma's Hobbit\". Reason: Duplicate entry");
         (await factory.MessagesOf(reserver.Id)).Should().Equal(

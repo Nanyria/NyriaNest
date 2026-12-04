@@ -101,55 +101,6 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task AdminDelete_SomeoneElsesBook_WithAReason_DeletesIt_AndTellsTheOwnerWhy()
-    {
-        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var owner = await factory.CreateUserAsync();
-        var bystander = await factory.CreateUserAsync();
-        var bookId = await factory.AddBookAsync(owner.Id, title: "The Duplicate Book");
-
-        var response = await DeleteAsync(admin, bookId, new { reason = "Duplicate" });
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await BookExistsAsync(bookId)).Should().BeFalse();
-        var messages = await factory.MessagesOf(owner.Id);
-        messages.Should().ContainSingle();
-        messages[0].Should().Contain("The Duplicate Book").And.Contain("Duplicate");
-        (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task AdminDelete_SomeoneElsesLentBook_WithoutConfirming_Returns409_AndKeepsTheBookAndTheLoan()
-    {
-        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var owner = await factory.CreateUserAsync();
-        var bookId = await factory.AddLentBookAsync(owner.Id, borrowerName: "Ruth (neighbour)");
-
-        var response = await DeleteAsync(admin, bookId, new { reason = "Duplicate" });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("Ruth (neighbour)");
-        (await BookExistsAsync(bookId)).Should().BeTrue();
-        (await factory.LoanCountOf(bookId)).Should().Be(1);
-        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task AdminDelete_SomeoneElsesLentBook_WhenConfirmed_RemovesTheBookAndTheLoan_AndTellsTheOwner()
-    {
-        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var owner = await factory.CreateUserAsync();
-        var bookId = await factory.AddLentBookAsync(owner.Id, borrowerName: "Ruth (neighbour)");
-
-        var response = await DeleteAsync(admin, bookId, new { reason = "Duplicate", confirmLent = true });
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await BookExistsAsync(bookId)).Should().BeFalse();
-        (await factory.LoanCountOf(bookId)).Should().Be(0);
-        (await factory.MessagesOf(owner.Id)).Should().ContainSingle();
-    }
-
     // ---- Helpers ----
 
     /// <summary>What the admin edit page sends: every field, plus the reason.</summary>

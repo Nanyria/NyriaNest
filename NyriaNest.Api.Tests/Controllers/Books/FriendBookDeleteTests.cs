@@ -27,23 +27,6 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
     // ---- The owner deletes a book a friend has ----
 
     [Fact]
-    public async Task Without_confirming_it_asks_first_naming_the_friend_and_changes_nothing()
-    {
-        var (ownerClient, owner) = await factory.LoginAsAsync();
-        var borrower = await factory.CreateUserAsync();
-        var bookId = await BookLentToAsync(owner, borrower);
-
-        var response = await DeleteAsync(ownerClient, OwnerDeleteUrl(bookId), new { });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var body = await response.Content.ReadAsStringAsync(Ct);
-        body.Should().Contain(borrower.UserName).And.Contain("Delete it anyway?");
-        (await BookExistsAsync(bookId)).Should().BeTrue();
-        (await factory.WithDbAsync(db => db.CheckOutItems.AnyAsync(l => l.BookId == bookId, Ct))).Should().BeTrue();
-        (await factory.MessagesOf(borrower.Id)).Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task When_confirmed_the_book_goes_with_its_loan_requests_and_reservations()
     {
         var (ownerClient, owner) = await factory.LoginAsAsync();
@@ -135,6 +118,7 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await BookExistsAsync(bookId)).Should().BeFalse();
         (await factory.MessagesOf(owner.Id)).Should().Equal($"An admin removed your book \"{Title}\". Reason: Duplicate entry");
         (await factory.MessagesOf(borrower.Id)).Should().Equal($"\"{Title}\" was removed, so your loan was cancelled.");
         (await factory.MessagesOf(asking.Id)).Should().Equal($"\"{Title}\" was removed, so your request to borrow it was cancelled.");
