@@ -133,16 +133,37 @@
             @for (b of pageBooks(); track b.bookId) {
               @if (show === 'requests') {
                 @let asking = requestsFor(b);
+                @let extending = hasExtensionRequest(b);
+                <!-- The friend who has it requests more time (#149): first, it's about the loan now -->
+                @if (extending) {
+                  <tr class="nn-table__row">
+                    <td class="ob-answer-book" [attr.rowspan]="requestRowCount(b)"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
+                    <td class="ob-answer-user">
+                      <div class="ob-answer-user__name">{{ b.lentTo }}</div>
+                      <div class="ob-detail">requests an extension until {{ formatDay(b.requestedDueDate) }} · due {{ formatDay(b.dueDate) }}</div>
+                    </td>
+                    <td class="ob-answer-actions">
+                      <div class="ob-answer-buttons">
+                        <button type="button" class="nn-btn nn-btn--primary" [attr.aria-label]="'Approve ' + b.lentTo + '\'s extension for ' + b.title" (click)="openLoanDialog(b, 'extension')">
+                          <i class="bi bi-calendar-check" aria-hidden="true"></i> Approve
+                        </button>
+                        <button type="button" class="nn-btn nn-btn--outline" [attr.aria-label]="'Decline ' + b.lentTo + '\'s extension for ' + b.title" (click)="declineExtension(b)">
+                          <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
                 @for (r of asking; track r.id; let first = $first) {
                   <tr
                     app-owned-book-request-row
-                    [class.ob-same-book]="!first"
+                    [class.ob-same-book]="extending || !first"
                     [bookTitle]="b.title"
                     [request]="r"
                     [others]="othersAsking(b, r)"
                     (answered)="onRequestAnswered(b)"
                   >
-                    @if (first) {
+                    @if (first && !extending) {
                       <td class="ob-answer-book" [attr.rowspan]="asking.length"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
                     }
                   </tr>
@@ -209,6 +230,14 @@
                       {{ b.lentTo }}, {{ formatDay(b.reportedReturnedDate) }} ·
                       <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'returns', page: null }" queryParamsHandling="merge"
                         [attr.aria-label]="'Confirm that ' + b.title + ' is back'">Confirm</a>
+                    </div>
+                  }
+                  <!-- #149: the friend who has it requests more time -->
+                  @if (hasExtensionRequest(b)) {
+                    <div class="ob-detail">
+                      {{ b.lentTo }} requests an extension until {{ formatDay(b.requestedDueDate) }} ·
+                      <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'requests', page: null }" queryParamsHandling="merge"
+                        [attr.aria-label]="'Answer ' + b.lentTo + '\'s extension request for ' + b.title">Answer</a>
                     </div>
                   }
                 </td>
@@ -330,7 +359,7 @@
 }
 
 @if (loanDialog(); as d) {
-  <app-loan-dialog [book]="d.book" [mode]="d.mode" (closed)="onLoanDialogClosed($event)" />
+  <app-loan-dialog [book]="d.book" [mode]="d.mode" (approved)="onExtensionApproved($event)" (closed)="onLoanDialogClosed($event)" />
 }
 
 @if (lostDialog(); as b) {

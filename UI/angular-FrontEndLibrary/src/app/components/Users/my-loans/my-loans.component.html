@@ -170,6 +170,18 @@
                 @if (detail(l); as d) {
                   <div class="ml-detail">{{ d }}</div>
                 }
+                <!-- An open extension request (#149): waiting for the owner -->
+                @if (l.requestedDueDate && canRequestExtension(l)) {
+                  <div class="ml-detail">
+                    You requested an extension until {{ formatDay(l.requestedDueDate) }}
+                    <button
+                      type="button"
+                      class="nn-link-button"
+                      [attr.aria-label]="'Change the requested date for ' + l.book.title"
+                      (click)="extending.set(l)"
+                    >Change</button>
+                  </div>
+                }
               </td>
               <td class="ml-cell-date">
                 <span class="ml-date-label">Lent </span>{{ formatDay(l.checkOutDate) }}
@@ -179,6 +191,16 @@
               </td>
               <!-- Only a physical book is handed back (the shared library's e-books aren't) -->
               <td class="ml-cell-actions">
+                @if (canRequestExtension(l) && !l.requestedDueDate) {
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--outline"
+                    [attr.aria-label]="'Request extension: ' + l.book.title"
+                    (click)="extending.set(l)"
+                  >
+                    <i class="bi bi-calendar-plus" aria-hidden="true"></i> Request extension
+                  </button>
+                }
                 @if (isPhysical(l.book.bookType)) {
                   <button
                     type="button"
@@ -206,4 +228,8 @@
 
 @if (reporting(); as loan) {
   <app-report-return-dialog [loan]="loan" (closed)="onReportClosed($event)" />
+}
+
+@if (extending(); as loan) {
+  <app-extend-loan-dialog [loan]="loan" (closed)="onExtendClosed($event)" />
 }

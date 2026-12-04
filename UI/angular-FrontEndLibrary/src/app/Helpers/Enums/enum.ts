@@ -116,6 +116,8 @@ export enum NotificationType {
     LoanRequestAccepted = 15,
     LoanRequestQueued = 16,
     LoanDueDateChanged = 17,
+    LoanExtensionRequested = 18,
+    LoanExtensionAnswered = 19,
 }
 
 // Travels as a number: must match the backend's FriendshipStatus (#84).

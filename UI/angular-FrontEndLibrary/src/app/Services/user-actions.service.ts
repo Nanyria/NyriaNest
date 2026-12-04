@@ -44,6 +44,12 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
       returnedOn ? { returnedOn } : {});
   }
 
+  // Request an extension of a friend's book until dueDate, 'YYYY-MM-DD', after the
+  // current due date (#149). Requesting again replaces the date; the owner is told each time.
+  requestExtension(bookId: number, dueDate: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/request-extension/${bookId}`, { dueDate });
+  }
+
   // To add - list of reserved books
   getReservedBooks(): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/reserved`);

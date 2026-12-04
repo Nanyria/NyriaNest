@@ -55,6 +55,16 @@ export class MyBooksService {
     return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/due-date`, { dueDate });
   }
 
+  // The friend's extension request (#149). Approving sets the due date, "yyyy-MM-dd" (the
+  // requested day unless the owner picks another); declining keeps it. No open request: 409.
+  approveExtension(bookId: number, dueDate: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/extension/approve`, { dueDate });
+  }
+
+  declineExtension(bookId: number): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/extension/decline`, {});
+  }
+
   markReturned(bookId: number, returnedOn: string): Observable<ApiResponse<unknown>> {
     return this.http.post<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/return`, { returnedOn });
   }

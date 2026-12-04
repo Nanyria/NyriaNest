@@ -4,7 +4,7 @@ import { catchError, map } from 'rxjs/operators';
 import { BorrowRequestsService } from './borrow-requests.service';
 import { UserActionsService } from './user-actions.service';
 import { MyBooksService } from './my-books.service';
-import { isReturnToConfirm } from '../Helpers/owned-books';
+import { isExtensionToAnswer, isReturnToConfirm } from '../Helpers/owned-books';
 
 const countOf = (res: { isSuccess?: boolean; result?: unknown[] } | null): number | null =>
   res?.isSuccess && Array.isArray(res.result) ? res.result.length : null;
@@ -12,7 +12,7 @@ const countOf = (res: { isSuccess?: boolean; result?: unknown[] } | null): numbe
 // The counts on the My books tabs (#85 10b): my current loans, my requests
 // (open requests + reservations, as the Requests page lists them), and on Owned
 // books what waits for me to answer (10h: friends asking + returns to confirm, the
-// page's Requests and Returns counters added up). null = not known (still loading,
+// page's Requests and Returns counters added up; #149 adds extension requests). null = not known (still loading,
 // or a call failed): the tab then shows no count. Pages that change them
 // (withdrawing, reporting or confirming a return, answering a request) call refresh().
 @Injectable({ providedIn: 'root' })
@@ -39,7 +39,10 @@ export class MyBooksCountsService {
           const r = countOf(requests);
           const q = countOf(reservations);
           const asking = countOf(incoming);
-          const returns = ownBooks?.isSuccess ? ownBooks.result.filter(isReturnToConfirm).length : null;
+          // Returns to confirm and extension requests (#149): both wait for the owner on a loan
+          const returns = ownBooks?.isSuccess
+            ? ownBooks.result.filter(isReturnToConfirm).length + ownBooks.result.filter(isExtensionToAnswer).length
+            : null;
           return {
             loans: countOf(loans),
             requests: r === null || q === null ? null : r + q,

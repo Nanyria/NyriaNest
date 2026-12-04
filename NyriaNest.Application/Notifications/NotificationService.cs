@@ -100,6 +100,19 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the owner an admin changed the due date of their lent book, and why (#133). Doesn't save.</summary>
         void NotifyOwnerOfAdminDueDateChange(Book book, string borrower, DateOnly dueDate, string reason);
 
+        /// <summary>Tells the owner the friend who has the book asks to extend the loan (#149). Doesn't save.</summary>
+        void NotifyExtensionRequested(Book book, string borrowerUserName, DateOnly dueDate);
+
+        /// <summary>Tells the friend their request to extend the loan was approved: the book is now due on dueDate (#149).
+        /// answeredBy is the owner's name or "An admin". Doesn't save.</summary>
+        void NotifyExtensionApproved(string borrowerId, Book book, string answeredBy, DateOnly dueDate);
+
+        /// <summary>Tells the friend their request to extend the loan was declined: it's still due on dueDate (#149). Doesn't save.</summary>
+        void NotifyExtensionDeclined(string borrowerId, Book book, string answeredBy, DateOnly dueDate);
+
+        /// <summary>Tells the owner an admin declined a friend's request to extend the loan of their book, and why (#149). Doesn't save.</summary>
+        void NotifyOwnerOfAdminExtensionDecline(Book book, string borrowerUserName, string reason);
+
         /// <summary>Tells a friend their requests for the owner's books were cancelled, once (#85). Doesn't save.</summary>
         void NotifySharingEnded(string friendId, string ownerUserName);
 
@@ -316,6 +329,24 @@ namespace NyriaNest.Application.Notifications
 
         public void NotifyOwnerOfAdminDueDateChange(Book book, string borrower, DateOnly dueDate, string reason) =>
             NotifyOwner(book, $"An admin changed the due date of your book \"{book.Title}\", lent to {borrower}, to {dueDate:yyyy-MM-dd}. Reason: {reason}",
+                NotificationType.BookLoanChangedByAdmin);
+
+        public void NotifyExtensionRequested(Book book, string borrowerUserName, DateOnly dueDate) =>
+            NotifyOwner(book, $"{borrowerUserName} requests an extension of \"{book.Title}\" until {dueDate:yyyy-MM-dd}.",
+                NotificationType.LoanExtensionRequested);
+
+        public void NotifyExtensionApproved(string borrowerId, Book book, string answeredBy, DateOnly dueDate) =>
+            AddBookNotification(borrowerId, book,
+                $"{answeredBy} said yes: you can keep \"{book.Title}\" until {dueDate:yyyy-MM-dd}.",
+                NotificationType.LoanExtensionAnswered);
+
+        public void NotifyExtensionDeclined(string borrowerId, Book book, string answeredBy, DateOnly dueDate) =>
+            AddBookNotification(borrowerId, book,
+                $"{answeredBy} said no to more time with \"{book.Title}\". It's still due {dueDate:yyyy-MM-dd}.",
+                NotificationType.LoanExtensionAnswered);
+
+        public void NotifyOwnerOfAdminExtensionDecline(Book book, string borrowerUserName, string reason) =>
+            NotifyOwner(book, $"An admin declined {borrowerUserName}'s request to extend the loan of your book \"{book.Title}\". Reason: {reason}",
                 NotificationType.BookLoanChangedByAdmin);
 
         // About several books, so it points at none

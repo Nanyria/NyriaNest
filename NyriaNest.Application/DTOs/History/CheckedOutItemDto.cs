@@ -14,5 +14,7 @@ namespace NyriaNest.Application.DTOs.History
         public string? OwnerUserName { get; set; }
         // #85: I said I returned it on this date; the owner hasn't confirmed yet
         public DateTime? ReportedReturnedDate { get; set; }
+        // #149: I asked to extend the loan until this date; the owner hasn't answered yet
+        public DateTime? RequestedDueDate { get; set; }
     }
 }

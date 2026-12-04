@@ -108,6 +108,22 @@ public class MyBooksController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
+    // #149: the friend's request to extend the loan. The body is optional: without a date, the one they asked for.
+    [HttpPut("{bookId:int}/extension/approve")]
+    public async Task<IActionResult> ApproveExtension(int bookId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ApproveExtensionRequest? body)
+    {
+        var response = await _loanService.ApproveOwnExtensionAsync(bookId, User.GetUserId(), body ?? new ApproveExtensionRequest(null));
+        return StatusCode((int)response.StatusCode, response);
+    }
+
+    [HttpPut("{bookId:int}/extension/decline")]
+    public async Task<IActionResult> DeclineExtension(int bookId)
+    {
+        var response = await _loanService.DeclineOwnExtensionAsync(bookId, User.GetUserId());
+        return StatusCode((int)response.StatusCode, response);
+    }
+
     // #134: the body is optional, so marking a book lost is one click
     [HttpPost("{bookId:int}/lost")]
     public async Task<IActionResult> MarkMyBookLost(int bookId,

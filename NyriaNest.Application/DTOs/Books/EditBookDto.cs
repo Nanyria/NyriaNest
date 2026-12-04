@@ -37,6 +37,8 @@ namespace NyriaNest.Application.DTOs.Books
         public DateTime? DueDate { get; set; }
         // #85: the friend says they returned it on this date; the owner hasn't confirmed yet
         public DateTime? ReportedReturnedDate { get; set; }
+        // #149: the friend asks to extend the loan until this date; the owner hasn't answered yet
+        public DateTime? RequestedDueDate { get; set; }
         // The "Added" column on My owned books
         public DateTime DateAdded { get; set; }
     }

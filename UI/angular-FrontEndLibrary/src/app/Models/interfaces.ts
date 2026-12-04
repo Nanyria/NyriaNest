@@ -90,6 +90,7 @@ export interface MyBook extends Omit<EditBookDto, 'bookId'> {
   lentOn: string | null;
   dueDate: string | null;
   reportedReturnedDate: string | null; // the borrower says it's back (#85); the owner confirms
+  requestedDueDate: string | null; // the friend requests an extension until this day (#149); the owner answers
   dateAdded: string;
 }
 
@@ -165,6 +166,7 @@ export interface MyLoan {
   returnDate: string;                   // due date
   ownerUserName: string | null;         // null for a shared-library book
   reportedReturnedDate: string | null;  // I reported it returned; the owner hasn't confirmed yet
+  requestedDueDate: string | null;      // I requested an extension until this day; the owner hasn't answered yet (#149)
 }
 
 // A book I borrowed from a friend and gave back (#85 10e, GET api/UserActions/loan-history)

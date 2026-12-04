@@ -11,7 +11,7 @@ import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
-import { isLentOut, isReturnToConfirm } from '../../../Helpers/owned-books';
+import { isExtensionToAnswer, isLentOut, isReturnToConfirm } from '../../../Helpers/owned-books';
 import {
   BookStatusDisplayNames,
   BookStatusEnum,
@@ -158,7 +158,8 @@ export class MyOwnedBooksComponent {
       total: s.books.length,
       onShelf: s.books.length - lent - withdrawn,
       lent,
-      requests: s.requests?.length ?? null, // every friend asking, not books
+      // every friend asking, not books: to borrow one, or for more time with it (#149)
+      requests: s.requests ? s.requests.length + s.books.filter((b) => this.hasExtensionRequest(b)).length : null,
       returns: s.books.filter((b) => this.hasReportedReturn(b)).length,
     };
   });
@@ -220,7 +221,7 @@ export class MyOwnedBooksComponent {
         (q.genre === undefined || b.genre === q.genre) &&
         (q.bookType === undefined || b.bookType === q.bookType) &&
         (q.status === undefined || this.shelfStatus(b) === q.status) &&
-        (q.show !== 'requests' || this.requestsFor(b).length > 0) &&
+        (q.show !== 'requests' || this.requestsFor(b).length > 0 || this.hasExtensionRequest(b)) &&
         (q.show !== 'returns' || this.hasReportedReturn(b)),
     );
     if (q.sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
@@ -279,7 +280,7 @@ export class MyOwnedBooksComponent {
     const c = this.counts();
     if (!show && status === 'shelf' && c?.onShelf === 0) return 'None of your books are at home right now.';
     if (!show && status === 'lent' && c?.lent === 0) return "You haven't lent out any books right now.";
-    if (show === 'requests' && c?.requests === 0) return 'Nobody is asking to borrow your books right now.';
+    if (show === 'requests' && c?.requests === 0) return 'No requests from friends right now.';
     if (show === 'returns' && c?.returns === 0) return 'No returns to confirm right now.';
     return null;
   }
@@ -319,6 +320,39 @@ export class MyOwnedBooksComponent {
   // others asking for it turned into reservations
   onRequestAnswered(b: MyBook) {
     this.afterChange(b.bookId);
+  }
+
+  // ---------- Extension requests (#149): in the Requests view, above the book's borrow requests ----------
+  hasExtensionRequest(b: MyBook) {
+    return isExtensionToAnswer(b);
+  }
+
+  /** The rows a book takes in the Requests view: its extension request, then each friend asking */
+  requestRowCount(b: MyBook) {
+    return this.requestsFor(b).length + (this.hasExtensionRequest(b) ? 1 : 0);
+  }
+
+  // Approve: the loan dialog, starting at the requested day. The day it saved, for the toast.
+  private approvedUntil: string | null = null;
+
+  onExtensionApproved(day: string) {
+    this.approvedUntil = day;
+  }
+
+  /** Decline: no confirm, the due date stays and the friend is told */
+  declineExtension(b: MyBook) {
+    this.actionError.set(null);
+    this.myBooks.declineExtension(b.bookId).subscribe({
+      next: () => {
+        this.toast.success(`Declined ${b.lentTo}'s extension request.`, 'x-circle');
+        this.afterChange(b.bookId);
+      },
+      error: (err) => {
+        const reason: string | undefined = err?.error?.errorMessages?.[0];
+        this.toast.error(reason ? `Couldn't decline the extension. ${reason}` : "Couldn't decline the extension.");
+        this.afterChange(b.bookId); // something changed meanwhile (e.g. the book came back): show it
+      },
+    });
   }
 
   // Shown above the list when an action fails
@@ -405,6 +439,8 @@ export class MyOwnedBooksComponent {
     const title = open.book.title;
     if (open.mode === 'lend') this.toast.success(`"${title}" is lent out.`, 'box-arrow-up-right');
     else if (open.mode === 'due-date') this.toast.success(`The due date of "${title}" is changed.`, 'calendar-event');
+    else if (open.mode === 'extension')
+      this.toast.success(`${open.book.lentTo} can keep "${title}" until ${formatDay(this.approvedUntil)}.`, 'calendar-check');
     else this.toast.success(`"${title}" is back on your shelf.`, 'box-arrow-in-down-left');
     this.afterChange(open.book.bookId);
   }

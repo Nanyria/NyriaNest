@@ -1,0 +1,49 @@
+<!-- Same card as the confirm dialog (its CSS is shared), with one date field -->
+<dialog
+  #dialog
+  class="confirm nn-panel--framed nn-compact"
+  aria-labelledby="extend-loan-title"
+  (close)="onNativeClose()"
+  (click)="onClick($event)"
+>
+  <form class="confirm__body" novalidate [formGroup]="form" (ngSubmit)="save()">
+    <span class="confirm__seal" aria-hidden="true">
+      <i class="bi bi-calendar-plus"></i>
+    </span>
+    <h2 id="extend-loan-title" class="confirm__title">Request loan extension: "{{ loan().book.title }}"</h2>
+    <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
+
+    <div class="nn-dialog__fields">
+      <p class="nn-dialog__context">Borrowed from {{ loan().ownerUserName }}, due {{ currentDueText() }}.</p>
+      <label class="nn-dialog__field">
+        <span class="nn-field-label">Extend loan until</span>
+        <input
+          class="nn-input"
+          type="date"
+          [min]="firstDay()"
+          [formControl]="dueDate"
+          [attr.aria-invalid]="submitted() && dueDate.invalid"
+          aria-describedby="extend-loan-hint"
+          autofocus
+        />
+        @if (submitted() && dueDate.invalid) {
+          <span class="nn-dialog__hint is-error">Pick a day after {{ currentDueText() }}.</span>
+        }
+      </label>
+      <p id="extend-loan-hint" class="nn-dialog__hint">{{ loan().ownerUserName }} will approve or decline.</p>
+    </div>
+
+    @if (error(); as message) {
+      <p class="nn-dialog__alert" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
+      </p>
+    }
+
+    <div class="confirm__actions">
+      <button type="button" class="nn-btn nn-btn--outline" [disabled]="saving()" (click)="close(null)">Cancel</button>
+      <button type="submit" class="nn-btn nn-btn--ornate nn-btn--primary" [disabled]="saving()">
+        {{ isChange() ? 'Change date' : 'Request' }}
+      </button>
+    </div>
+  </form>
+</dialog>

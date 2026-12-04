@@ -112,6 +112,21 @@ public class BookController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
+    // #149: a friend's request to extend a loan on someone's book; the owner and the friend are told
+    [HttpPut("{bookId:int}/extension/approve")]
+    public async Task<IActionResult> ApproveExtension(int bookId, [FromBody] AdminApproveExtensionRequest body)
+    {
+        var response = await _loanService.ApproveExtensionAsAdminAsync(bookId, User.GetUserId(), body);
+        return StatusCode((int)response.StatusCode, response);
+    }
+
+    [HttpPut("{bookId:int}/extension/decline")]
+    public async Task<IActionResult> DeclineExtension(int bookId, [FromBody] AdminDeclineExtensionRequest body)
+    {
+        var response = await _loanService.DeclineExtensionAsAdminAsync(bookId, User.GetUserId(), body);
+        return StatusCode((int)response.StatusCode, response);
+    }
+
     [HttpPut("{bookId:int}/admin-status")]
     public async Task<IActionResult> SetAdminStatus(int bookId, [FromBody] AdminStatusRequest body)
     {

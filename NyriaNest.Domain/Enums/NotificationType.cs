@@ -67,5 +67,10 @@
         /// <summary>The owner (or an admin) changed the due date of the book the user has borrowed (#133).
         /// Leads to the user's loans.</summary>
         LoanDueDateChanged = 17,
+        /// <summary>The friend who has the owner's book asks to extend the loan (#149). Leads to Owned books.</summary>
+        LoanExtensionRequested = 18,
+        /// <summary>The owner (or an admin) approved or declined the user's request to extend a loan (#149).
+        /// Leads to the user's loans.</summary>
+        LoanExtensionAnswered = 19,
     }
 }

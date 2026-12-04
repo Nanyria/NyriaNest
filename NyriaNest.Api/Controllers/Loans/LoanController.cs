@@ -48,5 +48,14 @@ namespace NyriaNest.Api.Controllers.Loans
             var response = await _loans.ReportReturnedAsync(bookId, User.GetUserId(), body ?? new ReturnBookRequest(null));
             return StatusCode((int)response.StatusCode, response);
         }
+
+        // #149: a friend's book. I ask to extend the loan until a date after the due date; asking
+        // again replaces it. The owner answers through api/my/books/{id}/extension/approve|decline.
+        [HttpPut("request-extension/{bookId}")]
+        public async Task<IActionResult> RequestExtension([FromRoute] int bookId, [FromBody] RequestExtensionRequest body)
+        {
+            var response = await _loans.RequestExtensionAsync(bookId, User.GetUserId(), body);
+            return StatusCode((int)response.StatusCode, response);
+        }
     }
 }

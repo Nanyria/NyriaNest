@@ -163,6 +163,14 @@
   white-space: nowrap;
 }
 
+/* Approve and Decline side by side, as in a borrow request's row (#149) */
+.ob-answer-buttons {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
 /* "1 friend asking · Answer", "alma.reads, 2 Dec · Confirm" */
 .ob-answer-link {
   color: var(--nn-primary);
