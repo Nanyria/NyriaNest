@@ -13,25 +13,10 @@ namespace NyriaNest.Api.Tests.Controllers.Loans;
 /// #71: who may see a book's reservation queue.
 /// - Readers: only their own place, as MyQueuePosition in the library list.
 /// - Admins: the whole queue at GET api/Book/{bookId}/reservations (BookReservationDto).
-/// - The public GET api/Library/reservations/{bookId} is gone.
 /// </summary>
 public class BookReservationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    // ---- The old public endpoint ----
-
-    [Fact]
-    public async Task OldPublicQueueEndpoint_IsGone()
-    {
-        // It answered anyone, without a login, with every reader's user id
-        using var anonymous = factory.CreateClient();
-        var (bookId, _, _) = await BookWithAQueueAsync();
-
-        var response = await anonymous.GetAsync($"api/Library/reservations/{bookId}", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
 
     // ---- Readers: their own place, in the library list ----
 

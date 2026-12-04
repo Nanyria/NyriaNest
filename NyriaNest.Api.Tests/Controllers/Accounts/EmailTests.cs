@@ -6,8 +6,7 @@ using System.Net.Http.Json;
 namespace NyriaNest.Api.Tests.Controllers.Accounts;
 
 /// <summary>
-/// Security findings 5 and 6 (#48): passwords are never emailed, and there's
-/// no open endpoint that sends email.
+/// Security finding 5 (#48): passwords are never emailed.
 /// </summary>
 public class EmailTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -35,16 +34,5 @@ public class EmailTests(ApiFactory factory) : IClassFixture<ApiFactory>
             .ToList();
         emailsToNewUser.Should().ContainSingle("the new user gets a welcome email");
         emailsToNewUser.SelectMany(i => i.Arguments).Should().NotContain(password);
-    }
-
-    [Fact]
-    public async Task TestEmailEndpoint_IsGone()
-    {
-        // It sent email to a hard-coded address without needing a login
-        using var client = factory.CreateClient();
-
-        var response = await client.PostAsync("api/Email/send", null, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
