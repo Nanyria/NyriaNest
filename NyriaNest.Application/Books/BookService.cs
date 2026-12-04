@@ -39,6 +39,7 @@ namespace NyriaNest.Application.Books
         Task<APIResponse<bool>> DeleteOwnBookAsync(int id, string ownerId, bool confirmLent);
         Task<APIResponse<bool>> MarkOwnBookLostAsync(int id, string ownerId, string? notes,
             bool lostByFriend = false, bool returnedFirst = false);
+        Task<APIResponse<bool>> MarkOwnBookFoundAsync(int id, string ownerId);
         Task<APIResponse<List<StatusHistoryItemDto>>> GetOwnBookHistoryAsync(int id, string ownerId);
     }
     public class BookService : IBookService
@@ -568,6 +569,29 @@ namespace NyriaNest.Application.Books
 
             return new APIResponse<bool> { Result = true, IsSuccess = true, StatusCode = HttpStatusCode.OK };
         }
+        // #134: the owner found their lost book again, whoever marked it lost
+        public async Task<APIResponse<bool>> MarkOwnBookFoundAsync(int id, string ownerId)
+        {
+            var book = await GetOwnAsync(id, ownerId);
+            if (book == null)
+                return Failure<bool>(HttpStatusCode.NotFound, "Book not found.");
+            // Removed is the admin's, and the owner can't change it
+            if (book.AdminStatus != null)
+                return Failure<bool>(HttpStatusCode.BadRequest, "An admin has removed this book.");
+            if (book.BookStatus != BookStatusEnum.Lost)
+                return Failure<bool>(HttpStatusCode.BadRequest, "This book isn't lost.");
+
+            // GetBookStatus keeps Lost, so it's lifted first; "Returned" then works it out: Available,
+            // or Reserved if anyone is queued
+            book.BookStatus = BookStatusEnum.Available;
+            _availability.GetBookStatus(book, BookStatusEnum.Returned);
+            await AddHistoryByAsync(ownerId, book, book.BookStatus, "Found again");
+            await _bookRepo.UpdateAsync(book);
+            await _bookRepo.SaveAsync();
+
+            return new APIResponse<bool> { Result = true, IsSuccess = true, StatusCode = HttpStatusCode.OK };
+        }
+
         public async Task<APIResponse<bool>> UpdateBookInfoAsync(int id, SlimBookDto updatedBook, string actorId, string? reason = null)
         {
             var response = new APIResponse<bool>

@@ -212,6 +212,89 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await HistoryAsync(client, bookId)).Should().NotContain(h => h.Status == BookStatusEnum.Lost);
     }
 
+    // ---- Found again ----
+
+    [Fact]
+    public async Task Found_MyLostBook_MakesItAvailable_AndWritesAFoundRow()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id);
+        (await MarkLostAsync(client, bookId)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
+        var history = await HistoryAsync(client, bookId);
+        var found = history.Single(h => h.Notes == "Found again");
+        found.Status.Should().Be(BookStatusEnum.Available);
+        found.Id.Should().BeGreaterThan(history.Single(h => h.Status == BookStatusEnum.Lost).Id);
+        (await factory.WithDbAsync(db => db.StatusHistoryItems.SingleAsync(
+            h => h.StatusHistoryItemId == found.Id, Ct))).UserId.Should().Be(me.Id);
+    }
+
+    // The owner can find a book whoever marked it lost: an admin only does that to help
+    [Fact]
+    public async Task Found_MyBookAnAdminMarkedLost_Works()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id, adminStatus: BookStatusEnum.Lost);
+
+        var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
+    }
+
+    [Fact]
+    public async Task Found_MyBookThatIsntLost_Returns400()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id);
+
+        var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("isn't lost");
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
+    }
+
+    // Only an admin can make a book both lost and removed; Removed is theirs, so it stays as it is
+    [Fact]
+    public async Task Found_MyLostBookAnAdminRemoved_Returns400_AndChangesNothing()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id, adminStatus: BookStatusEnum.Lost);
+        await factory.WithDbAsync(async db =>
+        {
+            var book = await db.Books.SingleAsync(b => b.BookId == bookId, Ct);
+            TestData.TakeDown(book, BookStatusEnum.Removed);
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var book = await BookAsync(bookId);
+        book.BookStatus.Should().Be(BookStatusEnum.Lost);
+        book.AdminStatus.Should().Be(BookStatusEnum.Removed);
+    }
+
+    [Theory]
+    [InlineData(true)]  // someone else's book
+    [InlineData(false)] // a shared-library book
+    public async Task Found_ABookThatIsntMine_Returns404_AndChangesNothing(bool ownedBySomeoneElse)
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
+        var bookId = await AddBookAsync(owner, adminStatus: BookStatusEnum.Lost);
+
+        var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
+    }
+
     // ---- Helpers ----
 
     private Task<HttpResponseMessage> MarkLostAsync(HttpClient client, int bookId, bool lostByFriend = false,
