@@ -1,4 +1,5 @@
 import { NotificationType } from './Enums/enum';
+import { NotificationItem } from '../Models/interfaces';
 
 export interface NotificationLink {
   route: string;
@@ -6,9 +7,23 @@ export interface NotificationLink {
   label: string;
 }
 
-// Where a notification leads when clicked, by its type: NotificationItem has no link of its own.
-// null = nowhere to go (the notification is only read). Add types here as their pages exist.
-export function notificationLink(type: NotificationType): NotificationLink | null {
+// Friends' notifications are about a person, not a book: they never have a bookId
+const ABOUT_A_PERSON = new Set<NotificationType>([
+  NotificationType.FriendRequestReceived,
+  NotificationType.FriendRequestAccepted,
+  NotificationType.SharingEnded,
+]);
+
+// Where a notification leads when clicked. null = nowhere to go (the notification is only read).
+// A notification about a book whose book is gone (deleted: bookId is cleared, #91) leads nowhere
+// either (#155): every page it would open has lost the book with it.
+export function notificationLink(item: Pick<NotificationItem, 'type' | 'bookId'>): NotificationLink | null {
+  if (item.bookId == null && !ABOUT_A_PERSON.has(item.type)) return null;
+  return linkForType(item.type);
+}
+
+// By type: NotificationItem has no link of its own. Add types here as their pages exist.
+function linkForType(type: NotificationType): NotificationLink | null {
   switch (type) {
     case NotificationType.FriendRequestReceived:
     case NotificationType.FriendRequestAccepted:

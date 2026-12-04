@@ -5,6 +5,7 @@ using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -176,7 +177,103 @@ public class FriendQueueTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.WithDbAsync(db => db.BorrowRequests.AnyAsync(r => r.BookId == bookId, Ct))).Should().BeFalse();
     }
 
+    // #155: a friend who asked while the book was free, and was queued when it was lent to someone else
+    // (#85 10j), withdraws by leaving the queue. Their request is then finished, as Withdrawn.
+
+    [Fact]
+    public async Task Leaving_the_queue_after_being_queued_withdraws_the_request_and_it_shows_in_history()
+    {
+        var (_, _, _, waiterClient, bookId, requestId) = await QueuedBehindAFriendAsync();
+
+        var left = await waiterClient.PutAsync(UnreserveUrl(bookId), null, Ct);
+
+        left.StatusCode.Should().Be(HttpStatusCode.OK, await left.Content.ReadAsStringAsync(Ct));
+        var request = await factory.WithDbAsync(db => db.BorrowRequests.SingleAsync(r => r.Id == requestId, Ct));
+        request.Status.Should().Be(BorrowRequestStatus.Withdrawn);
+        request.AnsweredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+
+        var history = await waiterClient.GetFromJsonAsync<JsonElement>($"{AskUrl}/mine?includeAnswered=true", Ct);
+        history.GetProperty("result").EnumerateArray()
+            .Where(r => r.GetProperty("id").GetInt32() == requestId)
+            .Select(r => r.GetProperty("status").GetInt32())
+            .Should().Equal((int)BorrowRequestStatus.Withdrawn);
+    }
+
+    [Fact]
+    public async Task After_leaving_the_queue_the_friend_isnt_asked_for_when_the_book_comes_back()
+    {
+        var (_, ownerClient, waiter, waiterClient, bookId, _) = await QueuedBehindAFriendAsync();
+        await waiterClient.PutAsync(UnreserveUrl(bookId), null, Ct);
+
+        var returned = await ownerClient.PostAsJsonAsync(ReturnUrl(bookId), new { returnedOn = DateOnly.FromDateTime(DateTime.UtcNow) }, Ct);
+
+        returned.StatusCode.Should().Be(HttpStatusCode.OK, await returned.Content.ReadAsStringAsync(Ct));
+        (await factory.WithDbAsync(db => db.BorrowRequests.AnyAsync(
+            r => r.BookId == bookId && r.BorrowerId == waiter.Id && r.Status == BorrowRequestStatus.Requested, Ct)))
+            .Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Leaving_a_later_queue_leaves_a_queued_request_from_an_earlier_loan_alone()
+    {
+        // An earlier loan queued the friend; the book came back and that request was carried on (10j),
+        // so the old row stays Queued. Now it's lent again, and the friend reserves and leaves.
+        var (owner, _) = await OwnerAsync();
+        var (friend, friendClient) = await FriendOfAsync(owner);
+        var bookId = await BookOfAsync(owner, lentToName: true);
+        var oldId = await factory.WithDbAsync(async db =>
+        {
+            var old = new BorrowRequest
+            {
+                BookId = bookId,
+                BorrowerId = friend.Id,
+                Status = BorrowRequestStatus.Queued,
+                RequestedAt = DateTime.UtcNow.AddDays(-60),
+            };
+            db.BorrowRequests.Add(old);
+            await db.SaveChangesAsync(Ct);
+            return old.Id;
+        });
+        (await friendClient.PutAsync(ReserveUrl(bookId), null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var left = await friendClient.PutAsync(UnreserveUrl(bookId), null, Ct);
+
+        left.StatusCode.Should().Be(HttpStatusCode.OK, await left.Content.ReadAsStringAsync(Ct));
+        var old = await factory.WithDbAsync(db => db.BorrowRequests.SingleAsync(r => r.Id == oldId, Ct));
+        old.Status.Should().Be(BorrowRequestStatus.Queued);
+        old.AnsweredAt.Should().BeNull();
+    }
+
     // ---- Helpers ----
+
+    /// <summary>
+    /// The waiter asks for a free book, then a friend asks and the owner lends it to the friend:
+    /// the waiter's request is Queued and they hold a reservation (#85 10j).
+    /// </summary>
+    private async Task<(User Owner, HttpClient OwnerClient, User Waiter, HttpClient WaiterClient, int BookId, int RequestId)> QueuedBehindAFriendAsync()
+    {
+        var (owner, ownerClient) = await OwnerAsync();
+        var (waiter, waiterClient) = await FriendOfAsync(owner);
+        var (_, borrowerClient) = await FriendOfAsync(owner);
+        var bookId = await BookOfAsync(owner);
+        var waiterRequest = await AskAsync(waiterClient, bookId);
+        var borrowerRequest = await AskAsync(borrowerClient, bookId);
+
+        var lent = await ownerClient.PutAsync($"{AskUrl}/{borrowerRequest}/accept", null, Ct);
+
+        lent.StatusCode.Should().Be(HttpStatusCode.OK, await lent.Content.ReadAsStringAsync(Ct));
+        (await factory.WithDbAsync(db => db.BorrowRequests.Where(r => r.Id == waiterRequest).Select(r => r.Status).SingleAsync(Ct)))
+            .Should().Be(BorrowRequestStatus.Queued);
+        (await ReservationsOf(bookId)).Should().ContainSingle(r => r.UserId == waiter.Id);
+        return (owner, ownerClient, waiter, waiterClient, bookId, waiterRequest);
+    }
+
+    private static async Task<int> AskAsync(HttpClient client, int bookId)
+    {
+        var asked = await client.PostAsJsonAsync(AskUrl, new { bookId }, Ct);
+        asked.StatusCode.Should().Be(HttpStatusCode.OK, await asked.Content.ReadAsStringAsync(Ct));
+        return (await asked.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("result").GetProperty("id").GetInt32();
+    }
 
     private async Task<(User, HttpClient)> OwnerAsync()
     {

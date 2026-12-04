@@ -118,7 +118,7 @@ export class TopbarComponent {
   // the others stay in the list, shown as read
   openNotification(item: NotificationItem): void {
     this.markAsRead(item);
-    const link = notificationLink(item.type);
+    const link = notificationLink(item);
     if (link) {
       this.openMenu = null;
       this.router.navigate([link.route], { queryParams: link.queryParams });
