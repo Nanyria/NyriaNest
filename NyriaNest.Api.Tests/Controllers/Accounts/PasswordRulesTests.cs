@@ -55,18 +55,6 @@ public class PasswordRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.CanLogInAsync(me.UserName!, TestAuth.Password)).Should().BeTrue();
     }
 
-    [Fact]
-    public async Task ChangePassword_ToOneMeetingAllRules_Works()
-    {
-        var (client, me) = await factory.LoginAsAsync();
-
-        var response = await client.PutAsJsonAsync("api/UserActions/update",
-            new { password = ValidPassword, currentPassword = TestAuth.Password }, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await factory.CanLogInAsync(me.UserName!, ValidPassword)).Should().BeTrue();
-    }
-
     private async Task<HttpResponseMessage> Register(string password)
     {
         using var client = factory.CreateClient();

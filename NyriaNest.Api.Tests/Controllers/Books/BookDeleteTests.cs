@@ -51,17 +51,19 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Delete_ACheckedOutBook_WithoutConfirming_Returns409_AndKeepsEverything()
+    public async Task Delete_ACheckedOutBook_WithoutConfirming_Returns409_KeepsEverything_AndTellsNoOne()
     {
         // Deleting it would end someone's loan, so it asks first (#85: was "Return this book before
         // deleting it."). Deleting after the confirm is in FriendBookDeleteTests.
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var holder = await factory.CreateUserAsync();
         var reader = await factory.CreateUserAsync();
+        var favoriter = await factory.CreateUserAsync();
         var bookId = await AddBookAsync(BookStatusEnum.CheckedOut);
         await factory.WithDbAsync(async db =>
         {
             db.CheckOutItems.Add(new() { BookId = bookId, UserId = holder.Id, CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(14) });
+            db.FavoriteItems.Add(new() { BookId = bookId, UserId = favoriter.Id });
             await db.SaveChangesAsync(Ct);
         });
         await AddReservationAsync(bookId, reader.Id, daysAgo: 1);
@@ -72,6 +74,9 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain(holder.UserName).And.Contain("Delete it anyway?");
         (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.BookId == bookId, Ct))).Should().BeTrue();
         (await factory.ReservationCountOf(bookId)).Should().Be(1);
+        (await factory.MessagesOf(holder.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(reader.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(favoriter.Id)).Should().BeEmpty();
     }
 
     // ---- Helpers ----

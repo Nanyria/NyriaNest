@@ -13,7 +13,7 @@ namespace NyriaNest.Api.Tests.Controllers.Books;
 /// interaction with it (a reservation or a favorite) gets one notification that
 /// names the book. A reservation is named first. The owner is never one of them:
 /// they get their own message when an admin deleted their book. Past reviews and
-/// ratings don't count, and a delete that is refused tells no one.
+/// ratings don't count, and a delete that is refused tells no one (tested in BookDeleteTests).
 /// </summary>
 public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -108,30 +108,6 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.MessagesOf(me.Id)).Should().Equal(
             "\"The Admin's Favorite\" was removed from the shared library, so it was removed from your reading list.");
-    }
-
-    [Fact]
-    public async Task AdminDelete_ACheckedOutBook_Returns409_AndTellsNoOne()
-    {
-        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var holder = await factory.CreateUserAsync();
-        var reserver = await factory.CreateUserAsync();
-        var favoriter = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync("A Book On Loan", BookStatusEnum.CheckedOut);
-        await factory.WithDbAsync(async db =>
-        {
-            db.CheckOutItems.Add(new() { BookId = bookId, UserId = holder.Id, CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(14) });
-            await db.SaveChangesAsync(Ct);
-        });
-        await AddReservationAsync(bookId, reserver.Id, daysAgo: 1);
-        await AddFavoriteAsync(bookId, favoriter.Id);
-
-        var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await factory.MessagesOf(holder.Id)).Should().BeEmpty();
-        (await factory.MessagesOf(reserver.Id)).Should().BeEmpty();
-        (await factory.MessagesOf(favoriter.Id)).Should().BeEmpty();
     }
 
     // ---- An admin deletes someone's own book ----
