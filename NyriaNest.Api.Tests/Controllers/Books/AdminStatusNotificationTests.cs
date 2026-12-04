@@ -39,7 +39,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await MessagesOf(reserver.Id)).Should().Equal(
             "\"Frankenstein\" was removed from the shared library, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal(
-            "\"Frankenstein\" was removed from the shared library, so it's no longer in your favorites.");
+            "\"Frankenstein\" was removed from the shared library, so it was removed from your reading list.");
         (await MessagesOf(bystander.Id)).Should().BeEmpty();
         (await ReservationCountOf(bookId)).Should().Be(0);
         (await FavoriteCountOf(bookId)).Should().Be(0);
@@ -72,7 +72,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         await AddFavoriteAsync(bookId, favoriter.Id);
 
         const string removedMessage =
-            "\"Taken Down, Then Gone\" was removed from the shared library, so it's no longer in your favorites.";
+            "\"Taken Down, Then Gone\" was removed from the shared library, so it was removed from your reading list.";
 
         (await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await MessagesOf(favoriter.Id)).Should().Equal(removedMessage); // told at Removed...
@@ -144,7 +144,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         ownerNotification.Type.Should().Be(NotificationType.BookStatusChangedByAdmin);
         ownerNotification.BookId.Should().Be(bookId); // the book still exists, so it can be linked
         (await MessagesOf(reserver.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so your request was cancelled.");
-        (await MessagesOf(favoriter.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so it's no longer in your favorites.");
+        (await MessagesOf(favoriter.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so it was removed from your reading list.");
         (await HistoryOf(bookId)).Should().Contain(h =>
             h.UserId == me.Id && h.BookStatus == status && h.Notes!.Contains("Reported by the owner"));
     }
@@ -160,7 +160,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await MessagesOf(favoriter.Id)).Should().Equal("\"The Admin's Own Book\" was removed, so it's no longer in your favorites.");
+        (await MessagesOf(favoriter.Id)).Should().Equal("\"The Admin's Own Book\" was removed, so it was removed from your reading list.");
         (await MessagesOf(me.Id)).Should().BeEmpty();
     }
 

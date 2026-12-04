@@ -34,6 +34,12 @@ namespace NyriaNest.Application.Notifications
         /// </summary>
         Task NotifyBookTakenDownAsync(Book book, BookStatusEnum status, string? ownerReason);
 
+        /// <summary>
+        /// The owner marked their book lost (#134): everyone with a current interaction is told once,
+        /// the owner excluded, saying what happened. Doesn't save.
+        /// </summary>
+        Task NotifyBookMarkedLostAsync(Book book);
+
         /// <summary>Tells the owner that an admin restored their book, and why (#83). Doesn't save.</summary>
         void NotifyOwnerOfAdminRestore(Book book, string reason);
 
@@ -154,6 +160,9 @@ namespace NyriaNest.Application.Notifications
             await NotifyOthersAsync(book, WhatHappenedTo(book.Title, sameAsDelete));
         }
 
+        public Task NotifyBookMarkedLostAsync(Book book) =>
+            NotifyOthersAsync(book, $"\"{book.Title}\" was marked as lost by its owner");
+
         public void NotifyOwnerOfAdminRestore(Book book, string reason) =>
             NotifyOwner(book, $"An admin restored your book \"{book.Title}\". Reason: {reason}", NotificationType.BookStatusChangedByAdmin);
 
@@ -183,10 +192,10 @@ namespace NyriaNest.Application.Notifications
                 // The biggest loss is the one that's named: the loan, the place waiting, the request, the
                 // favorite. To a reader, asking for a lent book is a request too (#85 10j): the shared
                 // library is e-books only and never reserved, so a reservation is a friend's request.
-                var consequence = userId == borrower ? "so your loan of it ended."
+                var consequence = userId == borrower ? "so your loan was cancelled."
                     : reservers.Contains(userId) ? "so your request was cancelled."
                     : requesters.Contains(userId) ? "so your request to borrow it was cancelled."
-                    : "so it's no longer in your favorites.";
+                    : "so it was removed from your reading list.";
                 AddRemovedNotification(userId, $"{whatHappened}, {consequence}");
             }
         }

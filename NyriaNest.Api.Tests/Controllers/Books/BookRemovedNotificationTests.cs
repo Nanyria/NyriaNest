@@ -38,7 +38,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await MessagesOf(reserver.Id)).Should().Equal(
             "\"The Wicked King\" was removed from the shared library, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal(
-            "\"The Wicked King\" was removed from the shared library, so it's no longer in your favorites.");
+            "\"The Wicked King\" was removed from the shared library, so it was removed from your reading list.");
         (await MessagesOf(bystander.Id)).Should().BeEmpty();
     }
 
@@ -107,7 +107,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await MessagesOf(me.Id)).Should().Equal(
-            "\"The Admin's Favorite\" was removed from the shared library, so it's no longer in your favorites.");
+            "\"The Admin's Favorite\" was removed from the shared library, so it was removed from your reading list.");
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await MessagesOf(reserver.Id)).Should().Equal(
             "\"Alma's Hobbit\" was removed, so your request was cancelled.");
         (await MessagesOf(favoriter.Id)).Should().Equal(
-            "\"Alma's Hobbit\" was removed, so it's no longer in your favorites.");
+            "\"Alma's Hobbit\" was removed, so it was removed from your reading list.");
     }
 
     // ---- The owner deletes their own book ----
@@ -174,7 +174,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await MessagesOf(favoriter.Id)).Should().Equal(
-            "\"Boris's Dune\" was removed by its owner, so it's no longer in your favorites.");
+            "\"Boris's Dune\" was removed by its owner, so it was removed from your reading list.");
         (await MessagesOf(owner.Id)).Should().BeEmpty();
     }
 

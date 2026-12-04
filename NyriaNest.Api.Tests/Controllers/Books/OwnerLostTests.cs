@@ -212,6 +212,101 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await HistoryAsync(client, bookId)).Should().NotContain(h => h.Status == BookStatusEnum.Lost);
     }
 
+    // ---- Notifications ----
+
+    // Everyone with a current interaction is told once, the owner excluded, as for a delete (#83),
+    // but saying what happened. Favorites go and open requests are cancelled.
+    [Fact]
+    public async Task MarkLost_TellsWhoFavoritedOrAskedForIt_OnceEach_AndCancelsBoth()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var favoriter = await factory.CreateUserAsync();
+        var requester = await factory.CreateUserAsync();
+        var both = await factory.CreateUserAsync();
+        var bystander = await factory.CreateUserAsync();
+        var bookId = await AddBookAsync(me.Id);
+        await AddFavoriteAsync(bookId, favoriter.Id);
+        await AddFavoriteAsync(bookId, both.Id);
+        var requestId = await AddRequestAsync(bookId, requester.Id);
+        await AddRequestAsync(bookId, both.Id);
+
+        var response = await MarkLostAsync(client, bookId);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await MessagesOf(favoriter.Id)).Should().Equal(
+            "\"Gone missing\" was marked as lost by its owner, so it was removed from your reading list.");
+        (await MessagesOf(requester.Id)).Should().Equal(
+            "\"Gone missing\" was marked as lost by its owner, so your request to borrow it was cancelled.");
+        (await MessagesOf(both.Id)).Should().ContainSingle();
+        (await MessagesOf(me.Id)).Should().BeEmpty();
+        (await MessagesOf(bystander.Id)).Should().BeEmpty();
+        (await factory.WithDbAsync(db => db.FavoriteItems.CountAsync(f => f.BookId == bookId, Ct))).Should().Be(0);
+        (await factory.WithDbAsync(db => db.BorrowRequests.SingleAsync(r => r.Id == requestId, Ct)))
+            .Status.Should().Be(BorrowRequestStatus.Cancelled);
+    }
+
+    // The friend who had it is told their loan ended, whether or not they lost it (that's in the history),
+    // and a friend waiting for it that their request was cancelled
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // lost by the friend
+    public async Task MarkLost_LentToAFriend_TellsThemTheLoanEnded_AndTheQueueIsCancelled(bool lostByFriend)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        var waiting = await factory.CreateUserAsync();
+        var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
+        await AddReservationAsync(bookId, waiting.Id);
+
+        var response = await MarkLostAsync(client, bookId, lostByFriend: lostByFriend);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await MessagesOf(friend.Id)).Should().Equal(
+            "\"Lent out\" was marked as lost by its owner, so your loan was cancelled.");
+        (await MessagesOf(waiting.Id)).Should().Equal(
+            "\"Lent out\" was marked as lost by its owner, so your request was cancelled.");
+        (await factory.WithDbAsync(db => db.ReservationItems.CountAsync(r => r.BookId == bookId, Ct))).Should().Be(0);
+    }
+
+    // For the friend it was a normal return: they're thanked as usual, not told it's lost.
+    // The queue doesn't open, since the book is lost right after.
+    [Fact]
+    public async Task MarkLost_ReturnedFirst_ConfirmsTheFriendsReturn_AndTellsTheQueueItsLost()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        var waiting = await factory.CreateUserAsync();
+        var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
+        await AddReservationAsync(bookId, waiting.Id);
+
+        var response = await MarkLostAsync(client, bookId, returnedFirst: true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await MessagesOf(friend.Id)).Should().Equal(
+            $"{me.UserName} confirmed that \"Lent out\" is back. Thanks for returning it!");
+        (await MessagesOf(waiting.Id)).Should().Equal(
+            "\"Lent out\" was marked as lost by its owner, so your request was cancelled.");
+        (await factory.WithDbAsync(db => db.BorrowRequests.CountAsync(
+            r => r.BookId == bookId && r.Status == BorrowRequestStatus.Requested, Ct))).Should().Be(0);
+    }
+
+    // Found again tells no one: their favorites and requests were already gone, as for an admin's restore
+    [Fact]
+    public async Task Found_TellsNoOne()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var favoriter = await factory.CreateUserAsync();
+        var bookId = await AddBookAsync(me.Id);
+        await AddFavoriteAsync(bookId, favoriter.Id);
+        (await MarkLostAsync(client, bookId)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await MessagesOf(favoriter.Id)).Should().ContainSingle("only the lost message, nothing on found");
+        (await MessagesOf(me.Id)).Should().BeEmpty();
+    }
+
     // ---- Found again ----
 
     [Fact]
@@ -355,6 +450,38 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
+
+    private Task AddFavoriteAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
+    {
+        db.FavoriteItems.Add(new() { BookId = bookId, UserId = userId });
+        await db.SaveChangesAsync(Ct);
+    });
+
+    // A friend waiting for a lent book (#85 10j: a reservation is a friend's request)
+    private Task AddReservationAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
+    {
+        db.ReservationItems.Add(new() { BookId = bookId, UserId = userId, ReservationDate = DateTime.UtcNow.AddDays(-1) });
+        await db.SaveChangesAsync(Ct);
+    });
+
+    // An open request to borrow a book on the shelf
+    private Task<int> AddRequestAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
+    {
+        var request = new BorrowRequest
+        {
+            BookId = bookId,
+            BorrowerId = userId,
+            Status = BorrowRequestStatus.Requested,
+            RequestedAt = DateTime.UtcNow.AddDays(-1),
+            AvailableAt = DateTime.UtcNow.AddDays(-1),
+        };
+        db.BorrowRequests.Add(request);
+        await db.SaveChangesAsync(Ct);
+        return request.Id;
+    });
+
+    private Task<List<string>> MessagesOf(string userId) => factory.WithDbAsync(db =>
+        db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
 
     private Task<CheckedOutItem?> LoanOfAsync(int bookId) => factory.WithDbAsync(db =>
         db.CheckOutItems.AsNoTracking().SingleOrDefaultAsync(c => c.BookId == bookId, Ct));

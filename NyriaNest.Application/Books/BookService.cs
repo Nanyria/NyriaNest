@@ -550,20 +550,32 @@ namespace NyriaNest.Application.Books
                     ?? (await _userRepo.GetByIdAsync<User>(loan.UserId!))?.UserName
                     ?? "";
                 if (returnedFirst)
-                    // Worded as a normal return; the queue and the friend's "return confirmed" don't apply,
-                    // since the book is lost right after
+                {
+                    // For the friend it was a normal return: worded and confirmed as one. The queue doesn't
+                    // open, since the book is lost right after. The loan ends first, so they aren't also
+                    // told it's lost.
                     await AddHistoryByAsync(ownerId, book, BookStatusEnum.Returned, $"Returned by {borrower}");
+                    if (loan.UserId != null)
+                        _notifications.NotifyReturnConfirmed(loan.UserId, book,
+                            (await _userRepo.GetByIdAsync<User>(ownerId))?.UserName ?? "");
+                    EndLoan(book, loan);
+                }
                 else
                     lostNote = lostByFriend ? $"Lost by {borrower}" : $"Lost while lent to {borrower}";
-
-                _dbContext.CheckOutItems.Remove(loan);
-                book.CheckedOutBy = null;
             }
             if (!string.IsNullOrWhiteSpace(notes))
                 lostNote += $": {notes.Trim()}";
 
             book.BookStatus = BookStatusEnum.Lost;
             await AddHistoryByAsync(ownerId, book, BookStatusEnum.Lost, lostNote);
+
+            // Everyone involved is told once, owner excluded, a friend who still has it too ("your loan
+            // was cancelled"), so that's before the loan ends. Then what they had with the book goes.
+            await _notifications.NotifyBookMarkedLostAsync(book);
+            if (book.CheckedOutBy is { } stillLent)
+                EndLoan(book, stillLent);
+            await TakeOutOfCirculationAsync(book);
+
             await _bookRepo.UpdateAsync(book);
             await _bookRepo.SaveAsync();
 
@@ -820,19 +832,7 @@ namespace NyriaNest.Application.Books
             // tell them, then their reservations and favorites go, all in the same save.
             // A restore doesn't bring them back.
             await _notifications.NotifyBookTakenDownAsync(book, status, someoneElses ? notes!.Trim() : null);
-            _dbContext.ReservationItems.RemoveRange(book.Reservations);
-            _dbContext.FavoriteItems.RemoveRange(
-                await _dbContext.FavoriteItems.Where(f => f.BookId == book.BookId).ToListAsync());
-
-            // #85: open requests are cancelled too (the friends were just told); finished ones stay as the record
-            var openRequests = await _dbContext.BorrowRequests
-                .Where(r => r.BookId == book.BookId && r.Status == BorrowRequestStatus.Requested)
-                .ToListAsync();
-            foreach (var request in openRequests)
-            {
-                request.Status = BorrowRequestStatus.Cancelled;
-                request.AnsweredAt = DateTime.UtcNow;
-            }
+            await TakeOutOfCirculationAsync(book);
 
             await _bookRepo.UpdateAsync(book);
             await _bookRepo.SaveAsync();
@@ -876,6 +876,33 @@ namespace NyriaNest.Application.Books
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
             return response;
+        }
+
+        /// <summary>
+        /// A book that is Lost or Removed: its reservations and favorites go and its open requests are
+        /// cancelled, once those people have been told. Finished requests stay as the record. Found again
+        /// or restored doesn't bring them back. Doesn't save.
+        /// </summary>
+        private async Task TakeOutOfCirculationAsync(Book book)
+        {
+            _dbContext.ReservationItems.RemoveRange(book.Reservations);
+            _dbContext.FavoriteItems.RemoveRange(
+                await _dbContext.FavoriteItems.Where(f => f.BookId == book.BookId).ToListAsync());
+
+            var openRequests = await _dbContext.BorrowRequests
+                .Where(r => r.BookId == book.BookId && r.Status == BorrowRequestStatus.Requested)
+                .ToListAsync();
+            foreach (var request in openRequests)
+            {
+                request.Status = BorrowRequestStatus.Cancelled;
+                request.AnsweredAt = DateTime.UtcNow;
+            }
+        }
+
+        private void EndLoan(Book book, CheckedOutItem loan)
+        {
+            _dbContext.CheckOutItems.Remove(loan);
+            book.CheckedOutBy = null;
         }
 
         private async Task AddHistoryByAsync(string? adminUserId, Book book, BookStatusEnum status, string? notes)
