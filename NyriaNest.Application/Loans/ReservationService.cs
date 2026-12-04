@@ -218,6 +218,22 @@ namespace NyriaNest.Application.Loans
             return false;
         }
 
+        // #155: a friend's request that was queued when the book was lent to someone else (#85 10j) became
+        // this reservation, dated with the request's RequestedAt. Leaving the queue withdraws that request,
+        // so it shows as Withdrawn in the friend's history. An older Queued row from an earlier loan has
+        // another date and stays as it is (the request the queue opened then carried it on). Doesn't save.
+        private async Task WithdrawQueuedRequestAsync(string userId, int bookId, DateTime reservedAt)
+        {
+            var queued = await _dbContext.BorrowRequests.FirstOrDefaultAsync(r =>
+                r.BookId == bookId && r.BorrowerId == userId
+                && r.Status == BorrowRequestStatus.Queued && r.RequestedAt == reservedAt);
+            if (queued == null)
+                return;
+
+            queued.Status = BorrowRequestStatus.Withdrawn;
+            queued.AnsweredAt = DateTime.UtcNow;
+        }
+
         public async Task<APIResponse<UserDto>> CancelReservationAsync(string userId, int bookId)
         {
             var response = new APIResponse<UserDto>
@@ -234,8 +250,10 @@ namespace NyriaNest.Application.Loans
 
             if (user != null && book != null)
             {
+                var reservedAt = user.ReservedBooks.FirstOrDefault(r => r.BookId == book.BookId)?.ReservationDate;
                 if (RemoveReservation(user, book))
                 {
+                    await WithdrawQueuedRequestAsync(user.Id, book.BookId, reservedAt!.Value);
 
                     // Returned means "recalculate": Reserved if others are still queued, otherwise Available
                     await _availability.UpdateBookStatusAsync(book, user.Id, BookStatusEnum.Returned, $"Reservation cancelled by {user.UserName}");

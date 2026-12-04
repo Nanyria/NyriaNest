@@ -43,7 +43,7 @@
                 <p class="notifications__message">{{ item.message }}</p>
                 <span class="notifications__date">{{ item.createdAt | date: 'yyyy-MM-dd' }}</span>
               </div>
-              @let link = notificationLink(item.type);
+              @let link = notificationLink(item);
               @if (link) {
                 <a class="nn-btn nn-btn--outline notifications__mark" [routerLink]="link.route" [queryParams]="link.queryParams" (click)="markAsRead(item)">
                   {{ link.label }}
