@@ -403,6 +403,35 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         added.CoverImageKey.Should().BeNull();
     }
 
+    // ---- Where the book sorts ----
+
+    // "Newest first" goes by DateAdded: an edit or a new cover mustn't move the book up
+    [Theory]
+    [InlineData("owner")]
+    [InlineData("admin")]
+    public async Task EditAndUpload_KeepTheDateTheBookWasAdded(string who)
+    {
+        var (client, me) = who == "owner" ? await factory.LoginAsAsync() : await factory.LoginAsAsync(Roles.Admin);
+        var bookId = await AddBookAsync(who == "owner" ? me.Id : null);
+        var added = new DateTime(2024, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        await factory.WithDbAsync(async db =>
+        {
+            var book = await db.Books.SingleAsync(b => b.BookId == bookId, Ct);
+            book.DateAdded = added;
+            await db.SaveChangesAsync(Ct);
+        });
+        var (bookUrl, coverUrl, type) = who == "owner"
+            ? ($"api/my/books/{bookId}", MyCoverUrl(bookId), BookTypeEnums.Paperback)
+            : ($"api/Book/{bookId}", AdminCoverUrl(bookId), BookTypeEnums.EBook);
+
+        var edit = await client.PutAsJsonAsync(bookUrl, EditBody("https://example.com/cover.jpg", "Edited", type), Ct);
+        var upload = await client.PutAsync(coverUrl, TestFiles.Form(Png(), "cover.png"), Ct);
+
+        edit.StatusCode.Should().Be(HttpStatusCode.OK, await edit.Content.ReadAsStringAsync(Ct));
+        upload.StatusCode.Should().Be(HttpStatusCode.OK, await upload.Content.ReadAsStringAsync(Ct));
+        (await BookAsync(bookId)).DateAdded.Should().Be(added);
+    }
+
     // ---- Deleting the book ----
 
     [Fact]
@@ -448,7 +477,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
     // ---- Helpers ----
 
     /// <summary>What the add/edit form sends: every field.</summary>
-    private static object EditBody(string? coverImagePath, string title = "Test book") => new
+    private static object EditBody(string? coverImagePath, string title = "Test book", BookTypeEnums bookType = BookTypeEnums.Paperback) => new
     {
         title,
         author = "Test Author",
@@ -456,7 +485,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         publicationYear = 2020,
         coverImagePath,
         genre = GenreEnums.Fiction,
-        bookType = BookTypeEnums.Paperback,
+        bookType,
         language = LanguageEnums.English,
     };
 

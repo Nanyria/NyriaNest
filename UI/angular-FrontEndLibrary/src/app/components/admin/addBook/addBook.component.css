@@ -453,18 +453,36 @@
   font-size: 0.88rem;
 }
 
-/* Same look as the real drop area with greyed-out text, until cover upload exists */
-.add-book__drop--disabled,
-.add-book__drop--disabled:hover {
-  border-color: var(--nn-border-strong);
-  background-color: var(--nn-field);
-  cursor: not-allowed;
+/* The picked cover picture under the cover row: its name and a Remove link */
+.add-book__cover-picked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--nn-ink-muted);
+  font-size: 0.85rem;
 }
 
-.add-book__drop--disabled > .bi,
-.add-book__drop--disabled .add-book__drop-title,
-.add-book__drop--disabled .add-book__browse {
+.add-book__cover-picked-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-book__cover-remove {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--nn-ink-muted);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.add-book__cover-remove:hover,
+.add-book__cover-remove:focus-visible {
+  color: var(--nn-accent);
 }
 
 /* The real file input stays focusable for keyboard users but is invisible */

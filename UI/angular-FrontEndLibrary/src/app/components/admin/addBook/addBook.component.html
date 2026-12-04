@@ -165,8 +165,9 @@
         <div class="add-book__field">
           <span class="nn-field-label">Cover image <span class="add-book__optional">· optional</span></span>
           <div class="add-book__cover-row">
-            @if (coverUrl && !coverPreviewFailed) {
-              <img class="add-book__cover" [src]="coverUrl" alt="Cover preview" (error)="coverPreviewFailed = true" />
+            <!-- A picked picture, otherwise the pasted URL -->
+            @if (coverPreview && !coverPreviewFailed) {
+              <img class="add-book__cover" [src]="coverPreview" alt="Cover preview" (error)="coverPreviewFailed = true" />
             } @else {
               <!-- Framed landscape placeholder until a cover is set -->
               <div class="add-book__cover add-book__cover--empty" aria-hidden="true">
@@ -181,21 +182,43 @@
               </div>
             }
             <div class="add-book__cover-side">
-              <!-- Cover upload needs a backend endpoint; until then only a URL can be used -->
-              <div class="add-book__drop add-book__drop--disabled" aria-disabled="true" title="Coming soon">
+              <!-- Picking a picture (again) replaces the picked one or the pasted URL -->
+              <label
+                class="add-book__drop"
+                [class.add-book__drop--active]="isDraggingCover"
+                (dragover)="onCoverDragOver($event)"
+                (dragleave)="onCoverDragLeave()"
+                (drop)="onCoverDrop($event)"
+              >
                 <i class="bi bi-image" aria-hidden="true"></i>
                 <span class="add-book__drop-text">
-                  <span class="add-book__drop-title">Drag an image here or <span class="add-book__browse">browse</span> <span class="add-book__soon">Soon</span></span>
-                  <span class="add-book__drop-hint">JPG, PNG or WebP, max 5 MB</span>
+                  @if (isPreparingCover) {
+                    <span class="add-book__drop-title" role="status">Preparing picture…</span>
+                  } @else if (isDraggingCover) {
+                    <span class="add-book__drop-title">Drop to add picture</span>
+                  } @else {
+                    <span class="add-book__drop-title">Drag an image here or <span class="add-book__browse">browse</span></span>
+                  }
+                  <span class="add-book__drop-hint">JPG, PNG or WebP, max 2 MB</span>
                 </span>
-              </div>
+                <input type="file" accept="image/jpeg,image/png,image/webp" class="add-book__file-input" aria-label="Cover image" (change)="onCoverSelected($event)" />
+              </label>
               <div class="add-book__url">
                 <label for="coverImagePath">or paste a URL</label>
                 <input id="coverImagePath" class="nn-input" formControlName="coverImagePath" placeholder="https://…" />
               </div>
             </div>
           </div>
-          @if (coverUrl && coverPreviewFailed) {
+          @if (coverFile) {
+            <span class="add-book__cover-picked">
+              <i class="bi bi-check-circle-fill add-book__file-check" aria-hidden="true"></i>
+              <span class="add-book__cover-picked-name">{{ coverFile.name }}</span>
+              <button type="button" class="add-book__cover-remove" aria-label="Remove picked cover image" (click)="removeCoverFile()">Remove</button>
+            </span>
+          }
+          @if (coverError) {
+            <span class="add-book__error" role="alert">{{ coverError }}</span>
+          } @else if (!coverFile && coverUrl && coverPreviewFailed) {
             <span class="add-book__error">The image could not be loaded. Check the URL.</span>
           }
         </div>
