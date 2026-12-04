@@ -255,8 +255,10 @@ namespace NyriaNest.Application.Loans
                 {
                     await WithdrawQueuedRequestAsync(user.Id, book.BookId, reservedAt!.Value);
 
-                    // Returned means "recalculate": Reserved if others are still queued, otherwise Available
-                    await _availability.UpdateBookStatusAsync(book, user.Id, BookStatusEnum.Returned, $"Reservation cancelled by {user.UserName}");
+                    // Returned means "recalculate": still checked out while lent, otherwise Reserved if
+                    // others are queued, else Available. No history row (#153): a Returned row read as
+                    // the book coming back, and ended the borrower's loan in their loan history.
+                    _availability.GetBookStatus(book, BookStatusEnum.Returned);
 
                     await _userRepo.SaveAsync();
                     await _bookRepo.SaveAsync();

@@ -137,6 +137,10 @@ namespace NyriaNest.Application.Books
             DueDate = book.CheckedOutBy?.ReturnDate,
             ReportedReturnedDate = book.CheckedOutBy?.ReportedReturnedDate,
             RequestedDueDate = book.CheckedOutBy?.RequestedDueDate,
+            WaitingFriends = book.Reservations
+                .OrderBy(r => r.ReservationDate)
+                .Select(r => r.User?.UserName ?? "")
+                .ToList(),
             DateAdded = book.DateAdded,
         }, book);
 

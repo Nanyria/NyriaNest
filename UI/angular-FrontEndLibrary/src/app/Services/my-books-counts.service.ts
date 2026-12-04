@@ -9,12 +9,12 @@ import { isExtensionToAnswer, isReturnToConfirm } from '../Helpers/owned-books';
 const countOf = (res: { isSuccess?: boolean; result?: unknown[] } | null): number | null =>
   res?.isSuccess && Array.isArray(res.result) ? res.result.length : null;
 
-// The counts on the My books tabs (#85 10b): my current loans, my requests
-// (open requests + reservations, as the Requests page lists them), and on Owned
-// books what waits for me to answer (10h: friends asking + returns to confirm, the
-// page's Requests and Returns counters added up; #149 adds extension requests). null = not known (still loading,
-// or a call failed): the tab then shows no count. Pages that change them
-// (withdrawing, reporting or confirming a return, answering a request) call refresh().
+// The counts on the My books tabs (#85 10b): my current loans; on Requests (#153) what
+// friends ask me (to borrow a book, or for more time with one, #149) while there is any,
+// else what I've asked for (open requests + reservations); on Owned books the returns to
+// confirm. null = not known (still loading, or a call failed): the tab then shows no count.
+// Pages that change them (withdrawing, reporting or confirming a return, answering a
+// request) call refresh().
 @Injectable({ providedIn: 'root' })
 export class MyBooksCountsService {
   private borrowRequests = inject(BorrowRequestsService);
@@ -23,6 +23,8 @@ export class MyBooksCountsService {
 
   readonly loans = signal<number | null>(null);
   readonly requests = signal<number | null>(null);
+  /** Requests counts what friends ask me (amber, waits for my answer), not what I asked */
+  readonly requestsToAnswer = signal(false);
   readonly toAnswer = signal<number | null>(null);
 
   refresh() {
@@ -39,20 +41,21 @@ export class MyBooksCountsService {
           const r = countOf(requests);
           const q = countOf(reservations);
           const asking = countOf(incoming);
-          // Returns to confirm and extension requests (#149): both wait for the owner on a loan
-          const returns = ownBooks?.isSuccess
-            ? ownBooks.result.filter(isReturnToConfirm).length + ownBooks.result.filter(isExtensionToAnswer).length
-            : null;
+          const books = ownBooks?.isSuccess ? ownBooks.result : null;
+          const received = asking === null || books === null ? null : asking + books.filter(isExtensionToAnswer).length;
+          const sent = r === null || q === null ? null : r + q;
           return {
             loans: countOf(loans),
-            requests: r === null || q === null ? null : r + q,
-            toAnswer: asking === null || returns === null ? null : asking + returns,
+            requests: received ? received : sent,
+            requestsToAnswer: !!received,
+            toAnswer: books === null ? null : books.filter(isReturnToConfirm).length,
           };
         }),
       )
-      .subscribe(({ loans, requests, toAnswer }) => {
+      .subscribe(({ loans, requests, requestsToAnswer, toAnswer }) => {
         this.loans.set(loans);
         this.requests.set(requests);
+        this.requestsToAnswer.set(requestsToAnswer);
         this.toAnswer.set(toAnswer);
       });
   }

@@ -30,9 +30,11 @@ function linkForType(type: NotificationType): NotificationLink | null {
     case NotificationType.SharingEnded:
       return { route: '/friends', label: 'Open Friends' };
 
-    // The owner (#85): a friend asks, the queue opens again, or a reminder
+    // The owner (#85): a friend asks, the queue opens again, or a reminder. Answered on the
+    // Requests page (#153), as is a request for more time (#149).
     case NotificationType.LoanRequested:
-      return { route: '/my/owned-books', queryParams: { show: 'requests' }, label: 'Answer requests' };
+    case NotificationType.LoanExtensionRequested:
+      return { route: '/my/requests', queryParams: { view: 'received' }, label: 'Answer requests' };
     // The owner: a friend says it's back, or a reminder to confirm
     case NotificationType.ReturnMarked:
       return { route: '/my/owned-books', queryParams: { show: 'returns' }, label: 'Confirm return' };
@@ -41,8 +43,6 @@ function linkForType(type: NotificationType): NotificationLink | null {
     case NotificationType.BookStatusChangedByAdmin:
     // The owner: a lent book is past its due date (#133)
     case NotificationType.LoanOverdue:
-    // The owner: the friend who has the book requests an extension (#149)
-    case NotificationType.LoanExtensionRequested:
       return { route: '/my/owned-books', label: 'Open Owned books' };
 
     // The friend: the owner lent them the book

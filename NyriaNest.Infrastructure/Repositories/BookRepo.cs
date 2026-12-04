@@ -51,9 +51,11 @@ namespace NyriaNest.Infrastructure.Repositories
             .Include(b => b.CheckedOutBy)
                 .ThenInclude(c => c!.User)
             .Include(b => b.Reservations)
+                .ThenInclude(r => r.User)
             .Include(b => b.Owner);
 
-        // With the current loan (and its borrower), for My library's "Lent to …"
+        // With the current loan (and its borrower), for My library's "Lent to …",
+        // and the queue, for the friends waiting for it (#153)
         public async Task<List<Book>> GetOwnedByAsync(string ownerId)
         {
             return await _db.Books
@@ -61,6 +63,8 @@ namespace NyriaNest.Infrastructure.Repositories
                 .Include(b => b.Owner)
                 .Include(b => b.CheckedOutBy)
                     .ThenInclude(c => c!.User)
+                .Include(b => b.Reservations)
+                    .ThenInclude(r => r.User)
                 .Where(b => b.OwnerId == ownerId)
                 .OrderBy(b => b.Title)
                 .ToListAsync();
