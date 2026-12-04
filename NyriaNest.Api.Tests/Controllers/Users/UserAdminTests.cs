@@ -6,6 +6,7 @@ using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Users;
 
@@ -183,14 +184,6 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<string?> IdOf(string userName) => factory.WithDbAsync(db =>
         db.Users.Where(u => u.UserName == userName).Select(u => u.Id).SingleOrDefaultAsync(Ct));
-
-    private static async Task ShouldBeTurnedDown(HttpResponseMessage response, string message)
-    {
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
-        body.GetProperty("errorMessages").EnumerateArray().Select(e => e.GetString())
-            .Should().Contain(message);
-    }
 
     private Task<int> AccountsWithEmail(string email) => factory.WithDbAsync(db =>
         db.Users.CountAsync(u => u.Email == email, Ct));

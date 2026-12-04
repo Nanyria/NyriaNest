@@ -6,6 +6,7 @@ using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -31,7 +32,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
         var mine = await client.GetAsync("api/my/books", Ct);
-        var listed = (await ResultAsync(mine)).EnumerateArray()
+        var listed = (await ResultOf(mine)).EnumerateArray()
             .Single(b => b.GetProperty("bookId").GetInt32() == bookId);
         listed.GetProperty("bookStatus").GetInt32().Should().Be((int)BookStatusEnum.Lost);
     }
@@ -402,18 +403,12 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var response = await client.GetAsync($"api/my/books/{bookId}/history", Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        return (await ResultAsync(response)).EnumerateArray()
+        return (await ResultOf(response)).EnumerateArray()
             .Select(h => new HistoryRow(
                 h.GetProperty("statusHistoryItemId").GetInt32(),
                 (BookStatusEnum)h.GetProperty("bookStatus").GetInt32(),
                 h.GetProperty("notes").GetString()))
             .ToList();
-    }
-
-    private static async Task<JsonElement> ResultAsync(HttpResponseMessage response)
-    {
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return doc.RootElement.GetProperty("result").Clone();
     }
 
     private Task<int> AddBookAsync(string? ownerId, BookStatusEnum? adminStatus = null) =>

@@ -7,6 +7,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Accounts;
 
@@ -53,7 +54,7 @@ public class ProfilePictureTests(ApiFactory factory) : IClassFixture<ApiFactory>
         savedKey.Should().MatchRegex($"^avatars/{me.Id}/[0-9a-f]{{32}}\\.{type}$");
         var url = $"api/{savedKey}";
         (await PictureOf(me.Id)).Should().Be(url);
-        (await ResultOf(response)).Should().Be(url);
+        (await ResultOf(response)).GetString().Should().Be(url);
     }
 
     [Fact]
@@ -275,12 +276,6 @@ public class ProfilePictureTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<string?> PictureOf(string userId) => factory.WithDbAsync(db =>
         db.Users.Where(u => u.Id == userId).Select(u => u.ProfilePictureUrl).SingleAsync(Ct));
-
-    private static async Task<string?> ResultOf(HttpResponseMessage response)
-    {
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return json.RootElement.GetProperty("result").GetString();
-    }
 
     private void AssertNothingSavedFor(string userId) =>
         factory.FileStorage.Verify(

@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Friends;
 
@@ -165,7 +166,4 @@ public class FriendsControllerTests(ApiFactory factory) : IClassFixture<ApiFacto
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return await ResultOf(response);
     }
-
-    private static async Task<JsonElement> ResultOf(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement.GetProperty("result");
 }

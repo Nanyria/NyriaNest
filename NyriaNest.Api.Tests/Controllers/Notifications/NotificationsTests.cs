@@ -6,6 +6,7 @@ using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Notifications;
 
@@ -291,10 +292,4 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static List<string?> Messages(JsonElement page) =>
         page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("message").GetString()).ToList();
-
-    private static async Task<JsonElement> ResultOf(HttpResponseMessage response)
-    {
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return json.RootElement.GetProperty("result").Clone();
-    }
 }

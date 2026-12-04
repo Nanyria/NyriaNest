@@ -4,6 +4,7 @@ using NyriaNest.Api.Tests.TestSupport;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Reviews;
 
@@ -207,10 +208,4 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
         db.ReviewItems.Where(r => r.UserId == userId)
             .Select(r => new SavedReview(r.Id, r.BookId, r.ReviewHeader, r.ReviewText, r.RatingItem == null ? null : r.RatingItem.Rating))
             .ToListAsync(Ct));
-
-    private static async Task<JsonElement> ResultOf(HttpResponseMessage response)
-    {
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return json.RootElement.GetProperty("result").Clone();
-    }
 }

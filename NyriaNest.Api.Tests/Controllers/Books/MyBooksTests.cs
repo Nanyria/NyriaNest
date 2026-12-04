@@ -7,6 +7,7 @@ using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -31,7 +32,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.PostAsJsonAsync("api/my/books", Body(title: "My new book", bookType: type), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
-        var bookId = (await ResultAsync(response)).GetInt32();
+        var bookId = (await ResultOf(response)).GetInt32();
         var book = await BookAsync(bookId);
         book.OwnerId.Should().Be(me.Id);
         book.Title.Should().Be("My new book");
@@ -69,7 +70,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync("api/my/books", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var ids = (await ResultAsync(response)).EnumerateArray().Select(b => b.GetProperty("bookId").GetInt32());
+        var ids = (await ResultOf(response)).EnumerateArray().Select(b => b.GetProperty("bookId").GetInt32());
         ids.Should().Equal(mine);
     }
 
@@ -89,7 +90,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync($"api/my/books/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var book = await ResultAsync(response);
+        var book = await ResultOf(response);
         book.GetProperty("title").GetString().Should().Be("Mine");
         book.TryGetProperty("dateAdded", out var dateAdded).Should().BeTrue("the API should send dateAdded");
         dateAdded.GetDateTime().Should().BeCloseTo(added, TimeSpan.FromSeconds(1));
@@ -111,7 +112,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync("api/my/books", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var books = (await ResultAsync(response)).EnumerateArray().ToList();
+        var books = (await ResultOf(response)).EnumerateArray().ToList();
         books.Select(b => b.GetProperty("bookId").GetInt32()).Should().Equal(lent, onShelf);
 
         var lentOnMidnight = lentOn.ToDateTime(TimeOnly.MinValue);
@@ -136,7 +137,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync("api/my/books", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var books = (await ResultAsync(response)).EnumerateArray()
+        var books = (await ResultOf(response)).EnumerateArray()
             .ToDictionary(b => b.GetProperty("bookId").GetInt32());
         books[reportedBook].GetProperty("lentTo").GetString().Should().Be(anna.UserName);
         books[reportedBook].GetProperty("reportedReturnedDate").GetDateTime().Should().Be(reported);
@@ -147,7 +148,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var one = await client.GetAsync($"api/my/books/{reportedBook}", Ct);
         one.StatusCode.Should().Be(HttpStatusCode.OK, await one.Content.ReadAsStringAsync(Ct));
-        (await ResultAsync(one)).GetProperty("reportedReturnedDate").GetDateTime().Should().Be(reported);
+        (await ResultOf(one)).GetProperty("reportedReturnedDate").GetDateTime().Should().Be(reported);
     }
 
     [Fact]
@@ -163,7 +164,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync($"api/my/books/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        ShouldBeLent(await ResultAsync(response), "Sam", lentOn.ToDateTime(TimeOnly.MinValue));
+        ShouldBeLent(await ResultOf(response), "Sam", lentOn.ToDateTime(TimeOnly.MinValue));
     }
 
     [Fact]
@@ -183,7 +184,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync("api/my/books", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var books = (await ResultAsync(response)).EnumerateArray().ToList();
+        var books = (await ResultOf(response)).EnumerateArray().ToList();
         books.Select(b => b.GetProperty("bookId").GetInt32()).Should().Equal(removed, fine);
         books[0].GetProperty("adminStatus").GetInt32().Should().Be((int)BookStatusEnum.Removed);
         books[1].GetProperty("adminStatus").ValueKind.Should().Be(JsonValueKind.Null);
@@ -208,7 +209,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync($"api/my/books/{bookId}/history", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var entries = (await ResultAsync(response)).EnumerateArray().ToList();
+        var entries = (await ResultOf(response)).EnumerateArray().ToList();
         entries.Select(e => e.GetProperty("notes").GetString()).Should().Equal(
             "Lent to Ruth", "Edited by an admin: Wrong or missing details", "Added");
         entries[1].GetProperty("userID").GetString().Should().Be(admin.Id);
@@ -378,12 +379,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         book.GetProperty("lentTo").GetString().Should().Be(borrower);
         book.GetProperty("lentOn").GetDateTime().Should().BeCloseTo(lentOn, TimeSpan.FromSeconds(1));
         book.GetProperty("dueDate").GetDateTime().Should().BeCloseTo(lentOn.AddMonths(1), TimeSpan.FromSeconds(1));
-    }
-
-    private static async Task<JsonElement> ResultAsync(HttpResponseMessage response)
-    {
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return doc.RootElement.GetProperty("result").Clone();
     }
 
     private Task<int> AddBookAsync(string? ownerId, string title) => factory.WithDbAsync(async db =>

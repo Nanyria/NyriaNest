@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using static NyriaNest.Api.Tests.TestSupport.TestDates;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -257,10 +258,4 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
 
     private Task<BorrowRequestStatus> StatusOf(int requestId) => factory.WithDbAsync(db =>
         db.BorrowRequests.Where(r => r.Id == requestId).Select(r => r.Status).SingleAsync(Ct));
-
-    private static async Task<JsonElement> ResultOf(HttpResponseMessage response)
-    {
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return doc.RootElement.GetProperty("result").Clone();
-    }
 }

@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -64,7 +65,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var book = await BookAsync(bookId);
         book.CoverImageKey.Should().Be(savedKey);
         book.CoverImagePath.Should().MatchRegex(CoverUrlPattern(bookId));
-        (await ResultOf(response)).Should().Be(book.CoverImagePath);
+        (await ResultOf(response)).GetString().Should().Be(book.CoverImagePath);
     }
 
     [Fact]
@@ -508,12 +509,6 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
-
-    private static async Task<string?> ResultOf(HttpResponseMessage response)
-    {
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return json.RootElement.GetProperty("result").GetString();
-    }
 
     private void AssertNothingSavedFor(int bookId) =>
         factory.FileStorage.Verify(

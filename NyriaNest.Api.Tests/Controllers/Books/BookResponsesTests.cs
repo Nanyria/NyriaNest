@@ -9,7 +9,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json.Nodes;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -55,7 +55,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var result = await ResultOf(await admin.GetAsync($"api/Book/{bookId}", Ct));
 
-        result.AsObject().Select(p => p.Key).Should().BeEquivalentTo(EditBookFields);
+        result.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(EditBookFields);
     }
 
     [Fact]
@@ -74,13 +74,13 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var result = await ResultOf(await admin.GetAsync($"api/Book/{bookId}", Ct));
 
-        ((int)result["bookId"]!).Should().Be(bookId);
-        ((string?)result["title"]).Should().Be("Edit me");
-        ((string?)result["bookDescription"]).Should().Be("About the book");
-        ((int)result["bookType"]!).Should().Be((int)BookTypeEnums.EBook);
-        ((bool)result["hasEpub"]!).Should().BeTrue();
-        ((string?)result["epubFileName"]).Should().Be("edit-me.epub");
-        ((long?)result["epubFileSize"]).Should().Be(4321);
+        result.GetProperty("bookId").GetInt32().Should().Be(bookId);
+        result.GetProperty("title").GetString().Should().Be("Edit me");
+        result.GetProperty("bookDescription").GetString().Should().Be("About the book");
+        result.GetProperty("bookType").GetInt32().Should().Be((int)BookTypeEnums.EBook);
+        result.GetProperty("hasEpub").GetBoolean().Should().BeTrue();
+        result.GetProperty("epubFileName").GetString().Should().Be("edit-me.epub");
+        result.GetProperty("epubFileSize").GetInt64().Should().Be(4321);
     }
 
     // ---- Admin status: mark as lost / removed, and restore ----
@@ -95,7 +95,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
             new { status = BookStatusEnum.Removed, notes = "Copyright question" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        ((bool)(await ResultOf(response))).Should().BeTrue();
+        (await ResultOf(response)).GetBoolean().Should().BeTrue();
         (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Removed);
     }
 
@@ -108,7 +108,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.DeleteAsync($"api/Book/{bookId}/admin-status", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        ((bool)(await ResultOf(response))).Should().BeTrue();
+        (await ResultOf(response)).GetBoolean().Should().BeTrue();
         (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Reserved, "the queue is still there");
     }
 
@@ -131,7 +131,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }, Ct);
 
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync(Ct));
-        var id = (int)(await ResultOf(response));
+        var id = (await ResultOf(response)).GetInt32();
         (await factory.WithDbAsync(db => db.Books.Where(b => b.BookId == id).Select(b => b.Title).SingleAsync(Ct))).Should().Be(title);
     }
 
@@ -147,16 +147,13 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.PostAsync("api/Book/ebook", EbookForm(title), Ct);
 
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync(Ct));
-        var id = (int)(await ResultOf(response));
+        var id = (await ResultOf(response)).GetInt32();
         var book = await factory.WithDbAsync(db => db.Books.AsNoTracking().SingleAsync(b => b.BookId == id, Ct));
         book.Title.Should().Be(title);
         book.EpubFileKey.Should().NotBeNull();
     }
 
     // ---- Helpers ----
-
-    private static async Task<JsonNode> ResultOf(HttpResponseMessage response) =>
-        (await response.Content.ReadFromJsonAsync<JsonObject>(Ct))!["result"]!;
 
     private Task<int> AddBookAsync(Action<Book>? setup = null) => factory.WithDbAsync(async db =>
     {

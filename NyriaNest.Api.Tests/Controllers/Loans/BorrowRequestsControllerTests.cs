@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using static NyriaNest.Api.Tests.TestSupport.TestDates;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -327,10 +328,4 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
         await db.SaveChangesAsync(Ct);
         return book.BookId;
     });
-
-    private static async Task<JsonElement> ResultOf(HttpResponseMessage response)
-    {
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return doc.RootElement.GetProperty("result").Clone();
-    }
 }

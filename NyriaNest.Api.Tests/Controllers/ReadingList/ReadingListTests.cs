@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NyriaNest.Api.Tests.TestSupport;
 using System.Net;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
 namespace NyriaNest.Api.Tests.Controllers.ReadingList;
 
@@ -136,10 +137,4 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<List<int>> BooksOnListOf(string userId) => factory.WithDbAsync(db =>
         db.FavoriteItems.Where(f => f.UserId == userId).Select(f => f.BookId).ToListAsync(Ct));
-
-    private static async Task<JsonElement> ResultOf(HttpResponseMessage response)
-    {
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        return json.RootElement.GetProperty("result").Clone();
-    }
 }
