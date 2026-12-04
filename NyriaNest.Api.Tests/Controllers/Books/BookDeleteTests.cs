@@ -24,8 +24,8 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var first = await factory.CreateUserAsync();
         var second = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
-        await AddReservationAsync(bookId, first.Id, daysAgo: 2);
-        await AddReservationAsync(bookId, second.Id, daysAgo: 1);
+        await factory.AddReservationAsync(bookId, first.Id, daysAgo: 2);
+        await factory.AddReservationAsync(bookId, second.Id, daysAgo: 1);
 
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
@@ -41,8 +41,8 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var reader = await factory.CreateUserAsync();
         var deleted = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
         var kept = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
-        await AddReservationAsync(deleted, reader.Id, daysAgo: 1);
-        await AddReservationAsync(kept, reader.Id, daysAgo: 1);
+        await factory.AddReservationAsync(deleted, reader.Id, daysAgo: 1);
+        await factory.AddReservationAsync(kept, reader.Id, daysAgo: 1);
 
         var response = await admin.DeleteAsync($"api/Book/{deleted}", Ct);
 
@@ -66,7 +66,7 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
             db.FavoriteItems.Add(new() { BookId = bookId, UserId = favoriter.Id });
             await db.SaveChangesAsync(Ct);
         });
-        await AddReservationAsync(bookId, reader.Id, daysAgo: 1);
+        await factory.AddReservationAsync(bookId, reader.Id, daysAgo: 1);
 
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
@@ -80,10 +80,4 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- Helpers ----
-
-    private Task AddReservationAsync(int bookId, string userId, int daysAgo) => factory.WithDbAsync(async db =>
-    {
-        db.ReservationItems.Add(new() { BookId = bookId, UserId = userId, ReservationDate = DateTime.UtcNow.AddDays(-daysAgo) });
-        await db.SaveChangesAsync(Ct);
-    });
 }

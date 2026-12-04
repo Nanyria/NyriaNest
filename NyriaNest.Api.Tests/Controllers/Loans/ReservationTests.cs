@@ -32,7 +32,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var first = await FriendOfAsync(owner);
         var (client, me) = await LoggedInFriendOfAsync(owner);
         var bookId = await LentBookAsync(owner, dueInDays: 10);
-        await AddReservationAsync(bookId, first.Id, daysAgo: 1);
+        await factory.AddReservationAsync(bookId, first.Id, daysAgo: 1);
         var due = DateTime.UtcNow.AddDays(10);
 
         var response = await client.PutAsync(ReserveUrl(bookId), null, Ct);
@@ -139,8 +139,8 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await LoggedInFriendOfAsync(owner);
         var next = await FriendOfAsync(owner);
         var bookId = await LentBookAsync(owner, dueInDays: 10);
-        await AddReservationAsync(bookId, me.Id, daysAgo: 2, availableInDays: 10);
-        await AddReservationAsync(bookId, next.Id, daysAgo: 1, availableInDays: 40);
+        await factory.AddReservationAsync(bookId, me.Id, daysAgo: 2, availableInDays: 10);
+        await factory.AddReservationAsync(bookId, next.Id, daysAgo: 1, availableInDays: 40);
 
         var response = await client.PutAsync(UnreserveUrl(bookId), null, Ct);
 
@@ -158,8 +158,8 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await LoggedInFriendOfAsync(owner);
         var other = await FriendOfAsync(owner);
         var bookId = await LentBookAsync(owner, toUserId: holder.Id);
-        await AddReservationAsync(bookId, me.Id, daysAgo: 2);
-        await AddReservationAsync(bookId, other.Id, daysAgo: 1);
+        await factory.AddReservationAsync(bookId, me.Id, daysAgo: 2);
+        await factory.AddReservationAsync(bookId, other.Id, daysAgo: 1);
 
         var response = await client.PutAsync(UnreserveUrl(bookId), null, Ct);
 
@@ -219,7 +219,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var owner = await factory.CreateUserAsync();
         var (client, me) = await LoggedInFriendOfAsync(owner);
         var bookId = await LentBookAsync(owner);
-        await AddReservationAsync(bookId, me.Id, daysAgo: 1);
+        await factory.AddReservationAsync(bookId, me.Id, daysAgo: 1);
 
         var response = await client.PutAsync(UnreserveUrl(bookId), null, Ct);
 
@@ -238,9 +238,9 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var older = await LentBookAsync(owner, title: "Older");
         var newer = await LentBookAsync(owner, title: "Newer");
         var theirs = await LentBookAsync(owner, title: "Theirs");
-        await AddReservationAsync(older, me.Id, daysAgo: 3);
-        await AddReservationAsync(newer, me.Id, daysAgo: 1);
-        await AddReservationAsync(theirs, other.Id, daysAgo: 2);
+        await factory.AddReservationAsync(older, me.Id, daysAgo: 3);
+        await factory.AddReservationAsync(newer, me.Id, daysAgo: 1);
+        await factory.AddReservationAsync(theirs, other.Id, daysAgo: 2);
 
         var response = await client.GetAsync(ListUrl, Ct);
 
@@ -263,11 +263,11 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var annasBook = await LentBookAsync(anna, title: "Anna's");
         var bosBook = await LentBookAsync(bo, title: "Bo's");
         // On Anna's book I'm second: one reserved before me, one after
-        await AddReservationAsync(annasBook, ahead.Id, daysAgo: 5);
-        await AddReservationAsync(annasBook, me.Id, daysAgo: 3);
-        await AddReservationAsync(annasBook, behind.Id, daysAgo: 1);
+        await factory.AddReservationAsync(annasBook, ahead.Id, daysAgo: 5);
+        await factory.AddReservationAsync(annasBook, me.Id, daysAgo: 3);
+        await factory.AddReservationAsync(annasBook, behind.Id, daysAgo: 1);
         // On Bo's book I'm the only one
-        await AddReservationAsync(bosBook, me.Id, daysAgo: 2);
+        await factory.AddReservationAsync(bosBook, me.Id, daysAgo: 2);
 
         var response = await client.GetAsync(ListUrl, Ct);
 
@@ -290,8 +290,8 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var ahead = await FriendOfAsync(owner);
         var (client, me) = await LoggedInFriendOfAsync(owner);
         var bookId = await LentBookAsync(owner, dueInDays: 10);
-        await AddReservationAsync(bookId, ahead.Id, daysAgo: 2, availableInDays: 10);
-        await AddReservationAsync(bookId, me.Id, daysAgo: 1, availableInDays: 40);
+        await factory.AddReservationAsync(bookId, ahead.Id, daysAgo: 2, availableInDays: 10);
+        await factory.AddReservationAsync(bookId, me.Id, daysAgo: 1, availableInDays: 40);
         await factory.WithDbAsync(async db =>
         {
             (await db.Books.FindAsync([bookId], Ct))!.AvailabilityDate = DateTime.UtcNow.AddDays(40);
@@ -376,18 +376,6 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         db.Books.Add(book);
         await db.SaveChangesAsync(Ct);
         return book.BookId;
-    });
-
-    private Task AddReservationAsync(int bookId, string userId, int daysAgo, int? availableInDays = null) => factory.WithDbAsync(async db =>
-    {
-        db.ReservationItems.Add(new()
-        {
-            BookId = bookId,
-            UserId = userId,
-            ReservationDate = DateTime.UtcNow.AddDays(-daysAgo),
-            AvailabilityDate = availableInDays is int d ? DateTime.UtcNow.AddDays(d) : null,
-        });
-        await db.SaveChangesAsync(Ct);
     });
 
     private Task<ReservationItem?> ReservationOf(int bookId, string userId) => factory.WithDbAsync(db =>

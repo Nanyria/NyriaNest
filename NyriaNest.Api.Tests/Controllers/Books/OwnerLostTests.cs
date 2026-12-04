@@ -226,8 +226,8 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var both = await factory.CreateUserAsync();
         var bystander = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(me.Id, title: "Gone missing");
-        await AddFavoriteAsync(bookId, favoriter.Id);
-        await AddFavoriteAsync(bookId, both.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, both.Id);
         var requestId = await AddRequestAsync(bookId, requester.Id);
         await AddRequestAsync(bookId, both.Id);
 
@@ -257,7 +257,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var friend = await factory.CreateUserAsync();
         var waiting = await factory.CreateUserAsync();
         var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
-        await AddReservationAsync(bookId, waiting.Id);
+        await factory.AddReservationAsync(bookId, waiting.Id);
 
         var response = await MarkLostAsync(client, bookId, lostByFriend: lostByFriend);
 
@@ -278,7 +278,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var friend = await factory.CreateUserAsync();
         var waiting = await factory.CreateUserAsync();
         var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
-        await AddReservationAsync(bookId, waiting.Id);
+        await factory.AddReservationAsync(bookId, waiting.Id);
 
         var response = await MarkLostAsync(client, bookId, returnedFirst: true);
 
@@ -298,7 +298,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var favoriter = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(me.Id);
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
         (await MarkLostAsync(client, bookId)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
@@ -434,19 +434,6 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
-
-    private Task AddFavoriteAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
-    {
-        db.FavoriteItems.Add(new() { BookId = bookId, UserId = userId });
-        await db.SaveChangesAsync(Ct);
-    });
-
-    // A friend waiting for a lent book (#85 10j: a reservation is a friend's request)
-    private Task AddReservationAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
-    {
-        db.ReservationItems.Add(new() { BookId = bookId, UserId = userId, ReservationDate = DateTime.UtcNow.AddDays(-1) });
-        await db.SaveChangesAsync(Ct);
-    });
 
     // An open request to borrow a book on the shelf
     private Task<int> AddRequestAsync(int bookId, string userId) => factory.WithDbAsync(async db =>

@@ -30,8 +30,8 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var favoriter = await factory.CreateUserAsync();
         var bystander = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(title: "Frankenstein", status: BookStatusEnum.Reserved);
-        await AddReservationAsync(bookId, reserver.Id);
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddReservationAsync(bookId, reserver.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, "Copyright question");
 
@@ -52,7 +52,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(title: "An E-book Can't Go Missing");
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Gone");
 
@@ -69,7 +69,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(title: "Taken Down, Then Gone");
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
 
         const string removedMessage =
             "\"Taken Down, Then Gone\" was removed from the shared library, so it was removed from your reading list.";
@@ -88,7 +88,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(title: "Back Again");
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
         (await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var response = await admin.DeleteAsync($"api/Book/{bookId}/admin-status", Ct);
@@ -111,7 +111,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var owner = await factory.CreateUserAsync();
         var favoriter = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(owner.Id, title: "Alma's Rebecca");
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, status, notes);
 
@@ -134,9 +134,9 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var reserver = await factory.CreateUserAsync();
         var favoriter = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(owner.Id, title: "Alma's Hobbit");
-        await AddFavoriteAsync(bookId, owner.Id); // the owner's reading list: no second message
-        await AddReservationAsync(bookId, reserver.Id); // left over from before owned books were guarded
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, owner.Id); // the owner's reading list: no second message
+        await factory.AddReservationAsync(bookId, reserver.Id); // left over from before owned books were guarded
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, status, "Reported by the owner");
 
@@ -157,7 +157,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
         var favoriter = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(me.Id, title: "The Admin's Own Book");
-        await AddFavoriteAsync(bookId, favoriter.Id);
+        await factory.AddFavoriteAsync(bookId, favoriter.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, null);
 
@@ -326,18 +326,6 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         };
         return client.SendAsync(request, Ct);
     }
-
-    private Task AddReservationAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
-    {
-        db.ReservationItems.Add(new() { BookId = bookId, UserId = userId, ReservationDate = DateTime.UtcNow.AddDays(-1) });
-        await db.SaveChangesAsync(Ct);
-    });
-
-    private Task AddFavoriteAsync(int bookId, string userId) => factory.WithDbAsync(async db =>
-    {
-        db.FavoriteItems.Add(new() { BookId = bookId, UserId = userId });
-        await db.SaveChangesAsync(Ct);
-    });
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
