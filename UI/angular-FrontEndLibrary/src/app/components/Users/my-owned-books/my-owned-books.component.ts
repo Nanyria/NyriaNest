@@ -23,6 +23,7 @@ import {
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
 import { LoanDialogComponent, LoanDialogMode } from './loan-dialog.component';
+import { LostDialogComponent } from './lost-dialog.component';
 import { OwnedBookRequestRowComponent } from './owned-book-request-row.component';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
@@ -104,7 +105,7 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity:
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, NgTemplateOutlet, LoanDialogComponent, PagerComponent, FilterBarComponent, OwnedBookRequestRowComponent],
+  imports: [RouterLink, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, OwnedBookRequestRowComponent],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {
@@ -324,6 +325,7 @@ export class MyOwnedBooksComponent {
   readonly actionError = signal<string | null>(null);
   readonly history = signal<HistoryState | null>(null);
   readonly loanDialog = signal<{ book: MyBook; mode: LoanDialogMode } | null>(null);
+  readonly lostDialog = signal<MyBook | null>(null);
 
   retry() {
     this.refresh$.next();
@@ -336,7 +338,7 @@ export class MyOwnedBooksComponent {
 
   // ---------- Status ----------
   isWithdrawn(b: MyBook) {
-    return b.adminStatus !== null;
+    return b.adminStatus !== null || b.bookStatus === BookStatusEnum.Lost;
   }
 
   isLent(b: MyBook) {
@@ -348,8 +350,9 @@ export class MyOwnedBooksComponent {
   }
 
   statusLabel(b: MyBook): string {
-    if (b.adminStatus === BookStatusEnum.Lost) return 'Lost';
+    // Removed first: a book can be both, and Removed is the one the owner can't change
     if (b.adminStatus === BookStatusEnum.Removed) return 'Removed by an admin';
+    if (b.bookStatus === BookStatusEnum.Lost) return 'Lost';
     if (this.hasReportedReturn(b)) return "Says it's back";
     if (this.isLent(b)) return `Lent to ${b.lentTo}`;
     return this.isRequested(b) ? 'Requested' : 'At home';
@@ -404,6 +407,44 @@ export class MyOwnedBooksComponent {
     else if (open.mode === 'due-date') this.toast.success(`The due date of "${title}" is changed.`, 'calendar-event');
     else this.toast.success(`"${title}" is back on your shelf.`, 'box-arrow-in-down-left');
     this.afterChange(open.book.bookId);
+  }
+
+  // ---------- Lost / found (#134) ----------
+  /** Lost, and not removed by an admin: the owner can mark it found */
+  isLostOnly(b: MyBook) {
+    return b.bookStatus === BookStatusEnum.Lost && b.adminStatus !== BookStatusEnum.Removed;
+  }
+
+  openLostDialog(book: MyBook) {
+    this.actionError.set(null);
+    this.lostDialog.set(book);
+  }
+
+  onLostDialogClosed(saved: boolean) {
+    const book = this.lostDialog();
+    this.lostDialog.set(null);
+    if (!saved || !book) return;
+    this.toast.success('Marked as lost.', 'question-octagon');
+    this.afterChange(book.bookId);
+  }
+
+  async markFound(b: MyBook) {
+    this.actionError.set(null);
+    const confirmed = await this.confirmDialog.confirm({
+      title: `Found "${b.title}"?`,
+      message: 'It goes back on your shelf.',
+      confirmLabel: 'Found it',
+      icon: 'check-circle',
+    });
+    if (!confirmed) return;
+
+    this.myBooks.markFound(b.bookId).subscribe({
+      next: () => {
+        this.toast.success('Marked as found.', 'check-circle');
+        this.afterChange(b.bookId);
+      },
+      error: (err) => this.actionError.set(err?.error?.errorMessages?.[0] ?? `Couldn't mark "${b.title}" as found.`),
+    });
   }
 
   // ---------- History ----------

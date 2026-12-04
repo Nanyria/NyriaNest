@@ -6,7 +6,7 @@ namespace NyriaNest.Domain.Rules
 {
     /// <summary>
     /// Which books a reader can see (#83, #85): the shared library, their own books, and the books
-    /// of friends who share them (FriendSharing), but none an admin has marked Lost or Removed.
+    /// of friends who share them (FriendSharing), but none that is Lost or that an admin has Removed.
     /// A visitor (userId null) sees the shared library only.
     /// The Library list, a single book (favorites, reviews) and reading an e-book all use this one rule.
     /// </summary>
@@ -18,7 +18,7 @@ namespace NyriaNest.Domain.Rules
         public static Expression<Func<Book, bool>> VisibleTo(string? userId, IQueryable<Friendship> friendships)
         {
             if (userId == null)
-                return b => b.AdminStatus == null && b.OwnerId == null;
+                return b => b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost && b.OwnerId == null;
 
             // Which sharing setting lets a friend see which kind of book. Physical books (paperbacks
             // and hardcovers, as own books are in BookService) need "Share my physical library".
@@ -27,7 +27,7 @@ namespace NyriaNest.Domain.Rules
             // and flips FriendsBooksVisibilityTests.AFriendWhoSharesEverything_TheirEbooksDontShowYet.
             var physicalSharers = friendships.OwnersSharingWith(userId, SharingSetting.PhysicalLibrary);
 
-            return b => b.AdminStatus == null
+            return b => b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost
                 && (b.OwnerId == null
                     || b.OwnerId == userId
                     || ((b.BookType == BookTypeEnums.Paperback || b.BookType == BookTypeEnums.Hardcover)

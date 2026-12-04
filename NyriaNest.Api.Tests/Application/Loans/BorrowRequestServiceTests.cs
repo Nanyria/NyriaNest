@@ -103,8 +103,7 @@ public class BorrowRequestServiceTests : IDisposable
         using (var db = _db.CreateContext())
         {
             var book = await db.Books.SingleAsync(b => b.BookId == _bookId, Ct);
-            book.AdminStatus = adminStatus;
-            book.AdminStatusSetAt = FakeClock.Start;
+            TestData.TakeDown(book, adminStatus);
             await db.SaveChangesAsync(Ct);
         }
 

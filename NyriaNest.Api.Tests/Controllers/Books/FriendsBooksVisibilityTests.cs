@@ -256,6 +256,25 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         books.Should().NotContainKey(bookId);
     }
 
+    // #134: the friend marks their own book lost, so it's gone from my Library; found again, it's back
+    [Fact]
+    public async Task AFriendsBookTheyMarkedLost_DoesntShow_UntilTheyFindItAgain()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var (friendClient, friend) = await factory.LoginAsAsync();
+        await FriendsAsync(friend, me, friendShares: true);
+        var bookId = await AddBookAsync(friend.Id, "Friend's book, lost for a while");
+        (await LibraryAsync(client)).Should().ContainKey(bookId);
+
+        (await friendClient.PostAsync($"api/my/books/{bookId}/lost", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await LibraryAsync(client)).Should().NotContainKey(bookId);
+
+        (await friendClient.PostAsync($"api/my/books/{bookId}/found", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await LibraryAsync(client)).Should().ContainKey(bookId);
+    }
+
     [Fact]
     public async Task AFriendWhoSharesEverything_TheirEbooksDontShowYet()
     {
@@ -386,11 +405,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var book = TestData.Book(title, type);
         book.OwnerId = ownerId;
-        if (adminStatus != null)
-        {
-            book.AdminStatus = adminStatus;
-            book.AdminStatusSetAt = DateTime.UtcNow;
-        }
+        TestData.TakeDown(book, adminStatus);
         db.Books.Add(book);
         await db.SaveChangesAsync(Ct);
         return book.BookId;

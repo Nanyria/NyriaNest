@@ -123,10 +123,14 @@ namespace NyriaNest.Application.Loans
         }
         public Book GetBookStatus(Book book, BookStatusEnum bookStatus)
         {
-            // An admin-set status (Lost/Removed) always wins
-            if (book.AdminStatus is BookStatusEnum.Lost or BookStatusEnum.Removed)
+            // Lost stays Lost until it's found again (#134), and it's checked before Removed so a
+            // book that is both stays Lost once an admin restores it
+            if (book.BookStatus == BookStatusEnum.Lost)
+                return book;
+            // An admin's Removed always wins
+            if (book.AdminStatus == BookStatusEnum.Removed)
             {
-                book.BookStatus = book.AdminStatus.Value;
+                book.BookStatus = BookStatusEnum.Removed;
                 return book;
             }
             // If the book was checked out and the user is now removed

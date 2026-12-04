@@ -53,6 +53,9 @@ namespace NyriaNest.Application.DTOs.Books
         public string? NextInLineName { get; set; }
         public DateTime? ExpectedDate { get; set; }
 
+        // Removed or null (#134): a book can be Lost (BookStatus) and Removed at once
+        public BookStatusEnum? AdminStatus { get; set; }
+
         public string? AdminStatusNotes { get; set; }
 
         // #83: whose book it is (the owner's username); both null = the shared library

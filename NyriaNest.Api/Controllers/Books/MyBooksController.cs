@@ -94,5 +94,25 @@ public class MyBooksController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
+    // #134: the body is optional, so marking a book lost is one click
+    [HttpPost("{bookId:int}/lost")]
+    public async Task<IActionResult> MarkMyBookLost(int bookId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MarkLostRequest? body)
+    {
+        var response = await _bookService.MarkOwnBookLostAsync(bookId, User.GetUserId(), body?.Notes,
+            body?.LostByFriend ?? false, body?.ReturnedFirst ?? false);
+        return StatusCode((int)response.StatusCode, response);
+    }
+
+    // #134: found again, whoever marked it lost; no body
+    [HttpPost("{bookId:int}/found")]
+    public async Task<IActionResult> MarkMyBookFound(int bookId)
+    {
+        var response = await _bookService.MarkOwnBookFoundAsync(bookId, User.GetUserId());
+        return StatusCode((int)response.StatusCode, response);
+    }
+
     public record DeleteMyBookRequest(bool ConfirmLent);
+    // LostByFriend: whoever had it lost it. ReturnedFirst: it came back, then got lost. Not both.
+    public record MarkLostRequest(string? Notes, bool LostByFriend = false, bool ReturnedFirst = false);
 }

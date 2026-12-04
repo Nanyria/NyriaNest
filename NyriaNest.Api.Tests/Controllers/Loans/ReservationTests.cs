@@ -307,7 +307,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var book = TestData.Book(title: title, status: adminStatus ?? BookStatusEnum.CheckedOut);
         book.OwnerId = owner.Id;
-        book.AdminStatus = adminStatus;
+        TestData.TakeDown(book, adminStatus);
         book.AvailabilityDate = DateTime.UtcNow.AddDays(dueInDays);
         db.Books.Add(book);
         await db.SaveChangesAsync(Ct);

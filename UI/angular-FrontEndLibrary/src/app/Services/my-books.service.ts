@@ -51,4 +51,15 @@ export class MyBooksService {
   markReturned(bookId: number, returnedOn: string): Observable<ApiResponse<unknown>> {
     return this.http.post<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/return`, { returnedOn });
   }
+
+  // #134: ends any loan. lostByFriend and returnedFirst only count for a lent book and
+  // can't both be set (400); notes is added to the history row
+  markLost(bookId: number, body: { lostByFriend?: boolean; returnedFirst?: boolean; notes?: string } = {}): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/lost`, body);
+  }
+
+  // #134: found again, whoever marked it lost; the API answers 400 if it isn't lost
+  markFound(bookId: number): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/found`, {});
+  }
 }

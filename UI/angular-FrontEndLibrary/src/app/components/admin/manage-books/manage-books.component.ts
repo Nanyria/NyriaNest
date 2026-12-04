@@ -164,7 +164,8 @@ export class ManageBooksComponent {
   // lent); a physical book is Available, Lent out or Overdue. Reservations aren't
   // shown: owned books can't be reserved any more.
   displayStatus(b: AdminBook): BookStatusEnum {
-    if (this.isWithdrawn(b)) return b.bookStatus;
+    // Removed first: a book can be Lost too (#134), and Removed is the admin's
+    if (this.isWithdrawn(b)) return b.adminStatus === BookStatusEnum.Removed ? BookStatusEnum.Removed : b.bookStatus;
     if (this.isEbook(b)) return b.hasEpub ? BookStatusEnum.Ready : BookStatusEnum.NoFile;
     if (b.borrowerName) return b.isOverdue ? BookStatusEnum.Overdue : BookStatusEnum.CheckedOut;
     return BookStatusEnum.Available;
@@ -216,7 +217,7 @@ export class ManageBooksComponent {
   }
 
   isWithdrawn(b: AdminBook) {
-    return b.bookStatus === BookStatusEnum.Lost || b.bookStatus === BookStatusEnum.Removed;
+    return !!b.adminStatus || b.bookStatus === BookStatusEnum.Lost || b.bookStatus === BookStatusEnum.Removed;
   }
 
   // The pill under the author: whose book it is, or the shared library.
@@ -332,9 +333,13 @@ export class ManageBooksComponent {
     const label = status === BookStatusEnum.Lost ? 'lost' : 'removed';
     const icon = status === BookStatusEnum.Lost ? 'question-circle' : 'archive';
     const title = `Mark "${b.title}" as ${label}?`;
-    const message = b.borrowerName
-      ? `Readers won't see it until you restore it. It stays marked as lent to ${b.borrowerName}.`
-      : "Readers won't see it until you restore it.";
+    // Lost ends the loan (#134); Removed keeps it, to come back with a restore
+    const loan = !b.borrowerName
+      ? ''
+      : status === BookStatusEnum.Lost
+        ? ` The loan to ${b.borrowerName} ends.`
+        : ` It stays marked as lent to ${b.borrowerName}.`;
+    const message = `Readers won't see it until you restore it.${loan}`;
     const success = { message: `"${b.title}" was marked as ${label}.`, icon };
     const fallbackError = `Couldn't mark "${b.title}" as ${label}.`;
 

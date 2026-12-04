@@ -23,11 +23,11 @@ public class GetBookStatusTests
     [Theory]
     [InlineData(BookStatusEnum.Lost)]
     [InlineData(BookStatusEnum.Removed)]
-    public void AdminStatus_WinsOverAnActiveLoan(BookStatusEnum adminStatus)
+    public void LostOrRemoved_WinsOverAnActiveLoan(BookStatusEnum adminStatus)
     {
         var book = TestData.Book();
         book.CheckedOutBy = TestData.Loan(book, TestData.User());
-        book.AdminStatus = adminStatus;
+        TestData.TakeDown(book, adminStatus);
 
         var result = _service.GetBookStatus(book, BookStatusEnum.CheckedOut);
 

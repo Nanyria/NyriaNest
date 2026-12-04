@@ -155,7 +155,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         factory.WithDbAsync(async db =>
         {
             var book = TestData.Book(status: status);
-            book.AdminStatus = adminStatus;
+            TestData.TakeDown(book, adminStatus);
             db.Books.Add(book);
             await db.SaveChangesAsync(Ct);
             return book.BookId;
