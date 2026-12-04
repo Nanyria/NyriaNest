@@ -49,9 +49,7 @@ namespace NyriaNest.Application.Accounts
             if (file.Length > MaxFileSize)
                 return Fail(response, "The picture is larger than 512 KB.");
 
-            // The type comes from the first bytes, never from the name: a renamed
-            // SVG (which can carry script) or any other file is turned away
-            var type = await DetectTypeAsync(file, ct);
+            var type = await ImageTypes.DetectAsync(file, ct);
             if (type is null)
                 return Fail(response, "Only PNG, JPEG and WebP pictures are allowed.");
 
@@ -97,8 +95,8 @@ namespace NyriaNest.Application.Accounts
             if (stream is null)
                 return null;
 
-            var extension = Path.GetExtension(fileName).TrimStart('.');
-            var contentType = Types.First(t => t.Extension == extension).ContentType;
+            // The name matched GeneratedName, so the extension is one ImageTypes knows
+            var contentType = ImageTypes.ContentTypeFor(Path.GetExtension(fileName).TrimStart('.'))!;
             return new ProfilePictureFile(stream, contentType);
         }
 
@@ -119,28 +117,6 @@ namespace NyriaNest.Application.Accounts
             url is not null && url.StartsWith(UrlPrefix + KeyPrefix, StringComparison.Ordinal)
                 ? url[UrlPrefix.Length..]
                 : null;
-
-        private static readonly (string Extension, string ContentType, Func<byte[], bool> Matches)[] Types =
-        [
-            ("png", "image/png", h => h.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })),
-            ("jpg", "image/jpeg", h => h.AsSpan().StartsWith(new byte[] { 0xFF, 0xD8, 0xFF })),
-            ("webp", "image/webp", h => h.Length >= 12 && h.AsSpan(0, 4).SequenceEqual("RIFF"u8) && h.AsSpan(8, 4).SequenceEqual("WEBP"u8)),
-        ];
-
-        private static async Task<(string Extension, string ContentType)?> DetectTypeAsync(UploadedFile file, CancellationToken ct)
-        {
-            var header = new byte[12];
-            await using var stream = file.OpenReadStream();
-            var read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
-            var start = header[..read];
-
-            foreach (var type in Types)
-            {
-                if (type.Matches(start))
-                    return (type.Extension, type.ContentType);
-            }
-            return null;
-        }
 
         private static APIResponse<string> Fail(APIResponse<string> response, string message)
         {

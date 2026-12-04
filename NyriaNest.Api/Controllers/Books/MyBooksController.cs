@@ -17,11 +17,13 @@ public class MyBooksController : ControllerBase
 {
     private readonly IBookService _bookService;
     private readonly ILoanService _loanService;
+    private readonly ICoverImageService _covers;
 
-    public MyBooksController(IBookService bookService, ILoanService loanService)
+    public MyBooksController(IBookService bookService, ILoanService loanService, ICoverImageService covers)
     {
         _bookService = bookService;
         _loanService = loanService;
+        _covers = covers;
     }
 
     [HttpGet]
@@ -49,6 +51,18 @@ public class MyBooksController : ControllerBase
     public async Task<IActionResult> UpdateMyBook(int bookId, [FromBody] SlimBookDto book)
     {
         var response = await _bookService.UpdateOwnBookAsync(bookId, User.GetUserId(), book);
+        return StatusCode((int)response.StatusCode, response);
+    }
+
+    // #37: upload my book's cover (JPEG, PNG or WebP). Returns its URL, which is now the cover.
+    // The request limit leaves room above the service's 2 MB, so a slightly too large
+    // file gets the service's clear message instead of a bare 413.
+    [HttpPut("{bookId:int}/cover")]
+    [RequestSizeLimit(CoverImageService.MaxFileSize + 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = CoverImageService.MaxFileSize + 1024 * 1024)]
+    public async Task<IActionResult> UploadMyBookCover(int bookId, IFormFile? file, CancellationToken ct)
+    {
+        var response = await _covers.UploadAsync(bookId, User.GetUserId(), file?.ToUploadedFile(), ct);
         return StatusCode((int)response.StatusCode, response);
     }
 

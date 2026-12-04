@@ -20,7 +20,10 @@ namespace NyriaNest.Domain.Entities
         public required string Author { get; set; }
         public string? BookDescription { get; set; }
         public int PublicationYear { get; set; }
+        // The cover's URL: a pasted URL, or for an upload "api/Library/{bookId}/cover?v=…" (#37)
         public string? CoverImagePath { get; set; }
+        // Where an uploaded cover's file is stored; null for a pasted URL. Never sent to the browser.
+        public string? CoverImageKey { get; set; }
 
         // Classification
         public GenreEnums Genre { get; set; }

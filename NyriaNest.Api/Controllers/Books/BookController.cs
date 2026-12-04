@@ -19,10 +19,12 @@ public class BookController : ControllerBase
 {
     private readonly IBookService _bookService;
     private readonly ILoanService _loanService;
-    public BookController(IBookService bookService, ILoanService loanService)
+    private readonly ICoverImageService _covers;
+    public BookController(IBookService bookService, ILoanService loanService, ICoverImageService covers)
     {
         _bookService = bookService;
         _loanService = loanService;
+        _covers = covers;
     }
 
     /// <summary>Admin catalogue with search, filters, sorting and paging.</summary>
@@ -72,6 +74,17 @@ public class BookController : ControllerBase
     public async Task<IActionResult> UpdateBookInfo(int bookId, [FromBody] BookEditRequest bookInfo)
     {
         var response = await _bookService.UpdateBookInfoAsync(bookId, bookInfo, User.GetUserId(), bookInfo.Reason);
+        return StatusCode((int)response.StatusCode, response);
+    }
+
+    // #37: any book's cover, someone's own book included. No reason here: on the edit page
+    // the cover is uploaded right after the save, which already carries it.
+    [HttpPut("{bookId:int}/cover")]
+    [RequestSizeLimit(CoverImageService.MaxFileSize + 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = CoverImageService.MaxFileSize + 1024 * 1024)]
+    public async Task<IActionResult> UploadCover(int bookId, IFormFile? file, CancellationToken ct)
+    {
+        var response = await _covers.UploadAsync(bookId, ownerId: null, file?.ToUploadedFile(), ct);
         return StatusCode((int)response.StatusCode, response);
     }
 
