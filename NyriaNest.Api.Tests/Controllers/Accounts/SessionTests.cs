@@ -129,8 +129,8 @@ public class SessionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var anonymous = factory.CreateClient();
         (await anonymous.PostAsJsonAsync("api/Auth/forgot-password", new { email = user.Email }, Ct)).EnsureSuccessStatusCode();
         var link = factory.Email.Invocations
-            .Where(i => i.Method.Name == "SendPasswordResetEmailAsync" && (string)i.Arguments[0] == user.Email)
-            .Select(i => (string)i.Arguments[2]).Last();
+            .Where(i => i.Method.Name == "SendPasswordResetEmailAsync" && Equals(i.Arguments[0], user.Email))
+            .Select(i => (string)i.Arguments[2]!).Last();
         var query = HttpUtility.ParseQueryString(new Uri(link).Query);
 
         var reset = await anonymous.PostAsJsonAsync("api/Auth/reset-password",

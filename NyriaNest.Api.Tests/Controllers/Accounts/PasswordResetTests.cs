@@ -204,8 +204,8 @@ public class PasswordResetTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private string SentLinkFor(string email) =>
         factory.Email.Invocations
             .Where(i => i.Method.Name == nameof(NyriaNest.Application.Interfaces.IEmailService.SendPasswordResetEmailAsync)
-                        && (string)i.Arguments[0] == email)
-            .Select(i => (string)i.Arguments[2])
+                        && Equals(i.Arguments[0], email))
+            .Select(i => (string)i.Arguments[2]!)
             .Last();
 
     // Asks for a link and takes email and token out of it, like the reset page does
