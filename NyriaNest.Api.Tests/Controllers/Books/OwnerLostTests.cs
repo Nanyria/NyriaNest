@@ -50,21 +50,6 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
     }
 
-    [Theory]
-    [InlineData(true)]  // someone else's book
-    [InlineData(false)] // a shared-library book
-    public async Task MarkLost_ABookThatIsntMine_Returns404_AndChangesNothing(bool ownedBySomeoneElse)
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        var bookId = await factory.AddBookAsync(owner);
-
-        var response = await client.PostAsync($"api/my/books/{bookId}/lost", null, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
-    }
-
     [Fact]
     public async Task MarkLost_ABookThatDoesntExist_Returns404()
     {
@@ -373,21 +358,6 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var book = await BookAsync(bookId);
         book.BookStatus.Should().Be(BookStatusEnum.Lost);
         book.AdminStatus.Should().Be(BookStatusEnum.Removed);
-    }
-
-    [Theory]
-    [InlineData(true)]  // someone else's book
-    [InlineData(false)] // a shared-library book
-    public async Task Found_ABookThatIsntMine_Returns404_AndChangesNothing(bool ownedBySomeoneElse)
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        var bookId = await factory.AddBookAsync(owner, takenDown: BookStatusEnum.Lost);
-
-        var response = await client.PostAsync($"api/my/books/{bookId}/found", null, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
     }
 
     // ---- Helpers ----

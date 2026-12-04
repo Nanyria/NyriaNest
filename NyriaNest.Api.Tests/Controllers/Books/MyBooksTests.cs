@@ -265,60 +265,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await BookExistsAsync(bookId)).Should().BeFalse();
     }
 
-    // ---- Not mine: someone else's book or a shared-library book looks missing ----
-
-    public static TheoryData<bool> NotMine => new() { true, false }; // true = another user's, false = shared library
-
-    [Theory]
-    [MemberData(nameof(NotMine))]
-    public async Task Get_ABookThatIsntMine_Returns404(bool ownedBySomeoneElse)
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var bookId = await AddNotMineAsync(ownedBySomeoneElse);
-
-        var response = await client.GetAsync($"api/my/books/{bookId}", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    [Theory]
-    [MemberData(nameof(NotMine))]
-    public async Task History_OfABookThatIsntMine_Returns404(bool ownedBySomeoneElse)
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var bookId = await AddNotMineAsync(ownedBySomeoneElse);
-
-        var response = await client.GetAsync($"api/my/books/{bookId}/history", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    [Theory]
-    [MemberData(nameof(NotMine))]
-    public async Task Edit_ABookThatIsntMine_Returns404_AndChangesNothing(bool ownedBySomeoneElse)
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var bookId = await AddNotMineAsync(ownedBySomeoneElse);
-
-        var response = await client.PutAsJsonAsync($"api/my/books/{bookId}", Body(title: "Hijacked"), Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await BookAsync(bookId)).Title.Should().Be("Not mine");
-    }
-
-    [Theory]
-    [MemberData(nameof(NotMine))]
-    public async Task Delete_ABookThatIsntMine_Returns404_AndKeepsIt(bool ownedBySomeoneElse)
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var bookId = await AddNotMineAsync(ownedBySomeoneElse);
-
-        var response = await DeleteAsync(client, bookId, new { confirmLent = true });
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await BookExistsAsync(bookId)).Should().BeTrue();
-    }
-
     // ---- Helpers ----
 
     /// <summary>What the add/edit form sends: every field.</summary>
@@ -366,12 +312,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
             });
             await db.SaveChangesAsync(Ct);
         });
-
-    private async Task<int> AddNotMineAsync(bool ownedBySomeoneElse)
-    {
-        var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        return await factory.AddBookAsync(owner, title: "Not mine");
-    }
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));

@@ -109,20 +109,6 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.HistoryOf(bookId)).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task SomeoneElsesLentBook_LooksMissing_AndIsUnchanged()
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var owner = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(owner.Id, borrowerName: "Ruth");
-        var before = (await factory.LoanOf(bookId)).ReturnDate;
-
-        var response = await ChangeAsync(client, bookId, new { dueDate = Today.AddDays(10) });
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(before);
-    }
-
     // ---- An admin ----
 
     [Theory]

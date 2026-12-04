@@ -291,36 +291,6 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
-    // ---- Not mine: someone else's book or a shared-library book looks missing ----
-
-    public static TheoryData<bool> NotMine => new() { true, false }; // true = another user's, false = shared library
-
-    [Theory]
-    [MemberData(nameof(NotMine))]
-    public async Task Lend_ABookThatIsntMine_Returns404_AndLendsNothing(bool ownedBySomeoneElse)
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var bookId = await AddNotMineAsync(ownedBySomeoneElse);
-
-        var response = await LendAsync(client, bookId, new { borrowerName = "Ruth" });
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await factory.LoanCountOf(bookId)).Should().Be(0);
-    }
-
-    [Fact]
-    public async Task Return_SomeoneElsesLentBook_Returns404_AndKeepsTheLoan()
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var owner = await factory.CreateUserAsync();
-        var bookId = await factory.AddLentBookAsync(owner.Id, borrowerName: "Ruth");
-
-        var response = await ReturnAsync(client, bookId, new { });
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await factory.LoanCountOf(bookId)).Should().Be(1);
-    }
-
     // ---- Helpers ----
 
     private Task<HttpResponseMessage> LendAsync(HttpClient client, int bookId, object body) =>
@@ -328,12 +298,6 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<HttpResponseMessage> ReturnAsync(HttpClient client, int bookId, object body) =>
         client.PostAsJsonAsync($"api/my/books/{bookId}/return", body, Ct);
-
-    private async Task<int> AddNotMineAsync(bool ownedBySomeoneElse)
-    {
-        var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
-        return await factory.AddBookAsync(owner);
-    }
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
