@@ -72,6 +72,21 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.ReservationCountOf(bookId, me.Id)).Should().Be(0);
     }
 
+    [Fact]
+    public async Task Reserve_MyOwnBook_Returns400_AndChangesNothing()
+    {
+        // #85: was 409. Lent to a name, so only the own-book rule can refuse it
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await LentBookAsync(me);
+
+        var response = await client.PutAsync(ReserveUrl(bookId), null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("This is your own book.");
+        (await factory.ReservationCountOf(bookId)).Should().Be(0);
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.CheckedOut);
+    }
+
     // #85: was 409 ("This book isn't available."). A friend's book an admin took down can't be
     // seen any more, so it looks missing, as in the Library.
     [Theory]
