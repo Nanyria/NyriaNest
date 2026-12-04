@@ -33,5 +33,11 @@ namespace NyriaNest.Domain.Entities
 
         // #85: when the owner was last reminded about an unconfirmed return (every 14 days)
         public DateTime? ReturnReminderSentAt { get; set; }
+
+        // #149: the friend asks to extend the loan until this date (midnight UTC), and when they
+        // asked. One open request per loan: asking again replaces it; an answer clears both, and the
+        // request ends with the loan.
+        public DateTime? RequestedDueDate { get; set; }
+        public DateTime? ExtensionRequestedAt { get; set; }
     }
 }

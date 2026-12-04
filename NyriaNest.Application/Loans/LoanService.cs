@@ -57,6 +57,25 @@ namespace NyriaNest.Application.Loans
 
         /// <summary>An admin changes a lent book's due date. Needs a reason unless it's the admin's own book; the owner is told.</summary>
         Task<APIResponse<bool>> ChangeDueDateAsAdminAsync(int bookId, string adminId, AdminChangeDueDateRequest request);
+
+        /// <summary>
+        /// The friend who has the book asks to extend the loan until a date after the current due date (#149);
+        /// asking again replaces the date. The owner is told. A book that isn't lent to the user looks missing (404).
+        /// </summary>
+        Task<APIResponse<bool>> RequestExtensionAsync(int bookId, string borrowerId, RequestExtensionRequest request);
+
+        /// <summary>The owner approves the open request: the due date changes as in #133, to the requested date unless
+        /// the owner gives one. The friend is told. No open request: 409. Someone else's book looks missing (404).</summary>
+        Task<APIResponse<bool>> ApproveOwnExtensionAsync(int bookId, string ownerId, ApproveExtensionRequest request);
+
+        /// <summary>The owner declines the open request: the due date stays, and the friend is told.</summary>
+        Task<APIResponse<bool>> DeclineOwnExtensionAsync(int bookId, string ownerId);
+
+        /// <summary>An admin approves a request. Needs a reason unless it's the admin's own book; the owner is told.</summary>
+        Task<APIResponse<bool>> ApproveExtensionAsAdminAsync(int bookId, string adminId, AdminApproveExtensionRequest request);
+
+        /// <summary>An admin declines a request. Needs a reason unless it's the admin's own book; the owner is told.</summary>
+        Task<APIResponse<bool>> DeclineExtensionAsAdminAsync(int bookId, string adminId, AdminDeclineExtensionRequest request);
     }
 
     public class LoanService : ILoanService
@@ -216,6 +235,53 @@ namespace NyriaNest.Application.Loans
             return failure ?? await ChangeDueDateAsActorAsync(book!, adminId, request.DueDate, request.Reason);
         }
 
+        public async Task<APIResponse<bool>> RequestExtensionAsync(int bookId, string borrowerId, RequestExtensionRequest request)
+        {
+            var book = await _bookRepo.GetByIdAsync(bookId);
+            var loan = book?.CheckedOutBy;
+            if (book == null || loan == null || loan.UserId != borrowerId)
+                return NotFound(bookId);
+            if (request.DueDate is not { } wanted)
+                return Failure(HttpStatusCode.BadRequest, "Choose the date you'd like to keep it until.");
+            if (wanted <= DateOnly.FromDateTime(loan.ReturnDate))
+                return Failure(HttpStatusCode.BadRequest, "Choose a date after the current due date.");
+
+            // One open request per loan: asking again replaces the date
+            loan.RequestedDueDate = wanted.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            loan.ExtensionRequestedAt = DateTime.UtcNow;
+            _notifications.NotifyExtensionRequested(book, loan.User?.UserName ?? "", wanted);
+
+            return await SaveAsync(book, "asked to be extended");
+        }
+
+        public async Task<APIResponse<bool>> ApproveOwnExtensionAsync(int bookId, string ownerId, ApproveExtensionRequest request)
+        {
+            var book = await GetOwnAsync(bookId, ownerId);
+            return book == null
+                ? NotFound(bookId)
+                : await AnswerExtensionAsActorAsync(book, ownerId, approve: true, request.DueDate, reason: null);
+        }
+
+        public async Task<APIResponse<bool>> DeclineOwnExtensionAsync(int bookId, string ownerId)
+        {
+            var book = await GetOwnAsync(bookId, ownerId);
+            return book == null
+                ? NotFound(bookId)
+                : await AnswerExtensionAsActorAsync(book, ownerId, approve: false, dueDate: null, reason: null);
+        }
+
+        public async Task<APIResponse<bool>> ApproveExtensionAsAdminAsync(int bookId, string adminId, AdminApproveExtensionRequest request)
+        {
+            var (book, failure) = await GetOwnedBookAsync(bookId);
+            return failure ?? await AnswerExtensionAsActorAsync(book!, adminId, approve: true, request.DueDate, request.Reason);
+        }
+
+        public async Task<APIResponse<bool>> DeclineExtensionAsAdminAsync(int bookId, string adminId, AdminDeclineExtensionRequest request)
+        {
+            var (book, failure) = await GetOwnedBookAsync(bookId);
+            return failure ?? await AnswerExtensionAsActorAsync(book!, adminId, approve: false, dueDate: null, request.Reason);
+        }
+
         public async Task<APIResponse<bool>> ReportReturnedAsync(int bookId, string borrowerId, ReturnBookRequest request)
         {
             var book = await _bookRepo.GetByIdAsync(bookId);
@@ -340,7 +406,40 @@ namespace NyriaNest.Application.Loans
 
         // #133: one row (still CheckedOut: the book stays lent); a friend who has it is told,
         // and the owner when an admin changed it
-        private async Task<APIResponse<bool>> ChangeDueDateAsActorAsync(Book book, string actorId, DateOnly? dueDate, string? reason)
+        // #149: approving goes through #133's due-date change, which tells the friend with the answer
+        // instead of "due date changed"; declining leaves the date and writes no history row
+        private async Task<APIResponse<bool>> AnswerExtensionAsActorAsync(Book book, string actorId, bool approve,
+            DateOnly? dueDate, string? reason)
+        {
+            var loan = book.CheckedOutBy;
+            if (loan == null)
+                return Failure(HttpStatusCode.Conflict, "This book isn't lent out.");
+            if (loan.RequestedDueDate is not { } requestedAt || loan.UserId is not { } borrowerId)
+                return Failure(HttpStatusCode.Conflict, "There's no request to extend this loan.");
+
+            var someoneElses = IsSomeoneElses(book, actorId);
+            if (someoneElses && string.IsNullOrWhiteSpace(reason))
+                return Failure(HttpStatusCode.BadRequest, ReasonMessage);
+
+            var borrower = loan.User?.UserName ?? "";
+            var answeredBy = someoneElses ? "An admin" : book.Owner?.UserName ?? "The owner";
+            loan.RequestedDueDate = null;
+            loan.ExtensionRequestedAt = null;
+
+            if (approve)
+                return await ChangeDueDateAsActorAsync(book, actorId, dueDate ?? DateOnly.FromDateTime(requestedAt), reason,
+                    tellBorrower: newDate => _notifications.NotifyExtensionApproved(borrowerId, book, answeredBy, newDate),
+                    asked: $" (extension asked by {borrower})");
+
+            _notifications.NotifyExtensionDeclined(borrowerId, book, answeredBy, DateOnly.FromDateTime(loan.ReturnDate));
+            if (someoneElses)
+                _notifications.NotifyOwnerOfAdminExtensionDecline(book, borrower, reason!.Trim());
+            return await SaveAsync(book, "kept its due date");
+        }
+
+        // tellBorrower replaces the "due date changed" notification (#149); asked is added to the history note
+        private async Task<APIResponse<bool>> ChangeDueDateAsActorAsync(Book book, string actorId, DateOnly? dueDate, string? reason,
+            Action<DateOnly>? tellBorrower = null, string asked = "")
         {
             var loan = book.CheckedOutBy;
             if (loan == null)
@@ -360,9 +459,11 @@ namespace NyriaNest.Application.Loans
             _availability.RecalculateAvailabilityDates(book); // the book's date, and any queue's estimates
 
             var borrower = loan.BorrowerName ?? loan.User?.UserName ?? "";
-            var notes = $"Due date changed to {newDate.ToString(DateFormat)}" + ByAnAdmin(someoneElses, reason);
+            var notes = $"Due date changed to {newDate.ToString(DateFormat)}" + asked + ByAnAdmin(someoneElses, reason);
             AddHistory(book, actorId, BookStatusEnum.CheckedOut, notes, DateTime.UtcNow);
-            if (loan.UserId != null)
+            if (tellBorrower != null)
+                tellBorrower(newDate);
+            else if (loan.UserId != null)
                 _notifications.NotifyLoanDueDateChanged(loan.UserId, book,
                     someoneElses ? "An admin" : book.Owner?.UserName ?? "The owner", newDate);
             if (someoneElses)

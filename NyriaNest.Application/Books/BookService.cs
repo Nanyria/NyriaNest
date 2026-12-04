@@ -136,6 +136,7 @@ namespace NyriaNest.Application.Books
             LentOn = book.CheckedOutBy?.CheckOutDate,
             DueDate = book.CheckedOutBy?.ReturnDate,
             ReportedReturnedDate = book.CheckedOutBy?.ReportedReturnedDate,
+            RequestedDueDate = book.CheckedOutBy?.RequestedDueDate,
             DateAdded = book.DateAdded,
         }, book);
 

@@ -44,6 +44,27 @@ namespace NyriaNest.Application.DTOs.Books
         [Required] DateOnly? DueDate,
         [MaxLength(BookChangeReason.MaxLength)] string? Reason);
 
+    /// <summary>
+    /// The body of PUT api/UserActions/request-extension/{bookId} (#149): the friend asks to extend
+    /// the loan until this date, after the current due date.
+    /// </summary>
+    public record RequestExtensionRequest([Required] DateOnly? DueDate);
+
+    /// <summary>
+    /// The body of PUT api/my/books/{id}/extension/approve (#149), optional: left out, the date the
+    /// friend asked for; otherwise the owner's own date, with #133's rules.
+    /// </summary>
+    public record ApproveExtensionRequest(DateOnly? DueDate);
+
+    /// <summary>The body of PUT api/Book/{id}/extension/approve: the owner's request plus a reason, as for lending.</summary>
+    public record AdminApproveExtensionRequest(
+        DateOnly? DueDate,
+        [MaxLength(BookChangeReason.MaxLength)] string? Reason);
+
+    /// <summary>The body of PUT api/Book/{id}/extension/decline: a reason, unless it's the admin's own book.</summary>
+    public record AdminDeclineExtensionRequest(
+        [MaxLength(BookChangeReason.MaxLength)] string? Reason);
+
     public static class BorrowerNameLimit
     {
         public const int MaxLength = 100; // CheckedOutItem.BorrowerName's column
