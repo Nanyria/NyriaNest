@@ -422,6 +422,19 @@ namespace NyriaNest.Application.Books
                     }
                 }
 
+                // The same for an uploaded cover (#37); a pasted URL has no file
+                if (bookToDelete.CoverImageKey is not null)
+                {
+                    try
+                    {
+                        await _fileStorage.DeleteAsync(bookToDelete.CoverImageKey);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Could not delete cover {Key} for deleted book {BookId}.", bookToDelete.CoverImageKey, bookToDelete.BookId);
+                    }
+                }
+
                 // No entity in the response: it's deleted, and its navigations would loop
                 response.Result = true;
                 response.IsSuccess = true;
@@ -651,7 +664,16 @@ namespace NyriaNest.Application.Books
                     existingBook.PublicationYear = updatedBook.PublicationYear;
                     existingBook.BookDescription = string.IsNullOrWhiteSpace(updatedBook.BookDescription) ? null : updatedBook.BookDescription.Trim();
                     existingBook.BookType = updatedBook.BookType;
-                    existingBook.CoverImagePath = string.IsNullOrWhiteSpace(updatedBook.CoverImagePath) ? null : updatedBook.CoverImagePath.Trim();
+                    // A cover is a pasted URL or an upload (#37). Sending back the current URL keeps
+                    // the upload; anything else replaces it, and only this book's own file is deleted.
+                    var newCover = string.IsNullOrWhiteSpace(updatedBook.CoverImagePath) ? null : updatedBook.CoverImagePath.Trim();
+                    string? droppedCoverKey = null;
+                    if (newCover != existingBook.CoverImagePath && existingBook.CoverImageKey is not null)
+                    {
+                        droppedCoverKey = existingBook.CoverImageKey;
+                        existingBook.CoverImageKey = null;
+                    }
+                    existingBook.CoverImagePath = newCover;
 
                     // Only e-books can have an EPUB, so changing the type drops the file.
                     // The edit page warns the admin before saving.
@@ -689,6 +711,19 @@ namespace NyriaNest.Application.Books
                         catch (Exception ex)
                         {
                             _logger.LogWarning(ex, "Could not delete EPUB {Key} after book {BookId} stopped being an e-book.", droppedEpubKey, id);
+                        }
+                    }
+
+                    // An upload replaced by a pasted URL or cleared: its file goes too
+                    if (droppedCoverKey is not null)
+                    {
+                        try
+                        {
+                            await _fileStorage.DeleteAsync(droppedCoverKey);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Could not delete cover {Key} after book {BookId} got another cover.", droppedCoverKey, id);
                         }
                     }
 

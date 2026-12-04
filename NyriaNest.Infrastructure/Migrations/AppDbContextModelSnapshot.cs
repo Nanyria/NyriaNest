@@ -190,6 +190,9 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Property<int>("BookType")
                         .HasColumnType("int");
 
+                    b.Property<string>("CoverImageKey")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CoverImagePath")
                         .HasColumnType("nvarchar(max)");
 

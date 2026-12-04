@@ -54,6 +54,13 @@ export class BookService {
     return this.http.post<ApiResponse<string>>(`${this.apiUrl}/${bookID}/epub`, formData);
   }
 
+  // Uploads a cover for any book (admin); the result is its URL, already saved on the book
+  uploadCover(bookID: string, cover: Blob, fileName: string): Observable<ApiResponse<string>> {
+    const formData = new FormData();
+    formData.append('file', cover, fileName);
+    return this.http.put<ApiResponse<string>>(`${this.apiUrl}/${bookID}/cover`, formData);
+  }
+
   // The EPUB as a file; through HttpClient so the login token goes along
   downloadEpub(bookID: string): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/${bookID}/epub`, { responseType: 'blob' });

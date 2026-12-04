@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, ElementRef, HostListener, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ElementRef, HostListener, inject } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -8,7 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
 import { BookService } from '../../../Services/book.services';
 import { HasUnsavedChanges } from '../../../Services/unsaved-changes.guard';
@@ -18,6 +18,7 @@ import { MyBooksService } from '../../../Services/my-books.service';
 import { AuthService } from '../../../Services/auth.service';
 import { OTHER_REASON, REASON_MAX_LENGTH, REASON_PRESETS } from '../../layout/reason-dialog/reason-dialog.component';
 import { EditBookDto, SlimBookDto } from '../../../Models/interfaces';
+import { CoverError, prepareCoverImage } from '../../../Helpers/cover-image';
 import {
   GenreEnums,
   GenreDisplayNames,
@@ -84,6 +85,18 @@ const FIELDS: FieldRef[] = [
   { controls: ['reasonOther'], focus: '#reasonOther' },
 ];
 
+// A picked cover, shrunk and ready to upload; name is the picked file's own name
+type PreparedCover = { blob: Blob; fileName: string; name: string };
+
+// A file request made after the details are saved
+type FileUpload = { what: 'epub' | 'cover'; request: Observable<unknown> };
+
+// The API's own messages, or a general one when it sent none
+function serverMessages(err: any): string[] {
+  const messages: string[] = err?.error?.errorMessages ?? [];
+  return messages.length ? messages : ['Something went wrong. Please try again.'];
+}
+
 // One page for adding and editing, for own books and admins alike; the route decides:
 // /my/owned-books/add, /my/owned-books/:id/edit, /admin/manage-books/add, /admin/manage-books/:id/edit
 @Component({
@@ -94,7 +107,7 @@ const FIELDS: FieldRef[] = [
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule, RouterModule],
 })
-export class AddBookComponent implements OnInit, HasUnsavedChanges {
+export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   addBookForm!: FormGroup;
 
   // Set when editing, null when adding
@@ -136,6 +149,16 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
 
   coverPreviewFailed = false;
 
+  // Cover: a pasted URL or a picked picture, never both (#37). The picked
+  // picture is already shrunk; it's uploaded after the details are saved.
+  coverFilePreview: string | null = null; // object URL of the picked picture
+  isDraggingCover = false;
+  isPreparingCover = false;
+  coverError = '';
+  // Edit mode: the cover the book has now; sent with the details while a
+  // picked picture waits to replace it
+  private storedCoverUrl = '';
+
   // An admin editing someone else's book gives a reason; the owner is told it (#83)
   needsReason = false;
   ownerName: string | null = null;
@@ -174,6 +197,8 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
       language: [LanguageEnums.English, Validators.required],
       bookDescription: [''],
       coverImagePath: [''],
+      // The picked cover, shrunk and ready to upload
+      coverFile: [null as PreparedCover | null],
       epubFile: [null as File | null],
       // Edit mode: the admin removed the stored EPUB; it's deleted on save
       removeStoredEpub: [false],
@@ -198,8 +223,10 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     // A type picked up front (one format) needs the rule too
     if (onlyFormat) this.applyEpubRule(this.bookType);
 
-    this.addBookForm.get('coverImagePath')!.valueChanges.subscribe(() => {
+    // Typing a URL drops a picked picture (picking one empties the URL)
+    this.addBookForm.get('coverImagePath')!.valueChanges.subscribe((url) => {
       this.coverPreviewFailed = false;
+      if ((url ?? '').trim() && this.coverFile) this.removeCoverFile();
     });
 
     if (this.bookId) {
@@ -288,6 +315,7 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
       language: book.language === LanguageEnums.Undefined ? null : book.language,
       bookDescription: book.bookDescription ?? '',
       coverImagePath: book.coverImagePath ?? '',
+      coverFile: null,
       epubFile: null,
       removeStoredEpub: false,
       reasonPreset: '',
@@ -307,6 +335,7 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     this.storedEpubName = book.epubFileName ?? null;
     this.storedEpubSize = book.epubFileSize ?? null;
     this.storedBookType = book.bookType;
+    this.storedCoverUrl = book.coverImagePath ?? '';
     this.loadState = 'ready';
   }
 
@@ -369,6 +398,15 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
 
   get coverUrl(): string {
     return (this.addBookForm.get('coverImagePath')!.value ?? '').trim();
+  }
+
+  get coverFile(): PreparedCover | null {
+    return this.addBookForm.get('coverFile')!.value;
+  }
+
+  // What the preview shows: the picked picture, otherwise the pasted URL
+  get coverPreview(): string {
+    return this.coverFilePreview ?? this.coverUrl;
   }
 
   // The fields that block saving, in page order. Each field's own message
@@ -450,7 +488,7 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
   preventFileOpen(event: DragEvent): void {
     event.preventDefault();
     const target = event.target as HTMLElement | null;
-    if (event.dataTransfer && !target?.closest('.add-book__drop:not(.add-book__drop--disabled), .add-book__file')) {
+    if (event.dataTransfer && !target?.closest('.add-book__drop, .add-book__file')) {
       event.dataTransfer.dropEffect = 'none';
     }
   }
@@ -485,6 +523,70 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     this.rejectedEpubName = '';
   }
 
+  // ---------- Cover image ----------
+
+  onCoverSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.takeCover(input.files?.[0] ?? null);
+    input.value = ''; // lets the same picture be picked again after Remove
+  }
+
+  onCoverDragOver(event: DragEvent): void {
+    event.preventDefault(); // required, otherwise the browser never fires drop
+    this.isDraggingCover = true;
+  }
+
+  onCoverDragLeave(): void {
+    this.isDraggingCover = false;
+  }
+
+  onCoverDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.isDraggingCover = false;
+    this.takeCover(event.dataTransfer?.files?.[0] ?? null);
+  }
+
+  removeCoverFile(): void {
+    this.addBookForm.get('coverFile')!.setValue(null);
+    this.setCoverFilePreview(null);
+    this.coverError = '';
+  }
+
+  // Shrinks the picture first (cover-image.ts); a picture that can't be used
+  // leaves the cover as it was and says why
+  private async takeCover(file: File | null): Promise<void> {
+    if (!file) return;
+    this.coverError = '';
+    this.isPreparingCover = true;
+    try {
+      const prepared = await prepareCoverImage(file);
+      const control = this.addBookForm.get('coverFile')!;
+      control.setValue({ ...prepared, name: file.name });
+      control.markAsDirty();
+      this.setCoverFilePreview(URL.createObjectURL(prepared.blob));
+      this.coverPreviewFailed = false;
+      // A picture replaces a pasted URL
+      if (this.coverUrl) {
+        this.addBookForm.get('coverImagePath')!.setValue('', { emitEvent: false });
+        this.addBookForm.get('coverImagePath')!.markAsDirty();
+      }
+    } catch (error) {
+      this.coverError =
+        error instanceof CoverError ? error.message : "Picture couldn't be read. Formats allowed: JPEG, PNG or WebP.";
+    } finally {
+      this.isPreparingCover = false;
+    }
+  }
+
+  private setCoverFilePreview(url: string | null): void {
+    if (this.coverFilePreview) URL.revokeObjectURL(this.coverFilePreview);
+    this.coverFilePreview = url;
+  }
+
+  ngOnDestroy(): void {
+    this.setCoverFilePreview(null);
+  }
+
   formatSize(bytes: number): string {
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -493,7 +595,8 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
   // ---------- Save ----------
 
   async onSubmit(): Promise<void> {
-    if (this.isSaving) return;
+    // A picture still being shrunk would otherwise be left out of the save
+    if (this.isSaving || this.isPreparingCover) return;
     if (this.addBookForm.invalid) {
       this.submitAttempted = true;
       this.addBookForm.markAllAsTouched();
@@ -522,7 +625,9 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
       language: Number(value.language) as LanguageEnums,
       publicationYear: value.publicationYear,
       bookDescription: value.bookDescription?.trim() || undefined,
-      coverImagePath: this.coverUrl || undefined,
+      // A picked picture is uploaded afterwards and replaces the cover; until
+      // then the book keeps the one it has (a new book has none)
+      coverImagePath: (this.coverFile ? this.storedCoverUrl : this.coverUrl) || undefined,
     };
 
     this.isSaving = true;
@@ -533,12 +638,13 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
       return;
     }
 
-    // Own books are physical (OWNER_EBOOKS); the admin side adds shared e-books
-    const request: Observable<unknown> =
+    // Own books are physical (OWNER_EBOOKS); the admin side adds shared e-books.
+    // Both answer with the new book's id, which the cover upload needs.
+    const request: Observable<{ result: number }> =
       this.area === 'my' ? this.myBooks.add(book) : this.bookService.addEbook(book, this.epubFile!);
 
     request.subscribe({
-      next: () => this.finish(`"${book.title}" was added.`),
+      next: (res) => this.afterAdd(String(res.result), book.title),
       error: (err) => this.showServerErrors(err, 'The book could not be saved.'),
     });
   }
@@ -556,7 +662,7 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
   }
 
   // The details and the file are separate requests: details first, then the
-  // file. If only the file fails, the details stay saved and the page says so.
+  // files (EPUB, cover). If only a file fails, the details stay saved and the page says so.
   private saveChanges(id: string, book: SlimBookDto): void {
     const request: Observable<unknown> =
       this.area === 'my'
@@ -567,20 +673,87 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
         // The API drops the file when an e-book becomes another type
         this.storedBookType = book.bookType ?? null;
         if (!this.isEbook) this.hasStoredEpub = false;
+        this.storedCoverUrl = book.coverImagePath ?? '';
 
-        const fileRequest = this.epubRequest(id);
-        if (!fileRequest) {
-          this.finish(`"${book.title}" was saved.`);
-          return;
-        }
-        fileRequest.subscribe({
-          next: () => this.finish(`"${book.title}" was saved.`),
-          error: (err) =>
-            this.showServerErrors(err, 'The details were saved, but the EPUB file could not be updated.'),
+        const uploads: FileUpload[] = [];
+        const epub = this.epubRequest(id);
+        if (epub) uploads.push({ what: 'epub', request: epub });
+        const cover = this.coverRequest(id);
+        if (cover) uploads.push({ what: 'cover', request: cover });
+
+        this.runUploads(uploads, (failed) => {
+          if (!failed.length) {
+            this.finish(`"${book.title}" was saved.`);
+            return;
+          }
+          this.isSaving = false;
+          this.bannerTitle =
+            failed.length > 1
+              ? 'The details were saved, but the EPUB file and the cover image could not be updated.'
+              : failed[0].what === 'epub'
+                ? 'The details were saved, but the EPUB file could not be updated.'
+                : 'The details were saved, but the cover image could not be uploaded.';
+          // With both failing, each message says which file it's about
+          this.serverErrors = failed.flatMap((f) =>
+            serverMessages(f.error).map((m) =>
+              failed.length > 1 ? `${f.what === 'epub' ? 'EPUB file' : 'Cover image'}: ${m}` : m,
+            ),
+          );
         });
       },
       error: (err) => this.showServerErrors(err, 'The book could not be saved.'),
     });
+  }
+
+  // A new book exists once it's added, so the page can't stay to try the cover
+  // again (a second save would add the book twice). It goes back to the list
+  // and says the cover is missing; the cover can be added by editing the book.
+  private afterAdd(id: string, title: string): void {
+    const cover = this.coverRequest(id);
+    const uploads: FileUpload[] = cover ? [{ what: 'cover', request: cover }] : [];
+    this.runUploads(uploads, (failed) => {
+      this.finish(`"${title}" was added.`);
+      if (failed.length) {
+        this.toast.error(
+          `The cover image could not be uploaded: ${serverMessages(failed[0].error).join(' ')} Edit the book to try again.`,
+        );
+      }
+    });
+  }
+
+  // Runs every upload, even when one fails, then hands over the ones that failed
+  private runUploads(uploads: FileUpload[], done: (failed: { what: FileUpload['what']; error: unknown }[]) => void): void {
+    if (!uploads.length) {
+      done([]);
+      return;
+    }
+    forkJoin(
+      uploads.map((u) =>
+        u.request.pipe(
+          map(() => null),
+          catchError((error) => of({ what: u.what, error })),
+        ),
+      ),
+    ).subscribe((results) => done(results.filter((r) => r !== null)));
+  }
+
+  // The picked picture, to the endpoint for the area. On success the book has the
+  // new cover, so a second save (after another file failed) doesn't send it again.
+  private coverRequest(id: string): Observable<unknown> | null {
+    const cover = this.coverFile;
+    if (!cover) return null;
+    const request: Observable<{ result: string }> =
+      this.area === 'my'
+        ? this.myBooks.uploadCover(Number(id), cover.blob, cover.fileName)
+        : this.bookService.uploadCover(id, cover.blob, cover.fileName);
+    return request.pipe(
+      map((res) => {
+        this.storedCoverUrl = res.result;
+        this.removeCoverFile();
+        this.addBookForm.get('coverImagePath')!.setValue(res.result);
+        return res;
+      }),
+    );
   }
 
   // A new file replaces the stored one; otherwise a removed file is deleted.
@@ -603,7 +776,6 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
   private showServerErrors(err: any, title: string): void {
     this.isSaving = false;
     this.bannerTitle = title;
-    const messages: string[] = err?.error?.errorMessages ?? [];
-    this.serverErrors = messages.length ? messages : ['Something went wrong. Please try again.'];
+    this.serverErrors = serverMessages(err);
   }
 }

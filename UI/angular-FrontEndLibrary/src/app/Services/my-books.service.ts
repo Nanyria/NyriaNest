@@ -27,6 +27,13 @@ export class MyBooksService {
     return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}`, book);
   }
 
+  // Uploads a cover for my own book; the result is its URL, already saved on the book
+  uploadCover(bookId: number, cover: Blob, fileName: string): Observable<ApiResponse<string>> {
+    const form = new FormData();
+    form.append('file', cover, fileName);
+    return this.http.put<ApiResponse<string>>(`${this.apiUrl}/${bookId}/cover`, form);
+  }
+
   // A book lent to someone by name needs confirmLent, or the API answers 409
   delete(bookId: number, confirmLent = false): Observable<ApiResponse<unknown>> {
     return this.http.delete<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}`, { body: { confirmLent } });
