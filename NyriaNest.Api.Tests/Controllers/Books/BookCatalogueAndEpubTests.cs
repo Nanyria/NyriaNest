@@ -226,6 +226,27 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         Titles(await CatalogueAsync(admin, $"q={tag}&status=noFile")).Should().Equal($"Without file {tag}");
     }
 
+    // #134: Lost is the owner's (BookStatus), Removed the admin's (AdminStatus); a book
+    // can be both, and the list sends both so the page can show Removed first
+    [Fact]
+    public async Task Catalogue_ABookLostAndRemoved_SendsBothStatuses_AndIsFoundUnderRemoved()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var tag = Tag();
+        var book = Book($"Lost and removed {tag}");
+        book.OwnerId = owner.Id;
+        TestData.TakeDown(book, BookStatusEnum.Lost);
+        TestData.TakeDown(book, BookStatusEnum.Removed);
+        await AddBooksAsync(book);
+
+        var item = (await CatalogueAsync(admin, $"q={tag}"))["items"]![0]!;
+
+        ((int)item["bookStatus"]!).Should().Be((int)BookStatusEnum.Lost);
+        ((int?)item["adminStatus"]).Should().Be((int)BookStatusEnum.Removed);
+        Titles(await CatalogueAsync(admin, $"q={tag}&status=removed")).Should().Equal($"Lost and removed {tag}");
+    }
+
     [Theory]
     [InlineData("returned")]
     [InlineData("added")]

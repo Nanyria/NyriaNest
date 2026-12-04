@@ -225,6 +225,7 @@ namespace NyriaNest.Infrastructure.Repositories
                     DueDate = b.CheckedOutBy != null ? b.CheckedOutBy.ReturnDate : null,
                     NextInLineName = b.Reservations.OrderBy(r => r.ReservationDate).Select(r => r.User.UserName).FirstOrDefault(),
                     ExpectedDate = b.Reservations.OrderBy(r => r.ReservationDate).Select(r => r.AvailabilityDate).FirstOrDefault(),
+                    AdminStatus = b.AdminStatus,
                     AdminStatusNotes = b.AdminStatusNotes,
                     OwnerId = b.OwnerId,
                     OwnerName = b.Owner != null ? b.Owner.UserName : null,
