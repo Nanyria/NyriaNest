@@ -332,7 +332,7 @@ namespace NyriaNest.Application.Notifications
                 NotificationType.BookLoanChangedByAdmin);
 
         public void NotifyExtensionRequested(Book book, string borrowerUserName, DateOnly dueDate) =>
-            NotifyOwner(book, $"{borrowerUserName} asks to extend the loan of \"{book.Title}\" until {dueDate:yyyy-MM-dd}.",
+            NotifyOwner(book, $"{borrowerUserName} requests an extension of \"{book.Title}\" until {dueDate:yyyy-MM-dd}.",
                 NotificationType.LoanExtensionRequested);
 
         public void NotifyExtensionApproved(string borrowerId, Book book, string answeredBy, DateOnly dueDate) =>

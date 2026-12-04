@@ -9,6 +9,7 @@ import { ToastService } from '../../../Services/toast.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { ReportReturnDialogComponent } from './report-return-dialog.component';
+import { ExtendLoanDialogComponent } from './extend-loan-dialog.component';
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
 import { DATE_AND_TITLE_SORTS } from '../../../Helpers/sort-options';
 import { isPhysical } from '../../../Helpers/Enums/enum';
@@ -63,7 +64,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   templateUrl: './my-loans.component.html',
   styleUrls: ['./my-loans.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent, ReportReturnDialogComponent],
+  imports: [RouterLink, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent],
   host: { class: 'nn-compact' },
 })
 export class MyLoansComponent {
@@ -83,6 +84,8 @@ export class MyLoansComponent {
 
   /** The loan whose Report returned dialog is open */
   readonly reporting = signal<MyLoan | null>(null);
+  /** The loan whose Request extension dialog is open (#149) */
+  readonly extending = signal<MyLoan | null>(null);
 
   readonly state = toSignal(
     this.refresh$.pipe(
@@ -203,6 +206,21 @@ export class MyLoansComponent {
     this.toast.success(`Reported returned. ${loan.ownerUserName} will confirm.`);
     this.refresh$.next();
     this.myBooksCounts.refresh();
+  }
+
+  // ---------- Request extension (a friend's book; the owner approves or declines, #149) ----------
+  /** A friend's book I haven't reported returned: I can still ask for more time */
+  canRequestExtension(loan: MyLoan): boolean {
+    return !!loan.ownerUserName && !loan.reportedReturnedDate;
+  }
+
+  // Sent: say so and reload the list (the row now shows the requested day)
+  onExtendClosed(requested: string | null) {
+    const loan = this.extending();
+    this.extending.set(null);
+    if (!requested || !loan) return;
+    this.toast.success(`Requested an extension from ${loan.ownerUserName} until ${formatDay(requested)}.`);
+    this.refresh$.next();
   }
 
   // ---------- One row ----------

@@ -23,6 +23,13 @@ export function addMonths(isoDay: string, months: number): string {
   return target.toISOString().slice(0, 10);
 }
 
+/** "yyyy-MM-dd" + n days (#149) */
+export function addDays(isoDay: string, days: number): string {
+  const d = new Date(`${isoDay}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 /** A calendar day for display: "21 Nov 2026" */
 export function formatDay(apiDate: string | null | undefined): string {
   if (!apiDate) return '';

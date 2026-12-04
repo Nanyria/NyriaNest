@@ -56,6 +56,12 @@
   white-space: nowrap;
 }
 
+/* Request extension and Report returned side by side, wrapping when narrow (#149) */
+.ml-cell-actions .nn-btn + .nn-btn {
+  margin-left: 6px;
+  margin-top: 6px;
+}
+
 /* ---------- Phones: the book, then status, borrowed, due and the button one under another ---------- */
 @media (max-width: 640px) {
   .ml-cell-status,

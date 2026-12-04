@@ -17,7 +17,8 @@ import { MyBooksService } from '../../../Services/my-books.service';
 import { addMonths, dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
 
 // due-date (#133): move the due date of a book that is lent out
-export type LoanDialogMode = 'lend' | 'return' | 'due-date';
+// extension (#149): approve the friend's extension request, the due date starting at the requested day
+export type LoanDialogMode = 'lend' | 'return' | 'due-date' | 'extension';
 
 // "yyyy-MM-dd" strings compare correctly as text
 const notAfter = (max: () => string) => (c: AbstractControl): ValidationErrors | null =>
@@ -44,6 +45,8 @@ export class LoanDialogComponent implements OnInit {
   readonly book = input.required<MyBook>();
   readonly mode = input.required<LoanDialogMode>();
   readonly closed = output<boolean>();
+  /** Extension mode: the due date the owner approved, just before "closed" (#149) */
+  readonly approved = output<string>();
 
   readonly today = todayIso();
   readonly saving = signal(false);
@@ -94,9 +97,10 @@ export class LoanDialogComponent implements OnInit {
     if (this.mode() === 'return' && reported) this.returnedOn.setValue(dateOnly(reported));
     this.returnedOn.addValidators(notBefore(() => this.lentOnDay()));
     this.returnedOn.updateValueAndValidity();
-    // Changing the due date: start from the current one, not before the day it was lent
-    if (this.mode() === 'due-date') {
-      const due = this.book().dueDate;
+    // Changing the due date: start from the current one, not before the day it was lent.
+    // Approving an extension (#149): the same, starting from the day the friend asked for.
+    if (this.mode() === 'due-date' || this.mode() === 'extension') {
+      const due = this.mode() === 'extension' ? this.book().requestedDueDate : this.book().dueDate;
       this.dueOn.setValidators([Validators.required, notBefore(() => this.lentOnDay())]);
       this.dueOn.setValue(due ? dateOnly(due) : addMonths(this.lentOnDay() || this.today, 1));
     }
@@ -109,6 +113,8 @@ export class LoanDialogComponent implements OnInit {
         return 'Lend';
       case 'due-date':
         return 'Change due date';
+      case 'extension':
+        return 'Approve extension';
       default:
         return this.isConfirm() ? 'Confirm return' : 'Mark as returned';
     }
@@ -120,6 +126,8 @@ export class LoanDialogComponent implements OnInit {
         return 'bi-box-arrow-up-right';
       case 'due-date':
         return 'bi-calendar-event';
+      case 'extension':
+        return 'bi-calendar-check';
       default:
         return 'bi-box-arrow-in-down-left';
     }
@@ -127,6 +135,10 @@ export class LoanDialogComponent implements OnInit {
 
   dueText(): string {
     return formatDay(this.book().dueDate);
+  }
+
+  requestedText(): string {
+    return formatDay(this.book().requestedDueDate);
   }
 
   /** Return mode for a book the friend has reported returned: the owner confirms */
@@ -159,6 +171,9 @@ export class LoanDialogComponent implements OnInit {
     } else if (this.mode() === 'due-date') {
       if (this.dueOn.invalid) return;
       request = this.myBooks.changeDueDate(b.bookId, this.dueOn.value);
+    } else if (this.mode() === 'extension') {
+      if (this.dueOn.invalid) return;
+      request = this.myBooks.approveExtension(b.bookId, this.dueOn.value);
     } else {
       if (this.returnedOn.invalid) return;
       request = this.myBooks.markReturned(b.bookId, this.returnedOn.value);
@@ -166,7 +181,10 @@ export class LoanDialogComponent implements OnInit {
 
     this.saving.set(true);
     request.subscribe({
-      next: () => this.close(true),
+      next: () => {
+        if (this.mode() === 'extension') this.approved.emit(this.dueOn.value);
+        this.close(true);
+      },
       error: (err) => {
         this.saving.set(false);
         this.error.set(
@@ -175,6 +193,8 @@ export class LoanDialogComponent implements OnInit {
               ? "Couldn't lend the book. Try again."
               : this.mode() === 'due-date'
                 ? "Couldn't change the due date. Try again."
+                : this.mode() === 'extension'
+                  ? "Couldn't approve the extension. Try again."
                 : "Couldn't mark the book as returned. Try again."),
         );
       },

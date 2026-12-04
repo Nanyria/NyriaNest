@@ -59,9 +59,13 @@
             <span class="nn-dialog__hint is-error">Pick the day it was lent or a later one.</span>
           }
         </label>
-      } @else if (mode() === 'due-date') {
+      } @else if (mode() === 'due-date' || mode() === 'extension') {
         <p class="nn-dialog__context">
-          Lent to {{ book().lentTo }} since {{ lentOnText() }}.
+          @if (mode() === 'extension') {
+            {{ book().lentTo }} requests an extension until {{ requestedText() }}. You can pick another day.
+          } @else {
+            Lent to {{ book().lentTo }} since {{ lentOnText() }}.
+          }
           @if (dueText()) {
             Due on {{ dueText() }} now.
           }
@@ -114,7 +118,7 @@
     <div class="confirm__actions">
       <button type="button" class="nn-btn nn-btn--outline" [disabled]="saving()" (click)="close(false)">Cancel</button>
       <button type="submit" class="nn-btn nn-btn--ornate nn-btn--primary" [disabled]="saving()">
-        {{ mode() === 'due-date' ? 'Save due date' : actionText() }}
+        {{ mode() === 'due-date' ? 'Save due date' : mode() === 'extension' ? 'Approve' : actionText() }}
       </button>
     </div>
   </form>

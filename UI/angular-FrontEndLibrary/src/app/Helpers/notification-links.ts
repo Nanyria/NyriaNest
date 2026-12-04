@@ -26,6 +26,8 @@ export function notificationLink(type: NotificationType): NotificationLink | nul
     case NotificationType.BookStatusChangedByAdmin:
     // The owner: a lent book is past its due date (#133)
     case NotificationType.LoanOverdue:
+    // The owner: the friend who has the book requests an extension (#149)
+    case NotificationType.LoanExtensionRequested:
       return { route: '/my/owned-books', label: 'Open Owned books' };
 
     // The friend: the owner lent them the book
@@ -33,6 +35,8 @@ export function notificationLink(type: NotificationType): NotificationLink | nul
     // The friend: the due date is near, or the owner changed it (#133)
     case NotificationType.ReturnReminderDue:
     case NotificationType.LoanDueDateChanged:
+    // The friend: the owner answered their extension request (#149)
+    case NotificationType.LoanExtensionAnswered:
       return { route: '/my/loans', label: 'Open Loans' };
     // The friend: their request is still open: lent to someone else, or the book is back
     // and the owner chooses (#85 10j)
