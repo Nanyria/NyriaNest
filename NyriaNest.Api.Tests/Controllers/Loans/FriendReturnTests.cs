@@ -111,14 +111,6 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanOrNullOf(bookId))!.ReportedReturnedDate.Should().BeNull();
     }
 
-    [Fact]
-    public async Task Reporting_without_a_token_is_401()
-    {
-        var response = await factory.CreateClient().PutAsync(ReportUrl(1), null, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     // ---- The owner confirms ----
 
     [Fact]

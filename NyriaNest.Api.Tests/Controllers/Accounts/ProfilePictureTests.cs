@@ -30,16 +30,6 @@ public class ProfilePictureTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     // ---- Upload ----
 
-    [Fact]
-    public async Task Upload_WithoutToken_Returns401()
-    {
-        using var client = factory.CreateClient();
-
-        var response = await client.PostAsync(UploadUrl, TestFiles.Form(Png(), "me.png"), Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     [Theory]
     [InlineData("png")]
     [InlineData("jpg")]

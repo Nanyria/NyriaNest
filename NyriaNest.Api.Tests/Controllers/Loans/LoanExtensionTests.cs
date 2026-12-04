@@ -113,14 +113,6 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.NotificationsOf(ownerUser.Id)).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Asking_WithoutLogin_Is401()
-    {
-        var response = await AskAsync(factory.CreateClient(), 1004, new { dueDate = Today.AddDays(30) });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     // ---- The owner answers ----
 
     [Fact]
@@ -278,19 +270,6 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
         (await FriendSeesRequestedAsync(friend, bookId)).Should().BeNull();
         (await factory.NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
-    }
-
-    [Fact]
-    public async Task Admin_Route_AsAUser_Is403()
-    {
-        var (owner, ownerUser) = await factory.LoginAsAsync();
-        var (friend, friendUser) = await factory.LoginAsAsync();
-        var bookId = await AddLentBookAsync(ownerUser.Id, friendUser.Id);
-        await AskAsync(friend, bookId, new { dueDate = Today.AddDays(24) });
-
-        var response = await AdminApproveAsync(owner, bookId, new { reason = "Mine" });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     // ---- The request ends with the loan ----

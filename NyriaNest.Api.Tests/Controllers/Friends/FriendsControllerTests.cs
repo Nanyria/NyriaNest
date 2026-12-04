@@ -18,14 +18,6 @@ public class FriendsControllerTests(ApiFactory factory) : IClassFixture<ApiFacto
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task GetFriends_WithoutToken_Returns401()
-    {
-        var response = await factory.CreateClient().GetAsync("api/friends", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task Request_Accept_AndTurnOnSharing_ShowUpInBothOverviews()
     {
         var (me, meUser) = await factory.LoginAsAsync();

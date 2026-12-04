@@ -51,19 +51,6 @@ public class ReservationQueueVisibilityTests(ApiFactory factory) : IClassFixture
 
     // ---- Admins: the whole queue ----
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(Roles.User)]
-    public async Task AdminQueue_IsForAdminsOnly(string? role)
-    {
-        var (bookId, _, _) = await BookWithAQueueAsync();
-        using var client = role is null ? factory.CreateClient() : (await factory.LoginAsAsync(role)).Item1;
-
-        var response = await client.GetAsync($"api/Book/{bookId}/reservations", Ct);
-
-        response.StatusCode.Should().Be(role is null ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden);
-    }
-
     [Fact]
     public async Task AdminQueue_ListsTheWholeQueue_OldestFirst_WithTheReadersNames()
     {

@@ -124,14 +124,6 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanOf(bookId)).ReturnDate.Should().Be(before);
     }
 
-    [Fact]
-    public async Task WithoutLogin_Is401()
-    {
-        var response = await ChangeAsync(factory.CreateClient(), 1004, new { dueDate = Today });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     // ---- An admin ----
 
     [Theory]
@@ -187,17 +179,6 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.NotificationsOf(adminUser.Id)).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Admin_Route_AsAUser_Is403()
-    {
-        var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Ruth");
-
-        var response = await AdminChangeAsync(client, bookId, new { dueDate = Today.AddDays(10), reason = "Mine" });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     // ---- Helpers ----

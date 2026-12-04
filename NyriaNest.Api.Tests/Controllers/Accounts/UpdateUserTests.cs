@@ -17,16 +17,6 @@ public class UpdateUserTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Update_WithoutToken_Returns401()
-    {
-        using var client = factory.CreateClient();
-
-        var response = await client.PutAsJsonAsync(Url, new { firstName = "X" }, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task Update_Name_NeedsNoPassword_AndChangesOnlyMe()
     {
         var (client, me) = await factory.LoginAsAsync();

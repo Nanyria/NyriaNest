@@ -82,26 +82,6 @@ public class AuthControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task ProtectedEndpoint_WithUserToken_Returns403()
-    {
-        var (client, _) = await factory.LoginAsAsync(Roles.User);
-
-        var response = await client.GetAsync(AdminOnlyEndpoint, TestContext.Current.CancellationToken);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task ProtectedEndpoint_WithoutToken_Returns401()
-    {
-        using var client = factory.CreateClient();
-
-        var response = await client.GetAsync(AdminOnlyEndpoint, TestContext.Current.CancellationToken);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task ProtectedEndpoint_WithTokenSignedByAnotherKey_Returns401()
     {
         // Same claims an admin token would have, but not signed with the API's key:

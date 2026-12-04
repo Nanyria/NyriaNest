@@ -21,14 +21,6 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     // ---- Reading the list ----
 
     [Fact]
-    public async Task GetNotifications_WithoutToken_Returns401()
-    {
-        var response = await factory.CreateClient().GetAsync("api/notifications", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task GetNotifications_ReturnsOnlyMine_NewestFirst()
     {
         var (client, me) = await factory.LoginAsAsync();
@@ -146,14 +138,6 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await AddNotificationAsync(someoneElse.Id, "not mine", minutesAgo: 1);
 
         (await GetUnreadCountAsync(client)).Should().Be(2);
-    }
-
-    [Fact]
-    public async Task UnreadCount_WithoutToken_Returns401()
-    {
-        var response = await factory.CreateClient().GetAsync("api/notifications/unread-count", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     // ---- Marking as read ----

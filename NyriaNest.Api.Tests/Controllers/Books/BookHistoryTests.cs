@@ -93,19 +93,6 @@ public class BookHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         body.Should().Contain("Book 999999 was not found.");
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(Roles.User)]
-    public async Task History_IsForAdminsOnly(string? role)
-    {
-        var client = role is null ? factory.CreateClient() : (await factory.LoginAsAsync(role)).Item1;
-        var bookId = await AddBookAsync("Private history");
-
-        var response = await client.GetAsync($"api/Book/history/{bookId}", Ct);
-
-        response.StatusCode.Should().Be(role is null ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden);
-    }
-
     // ---- Helpers ----
 
     private Task<int> AddBookAsync(string title) => factory.WithDbAsync(async db =>

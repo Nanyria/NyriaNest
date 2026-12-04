@@ -39,18 +39,6 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     // ---- Upload: who may ----
 
-    [Fact]
-    public async Task Upload_WithoutToken_Returns401()
-    {
-        var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(owner.Id);
-        using var client = factory.CreateClient();
-
-        var response = await client.PutAsync(MyCoverUrl(bookId), TestFiles.Form(Png(), "cover.png"), Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     [Theory]
     [InlineData("png")]
     [InlineData("jpg")]

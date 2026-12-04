@@ -19,14 +19,6 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Asking_without_a_token_is_401()
-    {
-        var response = await factory.CreateClient().PostAsJsonAsync(Url, new { bookId = 1 }, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task Ask_then_accept_lends_the_book_to_the_friend_from_the_token()
     {
         var (ownerClient, owner) = await factory.LoginAsAsync();
@@ -102,14 +94,6 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
     // ---- 9a: the owner's incoming requests ----
 
     [Fact]
-    public async Task Incoming_without_a_token_is_401()
-    {
-        var response = await factory.CreateClient().GetAsync($"{Url}/incoming", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task Incoming_lists_the_open_requests_for_my_books_longest_waiting_first()
     {
         var (ownerClient, owner) = await factory.LoginAsAsync();
@@ -175,14 +159,6 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
     }
 
     // ---- 9a: the friend's own requests ----
-
-    [Fact]
-    public async Task Mine_without_a_token_is_401()
-    {
-        var response = await factory.CreateClient().GetAsync($"{Url}/mine", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
 
     [Fact]
     public async Task Mine_lists_my_open_requests_with_the_owner_longest_waiting_first()

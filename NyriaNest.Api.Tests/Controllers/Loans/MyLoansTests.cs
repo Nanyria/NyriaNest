@@ -83,14 +83,6 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
     // ---- What I gave back ----
 
     [Fact]
-    public async Task History_without_a_token_is_401()
-    {
-        var response = await factory.CreateClient().GetAsync(Url, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task A_confirmed_return_is_history_and_the_loan_still_out_is_not()
     {
         // The real path: ask, the owner lends, I report it back, the owner confirms

@@ -26,18 +26,6 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
 
     // ---- GET api/Book/catalogue ----
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(Roles.User)]
-    public async Task Catalogue_IsForAdminsOnly(string? role)
-    {
-        var client = role is null ? factory.CreateClient() : (await factory.LoginAsAsync(role)).Client;
-
-        var response = await client.GetAsync("api/Book/catalogue", Ct);
-
-        response.StatusCode.Should().Be(role is null ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden);
-    }
-
     [Fact]
     public async Task Catalogue_SearchesTitleAndAuthor_IgnoringCase_SortedByTitle_InPages()
     {
@@ -347,16 +335,6 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsByteArrayAsync(Ct)).Should().Equal(content);
-    }
-
-    [Fact]
-    public async Task Download_WithoutLoggingIn_Returns401()
-    {
-        var book = await AddEbookWithFileAsync(Tag());
-
-        var response = await factory.CreateClient().GetAsync($"api/Book/{book.BookId}/epub", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

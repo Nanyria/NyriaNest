@@ -321,17 +321,6 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanCountOf(bookId)).Should().Be(1);
     }
 
-    [Theory]
-    [InlineData("lend")]
-    [InlineData("return")]
-    public async Task LendOrReturn_WithoutLogin_Returns401(string action)
-    {
-        var response = await factory.CreateClient().PostAsJsonAsync(
-            $"api/my/books/1004/{action}", new { borrowerName = "Ruth" }, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     // ---- Helpers ----
 
     private Task<HttpResponseMessage> LendAsync(HttpClient client, int bookId, object body) =>

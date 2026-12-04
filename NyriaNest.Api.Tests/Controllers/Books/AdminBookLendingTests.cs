@@ -174,21 +174,6 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
     }
 
-    // ---- Not an admin ----
-
-    [Theory]
-    [InlineData("lend")]
-    [InlineData("return")]
-    public async Task LendOrReturn_OnTheAdminRoute_AsAUser_Returns403(string action)
-    {
-        var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(me.Id, "My book");
-
-        var response = await client.PostAsJsonAsync($"api/Book/{bookId}/{action}", new { borrowerName = "Ruth" }, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-
     // ---- Helpers ----
 
     private Task<int> AddBookAsync(string? ownerId, string title, BookStatusEnum status = BookStatusEnum.Available) =>

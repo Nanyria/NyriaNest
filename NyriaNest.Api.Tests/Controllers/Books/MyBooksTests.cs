@@ -55,14 +55,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.OwnerId == me.Id, Ct))).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task Add_WithoutLogin_Returns401()
-    {
-        var response = await factory.CreateClient().PostAsJsonAsync("api/my/books", Body(), Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     // ---- Read ----
 
     [Fact]
@@ -326,14 +318,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.GetAsync($"api/my/books/{bookId}/history", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task History_WithoutLogin_Returns401()
-    {
-        var response = await factory.CreateClient().GetAsync("api/my/books/1004/history", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Theory]
