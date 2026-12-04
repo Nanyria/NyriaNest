@@ -211,7 +211,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to Ruth", status: BookStatusEnum.CheckedOut);
-        await AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
+        await factory.AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
 
         var takeDown = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, "Inappropriate content");
 
@@ -240,7 +240,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to Ruth", status: BookStatusEnum.CheckedOut);
-        await AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
+        await factory.AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Reported by the owner");
 
@@ -265,7 +265,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var owner = await factory.CreateUserAsync();
         var friend = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to a friend", status: BookStatusEnum.CheckedOut);
-        await AddLoanAsync(bookId, userId: friend.Id);
+        await factory.AddLoanAsync(bookId, borrowerId: friend.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Reported by the owner");
 
@@ -288,7 +288,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var owner = await factory.CreateUserAsync();
         var borrower = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(owner.Id, title: "Lent to a member", status: BookStatusEnum.CheckedOut);
-        await AddLoanAsync(bookId, userId: borrower.Id);
+        await factory.AddLoanAsync(bookId, borrowerId: borrower.Id);
 
         var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, "Inappropriate content");
 
@@ -299,21 +299,6 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     // ---- Helpers ----
-
-    // Exactly one of the two: a member's loan or a loan by name
-    private Task AddLoanAsync(int bookId, string? borrowerName = null, string? userId = null) =>
-        factory.WithDbAsync(async db =>
-        {
-            db.CheckOutItems.Add(new CheckedOutItem
-            {
-                BookId = bookId,
-                BorrowerName = borrowerName,
-                UserId = userId,
-                CheckOutDate = DateTime.UtcNow,
-                ReturnDate = DateTime.UtcNow.AddDays(14),
-            });
-            await db.SaveChangesAsync(Ct);
-        });
 
     private Task<HttpResponseMessage> SetStatusAsync(HttpClient client, int bookId, BookStatusEnum status, string? notes) =>
         client.PutAsJsonAsync($"api/Book/{bookId}/admin-status", new { status, notes }, Ct);

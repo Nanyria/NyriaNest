@@ -141,7 +141,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(owner.Id, "Ruth");
+        var bookId = await factory.AddLentBookAsync(owner.Id, borrowerName: "Ruth");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/return", new { reason }, Ct);
 
@@ -156,7 +156,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var bystander = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(owner.Id, "Ruth", title: "Rebecca");
+        var bookId = await factory.AddLentBookAsync(owner.Id, borrowerName: "Ruth", title: "Rebecca");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/return",
             new { reason = "Return button didn't work" }, Ct);
@@ -176,23 +176,6 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     // ---- Helpers ----
-
-    private async Task<int> AddLentBookAsync(string ownerId, string borrowerName, string title = "Lent out")
-    {
-        var bookId = await factory.AddBookAsync(ownerId, title: title, status: BookStatusEnum.CheckedOut);
-        await factory.WithDbAsync(async db =>
-        {
-            db.CheckOutItems.Add(new CheckedOutItem
-            {
-                BookId = bookId,
-                BorrowerName = borrowerName,
-                CheckOutDate = DateTime.UtcNow,
-                ReturnDate = DateTime.UtcNow.AddDays(14),
-            });
-            await db.SaveChangesAsync(Ct);
-        });
-        return bookId;
-    }
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));

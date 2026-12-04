@@ -38,8 +38,8 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var other = await factory.CreateUserAsync();
         var myBook = await factory.AddBookAsync();
         var theirBook = await factory.AddBookAsync();
-        await AddCurrentLoanAsync(myBook, me.Id);
-        await AddCurrentLoanAsync(theirBook, other.Id);
+        await factory.AddLoanAsync(myBook, borrowerId: me.Id);
+        await factory.AddLoanAsync(theirBook, borrowerId: other.Id);
 
         var response = await client.GetAsync(CheckedOutUrl, Ct);
 
@@ -57,8 +57,8 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var reported = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc);
         var annasBook = await factory.AddBookAsync(anna.Id);
         var bosBook = await factory.AddBookAsync(bo.Id);
-        await AddCurrentLoanAsync(annasBook, me.Id, reportedReturned: reported);
-        await AddCurrentLoanAsync(bosBook, me.Id);
+        await factory.AddLoanAsync(annasBook, borrowerId: me.Id, reportedReturned: reported);
+        await factory.AddLoanAsync(bosBook, borrowerId: me.Id);
 
         var loans = await MyLoansAsync(client);
 
@@ -73,7 +73,7 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var sharedBook = await factory.AddBookAsync();
-        await AddCurrentLoanAsync(sharedBook, me.Id);
+        await factory.AddLoanAsync(sharedBook, borrowerId: me.Id);
 
         var loans = await MyLoansAsync(client);
 
@@ -251,19 +251,4 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var accepted = await owner.PutAsync($"api/borrow-requests/{id}/accept", null, Ct);
         accepted.StatusCode.Should().Be(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
     }
-
-    private Task AddCurrentLoanAsync(int bookId, string userId, DateTime? reportedReturned = null) => factory.WithDbAsync(async db =>
-    {
-        db.CheckOutItems.Add(new()
-        {
-            BookId = bookId,
-            UserId = userId,
-            CheckOutDate = DateTime.UtcNow,
-            ReturnDate = DateTime.UtcNow.AddDays(14),
-            ReportedReturnedDate = reportedReturned,
-        });
-        var book = await db.Books.SingleAsync(b => b.BookId == bookId, Ct);
-        book.BookStatus = BookStatusEnum.CheckedOut;
-        await db.SaveChangesAsync(Ct);
-    });
 }

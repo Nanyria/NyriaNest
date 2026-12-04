@@ -131,8 +131,8 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var anna = await factory.CreateUserAsync();
         var reported = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc);
-        var reportedBook = await AddLentBookAsync(me.Id, "A reported", borrowerId: anna.Id, reportedReturned: reported);
-        var stillLent = await AddLentBookAsync(me.Id, "B still lent", borrowerName: "Sam");
+        var reportedBook = await factory.AddLentBookAsync(me.Id, borrowerId: anna.Id, title: "A reported", reportedReturned: reported);
+        var stillLent = await factory.AddLentBookAsync(me.Id, borrowerName: "Sam", title: "B still lent");
 
         var response = await client.GetAsync("api/my/books", Ct);
 
@@ -270,7 +270,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         // The client asks "has it been returned? delete anyway?" and sends confirmLent
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Ruth (neighbour)");
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerName: "Ruth (neighbour)");
 
         var response = await DeleteAsync(client, bookId);
 
@@ -284,7 +284,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Delete_MyLentBook_WhenConfirmed_RemovesTheBookAndTheLoan()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Ruth (neighbour)");
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerName: "Ruth (neighbour)");
 
         var response = await DeleteAsync(client, bookId, new { confirmLent = true });
 
@@ -400,27 +400,6 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var owner = ownedBySomeoneElse ? (await factory.CreateUserAsync()).Id : null;
         return await factory.AddBookAsync(owner, title: "Not mine");
     }
-
-    // Lent to a name, or to a member (borrowerId), who may have reported it returned
-    private Task<int> AddLentBookAsync(string ownerId, string title = "Lent out", string? borrowerName = null,
-        string? borrowerId = null, DateTime? reportedReturned = null) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book(title, status: BookStatusEnum.CheckedOut);
-        book.OwnerId = ownerId;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        db.CheckOutItems.Add(new CheckedOutItem
-        {
-            BookId = book.BookId,
-            UserId = borrowerId,
-            BorrowerName = borrowerId == null ? borrowerName ?? "Someone" : null,
-            ReportedReturnedDate = reportedReturned,
-            CheckOutDate = DateTime.UtcNow,
-            ReturnDate = DateTime.UtcNow.AddDays(14),
-        });
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));

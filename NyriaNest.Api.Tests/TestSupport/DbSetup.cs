@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 
@@ -53,4 +54,36 @@ public static class DbSetup
         db.FavoriteItems.Add(new() { BookId = bookId, UserId = userId });
         await db.SaveChangesAsync(Ct);
     });
+
+    /// <summary>
+    /// A loan of the book, lent <paramref name="lentDaysAgo"/> days ago and due <paramref name="dueInDays"/> days
+    /// after that, to a member (<paramref name="borrowerId"/>) or to a name ("Someone" when neither is given).
+    /// The book is marked CheckedOut. <paramref name="reportedReturned"/>: the borrower says it's back.
+    /// </summary>
+    public static Task AddLoanAsync(this ApiFactory factory, int bookId, string? borrowerId = null, string? borrowerName = null,
+        int lentDaysAgo = 0, int dueInDays = 14, DateTime? reportedReturned = null) => factory.WithDbAsync(async db =>
+    {
+        var lentAt = DateTime.UtcNow.AddDays(-lentDaysAgo);
+        db.CheckOutItems.Add(new CheckedOutItem
+        {
+            BookId = bookId,
+            UserId = borrowerId,
+            BorrowerName = borrowerId == null ? borrowerName ?? "Someone" : null,
+            CheckOutDate = lentAt,
+            ReturnDate = lentAt.AddDays(dueInDays),
+            ReportedReturnedDate = reportedReturned,
+        });
+        (await db.Books.SingleAsync(b => b.BookId == bookId, Ct)).BookStatus = BookStatusEnum.CheckedOut;
+        await db.SaveChangesAsync(Ct);
+    });
+
+    /// <summary>A book of <paramref name="ownerId"/>'s that is lent out, as <see cref="AddLoanAsync"/> lends it.</summary>
+    public static async Task<int> AddLentBookAsync(this ApiFactory factory, string ownerId, string? borrowerId = null,
+        string? borrowerName = null, string title = "Lent out", int lentDaysAgo = 0, int dueInDays = 14,
+        DateTime? reportedReturned = null)
+    {
+        var bookId = await factory.AddBookAsync(ownerId, title, BookStatusEnum.CheckedOut);
+        await factory.AddLoanAsync(bookId, borrowerId, borrowerName, lentDaysAgo, dueInDays, reportedReturned);
+        return bookId;
+    }
 }

@@ -26,7 +26,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var borrower = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
-        await AddLoanAsync(bookId, borrower.Id);
+        await factory.AddLoanAsync(bookId, borrowerId: borrower.Id);
 
         var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
 
@@ -41,7 +41,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var borrower = await factory.CreateUserAsync();
         var next = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
-        await AddLoanAsync(bookId, borrower.Id);
+        await factory.AddLoanAsync(bookId, borrowerId: borrower.Id);
         await factory.AddReservationAsync(bookId, next.Id);
 
         var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
@@ -89,7 +89,7 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var borrower = await factory.CreateUserAsync();
         var next = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
-        await AddLoanAsync(bookId, borrower.Id, dueInDays: 20);
+        await factory.AddLoanAsync(bookId, borrowerId: borrower.Id, dueInDays: 20);
         await factory.AddReservationAsync(bookId, next.Id, availableInDays: 20);
 
         var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
@@ -99,12 +99,6 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- Helpers ----
-
-    private Task AddLoanAsync(int bookId, string userId, int dueInDays = 14) => factory.WithDbAsync(async db =>
-    {
-        db.CheckOutItems.Add(new() { BookId = bookId, UserId = userId, CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(dueInDays) });
-        await db.SaveChangesAsync(Ct);
-    });
 
     private Task<DateTime?> ReservationDateOf(int bookId, string userId) => factory.WithDbAsync(db =>
         db.ReservationItems.Where(r => r.BookId == bookId && r.UserId == userId).Select(r => r.AvailabilityDate).SingleAsync(Ct));

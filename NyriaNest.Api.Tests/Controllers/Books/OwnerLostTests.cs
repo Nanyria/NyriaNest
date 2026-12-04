@@ -101,8 +101,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id,
-            reportedReturned: reportedReturned ? DateTime.UtcNow : null);
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerId: friend.Id, reportedReturned: reportedReturned ? DateTime.UtcNow : null);
 
         var response = await client.PostAsync($"api/my/books/{bookId}/lost", null, Ct);
 
@@ -115,7 +114,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task MarkLost_MyBookLentToAName_EndsTheLoan_AndMakesItLost()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Sam");
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerName: "Sam");
 
         var response = await client.PostAsync($"api/my/books/{bookId}/lost", null, Ct);
 
@@ -139,7 +138,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         string expectedNote)
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = lentTo == null ? await factory.AddBookAsync(me.Id) : await AddLentBookAsync(me.Id, borrowerName: lentTo);
+        var bookId = lentTo == null ? await factory.AddBookAsync(me.Id) : await factory.AddLentBookAsync(me.Id, borrowerName: lentTo);
 
         var response = await MarkLostAsync(client, bookId, lostByFriend: lostByFriend, notes: notes);
 
@@ -155,7 +154,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerId: friend.Id);
 
         var response = await MarkLostAsync(client, bookId, lostByFriend: true);
 
@@ -169,7 +168,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task MarkLost_ReturnedFirst_WritesAReturnedRow_ThenALostRow()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Sam");
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerName: "Sam");
 
         var response = await MarkLostAsync(client, bookId, returnedFirst: true);
 
@@ -203,7 +202,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task MarkLost_LostByFriendAndReturnedFirst_Returns400_AndChangesNothing()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Sam");
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerName: "Sam");
 
         var response = await MarkLostAsync(client, bookId, lostByFriend: true, returnedFirst: true);
 
@@ -256,7 +255,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
         var waiting = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerId: friend.Id);
         await factory.AddReservationAsync(bookId, waiting.Id);
 
         var response = await MarkLostAsync(client, bookId, lostByFriend: lostByFriend);
@@ -277,7 +276,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
         var waiting = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
+        var bookId = await factory.AddLentBookAsync(me.Id, borrowerId: friend.Id);
         await factory.AddReservationAsync(bookId, waiting.Id);
 
         var response = await MarkLostAsync(client, bookId, returnedFirst: true);
@@ -410,27 +409,6 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 h.GetProperty("notes").GetString()))
             .ToList();
     }
-
-    // Lent to a name, or to a friend (borrowerId), who may have reported it returned
-    private Task<int> AddLentBookAsync(string ownerId, string? borrowerName = null, string? borrowerId = null,
-        DateTime? reportedReturned = null) => factory.WithDbAsync(async db =>
-    {
-        var book = TestData.Book("Lent out", status: BookStatusEnum.CheckedOut);
-        book.OwnerId = ownerId;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        db.CheckOutItems.Add(new CheckedOutItem
-        {
-            BookId = book.BookId,
-            UserId = borrowerId,
-            BorrowerName = borrowerId == null ? borrowerName ?? "Someone" : null,
-            ReportedReturnedDate = reportedReturned,
-            CheckOutDate = DateTime.UtcNow,
-            ReturnDate = DateTime.UtcNow.AddMonths(1),
-        });
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));

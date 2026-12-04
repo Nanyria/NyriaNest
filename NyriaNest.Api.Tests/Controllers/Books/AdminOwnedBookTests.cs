@@ -124,7 +124,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(owner.Id, borrowerName: "Ruth (neighbour)");
+        var bookId = await factory.AddLentBookAsync(owner.Id, borrowerName: "Ruth (neighbour)");
 
         var response = await DeleteAsync(admin, bookId, new { reason = "Duplicate" });
 
@@ -140,7 +140,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
-        var bookId = await AddLentBookAsync(owner.Id, borrowerName: "Ruth (neighbour)");
+        var bookId = await factory.AddLentBookAsync(owner.Id, borrowerName: "Ruth (neighbour)");
 
         var response = await DeleteAsync(admin, bookId, new { reason = "Duplicate", confirmLent = true });
 
@@ -173,23 +173,6 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Content = JsonContent.Create(body),
         };
         return client.SendAsync(request, Ct);
-    }
-
-    private async Task<int> AddLentBookAsync(string ownerId, string borrowerName)
-    {
-        var bookId = await factory.AddBookAsync(ownerId, title: "Lent out", status: BookStatusEnum.CheckedOut);
-        await factory.WithDbAsync(async db =>
-        {
-            db.CheckOutItems.Add(new CheckedOutItem
-            {
-                BookId = bookId,
-                BorrowerName = borrowerName,
-                CheckOutDate = DateTime.UtcNow,
-                ReturnDate = DateTime.UtcNow.AddDays(14),
-            });
-            await db.SaveChangesAsync(Ct);
-        });
-        return bookId;
     }
 
     private Task<Book> BookAsync(int bookId) => factory.WithDbAsync(db =>
