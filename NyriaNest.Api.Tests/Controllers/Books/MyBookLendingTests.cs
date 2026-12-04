@@ -5,6 +5,7 @@ using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -19,7 +20,6 @@ namespace NyriaNest.Api.Tests.Controllers.Books;
 public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     // ---- Lend ----
 
@@ -100,7 +100,7 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         var loan = await factory.LoanOf(bookId);
-        loan.ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        loan.ReturnDate.Should().Be(Midnight(dueDate));
         (await BookAsync(bookId)).AvailabilityDate.Should().Be(loan.ReturnDate);
     }
 

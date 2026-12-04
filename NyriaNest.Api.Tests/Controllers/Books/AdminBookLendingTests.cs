@@ -6,6 +6,7 @@ using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -71,13 +72,13 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var bookId = await AddBookAsync(owner.Id, "Their book");
-        var dueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20);
+        var dueDate = Today.AddDays(20);
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
             new { borrowerName = "Ruth", dueDate, reason = "Lent at the book club" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
     }
 
     [Fact]
@@ -88,7 +89,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         var bookId = await AddBookAsync(owner.Id, "Their book");
 
         var response = await admin.PostAsJsonAsync($"api/Book/{bookId}/lend",
-            new { borrowerName = "Ruth", dueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1), reason = "Lent at the book club" }, Ct);
+            new { borrowerName = "Ruth", dueDate = Today.AddDays(-1), reason = "Lent at the book club" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await factory.LoanCountOf(bookId)).Should().Be(0);

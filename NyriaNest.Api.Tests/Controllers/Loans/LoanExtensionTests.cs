@@ -7,6 +7,7 @@ using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -21,8 +22,6 @@ namespace NyriaNest.Api.Tests.Controllers.Loans;
 public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
-    private static DateTime Midnight(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
     private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd");
 
     // Every lent book in these tests is due in 10 days

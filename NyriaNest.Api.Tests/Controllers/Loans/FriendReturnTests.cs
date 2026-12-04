@@ -5,6 +5,7 @@ using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -21,8 +22,6 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static string ConfirmUrl(int bookId) => $"api/my/books/{bookId}/return";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
-    private static DateTime Midnight(DateOnly date) => date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
     // ---- The friend reports it returned ----
 

@@ -6,6 +6,7 @@ using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
@@ -19,8 +20,6 @@ namespace NyriaNest.Api.Tests.Controllers.Books;
 public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
-    private static DateTime Midnight(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
     // ---- The owner ----
 

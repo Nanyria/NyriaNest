@@ -6,6 +6,7 @@ using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -205,7 +206,7 @@ public class FriendQueueTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (_, ownerClient, waiter, waiterClient, bookId, _) = await QueuedBehindAFriendAsync();
         await waiterClient.PutAsync(UnreserveUrl(bookId), null, Ct);
 
-        var returned = await ownerClient.PostAsJsonAsync(ReturnUrl(bookId), new { returnedOn = DateOnly.FromDateTime(DateTime.UtcNow) }, Ct);
+        var returned = await ownerClient.PostAsJsonAsync(ReturnUrl(bookId), new { returnedOn = Today }, Ct);
 
         returned.StatusCode.Should().Be(HttpStatusCode.OK, await returned.Content.ReadAsStringAsync(Ct));
         (await factory.WithDbAsync(db => db.BorrowRequests.AnyAsync(

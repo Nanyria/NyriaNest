@@ -6,6 +6,7 @@ using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -51,13 +52,13 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
         var bookId = await SharedBookAsync(owner, friend);
         var asked = await friendClient.PostAsJsonAsync(Url, new { bookId }, Ct);
         var id = (await ResultOf(asked)).GetProperty("id").GetInt32();
-        var dueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(21);
+        var dueDate = Today.AddDays(21);
 
         var accepted = await ownerClient.PutAsJsonAsync($"{Url}/{id}/accept", new { dueDate }, Ct);
 
         accepted.StatusCode.Should().Be(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
         var loan = await factory.WithDbAsync(db => db.CheckOutItems.SingleAsync(l => l.BookId == bookId, Ct));
-        loan.ReturnDate.Should().Be(dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        loan.ReturnDate.Should().Be(Midnight(dueDate));
     }
 
     [Fact]

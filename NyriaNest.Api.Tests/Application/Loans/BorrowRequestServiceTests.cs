@@ -11,6 +11,7 @@ using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using NyriaNest.Infrastructure.Data;
 using NyriaNest.Infrastructure.Repositories;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Application.Loans;
 
@@ -257,7 +258,7 @@ public class BorrowRequestServiceTests : IDisposable
 
         result.IsSuccess.Should().BeTrue(string.Join(", ", result.ErrorMessages));
         using var db = _db.CreateContext();
-        var due = dueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var due = Midnight(dueDate);
         (await db.CheckOutItems.SingleAsync(l => l.BookId == _bookId, Ct)).ReturnDate.Should().Be(due);
         (await db.Books.SingleAsync(b => b.BookId == _bookId, Ct)).AvailabilityDate.Should().Be(due);
     }

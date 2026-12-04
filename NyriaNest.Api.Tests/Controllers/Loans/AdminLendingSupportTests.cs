@@ -7,6 +7,7 @@ using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using static NyriaNest.Api.Tests.TestSupport.TestDates;
 
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
@@ -24,8 +25,6 @@ public class AdminLendingSupportTests(ApiFactory factory) : IClassFixture<ApiFac
     private const string Reason = "The friend couldn't reach the owner";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static DateTime Midnight(DateOnly date) => date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     // ---- Confirming a return for the owner ----
 
