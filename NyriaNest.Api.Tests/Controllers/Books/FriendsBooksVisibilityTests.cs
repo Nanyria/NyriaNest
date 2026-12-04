@@ -386,11 +386,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var book = TestData.Book(title, type);
         book.OwnerId = ownerId;
-        if (adminStatus != null)
-        {
-            book.AdminStatus = adminStatus;
-            book.AdminStatusSetAt = DateTime.UtcNow;
-        }
+        TestData.TakeDown(book, adminStatus);
         db.Books.Add(book);
         await db.SaveChangesAsync(Ct);
         return book.BookId;

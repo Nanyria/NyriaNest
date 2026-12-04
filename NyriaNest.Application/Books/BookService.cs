@@ -730,10 +730,18 @@ namespace NyriaNest.Application.Books
                 return response;
             }
 
-            book.AdminStatus = status;
-            book.AdminStatusSetAt = DateTime.UtcNow;
-            book.AdminStatusNotes = notes;
-            _availability.GetBookStatus(book, status);
+            if (status == BookStatusEnum.Lost)
+            {
+                // Lost is the book's own status, not an admin status (#134); the note is in the history row
+                book.BookStatus = BookStatusEnum.Lost;
+            }
+            else
+            {
+                book.AdminStatus = status;
+                book.AdminStatusSetAt = DateTime.UtcNow;
+                book.AdminStatusNotes = notes;
+                _availability.GetBookStatus(book, status);
+            }
 
             await AddHistoryIfAdminAsync(adminUserId, book, status, notes);
 
@@ -776,6 +784,10 @@ namespace NyriaNest.Application.Books
                 return Failure<bool>(HttpStatusCode.BadRequest, ReasonMessage);
             var reason = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
 
+            // A restore lifts Removed if it's set, else Lost (#134): a book that is both stays Lost.
+            // GetBookStatus keeps Lost, so it's lifted here first.
+            if (book.AdminStatus == null && book.BookStatus == BookStatusEnum.Lost)
+                book.BookStatus = BookStatusEnum.Available;
             book.AdminStatus = null;
             book.AdminStatusSetAt = null;
             book.AdminStatusNotes = null;

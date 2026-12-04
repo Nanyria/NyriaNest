@@ -336,7 +336,7 @@ export class MyOwnedBooksComponent {
 
   // ---------- Status ----------
   isWithdrawn(b: MyBook) {
-    return b.adminStatus !== null;
+    return b.adminStatus !== null || b.bookStatus === BookStatusEnum.Lost;
   }
 
   isLent(b: MyBook) {
@@ -348,7 +348,7 @@ export class MyOwnedBooksComponent {
   }
 
   statusLabel(b: MyBook): string {
-    if (b.adminStatus === BookStatusEnum.Lost) return 'Lost';
+    if (b.bookStatus === BookStatusEnum.Lost) return 'Lost';
     if (b.adminStatus === BookStatusEnum.Removed) return 'Removed by an admin';
     if (this.hasReportedReturn(b)) return "Says it's back";
     if (this.isLent(b)) return `Lent to ${b.lentTo}`;

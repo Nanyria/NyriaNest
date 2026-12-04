@@ -178,13 +178,13 @@ namespace NyriaNest.Infrastructure.Repositories
             books = q.Status switch
             {
                 // Available is for physical books; an e-book is Ready or NoFile instead (#83)
-                BookStatusEnum.Available => books.Where(b => b.BookType != BookTypeEnums.EBook && b.AdminStatus == null && b.CheckedOutBy == null && !b.Reservations.Any()),
-                BookStatusEnum.Ready => books.Where(b => b.BookType == BookTypeEnums.EBook && b.AdminStatus == null && b.EpubFileKey != null),
-                BookStatusEnum.NoFile => books.Where(b => b.BookType == BookTypeEnums.EBook && b.AdminStatus == null && b.EpubFileKey == null),
+                BookStatusEnum.Available => books.Where(b => b.BookType != BookTypeEnums.EBook && b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost &&b.CheckedOutBy == null && !b.Reservations.Any()),
+                BookStatusEnum.Ready => books.Where(b => b.BookType == BookTypeEnums.EBook && b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost &&b.EpubFileKey != null),
+                BookStatusEnum.NoFile => books.Where(b => b.BookType == BookTypeEnums.EBook && b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost &&b.EpubFileKey == null),
                 BookStatusEnum.CheckedOut => books.Where(b => b.CheckedOutBy != null),
                 BookStatusEnum.Overdue => books.Where(b => b.CheckedOutBy != null && b.CheckedOutBy.ReturnDate < today),
-                BookStatusEnum.Reserved => books.Where(b => b.AdminStatus == null && b.CheckedOutBy == null && b.Reservations.Any()),
-                BookStatusEnum.Lost => books.Where(b => b.AdminStatus == BookStatusEnum.Lost),
+                BookStatusEnum.Reserved => books.Where(b => b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost &&b.CheckedOutBy == null && b.Reservations.Any()),
+                BookStatusEnum.Lost => books.Where(b => b.BookStatus == BookStatusEnum.Lost), // stored, not worked out (#134)
                 BookStatusEnum.Removed => books.Where(b => b.AdminStatus == BookStatusEnum.Removed),
                 _ => books // no status filter
             };

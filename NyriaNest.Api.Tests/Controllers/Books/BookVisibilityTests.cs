@@ -188,11 +188,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var book = TestData.Book(title, ownerId == null ? BookTypeEnums.EBook : BookTypeEnums.Paperback);
         book.OwnerId = ownerId;
-        if (adminStatus != null)
-        {
-            book.AdminStatus = adminStatus;
-            book.AdminStatusSetAt = DateTime.UtcNow;
-        }
+        TestData.TakeDown(book, adminStatus);
         db.Books.Add(book);
         await db.SaveChangesAsync(Ct);
         return book.BookId;

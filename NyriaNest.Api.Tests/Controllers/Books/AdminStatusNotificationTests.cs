@@ -216,7 +216,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
 
         takeDown.StatusCode.Should().Be(HttpStatusCode.OK, await takeDown.Content.ReadAsStringAsync(Ct));
         var takenDown = await BookAsync(bookId);
-        takenDown.AdminStatus.Should().Be(status);
+        takenDown.AdminStatus.Should().Be(status == BookStatusEnum.Lost ? null : status); // Lost is BookStatus (#134)
         takenDown.BookStatus.Should().Be(status);
         (await LoanOf(bookId))!.BorrowerName.Should().Be("Ruth (neighbour)");
 
@@ -283,7 +283,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         {
             var book = TestData.Book(title: title, status: status);
             book.OwnerId = ownerId;
-            book.AdminStatus = adminStatus;
+            TestData.TakeDown(book, adminStatus);
             db.Books.Add(book);
             await db.SaveChangesAsync(Ct);
             return book.BookId;

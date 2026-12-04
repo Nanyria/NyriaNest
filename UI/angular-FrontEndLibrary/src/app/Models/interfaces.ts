@@ -84,7 +84,7 @@ export interface EditBookDto {
 export interface MyBook extends Omit<EditBookDto, 'bookId'> {
   bookId: number;
   bookStatus: BookStatusEnum;
-  adminStatus: BookStatusEnum.Lost | BookStatusEnum.Removed | null; // set by an admin
+  adminStatus: BookStatusEnum.Removed | null; // set by an admin; Lost is bookStatus (#134)
   lentTo: string | null;
   lentToFriend: boolean; // a friend on NyriaNest has it, not a name the owner wrote in
   lentOn: string | null;

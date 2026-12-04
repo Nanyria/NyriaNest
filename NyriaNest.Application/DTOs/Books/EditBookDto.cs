@@ -27,7 +27,8 @@ namespace NyriaNest.Application.DTOs.Books
     public class MyBookDto : EditBookDto
     {
         public BookStatusEnum BookStatus { get; set; }
-        // Lost/Removed by an admin: hidden everywhere else, but the owner still sees it here
+        // Removed by an admin: hidden everywhere else, but the owner still sees it here.
+        // A lost book is BookStatus Lost instead (#134).
         public BookStatusEnum? AdminStatus { get; set; }
         public string? LentTo { get; set; }
         // A friend on NyriaNest has it (they're told if it's deleted), not a name the owner wrote in

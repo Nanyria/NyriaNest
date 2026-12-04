@@ -129,7 +129,7 @@ namespace NyriaNest.Application.Loans
                 return Failure(HttpStatusCode.Conflict, AlreadyAnswered);
 
             var book = request.Book;
-            if (book.AdminStatus != null)
+            if (book.AdminStatus != null || book.BookStatus == BookStatusEnum.Lost)
                 return Failure(HttpStatusCode.Conflict, "This book isn't available.");
             if (book.CheckedOutBy != null)
                 return Failure(HttpStatusCode.Conflict, "This book is already lent out. Mark it returned first.");
@@ -347,7 +347,8 @@ namespace NyriaNest.Application.Loans
         public async Task OpenQueueAsync(Book book)
         {
             // Only friends' books have a queue to open, and only when nobody has them
-            if (book.OwnerId == null || book.AdminStatus != null || book.CheckedOutBy != null)
+            if (book.OwnerId == null || book.AdminStatus != null || book.BookStatus == BookStatusEnum.Lost
+                || book.CheckedOutBy != null)
                 return;
 
             var now = Now;

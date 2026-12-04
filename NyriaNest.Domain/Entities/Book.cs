@@ -53,7 +53,8 @@ namespace NyriaNest.Domain.Entities
         public List<ReservationItem> Reservations { get; set; } = new();
         public CheckedOutItem? CheckedOutBy { get; set; }
 
-        // Set only by an admin (Lost or Removed). When set, it wins over loans and reservations.
+        // Set only by an admin, and only to Removed. When set, it wins over loans and reservations.
+        // Lost isn't kept here (#134): it's BookStatus itself, which GetBookStatus leaves alone.
         public BookStatusEnum? AdminStatus { get; set; }
         public DateTime? AdminStatusSetAt { get; set; }
         [MaxLength(500)]

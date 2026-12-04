@@ -294,7 +294,7 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task Download_ByAReader_OfAHiddenSharedEbook_Returns404(BookStatusEnum adminStatus)
     {
         var (reader, _) = await factory.LoginAsAsync(Roles.User);
-        var book = await AddEbookWithFileAsync(Tag(), b => b.AdminStatus = adminStatus);
+        var book = await AddEbookWithFileAsync(Tag(), b => TestData.TakeDown(b, adminStatus));
         StoreFile(book.EpubFileKey!);
 
         var response = await reader.GetAsync($"api/Book/{book.BookId}/epub", Ct);

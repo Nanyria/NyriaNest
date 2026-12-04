@@ -11,6 +11,21 @@ namespace NyriaNest.Api.Tests.TestSupport;
 /// </summary>
 public static class TestData
 {
+    /// <summary>
+    /// Takes a book out of circulation the way the app stores it (#134): Lost is the book's own
+    /// status, Removed is the admin status. Null leaves the book as it is.
+    /// </summary>
+    public static void TakeDown(Book book, BookStatusEnum? status)
+    {
+        if (status == BookStatusEnum.Lost)
+            book.BookStatus = BookStatusEnum.Lost;
+        else if (status != null)
+        {
+            book.AdminStatus = status;
+            book.AdminStatusSetAt = DateTime.UtcNow;
+        }
+    }
+
     public static Book Book(
         string title = "Test book",
         BookTypeEnums type = BookTypeEnums.Paperback,
