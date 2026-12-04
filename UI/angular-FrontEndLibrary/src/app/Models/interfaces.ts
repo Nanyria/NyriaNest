@@ -221,6 +221,7 @@ export interface AdminBook {
   dueDate?: string | null;
   nextInLineName?: string | null;
   expectedDate?: string | null; // when the book is expected to reach them (an estimate, not a hold)
+  adminStatus?: BookStatusEnum | null; // Removed or null (#134); a book can be Lost and Removed at once
   adminStatusNotes?: string | null;
   ownerId?: string | null; // null = the shared library
   ownerName?: string | null; // the owner's username
