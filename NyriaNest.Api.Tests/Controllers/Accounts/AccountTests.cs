@@ -4,12 +4,14 @@ using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Domain.Constants;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace NyriaNest.Api.Tests.Controllers.Accounts;
 
 /// <summary>
 /// Security finding 1 (#48): every api/UserActions endpoint needs a login, registering
-/// always gives the User role, and "me" returns only my own profile.
+/// always gives the User role, and "me" returns only my own profile. Registering with an email
+/// or username another account already has is turned down with 400 and a message.
 /// </summary>
 public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -95,6 +97,31 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await asNewUser.GetAsync("api/User", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task Register_WithATakenEmail_Returns400_AndCreatesNoAccount()
+    {
+        var existing = await factory.CreateUserAsync();
+        using var client = factory.CreateClient();
+
+        var response = await Register(client, NewName(), existing.Email!);
+
+        await ShouldBeTurnedDown(response, "Email already exists.");
+        (await AccountsWithEmail(existing.Email!)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Register_WithATakenUserName_Returns400_AndCreatesNoAccount()
+    {
+        var existing = await factory.CreateUserAsync();
+        using var client = factory.CreateClient();
+        var email = $"{NewName()}@test.local";
+
+        var response = await Register(client, existing.UserName!, email);
+
+        await ShouldBeTurnedDown(response, "UserName already exists.");
+        (await AccountsWithEmail(email)).Should().Be(0);
+    }
+
     private Task<string> RoleColumnOf(string userName) => factory.WithDbAsync(db =>
         db.Users.Where(u => u.UserName == userName).Select(u => u.Role).SingleAsync(Ct));
 
@@ -115,4 +142,29 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // The profile is a DTO, never the raw Identity user (finding 3)
         body.Should().NotContainEquivalentOf("passwordHash").And.NotContainEquivalentOf("securityStamp");
     }
+
+    // ---- Helpers ----
+
+    private static string NewName() => $"new-{Guid.NewGuid():N}"[..12];
+
+    private static Task<HttpResponseMessage> Register(HttpClient client, string userName, string email) =>
+        client.PostAsJsonAsync("api/UserActions", new
+        {
+            userName,
+            firstName = "New",
+            lastName = "Reader",
+            email,
+            password = TestAuth.Password,
+        }, Ct);
+
+    private static async Task ShouldBeTurnedDown(HttpResponseMessage response, string message)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        body.GetProperty("errorMessages").EnumerateArray().Select(e => e.GetString())
+            .Should().Contain(message);
+    }
+
+    private Task<int> AccountsWithEmail(string email) => factory.WithDbAsync(db =>
+        db.Users.CountAsync(u => u.Email == email, Ct));
 }

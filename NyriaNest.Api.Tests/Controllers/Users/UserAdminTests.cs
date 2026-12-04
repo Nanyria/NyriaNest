@@ -11,7 +11,8 @@ namespace NyriaNest.Api.Tests.Controllers.Users;
 
 /// <summary>
 /// #116: pins down creating an admin, getting one user and a user's history (api/User)
-/// before UserService moves to UserAdminService.
+/// before UserService moves to UserAdminService. Creating an admin with an email or username
+/// another account already has is turned down with 400 and a message.
 /// </summary>
 public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -74,6 +75,31 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         result.GetProperty("userId").GetString().Should().Be(await IdOf(name));
         foreach (var field in new[] { "password", "passwordHash", "securityStamp" })
             body.Should().NotContainEquivalentOf($"\"{field}\"");
+    }
+
+    [Fact]
+    public async Task CreateAdmin_WithATakenEmail_Returns400_AndCreatesNoAccount()
+    {
+        var existing = await factory.CreateUserAsync();
+        var (superAdmin, _) = await factory.LoginAsAsync(Roles.SuperAdmin);
+
+        var response = await CreateAdmin(superAdmin, NewName(), Roles.Admin, email: existing.Email!);
+
+        await ShouldBeTurnedDown(response, "Email already exists.");
+        (await AccountsWithEmail(existing.Email!)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CreateAdmin_WithATakenUserName_Returns400_AndCreatesNoAccount()
+    {
+        var existing = await factory.CreateUserAsync();
+        var (superAdmin, _) = await factory.LoginAsAsync(Roles.SuperAdmin);
+        var email = $"{NewName()}@test.local";
+
+        var response = await CreateAdmin(superAdmin, existing.UserName!, Roles.Admin, email);
+
+        await ShouldBeTurnedDown(response, "UserName already exists.");
+        (await AccountsWithEmail(email)).Should().Be(0);
     }
 
     // ---- one user ----
@@ -143,17 +169,29 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static string NewName() => $"adm-{Guid.NewGuid():N}"[..12];
 
-    private static Task<HttpResponseMessage> CreateAdmin(HttpClient client, string userName, string role) =>
+    /// <summary>Creates an admin; the email is made from the username unless given.</summary>
+    private static Task<HttpResponseMessage> CreateAdmin(HttpClient client, string userName, string role, string? email = null) =>
         client.PostAsJsonAsync("api/User/create-admin", new
         {
             userName,
             firstName = "New",
             lastName = "Admin",
-            email = $"{userName}@test.local",
+            email = email ?? $"{userName}@test.local",
             password = TestAuth.Password,
             role,
         }, Ct);
 
     private Task<string?> IdOf(string userName) => factory.WithDbAsync(db =>
         db.Users.Where(u => u.UserName == userName).Select(u => u.Id).SingleOrDefaultAsync(Ct));
+
+    private static async Task ShouldBeTurnedDown(HttpResponseMessage response, string message)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        body.GetProperty("errorMessages").EnumerateArray().Select(e => e.GetString())
+            .Should().Contain(message);
+    }
+
+    private Task<int> AccountsWithEmail(string email) => factory.WithDbAsync(db =>
+        db.Users.CountAsync(u => u.Email == email, Ct));
 }
