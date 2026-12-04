@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
@@ -9,7 +10,12 @@ using System.Text.Json;
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
 /// <summary>
-/// #85 10e: GET api/UserActions/loan-history, the books I've borrowed from friends and given back.
+/// The books I borrow, as the borrower sees them.
+/// GET api/UserActions/checkedout, what I have now: only mine, taken from the token, not the URL or
+/// body (security finding 1, #48), with whose book it is and a return waiting for confirmation
+/// (#85 9a). The self-service borrow went with the shared library's physical books (ADR 0004,
+/// removed in #85); friends ask through api/borrow-requests.
+/// GET api/UserActions/loan-history (#85 10e), the books I've borrowed from friends and given back.
 /// Nothing new is stored: a loan to a friend always starts as an accepted request (a Lent
 /// BorrowRequest: who, which book, lent when, with a CheckedOut history row at that moment), and
 /// ends with the book's first Returned history row written after it (dated with the confirmed day,
@@ -17,10 +23,64 @@ namespace NyriaNest.Api.Tests.Controllers.Loans;
 /// The loan still out isn't history (it's in checkedout).
 /// Both go with the book, so a deleted book leaves the history too (agreed 2026-12-03).
 /// </summary>
-public class LoanHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
+    private const string CheckedOutUrl = "api/UserActions/checkedout";
     private const string Url = "api/UserActions/loan-history";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // ---- What I have now ----
+
+    [Fact]
+    public async Task CheckedOut_ListsOnlyMyLoans()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var other = await factory.CreateUserAsync();
+        var myBook = await BookAsync();
+        var theirBook = await BookAsync();
+        await AddCurrentLoanAsync(myBook, me.Id);
+        await AddCurrentLoanAsync(theirBook, other.Id);
+
+        var response = await client.GetAsync(CheckedOutUrl, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadAsStringAsync(Ct);
+        body.Should().Contain($"\"bookId\": {myBook}").And.NotContain($"\"bookId\": {theirBook}");
+    }
+
+    [Fact]
+    public async Task CheckedOut_shows_the_owner_and_the_reported_return()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var anna = await factory.CreateUserAsync();
+        var bo = await factory.CreateUserAsync();
+        var reported = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc);
+        var annasBook = await BookAsync(ownerId: anna.Id);
+        var bosBook = await BookAsync(ownerId: bo.Id);
+        await AddCurrentLoanAsync(annasBook, me.Id, reportedReturned: reported);
+        await AddCurrentLoanAsync(bosBook, me.Id);
+
+        var loans = await MyLoansAsync(client);
+
+        loans[annasBook].GetProperty("ownerUserName").GetString().Should().Be(anna.UserName);
+        loans[annasBook].GetProperty("reportedReturnedDate").GetDateTime().Should().Be(reported);
+        loans[bosBook].GetProperty("ownerUserName").GetString().Should().Be(bo.UserName);
+        loans[bosBook].GetProperty("reportedReturnedDate").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task CheckedOut_has_no_owner_for_a_shared_library_book()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var sharedBook = await BookAsync();
+        await AddCurrentLoanAsync(sharedBook, me.Id);
+
+        var loans = await MyLoansAsync(client);
+
+        loans[sharedBook].GetProperty("ownerUserName").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    // ---- What I gave back ----
 
     [Fact]
     public async Task History_without_a_token_is_401()
@@ -66,8 +126,8 @@ public class LoanHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var anna = await factory.CreateUserAsync();
         var bo = await factory.CreateUserAsync();
         var day = DateTime.UtcNow.Date;
-        var annas = await OwnedBookAsync(anna, "Anna's paperback");
-        var bos = await OwnedBookAsync(bo, "Bo's hardcover");
+        var annas = await BookAsync(anna.Id, "Anna's paperback");
+        var bos = await BookAsync(bo.Id, "Bo's hardcover");
 
         // Anna's book, twice: lent day -30, back day -20; lent again day -10, back day -5
         await LoanAsync(annas, me.Id, lentAt: day.AddDays(-30).AddHours(9), returnedAt: day.AddDays(-20));
@@ -96,7 +156,7 @@ public class LoanHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (boClient, bo) = await factory.LoginAsAsync();
         var anna = await factory.CreateUserAsync();
         var day = DateTime.UtcNow.Date.AddDays(-3);
-        var book = await OwnedBookAsync(anna, "Busy paperback");
+        var book = await BookAsync(anna.Id, "Busy paperback");
 
         await LoanAsync(book, bo.Id, lentAt: day.AddDays(-7), returnedAt: day.AddHours(10));
         await LoanAsync(book, me.Id, lentAt: day.AddHours(11), returnedAt: day);
@@ -115,7 +175,7 @@ public class LoanHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var anna = await factory.CreateUserAsync();
         var day = DateTime.UtcNow.Date;
-        var book = await OwnedBookAsync(anna, "Again");
+        var book = await BookAsync(anna.Id, "Again");
 
         await LoanAsync(book, me.Id, lentAt: day.AddDays(-20), returnedAt: day.AddDays(-15));
         await LoanAsync(book, me.Id, lentAt: day.AddDays(-3), returnedAt: null);
@@ -126,6 +186,15 @@ public class LoanHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- Helpers ----
+
+    private static async Task<Dictionary<int, JsonElement>> MyLoansAsync(HttpClient client)
+    {
+        var response = await client.GetAsync(CheckedOutUrl, Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        return doc.RootElement.GetProperty("result").EnumerateArray()
+            .ToDictionary(l => l.GetProperty("bookId").GetInt32(), l => l.Clone());
+    }
 
     private static async Task<List<JsonElement>> HistoryAsync(HttpClient client)
     {
@@ -162,10 +231,11 @@ public class LoanHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return true;
     });
 
-    private Task<int> OwnedBookAsync(User owner, string title) => factory.WithDbAsync(async db =>
+    /// <summary>A book of <paramref name="ownerId"/>'s, or a shared library book when null.</summary>
+    private Task<int> BookAsync(string? ownerId = null, string title = "A book") => factory.WithDbAsync(async db =>
     {
         var book = TestData.Book(title);
-        book.OwnerId = owner.Id;
+        book.OwnerId = ownerId;
         db.Books.Add(book);
         await db.SaveChangesAsync(Ct);
         return book.BookId;
@@ -199,4 +269,19 @@ public class LoanHistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var accepted = await owner.PutAsync($"api/borrow-requests/{id}/accept", null, Ct);
         accepted.StatusCode.Should().Be(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
     }
+
+    private Task AddCurrentLoanAsync(int bookId, string userId, DateTime? reportedReturned = null) => factory.WithDbAsync(async db =>
+    {
+        db.CheckOutItems.Add(new()
+        {
+            BookId = bookId,
+            UserId = userId,
+            CheckOutDate = DateTime.UtcNow,
+            ReturnDate = DateTime.UtcNow.AddDays(14),
+            ReportedReturnedDate = reportedReturned,
+        });
+        var book = await db.Books.SingleAsync(b => b.BookId == bookId, Ct);
+        book.BookStatus = BookStatusEnum.CheckedOut;
+        await db.SaveChangesAsync(Ct);
+    });
 }
