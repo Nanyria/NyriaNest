@@ -9,7 +9,7 @@ namespace NyriaNest.Application.Common
             ErrorMessages = new List<string>();
         }
         public bool IsSuccess { get; set; }
-        public T Result { get; set; }
+        public T Result { get; set; } = default!;
         public HttpStatusCode StatusCode { get; set; }
         public List<string> ErrorMessages { get; set; }
     }

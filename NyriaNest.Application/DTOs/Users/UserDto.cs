@@ -5,7 +5,7 @@ namespace NyriaNest.Application.DTOs.Users
 {
     public class UserDto
     {
-        public string UserId { get; set; }
+        public string UserId { get; set; } = null!;
         public required string UserName { get; set; }
         public required string FirstName { get; set; }
         public required string LastName { get; set; }

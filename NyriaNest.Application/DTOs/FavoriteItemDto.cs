@@ -5,9 +5,9 @@ namespace NyriaNest.Application.DTOs
 {
     public class FavoriteItemDto
     {
-        public string UserId { get; set; }
+        public string UserId { get; set; } = null!;
         public int BookId { get; set; }
-        public SlimBookDto Book { get; set; }
+        public SlimBookDto Book { get; set; } = null!;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }
