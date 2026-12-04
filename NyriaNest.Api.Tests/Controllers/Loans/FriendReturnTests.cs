@@ -192,18 +192,7 @@ public class FriendReturnTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private async Task<(HttpClient, User)> FriendOfAsync(User owner)
     {
         var (client, friend) = await factory.LoginAsAsync();
-        await factory.WithDbAsync(async db =>
-        {
-            db.Friendships.Add(new Friendship
-            {
-                RequesterId = owner.Id,
-                AddresseeId = friend.Id,
-                Status = FriendshipStatus.Accepted,
-                AcceptedAt = DateTime.UtcNow,
-                RequesterSharesPhysicalLibrary = true,
-            });
-            await db.SaveChangesAsync(Ct);
-        });
+        await factory.BefriendAsync(owner, friend);
         return (client, friend);
     }
 

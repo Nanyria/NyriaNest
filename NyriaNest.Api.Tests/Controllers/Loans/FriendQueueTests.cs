@@ -364,18 +364,7 @@ public class FriendQueueTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private async Task<(User, HttpClient)> FriendOfAsync(User owner, bool ownerShares = true)
     {
         var (client, friend) = await factory.LoginAsAsync();
-        await factory.WithDbAsync(async db =>
-        {
-            db.Friendships.Add(new Friendship
-            {
-                RequesterId = owner.Id,
-                AddresseeId = friend.Id,
-                Status = FriendshipStatus.Accepted,
-                AcceptedAt = DateTime.UtcNow,
-                RequesterSharesPhysicalLibrary = ownerShares,
-            });
-            await db.SaveChangesAsync(Ct);
-        });
+        await factory.BefriendAsync(owner, friend, requesterShares: ownerShares);
         return (friend, client);
     }
 

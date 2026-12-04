@@ -88,8 +88,9 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // The real path: ask, the owner lends, I report it back, the owner confirms
         var (ownerClient, owner) = await factory.LoginAsAsync();
         var (friendClient, friend) = await factory.LoginAsAsync();
-        var returned = await SharedBookAsync(owner, friend, "Given back");
-        var stillOut = await SharedBookAsync(owner, friend, "Still out");
+        await factory.BefriendAsync(owner, friend);
+        var returned = await factory.AddBookAsync(owner.Id, title: "Given back");
+        var stillOut = await factory.AddBookAsync(owner.Id, title: "Still out");
         await BorrowAsync(ownerClient, friendClient, returned);
         await BorrowAsync(ownerClient, friendClient, stillOut);
         (await friendClient.PutAsJsonAsync($"api/UserActions/report-returned/{returned}", new { }, Ct)).EnsureSuccessStatusCode();
@@ -221,25 +222,6 @@ public class MyLoansTests(ApiFactory factory) : IClassFixture<ApiFactory>
             await db.SaveChangesAsync(Ct);
         }
         return true;
-    });
-
-    /// <summary>A paperback of <paramref name="owner"/>'s, shared with <paramref name="friend"/> (the friendship made once).</summary>
-    private Task<int> SharedBookAsync(User owner, User friend, string title) => factory.WithDbAsync(async db =>
-    {
-        if (!db.Friendships.Any(f => f.RequesterId == owner.Id && f.AddresseeId == friend.Id))
-            db.Friendships.Add(new Friendship
-            {
-                RequesterId = owner.Id,
-                AddresseeId = friend.Id,
-                Status = FriendshipStatus.Accepted,
-                AcceptedAt = DateTime.UtcNow,
-                RequesterSharesPhysicalLibrary = true,
-            });
-        var book = TestData.Book(title);
-        book.OwnerId = owner.Id;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
     });
 
     private static async Task BorrowAsync(HttpClient owner, HttpClient friend, int bookId)

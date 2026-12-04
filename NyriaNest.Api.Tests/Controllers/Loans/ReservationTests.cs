@@ -257,7 +257,7 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var anna = await factory.CreateUserAsync();
         var bo = await factory.CreateUserAsync();
         var (client, me) = await LoggedInFriendOfAsync(anna);
-        await ShareWithAsync(bo, me);
+        await factory.BefriendAsync(bo, me);
         var ahead = await FriendOfAsync(anna);
         var behind = await FriendOfAsync(anna);
         var annasBook = await LentBookAsync(anna, title: "Anna's");
@@ -324,29 +324,16 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private async Task<User> FriendOfAsync(User owner)
     {
         var friend = await factory.CreateUserAsync();
-        await ShareWithAsync(owner, friend);
+        await factory.BefriendAsync(owner, friend);
         return friend;
     }
 
     private async Task<(HttpClient, User)> LoggedInFriendOfAsync(User owner)
     {
         var (client, friend) = await factory.LoginAsAsync();
-        await ShareWithAsync(owner, friend);
+        await factory.BefriendAsync(owner, friend);
         return (client, friend);
     }
-
-    private Task ShareWithAsync(User owner, User friend) => factory.WithDbAsync(async db =>
-    {
-        db.Friendships.Add(new Friendship
-        {
-            RequesterId = owner.Id,
-            AddresseeId = friend.Id,
-            Status = FriendshipStatus.Accepted,
-            AcceptedAt = DateTime.UtcNow,
-            RequesterSharesPhysicalLibrary = true,
-        });
-        await db.SaveChangesAsync(Ct);
-    });
 
     /// <summary>The owner's paperback, lent out (to a name, or to <paramref name="toUserId"/>) and due in some days.</summary>
     private Task<int> LentBookAsync(User owner, int dueInDays = 14, string? toUserId = null,

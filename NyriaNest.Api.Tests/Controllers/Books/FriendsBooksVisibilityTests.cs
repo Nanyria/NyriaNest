@@ -30,7 +30,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend shares: asked for");
 
         (await LibraryAsync(client))[bookId].GetProperty("myRequestId").ValueKind.Should().Be(JsonValueKind.Null);
@@ -49,7 +49,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
         var other = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var declinedBook = await factory.AddBookAsync(friend.Id, title: "Friend shares: declined");
         var othersBook = await factory.AddBookAsync(friend.Id, title: "Friend shares: someone else asked");
         await factory.WithDbAsync(async db =>
@@ -75,7 +75,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var lent = await factory.AddBookAsync(friend.Id, title: "Friend shares: lent out");
         var free = await factory.AddBookAsync(friend.Id, title: "Friend shares: on the shelf");
         await factory.WithDbAsync(async db =>
@@ -108,7 +108,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend shares: paperback");
 
         var books = await LibraryAsync(client);
@@ -126,7 +126,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         await factory.WithDbAsync(async db =>
         {
             (await db.Users.FindAsync([friend.Id], Ct))!.ProfilePictureUrl = "/assets/avatars/owl.png";
@@ -145,7 +145,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         // The page shows the default picture for a friend without one
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var friendsBook = await factory.AddBookAsync(friend.Id, title: "Friend shares: no picture");
         var sharedBook = await factory.AddBookAsync(title: "Shared library: no owner");
 
@@ -161,7 +161,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         // The setting sits on the requester's or the addressee's side of the row
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(requester: me, addressee: friend, addresseeShares: true);
+        await factory.BefriendAsync(me, friend, requesterShares: false, addresseeShares: true);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend shares: I asked");
 
         var books = await LibraryAsync(client);
@@ -174,7 +174,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: false);
+        await factory.BefriendAsync(friend, me, requesterShares: false);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend doesn't share");
 
         var books = await LibraryAsync(client);
@@ -190,7 +190,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         // The UI can't turn a setting on before accepting, but the rule mustn't rely on that
         var (client, me) = await factory.LoginAsAsync();
         var notYet = await factory.CreateUserAsync();
-        await FriendsAsync(notYet, me, friendShares: true, status);
+        await factory.BefriendAsync(notYet, me, status: status);
         var bookId = await factory.AddBookAsync(notYet.Id, title: $"Not a friend: {status}");
 
         var books = await LibraryAsync(client);
@@ -203,7 +203,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(requester: me, addressee: friend, requesterShares: true);
+        await factory.BefriendAsync(me, friend);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Only I share");
 
         var books = await LibraryAsync(client);
@@ -218,8 +218,8 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         var (client, me) = await factory.LoginAsAsync();
         var erik = await factory.CreateUserAsync();
         var anna = await factory.CreateUserAsync();
-        await FriendsAsync(erik, me, friendShares: true);
-        await FriendsAsync(anna, erik, friendShares: true);
+        await factory.BefriendAsync(erik, me);
+        await factory.BefriendAsync(anna, erik);
         var annasBook = await factory.AddBookAsync(anna.Id, title: "A friend's friend");
 
         var books = await LibraryAsync(client);
@@ -232,7 +232,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var me = await factory.CreateUserAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friends only, not visitors");
         using var visitor = factory.CreateClient();
 
@@ -248,7 +248,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: $"Friend's book, {adminStatus}", takenDown: adminStatus);
 
         var books = await LibraryAsync(client);
@@ -262,7 +262,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var (friendClient, friend) = await factory.LoginAsAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend's book, lost for a while");
         (await LibraryAsync(client)).Should().ContainKey(bookId);
 
@@ -281,7 +281,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         // #87 turns this on: the one place is the e-book line in BookVisibility. Flip this test then.
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true, friendSharesEbooks: true);
+        await factory.BefriendAsync(friend, me, requesterSharesEbooks: true);
         var ebookId = await factory.AddBookAsync(friend.Id, title: "Friend's e-book", type: BookTypeEnums.EBook);
 
         var books = await LibraryAsync(client);
@@ -298,7 +298,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         // mustn't rely on that: an audiobook isn't physical, and an unknown type isn't either
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true, friendSharesEbooks: true);
+        await factory.BefriendAsync(friend, me, requesterSharesEbooks: true);
         var bookId = await factory.AddBookAsync(friend.Id, title: $"Friend's {type}", type: type);
 
         var books = await LibraryAsync(client);
@@ -313,7 +313,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: $"Friend's {type}", type: type);
 
         var books = await LibraryAsync(client);
@@ -326,7 +326,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var mine = await factory.AddBookAsync(me.Id, title: "Mine, next to a friend's");
         var shared = await factory.AddBookAsync(title: "Shared, next to a friend's", type: BookTypeEnums.EBook);
         var friends = await factory.AddBookAsync(friend.Id, title: "A friend's, next to mine");
@@ -345,7 +345,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: true);
+        await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend's book to favorite");
 
         var favorite = await client.PutAsync(FavoriteUrl(bookId), null, Ct);
@@ -362,7 +362,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     {
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await FriendsAsync(friend, me, friendShares: false);
+        await factory.BefriendAsync(friend, me, requesterShares: false);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend's book, not shared");
 
         var favorite = await client.PutAsync(FavoriteUrl(bookId), null, Ct);
@@ -373,32 +373,6 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     }
 
     // ---- Helpers ----
-
-    /// <summary>
-    /// A friendship row written straight to the database. <paramref name="friendShares"/> is the
-    /// requester sharing their physical library with the addressee (the usual "friend → me" case).
-    /// </summary>
-    private Task FriendsAsync(User friend, User me, bool friendShares,
-        FriendshipStatus status = FriendshipStatus.Accepted, bool friendSharesEbooks = false) =>
-        FriendsAsync(requester: friend, addressee: me, requesterShares: friendShares,
-            status: status, requesterSharesEbooks: friendSharesEbooks);
-
-    private Task FriendsAsync(User requester, User addressee, bool requesterShares = false,
-        bool addresseeShares = false, FriendshipStatus status = FriendshipStatus.Accepted,
-        bool requesterSharesEbooks = false) => factory.WithDbAsync(async db =>
-    {
-        db.Friendships.Add(new Friendship
-        {
-            RequesterId = requester.Id,
-            AddresseeId = addressee.Id,
-            Status = status,
-            AcceptedAt = status == FriendshipStatus.Accepted ? DateTime.UtcNow : null,
-            RequesterSharesPhysicalLibrary = requesterShares,
-            RequesterSharesEbooks = requesterSharesEbooks,
-            AddresseeSharesPhysicalLibrary = addresseeShares,
-        });
-        await db.SaveChangesAsync(Ct);
-    });
 
     // The API replaces userId with the logged-in user (see ReviewOwnershipTests)
     private static object ReviewBody(int bookId) =>

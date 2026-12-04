@@ -86,4 +86,25 @@ public static class DbSetup
         await factory.AddLoanAsync(bookId, borrowerId, borrowerName, lentDaysAgo, dueInDays, reportedReturned);
         return bookId;
     }
+
+    /// <summary>
+    /// A friendship between two users, as an accepted request leaves it (unless <paramref name="status"/>
+    /// says otherwise). By default the requester shares their physical library with the addressee.
+    /// </summary>
+    public static Task BefriendAsync(this ApiFactory factory, User requester, User addressee, bool requesterShares = true,
+        bool requesterSharesEbooks = false, bool addresseeShares = false,
+        FriendshipStatus status = FriendshipStatus.Accepted) => factory.WithDbAsync(async db =>
+    {
+        db.Friendships.Add(new Friendship
+        {
+            RequesterId = requester.Id,
+            AddresseeId = addressee.Id,
+            Status = status,
+            AcceptedAt = status == FriendshipStatus.Accepted ? DateTime.UtcNow : null,
+            RequesterSharesPhysicalLibrary = requesterShares,
+            RequesterSharesEbooks = requesterSharesEbooks,
+            AddresseeSharesPhysicalLibrary = addresseeShares,
+        });
+        await db.SaveChangesAsync(Ct);
+    });
 }

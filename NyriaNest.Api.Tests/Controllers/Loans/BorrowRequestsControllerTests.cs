@@ -312,20 +312,9 @@ public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<A
     };
 
     /// <summary>A paperback of <paramref name="owner"/>'s, shared with <paramref name="friend"/>.</summary>
-    private Task<int> SharedBookAsync(User owner, User friend) => factory.WithDbAsync(async db =>
+    private async Task<int> SharedBookAsync(User owner, User friend)
     {
-        db.Friendships.Add(new Friendship
-        {
-            RequesterId = owner.Id,
-            AddresseeId = friend.Id,
-            Status = FriendshipStatus.Accepted,
-            AcceptedAt = DateTime.UtcNow,
-            RequesterSharesPhysicalLibrary = true,
-        });
-        var book = TestData.Book("A friend's paperback");
-        book.OwnerId = owner.Id;
-        db.Books.Add(book);
-        await db.SaveChangesAsync(Ct);
-        return book.BookId;
-    });
+        await factory.BefriendAsync(owner, friend);
+        return await factory.AddBookAsync(owner.Id, title: "A friend's paperback");
+    }
 }
