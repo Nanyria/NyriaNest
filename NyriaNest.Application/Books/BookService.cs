@@ -539,9 +539,23 @@ namespace NyriaNest.Application.Books
             if (lostByFriend && returnedFirst)
                 return Failure<bool>(HttpStatusCode.BadRequest, "A book that was returned first wasn't lost by the friend.");
 
-            // A lent book can get lost too, and that doesn't make it returned: the loan ends,
-            // whether a friend or a name has it, even if the friend reported it returned.
-            // Who had it goes in the history; on the shelf both boxes are ignored.
+            await MarkLostAsync(book, ownerId, notes, lostByFriend, returnedFirst, adminReason: null);
+            await _bookRepo.UpdateAsync(book);
+            await _bookRepo.SaveAsync();
+
+            return new APIResponse<bool> { Result = true, IsSuccess = true, StatusCode = HttpStatusCode.OK };
+        }
+
+        /// <summary>
+        /// Marks a book Lost (#134), for its owner or an admin. A lent book can get lost too, and that doesn't
+        /// make it returned: the loan ends, whether a friend or a name has it, even if the friend reported it
+        /// returned. Who had it goes in the history; on the shelf both boxes are ignored. Everyone involved is
+        /// told, then what they had with the book goes. adminReason: an admin on someone else's book; the owner
+        /// is told why. Doesn't save.
+        /// </summary>
+        private async Task MarkLostAsync(Book book, string actorId, string? notes, bool lostByFriend, bool returnedFirst,
+            string? adminReason, bool byAdmin = false)
+        {
             var lostNote = "Lost";
             if (book.CheckedOutBy is { } loan)
             {
@@ -554,10 +568,10 @@ namespace NyriaNest.Application.Books
                     // For the friend it was a normal return: worded and confirmed as one. The queue doesn't
                     // open, since the book is lost right after. The loan ends first, so they aren't also
                     // told it's lost.
-                    await AddHistoryByAsync(ownerId, book, BookStatusEnum.Returned, $"Returned by {borrower}");
+                    await AddHistoryByAsync(actorId, book, BookStatusEnum.Returned, $"Returned by {borrower}");
                     if (loan.UserId != null)
                         _notifications.NotifyReturnConfirmed(loan.UserId, book,
-                            (await _userRepo.GetByIdAsync<User>(ownerId))?.UserName ?? "");
+                            (await _userRepo.GetByIdAsync<User>(book.OwnerId!))?.UserName ?? "");
                     EndLoan(book, loan);
                 }
                 else
@@ -567,19 +581,17 @@ namespace NyriaNest.Application.Books
                 lostNote += $": {notes.Trim()}";
 
             book.BookStatus = BookStatusEnum.Lost;
-            await AddHistoryByAsync(ownerId, book, BookStatusEnum.Lost, lostNote);
+            await AddHistoryByAsync(actorId, book, BookStatusEnum.Lost, lostNote);
 
             // Everyone involved is told once, owner excluded, a friend who still has it too ("your loan
             // was cancelled"), so that's before the loan ends. Then what they had with the book goes.
-            await _notifications.NotifyBookMarkedLostAsync(book);
+            if (byAdmin)
+                await _notifications.NotifyBookTakenDownAsync(book, BookStatusEnum.Lost, adminReason);
+            else
+                await _notifications.NotifyBookMarkedLostAsync(book);
             if (book.CheckedOutBy is { } stillLent)
                 EndLoan(book, stillLent);
             await TakeOutOfCirculationAsync(book);
-
-            await _bookRepo.UpdateAsync(book);
-            await _bookRepo.SaveAsync();
-
-            return new APIResponse<bool> { Result = true, IsSuccess = true, StatusCode = HttpStatusCode.OK };
         }
         // #134: the owner found their lost book again, whoever marked it lost
         public async Task<APIResponse<bool>> MarkOwnBookFoundAsync(int id, string ownerId)
@@ -803,36 +815,36 @@ namespace NyriaNest.Application.Books
                 response.ErrorMessages.Add(ReasonMessage);
                 return response;
             }
-            // Lent to a friend: they still hold it, so the return is confirmed first, by the owner or an
-            // admin on their behalf (#85); taking it down isn't a way to end a loan.
-            // Lent to a name: the loan is only the owner's note of who has it, so it stays and
-            // the book is lent as before after a restore (#83).
-            if (book.CheckedOutBy is { BorrowerName: null })
-            {
-                response.ErrorMessages.Add("This book is checked out. Return it first.");
-                return response;
-            }
-
+            var ownerReason = someoneElses ? notes!.Trim() : null;
             if (status == BookStatusEnum.Lost)
             {
-                // Lost is the book's own status, not an admin status (#134); the note is in the history row
-                book.BookStatus = BookStatusEnum.Lost;
+                // Lost is the book's own status, not an admin status, and follows the owner's rule (#134):
+                // a loan ends whoever has it, and the reason is the history note
+                await MarkLostAsync(book, adminUserId ?? "", notes, lostByFriend: false, returnedFirst: false,
+                    ownerReason, byAdmin: true);
             }
             else
             {
+                // Removed, lent to a friend: they still hold it, so the return is confirmed first, by the owner
+                // or an admin on their behalf (#85); taking it down isn't a way to end a loan.
+                // Lent to a name: the loan is only the owner's note of who has it, so it stays and
+                // the book is lent as before after a restore (#83).
+                if (book.CheckedOutBy is { BorrowerName: null })
+                {
+                    response.ErrorMessages.Add("This book is checked out. Return it first.");
+                    return response;
+                }
                 book.AdminStatus = status;
                 book.AdminStatusSetAt = DateTime.UtcNow;
                 book.AdminStatusNotes = notes;
                 _availability.GetBookStatus(book, status);
+                await AddHistoryByAsync(adminUserId, book, status, notes);
+
+                // Readers are told what a delete would tell them, then their reservations and favorites go,
+                // all in the same save. A restore doesn't bring them back.
+                await _notifications.NotifyBookTakenDownAsync(book, status, ownerReason);
+                await TakeOutOfCirculationAsync(book);
             }
-
-            await AddHistoryByAsync(adminUserId, book, status, notes);
-
-            // Lost or Removed counts as removed for readers (#83): they're told what a delete would
-            // tell them, then their reservations and favorites go, all in the same save.
-            // A restore doesn't bring them back.
-            await _notifications.NotifyBookTakenDownAsync(book, status, someoneElses ? notes!.Trim() : null);
-            await TakeOutOfCirculationAsync(book);
 
             await _bookRepo.UpdateAsync(book);
             await _bookRepo.SaveAsync();

@@ -155,7 +155,12 @@ namespace NyriaNest.Application.Notifications
                 NotifyOwner(book, $"An admin marked your book \"{book.Title}\" as {status.ToString().ToLowerInvariant()}. Reason: {ownerReason}",
                     NotificationType.BookStatusChangedByAdmin);
 
-            // Readers are told exactly what a delete would tell them
+            // Lost says what happened (#134); Removed tells readers exactly what a delete would
+            if (status == BookStatusEnum.Lost)
+            {
+                await NotifyOthersAsync(book, $"\"{book.Title}\" was marked as lost");
+                return;
+            }
             var sameAsDelete = book.OwnerId is null ? BookRemovedReason.RemovedFromSharedLibrary : BookRemovedReason.DeletedByAdminFromOwner;
             await NotifyOthersAsync(book, WhatHappenedTo(book.Title, sameAsDelete));
         }

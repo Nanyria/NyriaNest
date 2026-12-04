@@ -122,10 +122,12 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await MessagesOf(favoriter.Id)).Should().BeEmpty();
     }
 
+    // The others are told what happened: removed, or (#134) marked as lost
     [Theory]
-    [InlineData(BookStatusEnum.Removed, "removed")]
-    [InlineData(BookStatusEnum.Lost, "lost")]
-    public async Task SomeoneElsesBook_WithNotes_TellsTheOwnerWhyOnce_TellsTheOthers_AndWritesHistory(BookStatusEnum status, string word)
+    [InlineData(BookStatusEnum.Removed, "removed", "was removed")]
+    [InlineData(BookStatusEnum.Lost, "lost", "was marked as lost")]
+    public async Task SomeoneElsesBook_WithNotes_TellsTheOwnerWhyOnce_TellsTheOthers_AndWritesHistory(BookStatusEnum status,
+        string word, string whatHappened)
     {
         var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
@@ -143,8 +145,8 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         ownerNotification.Message.Should().Be($"An admin marked your book \"Alma's Hobbit\" as {word}. Reason: Reported by the owner");
         ownerNotification.Type.Should().Be(NotificationType.BookStatusChangedByAdmin);
         ownerNotification.BookId.Should().Be(bookId); // the book still exists, so it can be linked
-        (await MessagesOf(reserver.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so your request was cancelled.");
-        (await MessagesOf(favoriter.Id)).Should().Equal("\"Alma's Hobbit\" was removed, so it was removed from your reading list.");
+        (await MessagesOf(reserver.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so your request was cancelled.");
+        (await MessagesOf(favoriter.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so it was removed from your reading list.");
         (await HistoryOf(bookId)).Should().Contain(h =>
             h.UserId == me.Id && h.BookStatus == status && h.Notes!.Contains("Reported by the owner"));
     }
@@ -199,25 +201,24 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     // ---- Someone else's book lent to a name (#83 step 8e) ----
-    // The loan is the owner's own note of who has it: Lost/Removed is a flag on the
-    // book and leaves the loan alone, so after a restore the book is lent as before.
+    // The loan is the owner's own note of who has it: Removed is a flag on the book and
+    // leaves the loan alone, so after a restore the book is lent as before.
+    // Lost ends it (#134), as when the owner marks it lost: see the lost tests below.
 
-    [Theory]
-    [InlineData(BookStatusEnum.Removed)]
-    [InlineData(BookStatusEnum.Lost)]
-    public async Task SomeoneElsesBook_LentToAName_TakenDownAndRestored_KeepsTheLoan(BookStatusEnum status)
+    [Fact]
+    public async Task SomeoneElsesBook_LentToAName_RemovedAndRestored_KeepsTheLoan()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
         var bookId = await AddBookAsync("Lent to Ruth", BookStatusEnum.CheckedOut, ownerId: owner.Id);
         await AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
 
-        var takeDown = await SetStatusAsync(admin, bookId, status, "Inappropriate content");
+        var takeDown = await SetStatusAsync(admin, bookId, BookStatusEnum.Removed, "Inappropriate content");
 
         takeDown.StatusCode.Should().Be(HttpStatusCode.OK, await takeDown.Content.ReadAsStringAsync(Ct));
         var takenDown = await BookAsync(bookId);
-        takenDown.AdminStatus.Should().Be(status == BookStatusEnum.Lost ? null : status); // Lost is BookStatus (#134)
-        takenDown.BookStatus.Should().Be(status);
+        takenDown.AdminStatus.Should().Be(BookStatusEnum.Removed);
+        takenDown.BookStatus.Should().Be(BookStatusEnum.Removed);
         (await LoanOf(bookId))!.BorrowerName.Should().Be("Ruth (neighbour)");
 
         var restore = await RestoreAsync(admin, bookId, "Removed by mistake");
@@ -229,6 +230,57 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await LoanOf(bookId))!.BorrowerName.Should().Be("Ruth (neighbour)");
     }
 
+    // ---- Lost on a lent book (#134): the same rule as when the owner marks it lost ----
+    // A lent book can get lost too, and that doesn't make it returned: the loan ends, whoever has it,
+    // and the history says who had it. The admin's reason is the note.
+
+    [Fact]
+    public async Task Lost_SomeoneElsesBook_LentToAName_EndsTheLoan_AndNamesThemInTheHistory()
+    {
+        var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var bookId = await AddBookAsync("Lent to Ruth", BookStatusEnum.CheckedOut, ownerId: owner.Id);
+        await AddLoanAsync(bookId, borrowerName: "Ruth (neighbour)");
+
+        var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Reported by the owner");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
+        (await LoanOf(bookId)).Should().BeNull();
+        (await HistoryOf(bookId)).Should().ContainSingle(h => h.BookStatus == BookStatusEnum.Lost)
+            .Which.Should().Match<StatusHistoryItem>(h =>
+                h.UserId == me.Id && h.Notes == "Lost while lent to Ruth (neighbour): Reported by the owner");
+
+        // Found again by a restore: back on the shelf, not lent
+        var restore = await RestoreAsync(admin, bookId, "It turned up");
+
+        restore.StatusCode.Should().Be(HttpStatusCode.OK, await restore.Content.ReadAsStringAsync(Ct));
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
+    }
+
+    [Fact]
+    public async Task Lost_SomeoneElsesBook_LentToAFriend_EndsTheLoan_AndTellsThem()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var friend = await factory.CreateUserAsync();
+        var bookId = await AddBookAsync("Lent to a friend", BookStatusEnum.CheckedOut, ownerId: owner.Id);
+        await AddLoanAsync(bookId, userId: friend.Id);
+
+        var response = await SetStatusAsync(admin, bookId, BookStatusEnum.Lost, "Reported by the owner");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
+        (await LoanOf(bookId)).Should().BeNull();
+        (await MessagesOf(friend.Id)).Should().Equal(
+            "\"Lent to a friend\" was marked as lost, so your loan was cancelled.");
+        (await MessagesOf(owner.Id)).Should().Equal(
+            "An admin marked your book \"Lent to a friend\" as lost. Reason: Reported by the owner");
+        (await HistoryOf(bookId)).Should().Contain(h => h.BookStatus == BookStatusEnum.Lost
+            && h.Notes == $"Lost while lent to {friend.UserName}: Reported by the owner");
+    }
+
+    // Removed still waits for a friend's loan: taking a book down isn't a way to end one (#85)
     [Fact]
     public async Task Book_LentToAMember_StillCantBeTakenDown()
     {
