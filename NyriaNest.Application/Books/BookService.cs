@@ -533,6 +533,13 @@ namespace NyriaNest.Application.Books
             if (book.AdminStatus != null)
                 return Failure<bool>(HttpStatusCode.BadRequest, "An admin has removed this book.");
 
+            // A lent book can get lost too, and that doesn't make it returned: the loan ends,
+            // whether a friend or a name has it, even if the friend reported it returned
+            if (book.CheckedOutBy is { } loan)
+            {
+                _dbContext.CheckOutItems.Remove(loan);
+                book.CheckedOutBy = null;
+            }
             book.BookStatus = BookStatusEnum.Lost;
             await _bookRepo.UpdateAsync(book);
             await _bookRepo.SaveAsync();
