@@ -37,7 +37,8 @@ namespace NyriaNest.Application.Books
         Task<APIResponse<int>> AddOwnBookAsync(SlimBookDto bookDto, string ownerId);
         Task<APIResponse<bool>> UpdateOwnBookAsync(int id, string ownerId, SlimBookDto bookDto);
         Task<APIResponse<bool>> DeleteOwnBookAsync(int id, string ownerId, bool confirmLent);
-        Task<APIResponse<bool>> MarkOwnBookLostAsync(int id, string ownerId, string? notes);
+        Task<APIResponse<bool>> MarkOwnBookLostAsync(int id, string ownerId, string? notes,
+            bool lostByFriend = false, bool returnedFirst = false);
         Task<APIResponse<List<StatusHistoryItemDto>>> GetOwnBookHistoryAsync(int id, string ownerId);
     }
     public class BookService : IBookService
@@ -524,7 +525,8 @@ namespace NyriaNest.Application.Books
         }
 
         // #134: the owner marks their own book lost; the note is optional, so it's one click
-        public async Task<APIResponse<bool>> MarkOwnBookLostAsync(int id, string ownerId, string? notes)
+        public async Task<APIResponse<bool>> MarkOwnBookLostAsync(int id, string ownerId, string? notes,
+            bool lostByFriend = false, bool returnedFirst = false)
         {
             var book = await GetOwnAsync(id, ownerId);
             if (book == null)
@@ -532,15 +534,35 @@ namespace NyriaNest.Application.Books
             // Removed is the admin's, and the owner can't change it
             if (book.AdminStatus != null)
                 return Failure<bool>(HttpStatusCode.BadRequest, "An admin has removed this book.");
+            // The friend didn't lose a book that had come back
+            if (lostByFriend && returnedFirst)
+                return Failure<bool>(HttpStatusCode.BadRequest, "A book that was returned first wasn't lost by the friend.");
 
             // A lent book can get lost too, and that doesn't make it returned: the loan ends,
-            // whether a friend or a name has it, even if the friend reported it returned
+            // whether a friend or a name has it, even if the friend reported it returned.
+            // Who had it goes in the history; on the shelf both boxes are ignored.
+            var lostNote = "Lost";
             if (book.CheckedOutBy is { } loan)
             {
+                var borrower = loan.BorrowerName
+                    ?? loan.User?.UserName
+                    ?? (await _userRepo.GetByIdAsync<User>(loan.UserId!))?.UserName
+                    ?? "";
+                if (returnedFirst)
+                    // Worded as a normal return; the queue and the friend's "return confirmed" don't apply,
+                    // since the book is lost right after
+                    await AddHistoryByAsync(ownerId, book, BookStatusEnum.Returned, $"Returned by {borrower}");
+                else
+                    lostNote = lostByFriend ? $"Lost by {borrower}" : $"Lost while lent to {borrower}";
+
                 _dbContext.CheckOutItems.Remove(loan);
                 book.CheckedOutBy = null;
             }
+            if (!string.IsNullOrWhiteSpace(notes))
+                lostNote += $": {notes.Trim()}";
+
             book.BookStatus = BookStatusEnum.Lost;
+            await AddHistoryByAsync(ownerId, book, BookStatusEnum.Lost, lostNote);
             await _bookRepo.UpdateAsync(book);
             await _bookRepo.SaveAsync();
 
@@ -768,7 +790,7 @@ namespace NyriaNest.Application.Books
                 _availability.GetBookStatus(book, status);
             }
 
-            await AddHistoryIfAdminAsync(adminUserId, book, status, notes);
+            await AddHistoryByAsync(adminUserId, book, status, notes);
 
             // Lost or Removed counts as removed for readers (#83): they're told what a delete would
             // tell them, then their reservations and favorites go, all in the same save.
@@ -819,7 +841,7 @@ namespace NyriaNest.Application.Books
             // "Returned" makes GetBookStatus recompute: Reserved if there are reservations, else Available
             _availability.GetBookStatus(book, BookStatusEnum.Returned);
 
-            await AddHistoryIfAdminAsync(adminUserId, book, book.BookStatus,
+            await AddHistoryByAsync(adminUserId, book, book.BookStatus,
                 reason is null ? "Restored by admin" : $"Restored by admin: {reason}");
             if (someoneElses)
                 _notifications.NotifyOwnerOfAdminRestore(book, reason!);
@@ -832,7 +854,7 @@ namespace NyriaNest.Application.Books
             return response;
         }
 
-        private async Task AddHistoryIfAdminAsync(string? adminUserId, Book book, BookStatusEnum status, string? notes)
+        private async Task AddHistoryByAsync(string? adminUserId, Book book, BookStatusEnum status, string? notes)
         {
             if (string.IsNullOrEmpty(adminUserId)) return;
             var admin = await _userRepo.GetByIdAsync<User>(adminUserId);

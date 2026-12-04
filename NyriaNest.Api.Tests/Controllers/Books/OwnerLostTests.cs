@@ -123,7 +123,114 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await LoanOfAsync(bookId)).Should().BeNull();
     }
 
+    // ---- History ----
+
+    // One Lost row, written by the owner, saying who had it. lostByFriend: they lost it.
+    // returnedFirst is its own test. A note is added at the end. On the shelf both boxes are ignored.
+    [Theory]
+    [InlineData(null, false, null, "Lost")]
+    [InlineData(null, false, "Left it on the train", "Lost: Left it on the train")]
+    [InlineData(null, true, null, "Lost")]
+    [InlineData("Sam", false, null, "Lost while lent to Sam")]
+    [InlineData("Sam", true, null, "Lost by Sam")]
+    [InlineData("Sam", true, "Dropped it in the bath", "Lost by Sam: Dropped it in the bath")]
+    public async Task MarkLost_WritesALostRow_SayingWhoHadIt(string? lentTo, bool lostByFriend, string? notes,
+        string expectedNote)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = lentTo == null ? await AddBookAsync(me.Id) : await AddLentBookAsync(me.Id, borrowerName: lentTo);
+
+        var response = await MarkLostAsync(client, bookId, lostByFriend: lostByFriend, notes: notes);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var lost = (await HistoryAsync(client, bookId)).Single(h => h.Status == BookStatusEnum.Lost);
+        lost.Notes.Should().Be(expectedNote);
+        (await factory.WithDbAsync(db => db.StatusHistoryItems.SingleAsync(
+            h => h.BookId == bookId && h.BookStatus == BookStatusEnum.Lost, Ct))).UserId.Should().Be(me.Id);
+    }
+
+    [Fact]
+    public async Task MarkLost_LostByAFriend_NamesThem()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        var bookId = await AddLentBookAsync(me.Id, borrowerId: friend.Id);
+
+        var response = await MarkLostAsync(client, bookId, lostByFriend: true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await HistoryAsync(client, bookId)).Single(h => h.Status == BookStatusEnum.Lost)
+            .Notes.Should().Be($"Lost by {friend.UserName}");
+    }
+
+    // It came back, then got lost: the return is recorded as a normal return would be, then "Lost"
+    [Fact]
+    public async Task MarkLost_ReturnedFirst_WritesAReturnedRow_ThenALostRow()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Sam");
+
+        var response = await MarkLostAsync(client, bookId, returnedFirst: true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Lost);
+        (await LoanOfAsync(bookId)).Should().BeNull();
+        var history = await HistoryAsync(client, bookId);
+        var returned = history.Single(h => h.Status == BookStatusEnum.Returned);
+        var lost = history.Single(h => h.Status == BookStatusEnum.Lost);
+        returned.Notes.Should().StartWith("Returned by Sam");
+        lost.Notes.Should().Be("Lost");
+        lost.Id.Should().BeGreaterThan(returned.Id);
+    }
+
+    [Fact]
+    public async Task MarkLost_ReturnedFirst_OnTheShelf_IsIgnored()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddBookAsync(me.Id);
+
+        var response = await MarkLostAsync(client, bookId, returnedFirst: true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var history = await HistoryAsync(client, bookId);
+        history.Should().NotContain(h => h.Status == BookStatusEnum.Returned);
+        history.Single(h => h.Status == BookStatusEnum.Lost).Notes.Should().Be("Lost");
+    }
+
+    // Both boxes can't be true: the friend didn't lose a book that had come back
+    [Fact]
+    public async Task MarkLost_LostByFriendAndReturnedFirst_Returns400_AndChangesNothing()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddLentBookAsync(me.Id, borrowerName: "Sam");
+
+        var response = await MarkLostAsync(client, bookId, lostByFriend: true, returnedFirst: true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.CheckedOut);
+        (await LoanOfAsync(bookId)).Should().NotBeNull();
+        (await HistoryAsync(client, bookId)).Should().NotContain(h => h.Status == BookStatusEnum.Lost);
+    }
+
     // ---- Helpers ----
+
+    private Task<HttpResponseMessage> MarkLostAsync(HttpClient client, int bookId, bool lostByFriend = false,
+        bool returnedFirst = false, string? notes = null) =>
+        client.PostAsJsonAsync($"api/my/books/{bookId}/lost", new { lostByFriend, returnedFirst, notes }, Ct);
+
+    private record HistoryRow(int Id, BookStatusEnum Status, string? Notes);
+
+    private static async Task<List<HistoryRow>> HistoryAsync(HttpClient client, int bookId)
+    {
+        var response = await client.GetAsync($"api/my/books/{bookId}/history", Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return (await ResultAsync(response)).EnumerateArray()
+            .Select(h => new HistoryRow(
+                h.GetProperty("statusHistoryItemId").GetInt32(),
+                (BookStatusEnum)h.GetProperty("bookStatus").GetInt32(),
+                h.GetProperty("notes").GetString()))
+            .ToList();
+    }
 
     private static async Task<JsonElement> ResultAsync(HttpResponseMessage response)
     {

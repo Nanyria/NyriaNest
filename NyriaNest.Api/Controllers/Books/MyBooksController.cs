@@ -99,10 +99,12 @@ public class MyBooksController : ControllerBase
     public async Task<IActionResult> MarkMyBookLost(int bookId,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MarkLostRequest? body)
     {
-        var response = await _bookService.MarkOwnBookLostAsync(bookId, User.GetUserId(), body?.Notes);
+        var response = await _bookService.MarkOwnBookLostAsync(bookId, User.GetUserId(), body?.Notes,
+            body?.LostByFriend ?? false, body?.ReturnedFirst ?? false);
         return StatusCode((int)response.StatusCode, response);
     }
 
     public record DeleteMyBookRequest(bool ConfirmLent);
-    public record MarkLostRequest(string? Notes);
+    // LostByFriend: whoever had it lost it. ReturnedFirst: it came back, then got lost. Not both.
+    public record MarkLostRequest(string? Notes, bool LostByFriend = false, bool ReturnedFirst = false);
 }
