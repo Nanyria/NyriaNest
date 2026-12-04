@@ -24,7 +24,6 @@ import { PagerComponent } from '../../layout/pager/pager.component';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
 import { LoanDialogComponent, LoanDialogMode } from './loan-dialog.component';
 import { LostDialogComponent } from './lost-dialog.component';
-import { OwnedBookRequestRowComponent } from './owned-book-request-row.component';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
 type ViewState =
@@ -57,10 +56,10 @@ const STATUS_LABELS: Record<ShelfStatus, string> = {
   down: 'Taken down by an admin',
 };
 
-// What the Requests and Returns counters show (#85 10h): books friends have asked
-// for, and lent books whose borrower says they're back. Not a filter-bar filter
-// (the counters are the switch, as on Loans), so the bar's Clear all leaves it.
-type ShelfShow = 'requests' | 'returns';
+// What the Returns counter shows (#85 10h): lent books whose borrower says they're back.
+// Not a filter-bar filter (the counter is the switch, as on Loans), so the bar's Clear all
+// leaves it. Friends' requests moved to the Requests page (#153): ?show=requests redirects.
+type ShelfShow = 'returns';
 
 interface ShelfQuery {
   q?: string;
@@ -89,7 +88,7 @@ function readQuery(p: ParamMap): ShelfQuery {
     genre: num('genre'),
     bookType: num('bookType'),
     status: status === 'shelf' || status === 'lent' || status === 'down' ? status : undefined,
-    show: show === 'requests' || show === 'returns' ? show : undefined,
+    show: show === 'returns' ? show : undefined,
     sort: sort === 'oldest' || sort === 'title' || sort === 'author' ? sort : 'newest',
     page: Math.max(1, Math.floor(num('page') ?? 1) || 1),
   };
@@ -105,7 +104,7 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity:
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, OwnedBookRequestRowComponent],
+  imports: [RouterLink, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {
@@ -122,6 +121,13 @@ export class MyOwnedBooksComponent {
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly formatMoment = formatMoment;
   readonly formatDay = formatDay;
+
+  constructor() {
+    // #153: friends' requests are answered on the Requests page; an old link goes there
+    if (this.route.snapshot.queryParamMap.get('show') === 'requests') {
+      this.router.navigate(['/my/requests'], { queryParams: { view: 'received' }, replaceUrl: true });
+    }
+  }
 
   // The books and the requests for them, loaded together so the counters, the rows'
   // tags and the panels agree. If only the requests fail, the books still show.
@@ -158,8 +164,6 @@ export class MyOwnedBooksComponent {
       total: s.books.length,
       onShelf: s.books.length - lent - withdrawn,
       lent,
-      // every friend asking, not books: to borrow one, or for more time with it (#149)
-      requests: s.requests ? s.requests.length + s.books.filter((b) => this.hasExtensionRequest(b)).length : null,
       returns: s.books.filter((b) => this.hasReportedReturn(b)).length,
     };
   });
@@ -221,7 +225,6 @@ export class MyOwnedBooksComponent {
         (q.genre === undefined || b.genre === q.genre) &&
         (q.bookType === undefined || b.bookType === q.bookType) &&
         (q.status === undefined || this.shelfStatus(b) === q.status) &&
-        (q.show !== 'requests' || this.requestsFor(b).length > 0 || this.hasExtensionRequest(b)) &&
         (q.show !== 'returns' || this.hasReportedReturn(b)),
     );
     if (q.sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
@@ -264,7 +267,7 @@ export class MyOwnedBooksComponent {
   }
 
   // ---------- Counters: each filters the list, one at a time; again = all books ----------
-  // At home / Lent out set the Filter card's Status; Requests / Returns their own ?show=.
+  // At home / Lent out set the Filter card's Status; Returns its own ?show=.
   // Search, Genre and Format stay as they are.
   private setCounter(status: ShelfStatus | null, show: ShelfShow | null) {
     this.router.navigate([], {
@@ -280,7 +283,6 @@ export class MyOwnedBooksComponent {
     const c = this.counts();
     if (!show && status === 'shelf' && c?.onShelf === 0) return 'None of your books are at home right now.';
     if (!show && status === 'lent' && c?.lent === 0) return "You haven't lent out any books right now.";
-    if (show === 'requests' && c?.requests === 0) return 'No requests from friends right now.';
     if (show === 'returns' && c?.returns === 0) return 'No returns to confirm right now.';
     return null;
   }
@@ -294,11 +296,11 @@ export class MyOwnedBooksComponent {
     this.setCounter(on ? null : status, null);
   }
 
-  showOnly(show: ShelfShow) {
-    this.setCounter(null, this.query().show === show ? null : show);
+  showReturns() {
+    this.setCounter(null, this.query().show === 'returns' ? null : 'returns');
   }
 
-  // ---------- Requests: answered in the Requests view (Book · Asked by · Action) ----------
+  // ---------- Requests: answered on the Requests page (#153); the row links there ----------
   /** A book friends have asked for: always on the shelf, as a lent book has reservations instead */
   isRequested(b: MyBook) {
     return !this.isWithdrawn(b) && !this.isLent(b) && this.requestsFor(b).length > 0;
@@ -308,51 +310,12 @@ export class MyOwnedBooksComponent {
   readonly outsideChips = computed((): OutsideChip[] => {
     const show = this.query().show;
     if (!show) return [];
-    return [{ key: 'show', filter: 'Show', label: show === 'requests' ? 'Requests' : 'Returns' }];
+    return [{ key: 'show', filter: 'Show', label: 'Returns' }];
   });
 
-  /** Everyone else asking for the same book, for the lend confirm */
-  othersAsking(b: MyBook, r: BorrowRequest): string[] {
-    return this.requestsFor(b).filter((o) => o.id !== r.id).map((o) => o.borrowerUserName);
-  }
-
-  // A request was answered under a row: the book may be lent now, and the
-  // others asking for it turned into reservations
-  onRequestAnswered(b: MyBook) {
-    this.afterChange(b.bookId);
-  }
-
-  // ---------- Extension requests (#149): in the Requests view, above the book's borrow requests ----------
+  // ---------- Extension requests (#149): a line on the row, answered on the Requests page (#153) ----------
   hasExtensionRequest(b: MyBook) {
     return isExtensionToAnswer(b);
-  }
-
-  /** The rows a book takes in the Requests view: its extension request, then each friend asking */
-  requestRowCount(b: MyBook) {
-    return this.requestsFor(b).length + (this.hasExtensionRequest(b) ? 1 : 0);
-  }
-
-  // Approve: the loan dialog, starting at the requested day. The day it saved, for the toast.
-  private approvedUntil: string | null = null;
-
-  onExtensionApproved(day: string) {
-    this.approvedUntil = day;
-  }
-
-  /** Decline: no confirm, the due date stays and the friend is told */
-  declineExtension(b: MyBook) {
-    this.actionError.set(null);
-    this.myBooks.declineExtension(b.bookId).subscribe({
-      next: () => {
-        this.toast.success(`Declined ${b.lentTo}'s extension request.`, 'x-circle');
-        this.afterChange(b.bookId);
-      },
-      error: (err) => {
-        const reason: string | undefined = err?.error?.errorMessages?.[0];
-        this.toast.error(reason ? `Couldn't decline the extension. ${reason}` : "Couldn't decline the extension.");
-        this.afterChange(b.bookId); // something changed meanwhile (e.g. the book came back): show it
-      },
-    });
   }
 
   // Shown above the list when an action fails
@@ -439,8 +402,6 @@ export class MyOwnedBooksComponent {
     const title = open.book.title;
     if (open.mode === 'lend') this.toast.success(`"${title}" is lent out.`, 'box-arrow-up-right');
     else if (open.mode === 'due-date') this.toast.success(`The due date of "${title}" is changed.`, 'calendar-event');
-    else if (open.mode === 'extension')
-      this.toast.success(`${open.book.lentTo} can keep "${title}" until ${formatDay(this.approvedUntil)}.`, 'calendar-check');
     else this.toast.success(`"${title}" is back on your shelf.`, 'box-arrow-in-down-left');
     this.afterChange(open.book.bookId);
   }

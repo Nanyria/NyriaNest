@@ -17,10 +17,10 @@
   flex: 1 1 auto;
 }
 
-/* Requests and Returns wait for an answer: amber, the Requested tag's colours */
+/* Returns wait for my answer: amber (the theme's waiting colour) */
 .ob-stat--waiting .nn-stat__icon {
-  background-color: #f6e8c6;
-  color: #6e4b0c;
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
 }
 
 .ob-add {
@@ -161,14 +161,6 @@
 .ob-answer-actions {
   text-align: right;
   white-space: nowrap;
-}
-
-/* Approve and Decline side by side, as in a borrow request's row (#149) */
-.ob-answer-buttons {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
 }
 
 /* "1 friend asking · Answer", "alma.reads, 2 Dec · Confirm" */

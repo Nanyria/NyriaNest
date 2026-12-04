@@ -27,6 +27,10 @@
   --nn-gold: #b38a52;
   --nn-gold-soft: #d8c097;
   --nn-gold-ink: #8a6634; /* gold dark enough for text on parchment */
+  /* Waits for your answer (#153): the tab counts and counter icons of requests and returns.
+     Stronger than the Requested tag, so it shows on parchment and on the dark green tab. */
+  --nn-waiting: #e9b44c;
+  --nn-waiting-ink: #3d2604;
   --nn-star: #b0611c;
   /* Ornamental borders: the card frames and the nav bars. A panel can set its
      own (an invalid form card turns red). */

@@ -25,12 +25,18 @@ export class MyBooksTabsComponent implements OnInit {
 
   readonly pages = MY_BOOKS_NAV.items;
 
-  /** The count on a tab: things to answer, current loans, open requests; null for the others (no badge) */
+  /** The count on a tab: returns to confirm, current loans, requests; null for the others (no badge) */
   countFor(route: string | undefined): number | null {
     if (route === '/my/owned-books') return this.counts.toAnswer();
     if (route === '/my/loans') return this.counts.loans();
     if (route === '/my/requests') return this.counts.requests();
     return null;
+  }
+
+  /** The count waits for my answer (amber): returns to confirm, or requests from friends (#153) */
+  isToAnswer(route: string | undefined): boolean {
+    if (route === '/my/owned-books') return true;
+    return route === '/my/requests' && this.counts.requestsToAnswer();
   }
 
   ngOnInit() {

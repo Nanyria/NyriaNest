@@ -10,10 +10,6 @@
 /* ---------- Table ---------- */
 /* The table, book cell and phone cards are the theme's nn-table */
 
-.mr-owner {
-  font-size: 0.85rem;
-}
-
 .mr-detail {
   font-size: 0.85rem;
   color: var(--nn-ink-muted);
@@ -37,9 +33,19 @@
   white-space: nowrap;
 }
 
-/* ---------- The cards: the theme's nn-stats, the size of one of Loans' four ---------- */
-.mr-stats {
-  grid-auto-columns: calc((100% - 3 * var(--nn-space-3)) / 4);
+/* Received: two buttons side by side (Lend / Decline, Approve / Decline), wrapping if narrow */
+.mr-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--nn-space-2);
+}
+
+/* ---------- The cards: the theme's nn-stats, four as on Loans ---------- */
+/* Received waits for my answer: amber (the theme's waiting colour), as Owned books' Returns */
+.mr-stat--waiting .nn-stat__icon {
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
 }
 
 /* History has no number (it opens the list): the word fills both rows, centred beside the icon */
@@ -49,13 +55,8 @@
   color: var(--nn-ink-strong);
 }
 
-/* ---------- Phones: the book, status, waiting since and Withdraw, one under another ---------- */
+/* ---------- Phones: the book, friend, status, waiting since and the buttons, one under another ---------- */
 @media (max-width: 640px) {
-  /* Two cards share the width */
-  .mr-stats {
-    grid-auto-columns: 1fr;
-  }
-
   .mr-cell-status,
   .mr-cell-owner,
   .mr-cell-since,
@@ -63,7 +64,7 @@
     grid-column: 1 / -1;
   }
 
-  /* History's Owner, as the dates: "Owner Anna" on its own line */
+  /* The friend ("from anna", History's "Owner anna"), as the dates: on its own line */
   .mr-cell-owner,
   .mr-cell-since {
     font-size: 0.85rem;
@@ -76,5 +77,9 @@
 
   .mr-cell-actions {
     text-align: left;
+  }
+
+  .mr-buttons {
+    justify-content: flex-start;
   }
 }

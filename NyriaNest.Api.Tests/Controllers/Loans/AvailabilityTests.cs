@@ -55,18 +55,19 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await HistoryOf(bookId, me.Id)).Should().Equal((BookStatusEnum.Reserved, $"Book reserved by {me.UserName}"));
     }
 
-    // The entry for a cancelled reservation says Returned: that's the status the
-    // service passes in to mean "recalculate", and it's what lands in the history
+    // #153: cancelling a reservation writes no history row. It used to write a Returned one (the
+    // status the service passes in to mean "recalculate"), which read as the book coming back.
     [Fact]
-    public async Task CancelReservation_WritesAReturnedEntry_SayingTheReservationWasCancelled()
+    public async Task CancelReservation_WritesNoHistoryEntry()
     {
         var (client, me) = await factory.LoginAsAsync();
         var bookId = await AddBookAsync(BookStatusEnum.Reserved);
         await AddReservationAsync(bookId, me.Id);
 
-        await client.PutAsync($"api/UserActions/unreserve/{bookId}", null, Ct);
+        var response = await client.PutAsync($"api/UserActions/unreserve/{bookId}", null, Ct);
 
-        (await HistoryOf(bookId, me.Id)).Should().Equal((BookStatusEnum.Returned, $"Reservation cancelled by {me.UserName}"));
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await HistoryOf(bookId, me.Id)).Should().BeEmpty();
     }
 
     // ---- An admin deleting a user ----

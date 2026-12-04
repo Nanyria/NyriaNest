@@ -40,27 +40,15 @@
         <span class="nn-stat__label">Lent out</span>
       </button>
     </li>
-    <!-- Requests and Returns wait for an answer: amber when there are any -->
-    <li>
-      <button
-        type="button"
-        class="nn-stat"
-        [class.ob-stat--waiting]="!!c.requests"
-        [attr.aria-pressed]="show === 'requests'"
-        (click)="showOnly('requests')"
-      >
-        <i class="bi bi-envelope-paper nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ c.requests ?? '–' }}</span>
-        <span class="nn-stat__label">Requests</span>
-      </button>
-    </li>
+    <!-- Returns wait for my answer: amber when there are any. Friends' requests are
+         answered on the Requests page (#153). -->
     <li>
       <button
         type="button"
         class="nn-stat"
         [class.ob-stat--waiting]="c.returns > 0"
         [attr.aria-pressed]="show === 'returns'"
-        (click)="showOnly('returns')"
+        (click)="showReturns()"
       >
         <i class="bi bi-box-arrow-in-down-left nn-stat__icon" aria-hidden="true"></i>
         <span class="nn-stat__number">{{ c.returns }}</span>
@@ -117,71 +105,32 @@
           <p>No books match these filters.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
         </div>
-      } @else if (query().show; as show) {
-      <!-- Requests / Returns: only what waits for an answer, as Book · User · Action.
-           A book several friends asked for spans their rows. -->
+      } @else if (query().show) {
+      <!-- Returns: only what waits for my answer, as Book · Borrowed by · Action. Friends'
+           requests (to borrow, or for more time) are answered on the Requests page (#153). -->
       <div class="nn-table-wrap">
         <table class="nn-table ob-answer-table">
           <thead>
             <tr>
               <th scope="col">Book</th>
-              <th scope="col">{{ show === 'requests' ? 'Asked by' : 'Borrowed by' }}</th>
-              <th scope="col"><span class="visually-hidden">Actions</span></th>
+              <th scope="col">Borrowed by</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
             @for (b of pageBooks(); track b.bookId) {
-              @if (show === 'requests') {
-                @let asking = requestsFor(b);
-                @let extending = hasExtensionRequest(b);
-                <!-- The friend who has it requests more time (#149): first, it's about the loan now -->
-                @if (extending) {
-                  <tr class="nn-table__row">
-                    <td class="ob-answer-book" [attr.rowspan]="requestRowCount(b)"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
-                    <td class="ob-answer-user">
-                      <div class="ob-answer-user__name">{{ b.lentTo }}</div>
-                      <div class="ob-detail">requests an extension until {{ formatDay(b.requestedDueDate) }} · due {{ formatDay(b.dueDate) }}</div>
-                    </td>
-                    <td class="ob-answer-actions">
-                      <div class="ob-answer-buttons">
-                        <button type="button" class="nn-btn nn-btn--primary" [attr.aria-label]="'Approve ' + b.lentTo + '\'s extension for ' + b.title" (click)="openLoanDialog(b, 'extension')">
-                          <i class="bi bi-calendar-check" aria-hidden="true"></i> Approve
-                        </button>
-                        <button type="button" class="nn-btn nn-btn--outline" [attr.aria-label]="'Decline ' + b.lentTo + '\'s extension for ' + b.title" (click)="declineExtension(b)">
-                          <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-                @for (r of asking; track r.id; let first = $first) {
-                  <tr
-                    app-owned-book-request-row
-                    [class.ob-same-book]="extending || !first"
-                    [bookTitle]="b.title"
-                    [request]="r"
-                    [others]="othersAsking(b, r)"
-                    (answered)="onRequestAnswered(b)"
-                  >
-                    @if (first && !extending) {
-                      <td class="ob-answer-book" [attr.rowspan]="asking.length"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
-                    }
-                  </tr>
-                }
-              } @else {
-                <tr class="nn-table__row">
-                  <td class="ob-answer-book"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
-                  <td class="ob-answer-user">
-                    <div class="ob-answer-user__name">{{ b.lentTo }}</div>
-                    <div class="ob-detail">says it was returned on {{ formatDay(b.reportedReturnedDate) }}</div>
-                  </td>
-                  <td class="ob-answer-actions">
-                    <button type="button" class="nn-btn nn-btn--primary" [attr.aria-label]="'Confirm ' + b.title + ' is back'" (click)="openLoanDialog(b, 'return')">
-                      <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Confirm return
-                    </button>
-                  </td>
-                </tr>
-              }
+              <tr class="nn-table__row">
+                <td class="ob-answer-book"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
+                <td class="ob-answer-user">
+                  <div class="ob-answer-user__name">{{ b.lentTo }}</div>
+                  <div class="ob-detail">says it was returned on {{ formatDay(b.reportedReturnedDate) }}</div>
+                </td>
+                <td class="ob-answer-actions">
+                  <button type="button" class="nn-btn nn-btn--primary" [attr.aria-label]="'Confirm ' + b.title + ' is back'" (click)="openLoanDialog(b, 'return')">
+                    <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Confirm return
+                  </button>
+                </td>
+              </tr>
             }
           </tbody>
         </table>
@@ -205,7 +154,7 @@
               <th scope="col">Status</th>
               <!-- Placeholder: the reader's own reading state comes later -->
               <th scope="col" class="ob-col-reading">Reading <span class="ob-soon">Soon</span></th>
-              <th scope="col"><span class="visually-hidden">Actions</span></th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -217,12 +166,12 @@
                   @if (loanDetail(b); as detail) {
                     <div class="ob-detail" [class.is-overdue]="isOverdue(b)">{{ detail }}</div>
                   }
-                  <!-- Waiting for an answer: answered in the Requests / Returns view, one place only -->
+                  <!-- Waiting for an answer: requests on the Requests page (#153), returns in the Returns view -->
                   @if (isRequested(b)) {
                     @let n = requestsFor(b).length;
                     <div class="ob-detail">
                       {{ n }} {{ n === 1 ? 'friend' : 'friends' }} asking ·
-                      <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'requests', page: null }" queryParamsHandling="merge"
+                      <a class="ob-answer-link" routerLink="/my/requests" [queryParams]="{ view: 'received' }"
                         [attr.aria-label]="'Answer the requests for ' + b.title">Answer</a>
                     </div>
                   } @else if (hasReportedReturn(b)) {
@@ -236,9 +185,13 @@
                   @if (hasExtensionRequest(b)) {
                     <div class="ob-detail">
                       {{ b.lentTo }} requests an extension until {{ formatDay(b.requestedDueDate) }} ·
-                      <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'requests', page: null }" queryParamsHandling="merge"
+                      <a class="ob-answer-link" routerLink="/my/requests" [queryParams]="{ view: 'received' }"
                         [attr.aria-label]="'Answer ' + b.lentTo + '\'s extension request for ' + b.title">Answer</a>
                     </div>
+                  }
+                  <!-- #153: the friends in the queue for it, first in the queue first -->
+                  @if (b.waitingFriends.length) {
+                    <div class="ob-detail">Waiting: {{ b.waitingFriends.join(', ') }}</div>
                   }
                 </td>
                 <td class="ob-col-reading"><span class="nn-muted" aria-label="Not available yet">—</span></td>
@@ -359,7 +312,7 @@
 }
 
 @if (loanDialog(); as d) {
-  <app-loan-dialog [book]="d.book" [mode]="d.mode" (approved)="onExtensionApproved($event)" (closed)="onLoanDialogClosed($event)" />
+  <app-loan-dialog [book]="d.book" [mode]="d.mode" (closed)="onLoanDialogClosed($event)" />
 }
 
 @if (lostDialog(); as b) {

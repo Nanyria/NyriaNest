@@ -91,6 +91,7 @@ export interface MyBook extends Omit<EditBookDto, 'bookId'> {
   dueDate: string | null;
   reportedReturnedDate: string | null; // the borrower says it's back (#85); the owner confirms
   requestedDueDate: string | null; // the friend requests an extension until this day (#149); the owner answers
+  waitingFriends: string[]; // the friends in the queue for it, first in the queue first (#153)
   dateAdded: string;
 }
 

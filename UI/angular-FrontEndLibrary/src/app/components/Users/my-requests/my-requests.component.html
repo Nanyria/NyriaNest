@@ -1,13 +1,35 @@
 <!-- The section's heading and tabs are in the My books frame (UserPageComponent).
-     Two cards as on Loans: Requested (every open request; the current list) and History
-     (10f: the answered ones, ?view=history; no number). History again = back. -->
+     Cards: All (received and sent; the default), Received (amber when friends wait for my
+     answer), Sent, and History (10f: my answered requests, ?view=history; no number).
+     A pressed card again = All. -->
 @let inHistory = view() === 'history';
-<ul class="nn-stats mr-stats" aria-label="Your requests at a glance">
+@let c = counts();
+<ul class="nn-stats"aria-label="Your requests at a glance">
   <li>
-    <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory" (click)="showView('current')">
+    <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="view() === 'all'" (click)="showView('all')">
       <i class="bi bi-hourglass-split nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ openCount() ?? '–' }}</span>
-      <span class="nn-stat__label">Requested</span>
+      <span class="nn-stat__number">{{ c?.all ?? '–' }}</span>
+      <span class="nn-stat__label">All</span>
+    </button>
+  </li>
+  <li>
+    <button
+      type="button"
+      class="nn-stat"
+      [class.mr-stat--waiting]="!!c?.received"
+      [attr.aria-pressed]="view() === 'received'"
+      (click)="showView('received')"
+    >
+      <i class="bi bi-envelope-paper nn-stat__icon" aria-hidden="true"></i>
+      <span class="nn-stat__number">{{ c?.received ?? '–' }}</span>
+      <span class="nn-stat__label">Received</span>
+    </button>
+  </li>
+  <li>
+    <button type="button" class="nn-stat" [attr.aria-pressed]="view() === 'sent'" (click)="showView('sent')">
+      <i class="bi bi-send nn-stat__icon" aria-hidden="true"></i>
+      <span class="nn-stat__number">{{ c?.sent ?? '–' }}</span>
+      <span class="nn-stat__label">Sent</span>
     </button>
   </li>
   <li>
@@ -30,7 +52,7 @@
   } @else {
     <app-filter-bar
       [filters]="filterDefs()"
-      [sortOptions]="sortOptions.history"
+      [sortOptions]="sortOptions"
       [defaultSort]="defaultSort.history"
       searchPlaceholder="Title, author or owner…"
       [resultCount]="shownPast().length"
@@ -106,15 +128,19 @@
        with no requests, so the page keeps its shape (as Loans). -->
   <app-filter-bar
     [filters]="filterDefs()"
-    [sortOptions]="sortOptions.current"
-    [defaultSort]="defaultSort.current"
-    searchPlaceholder="Title, author or owner…"
+    [sortOptions]="sortOptions"
+    [defaultSort]="defaultSort[view()]"
+    searchPlaceholder="Title, author or friend…"
     [resultCount]="rows().length"
-    [totalCount]="s.rows.length"
+    [totalCount]="viewTotal()"
     [resultNoun]="['request', 'requests']"
   />
 
-  @if (s.rows.length === 0) {
+  @if (viewTotal() === 0 && view() === 'received') {
+  <div class="nn-page-state">
+    <p>Nothing to answer. When friends ask to borrow your books, their requests show up here.</p>
+  </div>
+  } @else if (viewTotal() === 0) {
   <div class="nn-page-state">
     <p>You haven't asked to borrow any books. Find your friends' books in the Library.</p>
     <a class="nn-btn nn-btn--primary" routerLink="/library">
@@ -132,9 +158,10 @@
       <thead>
         <tr>
           <th scope="col">Book</th>
+          <th scope="col">Friend</th>
           <th scope="col">Status</th>
           <th scope="col">Waiting since</th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
+          <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -146,26 +173,80 @@
                 <div>
                   <div class="nn-table__title">{{ r.title }}</div>
                   <div class="nn-table__author">{{ r.author }}</div>
-                  <div class="mr-owner nn-muted">{{ r.owner ? 'Owned by ' + r.owner : 'Shared library' }}</div>
                 </div>
               </div>
             </td>
+            <td class="mr-cell-owner">{{ friendText(r) }}</td>
             <td class="mr-cell-status">
               <span class="nn-tag nn-tag--reserved">{{ tagLabel(r) }}</span>
-              <div class="mr-detail">{{ statusDetail(r) }}</div>
+              @if (statusDetail(r); as detail) {
+                <div class="mr-detail">{{ detail }}</div>
+              }
+              @if (r.extension; as e) {
+                <div class="mr-detail">due {{ formatDay(e.due) }}@if (e.waiting.length) { · Waiting: {{ e.waiting.join(', ') }}}</div>
+              }
             </td>
             <td class="mr-cell-since">
-              <span class="mr-since-label">Waiting since </span>{{ formatMoment(r.waitingSince) }}
+              @if (r.waitingSince) {
+                <span class="mr-since-label">Waiting since </span>{{ formatMoment(r.waitingSince) }}
+              } @else {
+                <span class="nn-muted" aria-label="No date">—</span>
+              }
             </td>
             <td class="mr-cell-actions">
-              <button
-                type="button"
-                class="nn-btn nn-btn--outline"
-                [attr.aria-label]="'Withdraw request for ' + r.title"
-                (click)="withdraw(r)"
-              >
-                <i class="bi bi-x-circle" aria-hidden="true"></i> Withdraw
-              </button>
+              <!-- Received (#153): Lend / Decline a borrow request, Approve / Decline an extension -->
+              @if (r.kind === 'incoming') {
+                <div class="mr-buttons">
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--primary"
+                    [disabled]="busy() === r"
+                    [attr.aria-label]="'Lend ' + r.title + ' to ' + r.friend"
+                    (click)="lend(r)"
+                  >
+                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend to {{ r.friend }}
+                  </button>
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--outline"
+                    [disabled]="busy() === r"
+                    [attr.aria-label]="'Decline ' + r.friend + '\'s request for ' + r.title"
+                    (click)="decline(r)"
+                  >
+                    <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
+                  </button>
+                </div>
+              } @else if (r.kind === 'extension') {
+                <div class="mr-buttons">
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--primary"
+                    [disabled]="busy() === r"
+                    [attr.aria-label]="'Approve ' + r.friend + '\'s extension for ' + r.title"
+                    (click)="approve(r)"
+                  >
+                    <i class="bi bi-calendar-check" aria-hidden="true"></i> Approve
+                  </button>
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--outline"
+                    [disabled]="busy() === r"
+                    [attr.aria-label]="'Decline ' + r.friend + '\'s extension for ' + r.title"
+                    (click)="declineExtension(r)"
+                  >
+                    <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
+                  </button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="nn-btn nn-btn--outline"
+                  [attr.aria-label]="'Withdraw request for ' + r.title"
+                  (click)="withdraw(r)"
+                >
+                  <i class="bi bi-x-circle" aria-hidden="true"></i> Withdraw
+                </button>
+              }
             </td>
           </tr>
         }
@@ -174,4 +255,14 @@
   </div>
   }
 }
+}
+
+@if (lending(); as r) {
+  <!-- A modal dialog: the due date, and who keeps waiting -->
+  <app-lend-request-dialog [bookTitle]="r.title" [borrowerName]="r.friend ?? ''" [othersText]="othersText(r)" (closed)="onLendDialogClosed($event)" />
+}
+
+@if (approving(); as b) {
+  <!-- Approve an extension: the loan dialog, starting at the requested day (#149) -->
+  <app-loan-dialog [book]="b" mode="extension" (approved)="onExtensionApproved($event)" (closed)="onApproveDialogClosed($event)" />
 }

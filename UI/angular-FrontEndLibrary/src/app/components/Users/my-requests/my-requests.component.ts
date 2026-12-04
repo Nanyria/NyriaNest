@@ -1,27 +1,40 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, Observable, combineLatest, forkJoin, of } from 'rxjs';
+import { BehaviorSubject, Observable, combineLatest, firstValueFrom, forkJoin, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
-import { ApiResponse, MyReservation } from '../../../Models/interfaces';
+import { ApiResponse, MyBook, MyReservation } from '../../../Models/interfaces';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
+import { ConfirmService } from '../../../Services/confirm.service';
+import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { MyBooksService } from '../../../Services/my-books.service';
+import { ToastService } from '../../../Services/toast.service';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { WithdrawRequestService } from '../../../Services/withdraw-request.service';
+import { LendRequestDialogComponent } from './lend-request-dialog.component';
+import { LoanDialogComponent } from '../my-owned-books/loan-dialog.component';
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
+import { isExtensionToAnswer } from '../../../Helpers/owned-books';
 import { DATE_AND_TITLE_SORTS } from '../../../Helpers/sort-options';
-import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
+import { FilterBarComponent, FilterDef } from '../../layout/filter-bar/filter-bar.component';
 import {
   DEFAULT_REQUEST_SORT,
   HISTORY_TAGS,
   PastRequestRow,
   RequestRow,
   RequestsView,
+  fromExtension,
+  fromIncoming,
   fromRequest,
   fromReservation,
   historyStatusOptions,
+  inView,
+  isReceived,
+  joinNames,
   longestWaitingFirst,
   pastRequests,
   readRequestsQuery,
+  requestFriendOptions,
   requestOwnerOptions,
   shownPastRequests,
   shownRequests,
@@ -30,7 +43,7 @@ import {
 type ViewState =
   | { kind: 'loading' }
   | { kind: 'error' }
-  | { kind: 'ready'; rows: RequestRow[] };
+  | { kind: 'ready'; rows: RequestRow[]; books: MyBook[] }; // books: my own, for Approve's dialog
 
 // History is loaded only when it's opened ('idle' until then)
 type HistoryState =
@@ -39,44 +52,46 @@ type HistoryState =
   | { kind: 'error' }
   | { kind: 'ready'; rows: PastRequestRow[] };
 
-// The same words on both views; the date is when I asked (Current) or it was answered (History)
-const SORT_OPTIONS: Record<RequestsView, FilterOption[]> = {
-  current: DATE_AND_TITLE_SORTS,
-  history: DATE_AND_TITLE_SORTS,
-};
-
 const resultOf = <T,>(res: ApiResponse<T[]>): T[] => {
   if (!res.isSuccess) throw new Error('not loaded');
   return res.result ?? [];
 };
 
-// Requests (#85 10a): the books I've asked friends to lend me, both kinds in one list, with
-// Withdraw. Replaces the old My reservations page. Search, Owner and sort are in the filter
-// bar (10f), kept in the URL. Two cards as on Loans: Requested (the open ones) and History
-// (10f: the answered ones, ?view=history, no number). The rules are in Helpers/my-requests.ts.
+// Requests (#85 10a): the books I've asked friends to lend me, with Withdraw, and since #153
+// what friends ask me: to borrow my books, or to keep one longer (#149). Replaces the old My
+// reservations page. Search, Friend and sort are in the filter bar (10f), kept in the URL.
+// Cards: All (the default), Received, Sent (?view=received|sent; again = All) and History
+// (10f: my answered requests, ?view=history, no number). The rules are in Helpers/my-requests.ts.
 @Component({
   selector: 'app-my-requests',
   standalone: true,
   templateUrl: './my-requests.component.html',
   styleUrls: ['./my-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent],
+  imports: [RouterLink, FilterBarComponent, LendRequestDialogComponent, LoanDialogComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on Loans and Owned books
 })
 export class MyRequestsComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private borrowRequests = inject(BorrowRequestsService);
+  private myBooks = inject(MyBooksService);
   private userActions = inject(UserActionsService);
   private withdrawRequests = inject(WithdrawRequestService);
+  private confirmDialog = inject(ConfirmService);
+  private toast = inject(ToastService);
+  private tabCounts = inject(MyBooksCountsService);
   private refresh$ = new BehaviorSubject<void>(undefined);
   private historyRefresh$ = new BehaviorSubject<void>(undefined);
 
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly formatMoment = formatMoment;
-  readonly sortOptions = SORT_OPTIONS;
+  readonly formatDay = formatDay;
+  // The same words on every view; the date is when they asked, or (History) when it was answered
+  readonly sortOptions = DATE_AND_TITLE_SORTS;
   readonly defaultSort = DEFAULT_REQUEST_SORT;
   readonly historyTags = HISTORY_TAGS;
+  readonly isReceived = isReceived;
 
   readonly state = toSignal(
     this.refresh$.pipe(
@@ -84,10 +99,18 @@ export class MyRequestsComponent {
         forkJoin({
           requests: this.borrowRequests.getMine().pipe(map(resultOf)),
           reservations: (this.userActions.getReservedBooks() as Observable<ApiResponse<MyReservation[]>>).pipe(map(resultOf)),
+          incoming: this.borrowRequests.getIncoming().pipe(map(resultOf)),
+          ownBooks: this.myBooks.getAll().pipe(map(resultOf)),
         }).pipe(
-          map(({ requests, reservations }): ViewState => ({
+          map(({ requests, reservations, incoming, ownBooks }): ViewState => ({
             kind: 'ready',
-            rows: longestWaitingFirst([...requests.map(fromRequest), ...reservations.map(fromReservation)]),
+            books: ownBooks,
+            rows: longestWaitingFirst([
+              ...ownBooks.filter(isExtensionToAnswer).map(fromExtension),
+              ...incoming.map(fromIncoming),
+              ...requests.map(fromRequest),
+              ...reservations.map(fromReservation),
+            ]),
           })),
           catchError(() => of<ViewState>({ kind: 'error' })),
           startWith<ViewState>({ kind: 'loading' }),
@@ -132,13 +155,18 @@ export class MyRequestsComponent {
     return h.kind === 'ready' ? h.rows : [];
   });
 
-  /** The Requested card: every open request; null while loading or after an error ("–") */
-  readonly openCount = computed(() => (this.state().kind === 'ready' ? this.allRows().length : null));
+  /** The cards' numbers; null while loading or after an error ("–") */
+  readonly counts = computed(() => {
+    if (this.state().kind !== 'ready') return null;
+    const received = this.allRows().filter(isReceived).length;
+    return { all: this.allRows().length, received, sent: this.allRows().length - received };
+  });
 
-  // The filters offer only what the list on show has; History adds Status
+  // The filters offer only what the list on show has; History has Owner and Status instead
   readonly filterDefs = computed((): FilterDef[] => {
-    if (this.view() === 'current') {
-      return [{ key: 'owner', label: 'Owner', allLabel: 'Any owner', options: requestOwnerOptions(this.allRows()) }];
+    const view = this.view();
+    if (view !== 'history') {
+      return [{ key: 'friend', label: 'Friend', allLabel: 'Any friend', options: requestFriendOptions(inView(this.allRows(), view)) }];
     }
     const rows = this.pastRows();
     return [
@@ -148,6 +176,8 @@ export class MyRequestsComponent {
   });
 
   readonly rows = computed(() => shownRequests(this.allRows(), this.query()));
+  /** What the view has before search and filters (to tell "nothing here" from "no match") */
+  readonly viewTotal = computed(() => inView(this.allRows(), this.view()).length);
   readonly shownPast = computed(() => shownPastRequests(this.pastRows(), this.query()));
 
   retry() {
@@ -155,14 +185,14 @@ export class MyRequestsComponent {
     else this.refresh$.next();
   }
 
-  // ---------- The cards: Requested (current) and History; History again = back ----------
+  // ---------- The cards: All, Received, Sent and History; a pressed one again = All ----------
   // Each view has its own filters and sort, so switching clears them
   showView(view: RequestsView) {
-    const next = view === 'history' && this.view() === 'history' ? 'current' : view;
+    const next = view === this.view() ? 'all' : view;
     if (next === this.view()) return;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { view: next === 'history' ? 'history' : null, q: null, owner: null, status: null, sort: null },
+      queryParams: { view: next === 'all' ? null : next, q: null, friend: null, owner: null, status: null, sort: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -171,23 +201,135 @@ export class MyRequestsComponent {
   clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: null, owner: null, status: null },
+      queryParams: { q: null, friend: null, owner: null, status: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
 
-  // A shared-library book is reserved in the old sense; everything else is a request
+  /** The Friend column: who asks me, who I asked, or the shared library */
+  friendText(r: RequestRow): string {
+    if (isReceived(r)) return `from ${r.friend}`;
+    return r.friend ? `to ${r.friend}` : 'Shared library';
+  }
+
+  // Received: Wants to borrow / Extension. Sent: a shared-library book is reserved in the old
+  // sense; everything else is a request.
   tagLabel(r: RequestRow): string {
-    return r.owner ? 'Requested' : 'Reserved';
+    if (r.kind === 'incoming') return 'Wants to borrow';
+    if (r.kind === 'extension') return 'Extension';
+    return r.friend ? 'Requested' : 'Reserved';
   }
 
   statusDetail(r: RequestRow): string {
-    if (r.kind === 'request') return `waiting for ${r.owner} to answer`;
+    if (r.kind === 'incoming') return '';
+    if (r.kind === 'extension') return `until ${formatDay(r.extension?.until)}`;
+    if (r.kind === 'request') return `waiting for ${r.friend} to answer`;
     const back = r.expectedBack ? `, expected back ${formatDay(r.expectedBack)}` : '';
-    return r.owner
-      ? `lent out${back} · ${r.owner} chooses when it's back`
+    return r.friend
+      ? `lent out${back} · ${r.friend} chooses when it's back`
       : `checked out${back}`;
+  }
+
+  // ---------- Received: answering (#153, moved here from Owned books) ----------
+
+  /** The row being answered: its buttons are disabled meanwhile */
+  readonly busy = signal<RequestRow | null>(null);
+  /** The lend dialog is open for this request: the owner picks the due date (#133) */
+  readonly lending = signal<RequestRow | null>(null);
+  /** Approve's dialog (the loan dialog's extension mode) is open for this book (#149) */
+  readonly approving = signal<MyBook | null>(null);
+  // The day Approve saved, for the toast
+  private approvedUntil: string | null = null;
+
+  /** The lend dialog says who else asked for the book: they keep waiting */
+  othersText(r: RequestRow): string {
+    const others = this.allRows()
+      .filter((o) => o.kind === 'incoming' && o.bookId === r.bookId && o.id !== r.id)
+      .map((o) => o.friend ?? '');
+    return others.length
+      ? `${joinNames(others)} ${others.length === 1 ? 'keeps' : 'keep'} waiting; when it's back you choose again.`
+      : '';
+  }
+
+  lend(r: RequestRow) {
+    this.lending.set(r);
+  }
+
+  async onLendDialogClosed(dueDate: string | null) {
+    const r = this.lending();
+    this.lending.set(null);
+    if (!r || !dueDate) return;
+    await this.answer(r, this.borrowRequests.accept(r.id, dueDate), {
+      done: `"${r.title}" is lent to ${r.friend}.`,
+      icon: 'box-arrow-up-right',
+      failure: `Couldn't lend "${r.title}" to ${r.friend}.`,
+    });
+  }
+
+  async decline(r: RequestRow) {
+    const confirmed = await this.confirmDialog.confirm({
+      title: `Decline ${r.friend}'s request?`,
+      message: `${r.friend} is told you won't lend them "${r.title}" this time. They can ask again later.`,
+      confirmLabel: 'Decline',
+      danger: true,
+      icon: 'x-circle',
+    });
+    if (!confirmed) return;
+    await this.answer(r, this.borrowRequests.decline(r.id), {
+      done: `You declined ${r.friend}'s request for "${r.title}".`,
+      icon: 'x-circle',
+      failure: `Couldn't decline ${r.friend}'s request for "${r.title}".`,
+    });
+  }
+
+  /** Approve: the loan dialog, starting at the requested day */
+  approve(r: RequestRow) {
+    const s = this.state();
+    const book = s.kind === 'ready' ? s.books.find((b) => b.bookId === r.bookId) : undefined;
+    if (book) this.approving.set(book);
+  }
+
+  onExtensionApproved(day: string) {
+    this.approvedUntil = day;
+  }
+
+  onApproveDialogClosed(saved: boolean) {
+    const book = this.approving();
+    this.approving.set(null);
+    if (!saved || !book) return;
+    this.toast.success(`${book.lentTo} can keep "${book.title}" until ${formatDay(this.approvedUntil)}.`, 'calendar-check');
+    this.afterAnswer();
+  }
+
+  /** Decline an extension: no confirm, the due date stays and the friend is told */
+  async declineExtension(r: RequestRow) {
+    await this.answer(r, this.myBooks.declineExtension(r.bookId), {
+      done: `Declined ${r.friend}'s extension request.`,
+      icon: 'x-circle',
+      failure: "Couldn't decline the extension.",
+    });
+  }
+
+  // Sends the answer; a toast says how it went. The list reloads either way: if it failed
+  // because something changed meanwhile (the friend withdrew, the book came back), it shows that.
+  private async answer(r: RequestRow, call: Observable<unknown>, text: { done: string; icon: string; failure: string }) {
+    this.busy.set(r);
+    try {
+      await firstValueFrom(call);
+      this.toast.success(text.done, text.icon);
+    } catch (err: any) {
+      const reason: string | undefined = err?.error?.errorMessages?.[0];
+      this.toast.error(reason ? `${text.failure} ${reason}` : text.failure);
+    } finally {
+      this.busy.set(null);
+      this.afterAnswer();
+    }
+  }
+
+  private afterAnswer() {
+    this.tabCounts.refresh();
+    this.refresh$.next();
   }
 
   // Asks first and says how it went (the same as in the Library); then the list reloads.
@@ -195,7 +337,7 @@ export class MyRequestsComponent {
   async withdraw(r: RequestRow) {
     const withdrawn = await this.withdrawRequests.withdraw({
       title: r.title,
-      owner: r.owner,
+      owner: r.friend,
       requestId: r.kind === 'request' ? r.id : null,
       bookId: r.bookId,
     });

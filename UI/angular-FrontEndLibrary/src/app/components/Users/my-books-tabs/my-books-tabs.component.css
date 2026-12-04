@@ -62,12 +62,12 @@
   color: var(--nn-primary-hover);
 }
 
-/* Things waiting for an answer (Owned books): amber, the Requested tag's colours,
-   also on the current tab */
+/* Things waiting for my answer (returns on Owned books, friends' requests on Requests, #153):
+   the theme's waiting amber, also on the current tab */
 .mbt__count--waiting,
 .mbt__tab.is-current .mbt__count--waiting {
-  background-color: #f6e8c6;
-  color: #6e4b0c;
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
 }
 
 /* Below 1300px: only the icons (and counts), so the tabs still fit beside the title and

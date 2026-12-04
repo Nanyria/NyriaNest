@@ -244,7 +244,85 @@ public class FriendQueueTests(ApiFactory factory) : IClassFixture<ApiFactory>
         old.AnsweredAt.Should().BeNull();
     }
 
+    // #153: leaving the queue wrote a Returned history row while the book was still lent, so the
+    // borrower's loan history showed the loan as over.
+
+    [Fact]
+    public async Task Leaving_the_queue_of_a_lent_book_doesnt_end_the_borrowers_loan_in_their_history()
+    {
+        var (owner, ownerClient) = await OwnerAsync();
+        var (_, borrowerClient) = await FriendOfAsync(owner);
+        var (_, waiterClient) = await FriendOfAsync(owner);
+        var bookId = await BookOfAsync(owner);
+        var requestId = await AskAsync(borrowerClient, bookId);
+        (await ownerClient.PutAsync($"{AskUrl}/{requestId}/accept", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await waiterClient.PutAsync(ReserveUrl(bookId), null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var left = await waiterClient.PutAsync(UnreserveUrl(bookId), null, Ct);
+
+        left.StatusCode.Should().Be(HttpStatusCode.OK, await left.Content.ReadAsStringAsync(Ct));
+        var history = await borrowerClient.GetFromJsonAsync<JsonElement>("api/UserActions/loan-history", Ct);
+        history.GetProperty("result").EnumerateArray().Select(l => l.GetProperty("bookId").GetInt32()).Should().NotContain(bookId);
+        (await factory.WithDbAsync(db => db.StatusHistoryItems.AnyAsync(h => h.BookId == bookId && h.BookStatus == BookStatusEnum.Returned, Ct)))
+            .Should().BeFalse();
+    }
+
+    // ---- #153: the owner sees who is waiting ----
+    // My books (api/my/books) lists the friends waiting for a lent book, first in the queue first.
+
+    [Fact]
+    public async Task The_owner_sees_the_friends_waiting_for_a_lent_book_in_queue_order()
+    {
+        var (owner, ownerClient) = await OwnerAsync();
+        var (first, firstClient) = await FriendOfAsync(owner);
+        var (second, secondClient) = await FriendOfAsync(owner);
+        var bookId = await BookOfAsync(owner, lentToName: true);
+        (await firstClient.PutAsync(ReserveUrl(bookId), null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await secondClient.PutAsync(ReserveUrl(bookId), null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await WaitingFriendsAsync(ownerClient, bookId)).Should().Equal(first.UserName, second.UserName);
+    }
+
+    [Fact]
+    public async Task A_friend_queued_when_the_book_was_lent_to_someone_else_shows_as_waiting_in_the_owners_list()
+    {
+        var (_, ownerClient, waiter, _, bookId, _) = await QueuedBehindAFriendAsync();
+
+        var mine = await ownerClient.GetFromJsonAsync<JsonElement>("api/my/books", Ct);
+
+        var book = mine.GetProperty("result").EnumerateArray().Single(b => b.GetProperty("bookId").GetInt32() == bookId);
+        Names(book.GetProperty("waitingFriends")).Should().Equal(waiter.UserName);
+    }
+
+    [Fact]
+    public async Task A_friend_who_left_the_queue_isnt_shown_as_waiting()
+    {
+        var (_, ownerClient, _, waiterClient, bookId, _) = await QueuedBehindAFriendAsync();
+        await waiterClient.PutAsync(UnreserveUrl(bookId), null, Ct);
+
+        (await WaitingFriendsAsync(ownerClient, bookId)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_book_nobody_waits_for_has_no_one_waiting()
+    {
+        var (owner, ownerClient) = await OwnerAsync();
+        var bookId = await BookOfAsync(owner, lentToName: true);
+
+        (await WaitingFriendsAsync(ownerClient, bookId)).Should().BeEmpty();
+    }
+
     // ---- Helpers ----
+
+    private static async Task<List<string?>> WaitingFriendsAsync(HttpClient ownerClient, int bookId)
+    {
+        var response = await ownerClient.GetAsync($"api/my/books/{bookId}", Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var book = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("result");
+        return Names(book.GetProperty("waitingFriends"));
+    }
+
+    private static List<string?> Names(JsonElement array) => array.EnumerateArray().Select(n => n.GetString()).ToList();
 
     /// <summary>
     /// The waiter asks for a free book, then a friend asks and the owner lends it to the friend:
