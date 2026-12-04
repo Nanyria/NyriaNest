@@ -72,7 +72,7 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await Register(client, NewName(), existing.Email!);
 
         await ShouldBeTurnedDown(response, "Email already exists.");
-        (await AccountsWithEmail(existing.Email!)).Should().Be(1);
+        (await factory.AccountsWithEmail(existing.Email!)).Should().Be(1);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await Register(client, existing.UserName!, email);
 
         await ShouldBeTurnedDown(response, "UserName already exists.");
-        (await AccountsWithEmail(email)).Should().Be(0);
+        (await factory.AccountsWithEmail(email)).Should().Be(0);
     }
 
     private Task<string> RoleColumnOf(string userName) => factory.WithDbAsync(db =>
@@ -122,7 +122,4 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
             email,
             password = TestAuth.Password,
         }, Ct);
-
-    private Task<int> AccountsWithEmail(string email) => factory.WithDbAsync(db =>
-        db.Users.CountAsync(u => u.Email == email, Ct));
 }

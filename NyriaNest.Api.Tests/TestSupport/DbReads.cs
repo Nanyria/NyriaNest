@@ -42,4 +42,8 @@ public static class DbReads
     /// <summary>The text of the user's notifications.</summary>
     public static Task<List<string>> MessagesOf(this ApiFactory factory, string userId) => factory.WithDbAsync(db =>
         db.NotificationItems.Where(n => n.UserId == userId).Select(n => n.Message).ToListAsync(Ct));
+
+    /// <summary>How many accounts have <paramref name="email"/>.</summary>
+    public static Task<int> AccountsWithEmail(this ApiFactory factory, string email) => factory.WithDbAsync(db =>
+        db.Users.CountAsync(u => u.Email == email, Ct));
 }

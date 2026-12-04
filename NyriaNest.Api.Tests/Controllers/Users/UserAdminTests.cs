@@ -87,7 +87,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await CreateAdmin(superAdmin, NewName(), Roles.Admin, email: existing.Email!);
 
         await ShouldBeTurnedDown(response, "Email already exists.");
-        (await AccountsWithEmail(existing.Email!)).Should().Be(1);
+        (await factory.AccountsWithEmail(existing.Email!)).Should().Be(1);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await CreateAdmin(superAdmin, existing.UserName!, Roles.Admin, email);
 
         await ShouldBeTurnedDown(response, "UserName already exists.");
-        (await AccountsWithEmail(email)).Should().Be(0);
+        (await factory.AccountsWithEmail(email)).Should().Be(0);
     }
 
     // ---- one user ----
@@ -184,7 +184,4 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<string?> IdOf(string userName) => factory.WithDbAsync(db =>
         db.Users.Where(u => u.UserName == userName).Select(u => u.Id).SingleOrDefaultAsync(Ct));
-
-    private Task<int> AccountsWithEmail(string email) => factory.WithDbAsync(db =>
-        db.Users.CountAsync(u => u.Email == email, Ct));
 }
