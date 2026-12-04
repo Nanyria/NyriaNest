@@ -14,7 +14,7 @@ namespace NyriaNest.Api.Tests.Controllers.Loans;
 /// - Readers: only their own place, as MyQueuePosition in the library list.
 /// - Admins: the whole queue at GET api/Book/{bookId}/reservations (BookReservationDto).
 /// </summary>
-public class BookReservationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class ReservationQueueVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

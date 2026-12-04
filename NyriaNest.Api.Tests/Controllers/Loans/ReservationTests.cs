@@ -195,6 +195,37 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("User or Book not found.");
     }
 
+    // ---- The status history ----
+
+    [Fact]
+    public async Task Reserve_WritesAReservedEntry_InTheReadersName()
+    {
+        var owner = await factory.CreateUserAsync();
+        var (client, me) = await LoggedInFriendOfAsync(owner);
+        var bookId = await LentBookAsync(owner);
+
+        var response = await client.PutAsync(ReserveUrl(bookId), null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await MyHistoryOf(bookId, me.Id)).Should().Equal((BookStatusEnum.Reserved, $"Book reserved by {me.UserName}"));
+    }
+
+    // #153: cancelling a reservation writes no history row. It used to write a Returned one (the
+    // status the service passes in to mean "recalculate"), which read as the book coming back.
+    [Fact]
+    public async Task Unreserve_WritesNoHistoryEntry()
+    {
+        var owner = await factory.CreateUserAsync();
+        var (client, me) = await LoggedInFriendOfAsync(owner);
+        var bookId = await LentBookAsync(owner);
+        await AddReservationAsync(bookId, me.Id, daysAgo: 1);
+
+        var response = await client.PutAsync(UnreserveUrl(bookId), null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await MyHistoryOf(bookId, me.Id)).Should().BeEmpty();
+    }
+
     // ---- My reservations ----
 
     [Fact]
@@ -360,6 +391,10 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<ReservationItem?> ReservationOf(int bookId, string userId) => factory.WithDbAsync(db =>
         db.ReservationItems.AsNoTracking().SingleOrDefaultAsync(r => r.BookId == bookId && r.UserId == userId, Ct));
+
+    /// <summary>The book's history rows written in <paramref name="userId"/>'s name.</summary>
+    private async Task<List<(BookStatusEnum, string?)>> MyHistoryOf(int bookId, string userId) =>
+        (await factory.HistoryOf(bookId)).Where(h => h.UserId == userId).Select(h => (h.BookStatus, h.Notes)).ToList();
 
     private Task<DateTime> AvailabilityDateOf(int bookId) => factory.WithDbAsync(db =>
         db.Books.Where(b => b.BookId == bookId).Select(b => b.AvailabilityDate).SingleAsync(Ct));

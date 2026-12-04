@@ -9,66 +9,14 @@ using System.Net;
 namespace NyriaNest.Api.Tests.Controllers.Loans;
 
 /// <summary>
-/// Pins down what a book's status, availability date and status history look like
-/// after each action that changes them (reserve, cancel, and an admin deleting a user), so
-/// #116 could move UpdateBookStatusAsync and RecalculateAvailabilityDates into AvailabilityService
-/// without changing them. The old self-service borrow and return were removed in #85. Reserving
-/// needs a friend's lent book since #85; the other tests set up their loans and queues directly.
+/// Pins down what a book's status, availability date and status history look like after an
+/// admin deletes a user who has it or is in its queue, so #116 could move UpdateBookStatusAsync and
+/// RecalculateAvailabilityDates into AvailabilityService without changing them. The history that
+/// reserving and cancelling write is tested in ReservationTests.
 /// </summary>
 public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    // ---- The status history each action writes ----
-
-    [Fact]
-    public async Task Reserve_WritesAReservedEntry_InTheReadersName()
-    {
-        // #85: the queue is for a friend's book that's lent out
-        var (client, me) = await factory.LoginAsAsync();
-        var owner = await factory.CreateUserAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.CheckedOut);
-        await factory.WithDbAsync(async db =>
-        {
-            (await db.Books.SingleAsync(b => b.BookId == bookId, Ct)).OwnerId = owner.Id;
-            db.Friendships.Add(new Friendship
-            {
-                RequesterId = owner.Id,
-                AddresseeId = me.Id,
-                Status = FriendshipStatus.Accepted,
-                AcceptedAt = DateTime.UtcNow,
-                RequesterSharesPhysicalLibrary = true,
-            });
-            db.CheckOutItems.Add(new CheckedOutItem
-            {
-                BookId = bookId,
-                BorrowerName = "Grandma",
-                CheckOutDate = DateTime.UtcNow,
-                ReturnDate = DateTime.UtcNow.AddDays(14),
-            });
-            await db.SaveChangesAsync(Ct);
-        });
-
-        var response = await client.PutAsync($"api/UserActions/reserve/{bookId}", null, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await HistoryOf(bookId, me.Id)).Should().Equal((BookStatusEnum.Reserved, $"Book reserved by {me.UserName}"));
-    }
-
-    // #153: cancelling a reservation writes no history row. It used to write a Returned one (the
-    // status the service passes in to mean "recalculate"), which read as the book coming back.
-    [Fact]
-    public async Task CancelReservation_WritesNoHistoryEntry()
-    {
-        var (client, me) = await factory.LoginAsAsync();
-        var bookId = await AddBookAsync(BookStatusEnum.Reserved);
-        await AddReservationAsync(bookId, me.Id);
-
-        var response = await client.PutAsync($"api/UserActions/unreserve/{bookId}", null, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        (await HistoryOf(bookId, me.Id)).Should().BeEmpty();
-    }
 
     // ---- An admin deleting a user ----
 
