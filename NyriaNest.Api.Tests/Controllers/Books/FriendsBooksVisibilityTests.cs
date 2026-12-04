@@ -13,14 +13,11 @@ namespace NyriaNest.Api.Tests.Controllers.Books;
 /// me shows their physical books, tagged with their name. Only the setting that covers a kind of
 /// book counts, and only between the two of us: not a pending or declined request, not the other
 /// direction, not a friend's friend. E-books wait for #87. The same rule (BookVisibility) decides
-/// the list and a single book (favorites, reviews), so both are checked here.
+/// the list and a single book; favorites and reviews of friends' books are in BookVisibilityTests.
 /// </summary>
 public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string LibraryUrl = "api/Library";
-    private const string NewReviewUrl = "api/UserActions/newReview";
-    private static string FavoriteUrl(int bookId) => $"api/UserActions/favorite/{bookId}";
-    private static string BookReviewsUrl(int bookId) => $"api/Library/review/{bookId}";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     // ---- #85 9b: my open request, so the popup shows "Withdraw" instead of "Ask to borrow" ----
@@ -321,62 +318,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         books.Should().ContainKey(bookId);
     }
 
-    [Fact]
-    public async Task MyOwnAndSharedBooks_StillShow_NextToAFriendsBooks()
-    {
-        var (client, me) = await factory.LoginAsAsync();
-        var friend = await factory.CreateUserAsync();
-        await factory.BefriendAsync(friend, me);
-        var mine = await factory.AddBookAsync(me.Id, title: "Mine, next to a friend's");
-        var shared = await factory.AddBookAsync(title: "Shared, next to a friend's", type: BookTypeEnums.EBook);
-        var friends = await factory.AddBookAsync(friend.Id, title: "A friend's, next to mine");
-
-        var books = await LibraryAsync(client);
-
-        books[mine].GetProperty("isMine").GetBoolean().Should().BeTrue();
-        books[shared].GetProperty("isMine").GetBoolean().Should().BeFalse();
-        books.Should().ContainKey(friends);
-    }
-
-    // ---- A single book (the same rule): favorites and reviews ----
-
-    [Fact]
-    public async Task ASharedFriendsBook_CanBeFavoritedAndReviewed()
-    {
-        var (client, me) = await factory.LoginAsAsync();
-        var friend = await factory.CreateUserAsync();
-        await factory.BefriendAsync(friend, me);
-        var bookId = await factory.AddBookAsync(friend.Id, title: "Friend's book to favorite");
-
-        var favorite = await client.PutAsync(FavoriteUrl(bookId), null, Ct);
-        var reviews = await client.GetAsync(BookReviewsUrl(bookId), Ct);
-        var review = await client.PostAsJsonAsync(NewReviewUrl, ReviewBody(bookId), Ct);
-
-        favorite.StatusCode.Should().Be(HttpStatusCode.Created, await favorite.Content.ReadAsStringAsync(Ct));
-        reviews.StatusCode.Should().Be(HttpStatusCode.OK, await reviews.Content.ReadAsStringAsync(Ct));
-        review.StatusCode.Should().Be(HttpStatusCode.Created, await review.Content.ReadAsStringAsync(Ct));
-    }
-
-    [Fact]
-    public async Task ANotSharedFriendsBook_LooksMissing()
-    {
-        var (client, me) = await factory.LoginAsAsync();
-        var friend = await factory.CreateUserAsync();
-        await factory.BefriendAsync(friend, me, requesterShares: false);
-        var bookId = await factory.AddBookAsync(friend.Id, title: "Friend's book, not shared");
-
-        var favorite = await client.PutAsync(FavoriteUrl(bookId), null, Ct);
-        var reviews = await client.GetAsync(BookReviewsUrl(bookId), Ct);
-
-        favorite.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        reviews.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
     // ---- Helpers ----
-
-    // The API replaces userId with the logged-in user (see ReviewOwnershipTests)
-    private static object ReviewBody(int bookId) =>
-        new { userId = "replaced-by-the-api", bookId, reviewHeader = "Header", reviewText = "Text", ratingItem = new { rating = 7 } };
 
     // Every book in the list, by id
     private static async Task<Dictionary<int, JsonElement>> LibraryAsync(HttpClient client)
