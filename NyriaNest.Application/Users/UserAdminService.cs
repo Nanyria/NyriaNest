@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Users;
@@ -30,16 +29,16 @@ namespace NyriaNest.Application.Users
         private readonly IMapper _mapper;
         private readonly IAvailabilityService _availability;
         private readonly IAppDbContext _dbContext;
-        private readonly UserManager<User> _userManager;
+        private readonly IIdentityService _identity;
         private readonly IEmailService _emailService;
-        public UserAdminService(IUserRepo userRepo, IBookRepo bookRepo, IMapper mapper, IAvailabilityService availability, IAppDbContext dbContext, UserManager<User> userManager, IEmailService emailService)
+        public UserAdminService(IUserRepo userRepo, IBookRepo bookRepo, IMapper mapper, IAvailabilityService availability, IAppDbContext dbContext, IIdentityService identity, IEmailService emailService)
         {
             _userRepo = userRepo;
             _bookRepo = bookRepo;
             _mapper = mapper;
             _availability = availability;
             _dbContext = dbContext;
-            _userManager = userManager;
+            _identity = identity;
             _emailService = emailService;
         }
 
@@ -65,18 +64,18 @@ namespace NyriaNest.Application.Users
             var user = _mapper.Map<User>(createAdminUserDto);
 
             // Create user with password
-            var result = await _userManager.CreateAsync(user, createAdminUserDto.Password);
+            var result = await _identity.CreateUserAsync(user, createAdminUserDto.Password);
             if (!result.Succeeded)
             {
-                response.ErrorMessages.AddRange(result.Errors.Select(e => e.Description));
+                response.ErrorMessages.AddRange(result.Errors);
                 return response;
             }
 
             // Assign admin role
-            var roleResult = await _userManager.AddToRoleAsync(user, createAdminUserDto.Role);
+            var roleResult = await _identity.AddToRoleAsync(user, createAdminUserDto.Role);
             if (!roleResult.Succeeded)
             {
-                response.ErrorMessages.AddRange(roleResult.Errors.Select(e => e.Description));
+                response.ErrorMessages.AddRange(roleResult.Errors);
                 return response;
             }
 
@@ -104,16 +103,15 @@ namespace NyriaNest.Application.Users
                 StatusCode = HttpStatusCode.BadRequest
             };
 
-            // Find the user using UserManager (by Id)
-            var user = await _userManager.Users
+            var user = await _userRepo.FindByCondition<User>(u => u.Id == userId)
                 .Include(u => u.Reviews)
                 .Include(u => u.CheckedOutBooks)
                 .Include(u => u.ReservedBooks)
                 .Include(u => u.UserHistory)
-                .FirstOrDefaultAsync(u => u.Id == userId);
+                .FirstOrDefaultAsync();
 
             var refusal = user == null ? null
-                : AdminMayNotDelete(callerIsSuperAdmin, await _userManager.GetRolesAsync(user));
+                : AdminMayNotDelete(callerIsSuperAdmin, await _identity.GetRolesAsync(user));
             if (refusal != null)
             {
                 response.ErrorMessages.Add(refusal);
@@ -198,10 +196,10 @@ namespace NyriaNest.Application.Users
                 await _dbContext.SaveChangesAsync();
 
                 // Now delete the user
-                var result = await _userManager.DeleteAsync(user);
+                var result = await _identity.DeleteUserAsync(user);
                 if (!result.Succeeded)
                 {
-                    response.ErrorMessages.AddRange(result.Errors.Select(e => e.Description));
+                    response.ErrorMessages.AddRange(result.Errors);
                     response.StatusCode = HttpStatusCode.InternalServerError;
                     return response;
                 }
@@ -263,7 +261,7 @@ namespace NyriaNest.Application.Users
             {
                 // Decide before anything changes. The Manage users page sends the whole
                 // user, so a role equal to the current one is not a role change.
-                var targetRoles = await _userManager.GetRolesAsync(user);
+                var targetRoles = await _identity.GetRolesAsync(user);
                 var changesRole = !string.IsNullOrWhiteSpace(userToUpdate.Role)
                     && !targetRoles.Contains(userToUpdate.Role);
                 var setsPassword = !string.IsNullOrWhiteSpace(userToUpdate.Password);
@@ -283,46 +281,33 @@ namespace NyriaNest.Application.Users
 
                 // Map UpdateUserAsAdminDto to User
                 _mapper.Map(userToUpdate, user);
-                // If password is being changed, use UserManager
-                if (!string.IsNullOrWhiteSpace(userToUpdate.Password))
+                if (setsPassword)
                 {
-                    // Remove old password and set new one
-                    var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-                    var passwordResult = await _userManager.ResetPasswordAsync(user, token, userToUpdate.Password);
+                    // An admin sets it without the old one: a reset token, used straight away
+                    var token = await _identity.CreatePasswordResetTokenAsync(user);
+                    var passwordResult = await _identity.ResetPasswordAsync(user, token, userToUpdate.Password!);
                     if (!passwordResult.Succeeded)
                     {
-                        response.ErrorMessages.AddRange(passwordResult.Errors.Select(e => e.Description));
+                        response.ErrorMessages.AddRange(passwordResult.Errors);
                         return response;
                     }
                 }
                 if (changesRole)
                 {
-                    var currentRoles = targetRoles;
                     var newRole = userToUpdate.Role!; // changesRole means Role is set
-                    // Remove all current roles
-                    if (currentRoles.Any())
+                    var roleResult = await _identity.SetRoleAsync(user, newRole);
+                    if (!roleResult.Succeeded)
                     {
-                        var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
-                        if (!removeResult.Succeeded)
-                        {
-                            response.ErrorMessages.AddRange(removeResult.Errors.Select(e => e.Description));
-                            return response;
-                        }
-                    }
-                    // Add new role
-                    var addResult = await _userManager.AddToRoleAsync(user, newRole);
-                    if (!addResult.Succeeded)
-                    {
-                        response.ErrorMessages.AddRange(addResult.Errors.Select(e => e.Description));
+                        response.ErrorMessages.AddRange(roleResult.Errors);
                         return response;
                     }
-                    // Update the User.Role property
+                    // User.Role mirrors the Identity role
                     user.Role = newRole;
                 }
-                var updateResult = await _userManager.UpdateAsync(user);
+                var updateResult = await _identity.UpdateUserAsync(user);
                 if (!updateResult.Succeeded)
                 {
-                    response.ErrorMessages.AddRange(updateResult.Errors.Select(e => e.Description));
+                    response.ErrorMessages.AddRange(updateResult.Errors);
                     return response;
                 }
 
