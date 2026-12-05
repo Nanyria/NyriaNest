@@ -12,6 +12,7 @@ namespace NyriaNest.Application.Loans
         void RecalculateAvailabilityDates(Book book);
         void AddStatusHistoryItem(User user, Book book, BookStatusEnum bookStatus, string? notes);
         Book GetBookStatus(Book book, BookStatusEnum bookStatus);
+        void RecalculateBookStatus(Book book);
     }
 
     /// <summary>
@@ -60,10 +61,6 @@ namespace NyriaNest.Application.Loans
             // Only add status history if user is present
             if (user != null)
                 AddStatusHistoryItem(user, book, bookStatus, notes);
-
-            book.BookStatus = newBookStatus.BookStatus;
-            book.CheckedOutBy = newBookStatus.CheckedOutBy ?? book.CheckedOutBy;
-            book.Reservations = newBookStatus.Reservations ?? book.Reservations;
 
             if (user != null)
                 await _userRepo.UpdateAsync(user);
@@ -123,42 +120,49 @@ namespace NyriaNest.Application.Loans
         }
         public Book GetBookStatus(Book book, BookStatusEnum bookStatus)
         {
+            if (KeepsLostOrRemoved(book))
+                return book;
+            // No loan any more: Reserved if anyone is queued, else Available
+            if (book.CheckedOutBy == null && bookStatus == BookStatusEnum.CheckedOut)
+                book.BookStatus = StatusFromLoanAndQueue(book);
+            else if (book.BookStatus != bookStatus)
+                book.BookStatus = StatusFromLoanAndQueue(book);
+
+            return book;
+        }
+
+        /// <summary>
+        /// Works the book's status out from where it stands: CheckedOut while someone has it
+        /// (a cancelled reservation doesn't end the loan, #39), else Reserved if anyone is
+        /// queued, else Available. Lost and an admin's Removed stay.
+        /// </summary>
+        public void RecalculateBookStatus(Book book)
+        {
+            if (KeepsLostOrRemoved(book))
+                return;
+            book.BookStatus = StatusFromLoanAndQueue(book);
+        }
+
+        private static bool KeepsLostOrRemoved(Book book)
+        {
             // Lost stays Lost until it's found again (#134), and it's checked before Removed so a
             // book that is both stays Lost once an admin restores it
             if (book.BookStatus == BookStatusEnum.Lost)
-                return book;
+                return true;
             // An admin's Removed always wins
             if (book.AdminStatus == BookStatusEnum.Removed)
             {
                 book.BookStatus = BookStatusEnum.Removed;
-                return book;
+                return true;
             }
-            // If the book was checked out and the user is now removed
-            if (book.CheckedOutBy == null && (bookStatus == BookStatusEnum.CheckedOut || bookStatus == BookStatusEnum.Returned))
-            {
-                // If there are reservations, set to Reserved, else Available
-                book.BookStatus = (book.Reservations != null && book.Reservations.Any())
+            return false;
+        }
+
+        private static BookStatusEnum StatusFromLoanAndQueue(Book book) =>
+            book.CheckedOutBy != null
+                ? BookStatusEnum.CheckedOut
+                : (book.Reservations != null && book.Reservations.Any())
                     ? BookStatusEnum.Reserved
                     : BookStatusEnum.Available;
-            }
-            else if (bookStatus == BookStatusEnum.Returned)
-            {
-                // Returned while someone still has the book: a cancelled reservation,
-                // not a return (a return clears CheckedOutBy first and is handled above).
-                // The loan still decides, so the book stays checked out (#39).
-                book.BookStatus = BookStatusEnum.CheckedOut;
-            }
-            else if (book.BookStatus != bookStatus)
-            {
-                // Determine status based on CheckedOutBy and Reservations
-                book.BookStatus = book.CheckedOutBy != null
-                    ? BookStatusEnum.CheckedOut
-                    : (book.Reservations != null && book.Reservations.Any())
-                        ? BookStatusEnum.Reserved
-                        : BookStatusEnum.Available;
-            }
-
-            return book;
-        }
     }
 }

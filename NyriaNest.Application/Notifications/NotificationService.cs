@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NyriaNest.Application.Common;
-using NyriaNest.Application.DTOs;
+using NyriaNest.Application.DTOs.Notifications;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
@@ -189,14 +189,14 @@ namespace NyriaNest.Application.Notifications
         {
             // Everyone with a current interaction (#83): a reservation or a favorite, and since #85 a
             // friend who has the book and an open request. Past reviews, ratings and finished requests
-            // don't count. Favorites and requests go with the book, so they're read before the delete.
+            // don't count. Reading-list entries and requests go with the book, so they're read before the delete.
             var borrower = book.CheckedOutBy?.UserId; // a friend's loan; a loan to a name has no user
             var reservers = book.Reservations.Select(r => r.UserId).ToHashSet();
             var requesters = (await _dbContext.BorrowRequests
                 .Where(r => r.BookId == book.BookId && r.Status == BorrowRequestStatus.Requested)
                 .Select(r => r.BorrowerId)
                 .ToListAsync()).ToHashSet();
-            var favoriters = await _dbContext.FavoriteItems
+            var favoriters = await _dbContext.ReadingListItems
                 .Where(f => f.BookId == book.BookId)
                 .Select(f => f.UserId)
                 .ToListAsync();

@@ -308,7 +308,7 @@ namespace NyriaNest.Application.Loans
         private async Task<APIResponse<bool>> LendAsActorAsync(Book book, string actorId,
             string? borrowerUserId, string? borrowerName, DateOnly? lentOn, DateOnly? dueDate, string? reason)
         {
-            // Exactly one borrower. A member's user id is refused until friends exist (#85).
+            // Exactly one borrower: a name. A user id is refused, friends borrow by asking (#85).
             var name = borrowerName?.Trim();
             if (borrowerUserId != null && name != null)
                 return Failure(HttpStatusCode.BadRequest, "Lend the book to a member or to a name, not both.");

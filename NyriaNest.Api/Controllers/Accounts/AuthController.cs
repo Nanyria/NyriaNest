@@ -1,10 +1,9 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NyriaNest.Api.Auth;
 using NyriaNest.Application.DTOs.Users;
 using NyriaNest.Application.Accounts;
-using NyriaNest.Domain.Entities;
+using NyriaNest.Application.Interfaces;
 
 namespace NyriaNest.Api.Controllers.Accounts
 {
@@ -14,13 +13,13 @@ namespace NyriaNest.Api.Controllers.Accounts
     {
         public const string PasswordResetRateLimit = "password-reset";
 
-        private readonly UserManager<User> _userManager;
+        private readonly IIdentityService _identity;
         private readonly ITokenService _tokens;
         private readonly IPasswordResetService _passwordReset;
 
-        public AuthController(UserManager<User> userManager, ITokenService tokens, IPasswordResetService passwordReset)
+        public AuthController(IIdentityService identity, ITokenService tokens, IPasswordResetService passwordReset)
         {
-            _userManager = userManager;
+            _identity = identity;
             _tokens = tokens;
             _passwordReset = passwordReset;
         }
@@ -47,8 +46,8 @@ namespace NyriaNest.Api.Controllers.Accounts
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
         {
-            var user = await _userManager.FindByNameAsync(loginDto.Username);
-            if (user != null && await _userManager.CheckPasswordAsync(user, loginDto.Password))
+            var user = await _identity.FindByUserNameAsync(loginDto.Username);
+            if (user != null && await _identity.CheckPasswordAsync(user, loginDto.Password))
             {
                 var issued = await _tokens.CreateTokenAsync(user);
                 return Ok(new { token = issued.Token, expiration = issued.Expires });
@@ -59,7 +58,7 @@ namespace NyriaNest.Api.Controllers.Accounts
 
     public class LoginDto
     {
-        public string Username { get; set; }
-        public string Password { get; set; }
+        public string Username { get; set; } = null!;
+        public string Password { get; set; } = null!;
     }
 }

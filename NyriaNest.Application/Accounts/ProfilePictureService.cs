@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Constants;
@@ -32,12 +31,12 @@ namespace NyriaNest.Application.Accounts
         private const string KeyPrefix = "avatars/";
 
         private readonly IFileStorage _storage;
-        private readonly UserManager<User> _userManager;
+        private readonly IIdentityService _identity;
 
-        public ProfilePictureService(IFileStorage storage, UserManager<User> userManager)
+        public ProfilePictureService(IFileStorage storage, IIdentityService identity)
         {
             _storage = storage;
-            _userManager = userManager;
+            _identity = identity;
         }
 
         public async Task<APIResponse<string>> UploadAsync(string userId, UploadedFile? file, CancellationToken ct = default)
@@ -53,7 +52,7 @@ namespace NyriaNest.Application.Accounts
             if (type is null)
                 return Fail(response, "Only PNG, JPEG and WebP pictures are allowed.");
 
-            var user = await _userManager.FindByIdAsync(userId);
+            var user = await _identity.FindByIdAsync(userId);
             if (user is null)
             {
                 response.StatusCode = HttpStatusCode.NotFound;
@@ -68,12 +67,12 @@ namespace NyriaNest.Application.Accounts
 
             var oldUrl = user.ProfilePictureUrl;
             user.ProfilePictureUrl = UrlPrefix + key;
-            var result = await _userManager.UpdateAsync(user);
+            var result = await _identity.UpdateUserAsync(user);
             if (!result.Succeeded)
             {
                 // Don't leave an orphaned file behind if the user couldn't be saved
                 await _storage.DeleteAsync(key, CancellationToken.None);
-                response.ErrorMessages.AddRange(result.Errors.Select(e => e.Description));
+                response.ErrorMessages.AddRange(result.Errors);
                 return response;
             }
 

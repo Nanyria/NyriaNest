@@ -6,6 +6,7 @@ using NyriaNest.Api.Auth;
 using NyriaNest.Api.Controllers.Accounts;
 using NyriaNest.Api.Jobs;
 using NyriaNest.Application;
+using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Infrastructure;
 using NyriaNest.Infrastructure.Data;
@@ -145,9 +146,9 @@ namespace NyriaNest.Api
                             return;
                         }
 
-                        var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<User>>();
-                        var user = await userManager.FindByIdAsync(userId);
-                        if (user is null || await userManager.GetSecurityStampAsync(user) != stamp)
+                        var identity = context.HttpContext.RequestServices.GetRequiredService<IIdentityService>();
+                        var user = await identity.FindByIdAsync(userId);
+                        if (user is null || await identity.GetSecurityStampAsync(user) != stamp)
                             context.Fail(SessionEndedMessage);
                     },
                     // Says why, so the app can tell the user their password or email was

@@ -19,7 +19,7 @@ namespace NyriaNest.Domain.Entities
         [ForeignKey("Book")]
         public int BookId { get; set; }
         [JsonIgnore]
-        public Book Book { get; set; }
+        public Book Book { get; set; } = null!;
         public DateTime CheckOutDate { get; set; }
         public DateTime ReturnDate { get; set; }
         // #133, the daily job: when the friend was reminded the book is due soon, and when the owner

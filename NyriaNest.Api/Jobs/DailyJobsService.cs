@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Options;
-using NyriaNest.Application.Common;
+using NyriaNest.Application.Interfaces;
 
 namespace NyriaNest.Api.Jobs
 {

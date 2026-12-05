@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using NyriaNest.Application.DTOs;
+using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.Interfaces;

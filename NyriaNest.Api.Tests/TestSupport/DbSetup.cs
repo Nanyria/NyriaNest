@@ -1,0 +1,110 @@
+using Microsoft.EntityFrameworkCore;
+using NyriaNest.Domain.Entities;
+using NyriaNest.Domain.Enums;
+
+namespace NyriaNest.Api.Tests.TestSupport;
+
+/// <summary>
+/// Puts data straight into the API's database before a request, e.g.
+/// <c>var bookId = await factory.AddBookAsync(me.Id);</c>. Set only what a test cares about.
+/// </summary>
+public static class DbSetup
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    /// <summary>
+    /// A book of <paramref name="ownerId"/>'s, or a shared library book when null. Without a
+    /// <paramref name="type"/> it follows the app's rule (ADR 0004): the shared library has
+    /// e-books, owners have paperbacks. <paramref name="takenDown"/> is Lost or Removed, stored
+    /// as the app stores it (TestData.TakeDown); <paramref name="setup"/> sets anything else.
+    /// </summary>
+    public static Task<int> AddBookAsync(this ApiFactory factory, string? ownerId = null, string title = "Test book",
+        BookStatusEnum status = BookStatusEnum.Available, BookTypeEnums? type = null,
+        BookStatusEnum? takenDown = null, Action<Book>? setup = null) => factory.WithDbAsync(async db =>
+    {
+        var book = TestData.Book(title, type ?? (ownerId == null ? BookTypeEnums.EBook : BookTypeEnums.Paperback), status);
+        book.OwnerId = ownerId;
+        TestData.TakeDown(book, takenDown);
+        setup?.Invoke(book);
+        db.Books.Add(book);
+        await db.SaveChangesAsync(Ct);
+        return book.BookId;
+    });
+
+    /// <summary>
+    /// <paramref name="userId"/> in the book's queue since <paramref name="daysAgo"/> days ago (the queue goes
+    /// by that date), expecting the book in <paramref name="availableInDays"/> days when given.
+    /// </summary>
+    public static Task AddReservationAsync(this ApiFactory factory, int bookId, string userId, int daysAgo = 1,
+        int? availableInDays = null) => factory.WithDbAsync(async db =>
+    {
+        db.ReservationItems.Add(new()
+        {
+            BookId = bookId,
+            UserId = userId,
+            ReservationDate = DateTime.UtcNow.AddDays(-daysAgo),
+            AvailabilityDate = availableInDays is int d ? DateTime.UtcNow.AddDays(d) : null,
+        });
+        await db.SaveChangesAsync(Ct);
+    });
+
+    /// <summary>The book on <paramref name="userId"/>'s reading list.</summary>
+    public static Task AddFavoriteAsync(this ApiFactory factory, int bookId, string userId) => factory.WithDbAsync(async db =>
+    {
+        db.ReadingListItems.Add(new() { BookId = bookId, UserId = userId });
+        await db.SaveChangesAsync(Ct);
+    });
+
+    /// <summary>
+    /// A loan of the book, lent <paramref name="lentDaysAgo"/> days ago and due <paramref name="dueInDays"/> days
+    /// after that, to a member (<paramref name="borrowerId"/>) or to a name ("Someone" when neither is given).
+    /// The book is marked CheckedOut. <paramref name="reportedReturned"/>: the borrower says it's back.
+    /// </summary>
+    public static Task AddLoanAsync(this ApiFactory factory, int bookId, string? borrowerId = null, string? borrowerName = null,
+        int lentDaysAgo = 0, int dueInDays = 14, DateTime? reportedReturned = null) => factory.WithDbAsync(async db =>
+    {
+        var lentAt = DateTime.UtcNow.AddDays(-lentDaysAgo);
+        db.CheckOutItems.Add(new CheckedOutItem
+        {
+            BookId = bookId,
+            UserId = borrowerId,
+            BorrowerName = borrowerId == null ? borrowerName ?? "Someone" : null,
+            CheckOutDate = lentAt,
+            ReturnDate = lentAt.AddDays(dueInDays),
+            ReportedReturnedDate = reportedReturned,
+        });
+        (await db.Books.SingleAsync(b => b.BookId == bookId, Ct)).BookStatus = BookStatusEnum.CheckedOut;
+        await db.SaveChangesAsync(Ct);
+    });
+
+    /// <summary>A book of <paramref name="ownerId"/>'s that is lent out, as <see cref="AddLoanAsync"/> lends it.</summary>
+    public static async Task<int> AddLentBookAsync(this ApiFactory factory, string ownerId, string? borrowerId = null,
+        string? borrowerName = null, string title = "Lent out", int lentDaysAgo = 0, int dueInDays = 14,
+        DateTime? reportedReturned = null)
+    {
+        var bookId = await factory.AddBookAsync(ownerId, title, BookStatusEnum.CheckedOut);
+        await factory.AddLoanAsync(bookId, borrowerId, borrowerName, lentDaysAgo, dueInDays, reportedReturned);
+        return bookId;
+    }
+
+    /// <summary>
+    /// A friendship between two users, as an accepted request leaves it (unless <paramref name="status"/>
+    /// says otherwise). By default the requester shares their physical library with the addressee.
+    /// </summary>
+    public static Task BefriendAsync(this ApiFactory factory, User requester, User addressee, bool requesterShares = true,
+        bool requesterSharesEbooks = false, bool addresseeShares = false,
+        FriendshipStatus status = FriendshipStatus.Accepted) => factory.WithDbAsync(async db =>
+    {
+        db.Friendships.Add(new Friendship
+        {
+            RequesterId = requester.Id,
+            AddresseeId = addressee.Id,
+            Status = status,
+            AcceptedAt = status == FriendshipStatus.Accepted ? DateTime.UtcNow : null,
+            RequesterSharesPhysicalLibrary = requesterShares,
+            RequesterSharesEbooks = requesterSharesEbooks,
+            AddresseeSharesPhysicalLibrary = addresseeShares,
+        });
+        await db.SaveChangesAsync(Ct);
+    });
+}

@@ -15,16 +15,6 @@ namespace NyriaNest.Infrastructure.Repositories
             _db = db;
         }
 
-        public async Task CreateAsync<T>(T entity) where T : User
-        {
-            await _db.Set<T>().AddAsync(entity);
-        }
-
-        public async Task DeleteAsync<T>(T entity) where T : User
-        {
-            _db.Set<T>().Remove(entity);
-        }
-
         public async Task UpdateAsync<T>(T entity) where T : User
         {
             _db.Set<T>().Update(entity);
@@ -38,33 +28,33 @@ namespace NyriaNest.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public async Task<T> GetByIdAsync<T>(string id) where T : User
+        public async Task<T?> GetByIdAsync<T>(string id) where T : User
         {
             return await _db.Set<T>()
                 .Include(u => u.ReservedBooks)
                     .ThenInclude(r => r.Book)
                 .Include(u => u.CheckedOutBooks)
                      .ThenInclude(r => r.Book)
-                .Include(u => u.ReadList)
+                .Include(u => u.ReadingList)
                     .ThenInclude(f => f.Book)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 
-        public async Task<T> GetByEmailAsync<T>(string email) where T : User
+        public async Task<T?> GetByEmailAsync<T>(string email) where T : User
         {
             return await _db.Set<T>()
                 .Include(u => u.ReservedBooks)
                 .Include(u => u.CheckedOutBooks)
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
+                .FirstOrDefaultAsync(u => u.Email!.ToLower() == email.ToLower());
         }
 
-        public async Task<T> GetByUserNameAsync<T>(string userName) where T : User
+        public async Task<T?> GetByUserNameAsync<T>(string userName) where T : User
         {
             return await _db.Set<T>()
                 .Include(u => u.UserHistory)
                 .Include(u => u.ReservedBooks)
                 .Include(u => u.CheckedOutBooks)
-                .FirstOrDefaultAsync(u => u.UserName.ToLower() == userName.ToLower());
+                .FirstOrDefaultAsync(u => u.UserName!.ToLower() == userName.ToLower());
         }
 
         public async Task SaveAsync()

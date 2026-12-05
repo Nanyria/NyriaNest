@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Infrastructure.Data;
+using NyriaNest.Infrastructure.Identity;
 using NyriaNest.Infrastructure.Repositories;
 using NyriaNest.Infrastructure.Services;
 using NyriaNest.Infrastructure.Storage;
@@ -25,6 +26,8 @@ namespace NyriaNest.Infrastructure
 
             services.AddScoped<IBookRepo, BookRepo>();
             services.AddScoped<IUserRepo, UserRepo>();
+            // UserManager behind it comes from AddIdentity in the Api
+            services.AddScoped<IIdentityService, IdentityService>();
             services.AddScoped<IEmailService, EmailService>();
             services.AddSingleton<IFileStorage, LocalFileStorage>();
 

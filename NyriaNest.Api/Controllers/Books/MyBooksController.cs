@@ -83,7 +83,7 @@ public class MyBooksController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
-    // Lent to a name for now; a member's user id is refused until friends exist (#85)
+    // Lent to a name: friends borrow by asking for the book (#85), so a user id is refused
     [HttpPost("{bookId:int}/lend")]
     public async Task<IActionResult> LendMyBook(int bookId, [FromBody] LendBookRequest body)
     {

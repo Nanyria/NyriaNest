@@ -12,7 +12,7 @@ namespace NyriaNest.Domain.Entities
         public int ReviewItemId { get; set; }
 
         [JsonIgnore]
-        public ReviewItem ReviewItem { get; set; }
+        public ReviewItem ReviewItem { get; set; } = null!;
 
         [Range(0, 10, ErrorMessage = "Rating must be between 0 and 10.")]
         public int Rating { get; set; }

@@ -1,0 +1,119 @@
+using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using NyriaNest.Api.Tests.TestSupport;
+using NyriaNest.Domain.Constants;
+using NyriaNest.Domain.Entities;
+using NyriaNest.Domain.Enums;
+using System.Net;
+
+namespace NyriaNest.Api.Tests.Api.Loans;
+
+/// <summary>
+/// Pins down what a book's status, availability date and status history look like after an
+/// admin deletes a user who has it or is in its queue, so #116 could move UpdateBookStatusAsync and
+/// RecalculateAvailabilityDates into AvailabilityService without changing them. The history that
+/// reserving and cancelling write is tested in ReservationTests.
+/// </summary>
+public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // ---- An admin deleting a user ----
+
+    [Fact]
+    public async Task DeletingTheBorrower_MakesTheBookAvailable()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var borrower = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
+        await factory.AddLoanAsync(bookId, borrowerId: borrower.Id);
+
+        var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Available);
+    }
+
+    [Fact]
+    public async Task DeletingTheBorrower_WithAQueue_MakesTheBookReserved()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var borrower = await factory.CreateUserAsync();
+        var next = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
+        await factory.AddLoanAsync(bookId, borrowerId: borrower.Id);
+        await factory.AddReservationAsync(bookId, next.Id);
+
+        var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Reserved);
+    }
+
+    [Fact]
+    public async Task DeletingTheOnlyReader_InTheQueue_MakesTheBookAvailable_AndWritesNoHistory()
+    {
+        var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
+        var reader = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
+        await factory.AddReservationAsync(bookId, reader.Id);
+
+        var response = await admin.DeleteAsync($"api/User/{reader.Id}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Available);
+        (await HistoryOf(bookId, adminUser.Id)).Should().BeEmpty("the status update after a deletion has no user, so it writes no entry");
+    }
+
+    [Fact]
+    public async Task DeletingTheFirstReader_InTheQueue_MovesTheNextReaderUp()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var first = await factory.CreateUserAsync();
+        var next = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
+        await factory.AddReservationAsync(bookId, first.Id, daysAgo: 2, availableInDays: 0);
+        await factory.AddReservationAsync(bookId, next.Id, daysAgo: 1, availableInDays: 30);
+
+        var response = await admin.DeleteAsync($"api/User/{first.Id}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Reserved);
+        (await ReservationDateOf(bookId, next.Id)).Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task DeletingTheBorrower_TheNextReaderCanHaveItToday()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var borrower = await factory.CreateUserAsync();
+        var next = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
+        await factory.AddLoanAsync(bookId, borrowerId: borrower.Id, dueInDays: 20);
+        await factory.AddReservationAsync(bookId, next.Id, availableInDays: 20);
+
+        var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await ReservationDateOf(bookId, next.Id)).Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    // ---- Helpers ----
+
+    private Task<DateTime?> ReservationDateOf(int bookId, string userId) => factory.WithDbAsync(db =>
+        db.ReservationItems.Where(r => r.BookId == bookId && r.UserId == userId).Select(r => r.AvailabilityDate).SingleAsync(Ct));
+
+    private Task<DateTime> AvailabilityDateOf(int bookId) => factory.WithDbAsync(db =>
+        db.Books.Where(b => b.BookId == bookId).Select(b => b.AvailabilityDate).SingleAsync(Ct));
+
+    private Task<DateTime> DueDateOf(int bookId) => factory.WithDbAsync(db =>
+        db.CheckOutItems.Where(c => c.BookId == bookId).Select(c => c.ReturnDate).SingleAsync(Ct));
+
+    private Task<List<(BookStatusEnum Status, string? Notes)>> HistoryOf(int bookId, string userId) => factory.WithDbAsync(async db =>
+        (await db.StatusHistoryItems
+            .Where(h => h.BookId == bookId && h.UserId == userId)
+            .Select(h => new { h.BookStatus, h.Notes })
+            .ToListAsync(Ct))
+        .Select(h => (h.BookStatus, h.Notes))
+        .ToList());
+}

@@ -7,14 +7,14 @@ namespace NyriaNest.Domain.Entities
     {
         public int Id { get; set; }
         [Required]
-        public string UserId { get; set; }
+        public string UserId { get; set; } = null!;
         [JsonIgnore]
-        public User User { get; set; }
+        public User User { get; set; } = null!;
 
         [Required]
         public int BookId { get; set; }
         [JsonIgnore]
-        public Book Book { get; set; }
+        public Book Book { get; set; } = null!;
         public string? ReviewHeader { get; set; }
         public string? ReviewText { get; set; }
         public RatingItem? RatingItem { get; set; }

@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
-using NyriaNest.Application.DTOs;
+using NyriaNest.Application.DTOs.ReadingList;
+using NyriaNest.Application.DTOs.Reviews;
 using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.DTOs.Users;
@@ -12,14 +13,16 @@ namespace NyriaNest.Application.Mapping
         public MappingConfig()
         {
             CreateMap<User, UserDto>()
-                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id)); // Only needed for Id/UserId
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
+                // The JSON keeps readList, which the app reads
+                .ForMember(dest => dest.ReadList, opt => opt.MapFrom(src => src.ReadingList));
 
             CreateMap<UserDto, User>()
                 .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.UserId))
                 .ForMember(dest => dest.CheckedOutBooks, opt => opt.Ignore())
                 .ForMember(dest => dest.ReservedBooks, opt => opt.Ignore())
                 .ForMember(dest => dest.UserHistory, opt => opt.Ignore())
-                .ForMember(dest => dest.ReadList, opt => opt.Ignore())
+                .ForMember(dest => dest.ReadingList, opt => opt.Ignore())
                 .ForMember(dest => dest.Reviews, opt => opt.Ignore())
                 .ForMember(dest => dest.Notifications, opt => opt.Ignore());
 
@@ -83,8 +86,8 @@ namespace NyriaNest.Application.Mapping
             // RatingItem <-> RatingItemDto
             CreateMap<RatingItem, RatingItemDto>().ReverseMap();
             CreateMap<CreateRatingItemDto, RatingItem>().ReverseMap();
-            // FavoriteItem <-> FavoriteItemDto
-            CreateMap<FavoriteItem, FavoriteItemDto>().ReverseMap();
+            // ReadingListItem <-> ReadingListItemDto
+            CreateMap<ReadingListItem, ReadingListItemDto>().ReverseMap();
 
         }
     }

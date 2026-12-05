@@ -1,5 +1,5 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
+using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Entities;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -24,12 +24,12 @@ namespace NyriaNest.Api.Auth
         public const string SecurityStampClaim = "securityStamp";
         public const string UserIdClaim = "userId";
 
-        private readonly UserManager<User> _userManager;
+        private readonly IIdentityService _identity;
         private readonly IConfiguration _configuration;
 
-        public TokenService(UserManager<User> userManager, IConfiguration configuration)
+        public TokenService(IIdentityService identity, IConfiguration configuration)
         {
-            _userManager = userManager;
+            _identity = identity;
             _configuration = configuration;
         }
 
@@ -40,9 +40,9 @@ namespace NyriaNest.Api.Auth
                 new(ClaimTypes.Name, user.UserName!),
                 new(JwtRegisteredClaimNames.Jti, user.Id),
                 new(UserIdClaim, user.Id),
-                new(SecurityStampClaim, await _userManager.GetSecurityStampAsync(user)),
+                new(SecurityStampClaim, await _identity.GetSecurityStampAsync(user)),
             };
-            claims.AddRange((await _userManager.GetRolesAsync(user)).Select(role => new Claim(ClaimTypes.Role, role)));
+            claims.AddRange((await _identity.GetRolesAsync(user)).Select(role => new Claim(ClaimTypes.Role, role)));
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
             var token = new JwtSecurityToken(

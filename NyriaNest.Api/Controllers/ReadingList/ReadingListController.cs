@@ -19,22 +19,22 @@ namespace NyriaNest.Api.Controllers.ReadingList
         }
 
         [HttpGet("favorites")]
-        public async Task<IActionResult> GetFavoriteBooks()
+        public async Task<IActionResult> GetReadingList()
         {
-            var response = await _readingList.GetFavoriteItemsAsync(User.GetUserId());
+            var response = await _readingList.GetReadingListAsync(User.GetUserId());
             return StatusCode((int)response.StatusCode, response);
         }
 
         [HttpPut("favorite/{bookId}")]
-        public async Task<IActionResult> AddToFavorites([FromRoute] int bookId)
+        public async Task<IActionResult> AddToReadingList([FromRoute] int bookId)
         {
-            var response = await _readingList.AddToFavoritesAsync(User.GetUserId(), bookId);
+            var response = await _readingList.AddToReadingListAsync(User.GetUserId(), bookId);
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpDelete("unfavorite/{bookId}")]
-        public async Task<IActionResult> RemoveFromFavorites([FromRoute] int bookId)
+        public async Task<IActionResult> RemoveFromReadingList([FromRoute] int bookId)
         {
-            var response = await _readingList.RemoveFromFavoritesAsync(User.GetUserId(), bookId);
+            var response = await _readingList.RemoveFromReadingListAsync(User.GetUserId(), bookId);
             return StatusCode((int)response.StatusCode, response);
         }
     }

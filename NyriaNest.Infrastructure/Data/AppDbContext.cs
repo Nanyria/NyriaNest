@@ -21,7 +21,7 @@ namespace NyriaNest.Infrastructure.Data
         public DbSet<Book> Books { get; set; }
         public DbSet<ReviewItem> ReviewItems { get; set; }
         public DbSet<RatingItem> RatingItems { get; set; }
-        public DbSet<FavoriteItem> FavoriteItems { get; set; }
+        public DbSet<ReadingListItem> ReadingListItems { get; set; }
         public DbSet<StatusHistoryItem> StatusHistoryItems { get; set; }
         public DbSet<CheckedOutItem> CheckOutItems { get; set; }
         public DbSet<ReservationItem> ReservationItems { get; set; }
@@ -51,7 +51,7 @@ namespace NyriaNest.Infrastructure.Data
             modelBuilder.Entity<StatusHistoryItem>().ToTable("StatusHistoryItems", LibrarySchema);
             modelBuilder.Entity<ReviewItem>().ToTable("ReviewItems", LibrarySchema);
             modelBuilder.Entity<RatingItem>().ToTable("RatingItems", LibrarySchema);
-            modelBuilder.Entity<FavoriteItem>().ToTable("FavoriteItems", LibrarySchema);
+            modelBuilder.Entity<ReadingListItem>().ToTable("FavoriteItems", LibrarySchema); // the old name, kept: no migration
             modelBuilder.Entity<NotificationItem>().ToTable("NotificationItems", LibrarySchema);
             modelBuilder.Entity<Friendship>().ToTable("Friendships", LibrarySchema);
             modelBuilder.Entity<BorrowRequest>().ToTable("BorrowRequests", LibrarySchema);
@@ -83,15 +83,15 @@ namespace NyriaNest.Infrastructure.Data
                 .HasForeignKey<RatingItem>(r => r.ReviewItemId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // FavoriteItem: User (many favorites per user)
-            modelBuilder.Entity<FavoriteItem>()
+            // ReadingListItem: User (many entries per user)
+            modelBuilder.Entity<ReadingListItem>()
                 .HasOne(f => f.User)
-                .WithMany(u => u.ReadList)
+                .WithMany(u => u.ReadingList)
                 .HasForeignKey(f => f.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // FavoriteItem: Book (many favorites per book, but Book does not need navigation)
-            modelBuilder.Entity<FavoriteItem>()
+            // ReadingListItem: Book (many entries per book, but Book does not need navigation)
+            modelBuilder.Entity<ReadingListItem>()
                 .HasOne(f => f.Book)
                 .WithMany()
                 .HasForeignKey(f => f.BookId)
@@ -257,7 +257,7 @@ namespace NyriaNest.Infrastructure.Data
                 .ValueGeneratedOnAdd()
                 .UseIdentityColumn(seed: 1001, increment: 1);
 
-            modelBuilder.Entity<FavoriteItem>()
+            modelBuilder.Entity<ReadingListItem>()
                 .Property(r => r.Id)
                 .ValueGeneratedOnAdd()
                 .UseIdentityColumn(seed: 1001, increment: 1);

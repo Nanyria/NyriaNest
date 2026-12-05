@@ -1,11 +1,13 @@
 ﻿using NyriaNest.Application.DTOs.History;
+using NyriaNest.Application.DTOs.ReadingList;
+using NyriaNest.Application.DTOs.Reviews;
 using System.ComponentModel.DataAnnotations;
 
 namespace NyriaNest.Application.DTOs.Users
 {
     public class UserDto
     {
-        public string UserId { get; set; }
+        public string UserId { get; set; } = null!;
         public required string UserName { get; set; }
         public required string FirstName { get; set; }
         public required string LastName { get; set; }
@@ -16,7 +18,7 @@ namespace NyriaNest.Application.DTOs.Users
         [MaxLength(500)]
         public string? Bio { get; set; }
         public required string Role { get; set; }
-        public List<FavoriteItemDto> ReadList { get; set; } = new List<FavoriteItemDto>();
+        public List<ReadingListItemDto> ReadList { get; set; } = new List<ReadingListItemDto>();
         public List<ReviewItemDto> Reviews { get; set; } = new List<ReviewItemDto>();
         public List<CheckedOutItemDto> CheckedOutBooks { get; set; } = new List<CheckedOutItemDto>();
         public List<ReservationItemDto> ReservedBooks { get; set; } = new List<ReservationItemDto>();

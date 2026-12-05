@@ -2,7 +2,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NyriaNest.Application.Common;
-using NyriaNest.Application.DTOs;
 using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.Interfaces;
@@ -623,10 +622,9 @@ namespace NyriaNest.Application.Books
             if (book.BookStatus != BookStatusEnum.Lost)
                 return Failure<bool>(HttpStatusCode.BadRequest, "This book isn't lost.");
 
-            // GetBookStatus keeps Lost, so it's lifted first; "Returned" then works it out: Available,
-            // or Reserved if anyone is queued
+            // Recalculating keeps Lost, so it's lifted first: then Available, or Reserved if anyone is queued
             book.BookStatus = BookStatusEnum.Available;
-            _availability.GetBookStatus(book, BookStatusEnum.Returned);
+            _availability.RecalculateBookStatus(book);
             await AddHistoryByAsync(ownerId, book, book.BookStatus, "Found again");
             await _bookRepo.UpdateAsync(book);
             await _bookRepo.SaveAsync();
@@ -908,14 +906,13 @@ namespace NyriaNest.Application.Books
             var reason = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
 
             // A restore lifts Removed if it's set, else Lost (#134): a book that is both stays Lost.
-            // GetBookStatus keeps Lost, so it's lifted here first.
+            // Recalculating keeps Lost, so it's lifted here first.
             if (book.AdminStatus == null && book.BookStatus == BookStatusEnum.Lost)
                 book.BookStatus = BookStatusEnum.Available;
             book.AdminStatus = null;
             book.AdminStatusSetAt = null;
             book.AdminStatusNotes = null;
-            // "Returned" makes GetBookStatus recompute: Reserved if there are reservations, else Available
-            _availability.GetBookStatus(book, BookStatusEnum.Returned);
+            _availability.RecalculateBookStatus(book);
 
             await AddHistoryByAsync(adminUserId, book, book.BookStatus,
                 reason is null ? "Restored by admin" : $"Restored by admin: {reason}");
@@ -938,8 +935,8 @@ namespace NyriaNest.Application.Books
         private async Task TakeOutOfCirculationAsync(Book book)
         {
             _dbContext.ReservationItems.RemoveRange(book.Reservations);
-            _dbContext.FavoriteItems.RemoveRange(
-                await _dbContext.FavoriteItems.Where(f => f.BookId == book.BookId).ToListAsync());
+            _dbContext.ReadingListItems.RemoveRange(
+                await _dbContext.ReadingListItems.Where(f => f.BookId == book.BookId).ToListAsync());
 
             var openRequests = await _dbContext.BorrowRequests
                 .Where(r => r.BookId == book.BookId && r.Status == BorrowRequestStatus.Requested)

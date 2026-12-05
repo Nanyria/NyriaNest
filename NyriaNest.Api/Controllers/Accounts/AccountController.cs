@@ -1,11 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NyriaNest.Api.Auth;
 using NyriaNest.Application.Accounts;
 using NyriaNest.Application.DTOs.Users;
+using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Users;
-using NyriaNest.Domain.Entities;
 
 namespace NyriaNest.Api.Controllers.Accounts
 {
@@ -19,16 +18,16 @@ namespace NyriaNest.Api.Controllers.Accounts
         private readonly IUserAdminService _users;
         private readonly IAccountService _accounts;
         private readonly IProfilePictureService _profilePictures;
-        private readonly UserManager<User> _userManager;
+        private readonly IIdentityService _identity;
         private readonly ITokenService _tokens;
 
         public AccountController(IUserAdminService users, IAccountService accounts, IProfilePictureService profilePictures,
-            UserManager<User> userManager, ITokenService tokens)
+            IIdentityService identity, ITokenService tokens)
         {
             _users = users;
             _accounts = accounts;
             _profilePictures = profilePictures;
-            _userManager = userManager;
+            _identity = identity;
             _tokens = tokens;
         }
 
@@ -63,9 +62,9 @@ namespace NyriaNest.Api.Controllers.Accounts
             // they get a new token and stay logged in here.
             if (response.IsSuccess && response.Result is not null)
             {
-                var user = await _userManager.FindByIdAsync(User.GetUserId());
+                var user = await _identity.FindByIdAsync(User.GetUserId());
                 if (user is not null
-                    && await _userManager.GetSecurityStampAsync(user) != User.FindFirst(TokenService.SecurityStampClaim)?.Value)
+                    && await _identity.GetSecurityStampAsync(user) != User.FindFirst(TokenService.SecurityStampClaim)?.Value)
                 {
                     response.Result.Token = (await _tokens.CreateTokenAsync(user)).Token;
                 }
