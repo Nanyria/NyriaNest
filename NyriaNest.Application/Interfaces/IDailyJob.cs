@@ -1,4 +1,4 @@
-namespace NyriaNest.Application.Common
+namespace NyriaNest.Application.Interfaces
 {
     /// <summary>
     /// Work that runs once a day (#85), such as reminders and expiry. Each feature keeps its own job

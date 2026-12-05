@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NyriaNest.Application.Common;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Enums;
