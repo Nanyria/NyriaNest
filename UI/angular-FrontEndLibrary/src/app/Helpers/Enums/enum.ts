@@ -93,7 +93,16 @@ export const LanguageDisplayNames: { [key in LanguageEnums]: string } = {
     [LanguageEnums.Undefined]: 'Unspecified',
     [LanguageEnums.Swedish]: 'Swedish',
     [LanguageEnums.English]: 'English'
-}   
+}
+
+// The numeric values of each enum, in order (TypeScript enums also hold their names)
+const valuesOf = <T>(e: object): T[] => Object.values(e).filter((v) => typeof v === 'number') as T[];
+
+export const genreValues = valuesOf<GenreEnums>(GenreEnums);
+export const bookTypeValues = valuesOf<BookTypeEnums>(BookTypeEnums);
+export const languageValues = valuesOf<LanguageEnums>(LanguageEnums);
+// The genres a book can have: "None" (not set) and "All" (a filter) aren't real genres
+export const realGenres = genreValues.filter((g) => g !== GenreEnums.None && g !== GenreEnums.All);
 
 // Travels as a number: must match the backend's NotificationType exactly.
 // Never change or reuse a number, only add at the end. Where each one leads: notification-links.ts.

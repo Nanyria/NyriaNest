@@ -15,7 +15,7 @@ import { LibraryService } from '../../../Services/library.services';
 import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
 import { ReadingListService } from '../../../Services/reading-list.service';
-import { BookStatusEnum, BookTypeEnums, GenreEnums } from '../../../Helpers/Enums/enum';
+import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../book-cover-list/book-cover-list.component';
 import { BookPopupComponent } from '../book-popup/book-popup.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -25,10 +25,6 @@ import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.com
 import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
 import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
-import {
-  BookTypeOptions,
-  GenreOptions,
-} from '../../../Helpers/Helper';
 import {
   GENRE_CARD_STYLES,
   GenreCardStyle,
@@ -130,15 +126,12 @@ export class LibraryComponent implements AfterViewInit {
     { value: 'popular', label: 'Most reviewed' },
   ];
   // One illustrated card per genre ("All" is the header link, not a card)
-  genreCards = Object.values(GenreEnums)
-    .filter((g): g is GenreEnums => typeof g === 'number')
-    .filter((g) => g !== GenreEnums.None && g !== GenreEnums.All)
-    .map((g) => ({
-      value: g,
-      label: GenreOptions.displayNames[g],
-      ...(GENRE_CARD_STYLES[g] ??
-        ({ tint: '#ecdcc4', ink: '#6b4a2a', icon: 'bi-bookmark' } as GenreCardStyle)),
-    }));
+  genreCards = realGenres.map((g) => ({
+    value: g,
+    label: GenreDisplayNames[g],
+    ...(GENRE_CARD_STYLES[g] ??
+      ({ tint: '#ecdcc4', ink: '#6b4a2a', icon: 'bi-bookmark' } as GenreCardStyle)),
+  }));
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;
@@ -146,8 +139,6 @@ export class LibraryComponent implements AfterViewInit {
   // The book popup (app-book-popup) is open while a book is selected
   selectedBook: LibraryBook | null = null;
   isSuperAdmin: boolean = false;
-  bookTypeOptions = BookTypeOptions;
-  genreOptions = GenreOptions;
   constructor(
     private libraryService: LibraryService,
     private authService: AuthService,
@@ -238,7 +229,7 @@ export class LibraryComponent implements AfterViewInit {
         (!term ||
           book.title?.toLowerCase().includes(term) ||
           book.author?.toLowerCase().includes(term) ||
-          GenreOptions.displayNames[book.genre]?.toLowerCase().includes(term)),
+          GenreDisplayNames[book.genre]?.toLowerCase().includes(term)),
     );
     return filtered.sort((a, b) => {
       switch (this.sortBy) {
@@ -309,7 +300,7 @@ export class LibraryComponent implements AfterViewInit {
     }
     if (this.selectedGenre !== GenreEnums.All) {
       chips.push({
-        label: GenreOptions.displayNames[this.selectedGenre],
+        label: GenreDisplayNames[this.selectedGenre],
         clear: () => this.onGenreSelected(GenreEnums.All),
       });
     }
@@ -382,7 +373,7 @@ export class LibraryComponent implements AfterViewInit {
 
   // What a closed section says is chosen
   get genreSummary(): string {
-    return this.draft.genre === GenreEnums.All ? 'Any genre' : GenreOptions.displayNames[this.draft.genre];
+    return this.draft.genre === GenreEnums.All ? 'Any genre' : GenreDisplayNames[this.draft.genre];
   }
   get formatSummary(): string {
     return this.formatFilters.find((f) => f.value === this.draft.format)?.label ?? 'Any format';

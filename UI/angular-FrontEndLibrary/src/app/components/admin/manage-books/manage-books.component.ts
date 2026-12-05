@@ -39,8 +39,9 @@ import {
   GenreDisplayNames,
   GenreEnums,
   LanguageDisplayNames,
+  bookTypeValues,
+  genreValues,
 } from '../../../Helpers/Enums/enum';
-import { BookTypeOptions, GenreOptions } from '../../../Helpers/Helper';
 
 type ViewState =
   | { kind: 'loading' }
@@ -83,8 +84,8 @@ export class ManageBooksComponent {
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   // "All" means no filter, which the empty option already covers
-  readonly genreValues = GenreOptions.values.filter((g) => g !== GenreEnums.All);
-  readonly bookTypeValues = BookTypeOptions.values;
+  readonly genreValues = genreValues.filter((g) => g !== GenreEnums.All);
+  readonly bookTypeValues = bookTypeValues;
   readonly genreNames = GenreDisplayNames;
   readonly bookTypeNames = BookTypeDisplayNames;
   readonly languageNames = LanguageDisplayNames;

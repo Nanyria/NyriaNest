@@ -64,7 +64,7 @@
                 [title]="'Owned by ' + book.ownerName"
               />
             }
-            <span class="nn-tag">{{ genreOptions.displayNames[book.genre] }}</span>
+            <span class="nn-tag">{{ genreNames[book.genre] }}</span>
             @if (viewMode === 'list' && status(book); as s) {
               <span class="nn-tag {{ s.cls }}">{{ s.text }}</span>
             }
