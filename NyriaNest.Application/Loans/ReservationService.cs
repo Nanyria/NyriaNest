@@ -266,7 +266,7 @@ namespace NyriaNest.Application.Loans
             return response;
         }
 
-        // Admins only (BookReservationsController). Readers see their own place as MyQueuePosition (#71)
+        // Admins only (ReservationsController). Readers see their own place as MyQueuePosition (#71)
         public async Task<APIResponse<List<BookReservationDto>>> GetBookReservationsAsync(int bookId)
         {
             var response = new APIResponse<List<BookReservationDto>>

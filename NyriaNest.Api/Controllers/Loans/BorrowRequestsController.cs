@@ -81,5 +81,15 @@ namespace NyriaNest.Api.Controllers.Loans
             var response = await _requests.AdminCancelAsync(User.GetUserId(), id, body.Reason);
             return StatusCode((int)response.StatusCode, response);
         }
+
+        /// <summary>Every request to borrow the book, finished ones too, newest first (admins only, #85 / #50).
+        /// Beside the other admin book endpoints in api/Book, so its route starts from the root.</summary>
+        [HttpGet("/api/Book/{bookId:int}/borrow-requests")]
+        [Authorize(Roles = Roles.SuperAdmin + "," + Roles.Admin)]
+        public async Task<IActionResult> GetBookBorrowRequests(int bookId)
+        {
+            var response = await _requests.GetBookRequestsAsync(bookId);
+            return StatusCode((int)response.StatusCode, response);
+        }
     }
 }
