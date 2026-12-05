@@ -309,17 +309,6 @@
 }
 
 /* ---------- Framed sections ---------- */
-.friends__panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-4);
-}
-
-/* Beside the limit cards: a little tighter than the big framed sections */
-.friends__requests-panel {
-  gap: var(--nn-space-3);
-}
-
 /* Title on the left, ‹ 1 / 4 › on the right: the theme's section head */
 
 /* Round arrow buttons, like the one on the friend cards */

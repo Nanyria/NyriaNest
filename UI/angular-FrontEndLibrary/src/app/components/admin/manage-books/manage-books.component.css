@@ -87,12 +87,6 @@
 
 
 /* ---------- Panels ---------- */
-.mb-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 /* The lighter field colour, as on Add book and in the topbar search.
    background-color only, so nn-select keeps its arrow image. */
 .mb-panel .nn-input,

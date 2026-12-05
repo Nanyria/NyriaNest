@@ -8,10 +8,7 @@
 }
 
 .settings__state {
-  display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: var(--nn-space-3);
 }
 
 .settings__state p {
@@ -110,9 +107,6 @@
 }
 
 .settings__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-3);
   min-width: 0;
 }
 
@@ -420,7 +414,6 @@
   align-items: flex-start; /* Cancel lines up with Save, not with the note under it */
   flex-wrap: wrap;
   gap: var(--nn-space-2);
-  margin-top: var(--nn-space-1);
 }
 
 /* Bio label with its character counter on the right */

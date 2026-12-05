@@ -13,10 +13,6 @@
   position: relative;
 }
 
-/* The theme's section head (nn-section-head), with space to the content */
-.library__section .nn-section-head {
-  margin-bottom: var(--nn-space-3);
-}
 
 /* The theme's section icon colour, as on Manage books. Larger than the theme's icon
    size for now: the genres' compass (an SVG of thin lines, no font size of its own)
@@ -126,7 +122,6 @@
   align-items: center;
   gap: var(--nn-space-3);
   padding-bottom: var(--nn-space-4);
-  margin-bottom: var(--nn-space-4);
   border-bottom: 1px solid var(--nn-border);
 }
 

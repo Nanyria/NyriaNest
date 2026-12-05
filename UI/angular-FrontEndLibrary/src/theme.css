@@ -198,6 +198,10 @@ body:has(.nn-theme) > app-root {
   --nn-frame-top-star-fill: url('/assets/images/cards/star-fill.svg');
   position: relative;
   padding: var(--nn-frame-pad);
+  /* The content in a column, with the same space between its parts on every page */
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
   /* No border: the outer line is drawn with the corners in ::after */
   border: none;
   border-radius: calc(var(--nn-frame-corner) * 0.28);
@@ -214,6 +218,18 @@ body:has(.nn-theme) > app-root {
     linear-gradient(rgba(250, 242, 226, 0.8), rgba(250, 242, 226, 0.8)),
     url('/assets/images/webpage-images/backgrounds/paper%20background.png') center / cover,
     var(--nn-surface);
+}
+
+/* Dialogs (confirm, book popup) use the frame but keep their own layout, and a closed
+   one must stay hidden: the column's display would beat the browser's display: none */
+dialog.nn-panel--framed {
+  display: revert;
+}
+
+/* router-outlet stays empty (the page is placed after it), so it mustn't count as a
+   part of the column and add a gap */
+.nn-panel--framed > router-outlet {
+  display: none;
 }
 
 .nn-panel--titled {

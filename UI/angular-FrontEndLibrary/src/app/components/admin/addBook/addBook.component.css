@@ -111,19 +111,9 @@
 }
 
 /* ---------- Panels ---------- */
-.add-book__panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 /* Section titles use the theme's nn-section-title */
 
 /* ---------- Format ---------- */
-.add-book__format {
-  gap: var(--nn-space-2);
-}
-
 .add-book__format-head {
   display: flex;
   flex-wrap: wrap;

@@ -116,7 +116,7 @@
 }
 
 .bottom-nav__sheet-title {
-  margin: 0 0 var(--nn-space-2);
+  margin: 0;
   font-family: var(--nn-font-display);
   font-size: 1.3rem;
   font-weight: 600;
