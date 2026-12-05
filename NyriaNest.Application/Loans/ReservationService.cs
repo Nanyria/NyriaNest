@@ -1,6 +1,5 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using NyriaNest.Application.Books;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.DTOs.Users;
@@ -30,17 +29,15 @@ namespace NyriaNest.Application.Loans
     {
         private readonly IUserRepo _userRepo;
         private readonly IBookRepo _bookRepo;
-        private readonly IBookService _bookService;
         private readonly IAvailabilityService _availability;
         private readonly IAppDbContext _dbContext;
         private readonly IMapper _mapper;
 
-        public ReservationService(IUserRepo userRepo, IBookRepo bookRepo, IBookService bookService,
+        public ReservationService(IUserRepo userRepo, IBookRepo bookRepo,
             IAvailabilityService availability, IAppDbContext dbContext, IMapper mapper)
         {
             _userRepo = userRepo;
             _bookRepo = bookRepo;
-            _bookService = bookService;
             _availability = availability;
             _dbContext = dbContext;
             _mapper = mapper;
@@ -111,38 +108,30 @@ namespace NyriaNest.Application.Loans
             if (await FriendsBookRefusalAsync(book, userId) is { } refusal)
                 return refusal;
 
-            if (user != null && book != null)
+            if (user.ReservedBooks.Any(r => r.BookId == book.BookId))
             {
-                if (user.ReservedBooks.Any(r => r.BookId == book.BookId))
-                {
-                    response.ErrorMessages.Add("Book already reserved by user.");
-                    response.StatusCode = HttpStatusCode.Conflict;
-                    return response;
-                }
-                else if (user.CheckedOutBooks.Any(b => b.BookId == book.BookId))
-                {
-                    response.ErrorMessages.Add("Book already checked out by user.");
-                    response.StatusCode = HttpStatusCode.Conflict;
-                    return response;
-                }
-                ;
-
-                AddReservation(user, book);
-
-                await _availability.UpdateBookStatusAsync(book, user.Id, BookStatusEnum.Reserved, $"Book reserved by {user.UserName}"); // Update the book status to Reserved
-
-                await _dbContext.SaveChangesAsync();
-
-                response.IsSuccess = true;
-                response.StatusCode = HttpStatusCode.OK;
-                response.Result = _mapper.Map<UserDto>(user);
+                response.ErrorMessages.Add("Book already reserved by user.");
+                response.StatusCode = HttpStatusCode.Conflict;
+                return response;
             }
-            else
+            if (user.CheckedOutBooks.Any(b => b.BookId == book.BookId))
             {
-                response.ErrorMessages.Add("User or Book not found.");
-                response.StatusCode = HttpStatusCode.NotFound;
+                response.ErrorMessages.Add("Book already checked out by user.");
+                response.StatusCode = HttpStatusCode.Conflict;
+                return response;
             }
 
+            AddReservation(user, book);
+
+            // Records the reservation in the book's history. The book is lent (FriendsBookRefusalAsync),
+            // so its status stays CheckedOut.
+            await _availability.UpdateBookStatusAsync(book, user.Id, BookStatusEnum.Reserved, $"Book reserved by {user.UserName}");
+
+            await _dbContext.SaveChangesAsync();
+
+            response.IsSuccess = true;
+            response.StatusCode = HttpStatusCode.OK;
+            response.Result = _mapper.Map<UserDto>(user);
             return response;
         }
         /// <summary>
@@ -183,7 +172,6 @@ namespace NyriaNest.Application.Loans
             {
                 BookId = book.BookId,
                 Book = book,
-                BookIsAvaliableEmailSent = null,
                 AvailabilityDate = null, // Will be set after calculation
                 UserId = user.Id,
                 User = user,
@@ -242,11 +230,8 @@ namespace NyriaNest.Application.Loans
                 StatusCode = HttpStatusCode.BadRequest
             };
 
-            var bookResponse = await _bookService.GetBookByIdAsync(bookId);
             var user = await _userRepo.GetByIdAsync<User>(userId);
-            var book = bookResponse.Result;
-
-
+            var book = await _bookRepo.GetByIdAsync(bookId);
 
             if (user != null && book != null)
             {
@@ -260,9 +245,7 @@ namespace NyriaNest.Application.Loans
                     // borrower's loan in their loan history.
                     _availability.RecalculateBookStatus(book);
 
-                    await _userRepo.SaveAsync();
-                    await _bookRepo.SaveAsync();
-
+                    await _dbContext.SaveChangesAsync();
 
                     response.IsSuccess = true;
                     response.StatusCode = HttpStatusCode.OK;
@@ -283,7 +266,7 @@ namespace NyriaNest.Application.Loans
             return response;
         }
 
-        // Admins only (BookController). Readers see their own place as MyQueuePosition (#71)
+        // Admins only (BookReservationsController). Readers see their own place as MyQueuePosition (#71)
         public async Task<APIResponse<List<BookReservationDto>>> GetBookReservationsAsync(int bookId)
         {
             var response = new APIResponse<List<BookReservationDto>>
