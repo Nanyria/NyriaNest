@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NyriaNest.Application.Common;
-using NyriaNest.Application.DTOs;
+using NyriaNest.Application.DTOs.Notifications;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;

@@ -1,7 +1,7 @@
 ﻿using NyriaNest.Application.DTOs.Books;
 
 
-namespace NyriaNest.Application.DTOs
+namespace NyriaNest.Application.DTOs.ReadingList
 {
     public class FavoriteItemDto
     {

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NyriaNest.Api.Auth;
-using NyriaNest.Application.DTOs;
+using NyriaNest.Application.DTOs.Reviews;
 using NyriaNest.Application.Reviews;
 
 namespace NyriaNest.Api.Controllers.Reviews

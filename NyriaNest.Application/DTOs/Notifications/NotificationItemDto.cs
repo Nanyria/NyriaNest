@@ -1,6 +1,6 @@
 ﻿using NyriaNest.Domain.Enums;
 
-namespace NyriaNest.Application.DTOs
+namespace NyriaNest.Application.DTOs.Notifications
 {
     public class NotificationItemDto
     {

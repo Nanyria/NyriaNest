@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using NyriaNest.Application.Common;
-using NyriaNest.Application.DTOs;
+using NyriaNest.Application.DTOs.ReadingList;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Entities;
 using System.Net;

@@ -1,6 +1,6 @@
 ﻿using NyriaNest.Application.DTOs.Books;
 
-namespace NyriaNest.Application.DTOs
+namespace NyriaNest.Application.DTOs.Reviews
 {
     public class ReviewItemDto
     {

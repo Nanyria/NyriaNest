@@ -1,4 +1,4 @@
-﻿namespace NyriaNest.Application.DTOs
+﻿namespace NyriaNest.Application.Common
 {
     // One page of results plus the total, so the UI can show "1–10 of 42"
     public class PagedResult<T>

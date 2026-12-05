@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
-using NyriaNest.Application.DTOs;
+using NyriaNest.Application.DTOs.ReadingList;
+using NyriaNest.Application.DTOs.Reviews;
 using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.DTOs.Users;

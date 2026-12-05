@@ -1,4 +1,6 @@
 ﻿using NyriaNest.Application.DTOs.History;
+using NyriaNest.Application.DTOs.ReadingList;
+using NyriaNest.Application.DTOs.Reviews;
 using System.ComponentModel.DataAnnotations;
 
 namespace NyriaNest.Application.DTOs.Users

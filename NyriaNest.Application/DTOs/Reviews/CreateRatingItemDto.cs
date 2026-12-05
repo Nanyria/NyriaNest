@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace NyriaNest.Application.DTOs
+namespace NyriaNest.Application.DTOs.Reviews
 {
     public class CreateRatingItemDto
     {
