@@ -140,18 +140,6 @@ body:has(.nn-theme) > app-root {
   box-shadow: var(--nn-focus);
 }
 
-/* ---------- Page title ---------- */
-.nn-page-title {
-  font-size: clamp(2.25rem, 4vw, 3.25rem);
-  font-weight: 700;
-}
-
-.nn-page-subtitle {
-  color: var(--nn-ink);
-  font-size: 1.15rem;
-  margin-top: var(--nn-space-2);
-}
-
 .nn-eyebrow {
   color: var(--nn-accent);
   font-size: 0.8rem;
@@ -851,40 +839,6 @@ body:has(.nn-theme) > app-root {
     var(--nn-page);
 }
 
-/* ---------- Page header ----------
-   Title with a flourish, subtitle underneath and an optional sketch on the right:
-   <header class="nn-page-header">…<span class="nn-page-header__art"></span></header> */
-.nn-page-header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-  min-height: 100px;
-  padding-right: 240px; /* keeps the text clear of the art */
-}
-
-.nn-page-header__art {
-  position: absolute;
-  right: 0;
-  bottom: -12px;
-  width: 260px;
-  height: 130px;
-  background: url('/assets/images/login-page/castle-sketch.png') no-repeat right bottom / contain;
-  opacity: 0.6;
-  pointer-events: none;
-  mask-image: linear-gradient(to right, transparent, #000 45%);
-}
-
-/* Small gold flourish after a page title */
-.nn-title-flourish {
-  display: inline-block;
-  width: 96px;
-  height: 28px;
-  margin-left: var(--nn-space-3);
-  vertical-align: middle;
-  background: url('/assets/images/login-page/divider-small.png') no-repeat center / contain;
-}
-
 /* Wide gold rule with a compass rose, between page sections */
 .nn-ornate-divider {
   display: block;
@@ -892,20 +846,6 @@ body:has(.nn-theme) > app-root {
   aspect-ratio: 790 / 66;
   margin: var(--nn-space-2) auto var(--nn-space-4);
   background: url('/assets/images/login-page/divider-1.png') no-repeat center / contain;
-}
-
-@media (max-width: 899px) {
-  .nn-page-header {
-    padding-right: 0;
-  }
-
-  .nn-page-header__art {
-    display: none;
-  }
-
-  .nn-title-flourish {
-    width: 64px;
-  }
 }
 
 /* ---------- Placeholder marker ----------
@@ -916,57 +856,58 @@ body:has(.nn-theme) > app-root {
   position: relative;
 }
 
-/* ---------- Admin page header ----------
+/* ---------- Page header ----------
    Compass, breadcrumb and title on the left, a gold divider centred on the page:
-   <header class="nn-admin-header">
-     <span class="nn-admin-header__compass" aria-hidden="true"></span>
-     <div class="nn-admin-header__heading">
-       <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">…</nav>
-       <h1 class="nn-admin-header__title">…</h1>
+   <header class="nn-page-header">
+     <span class="nn-page-header__compass" aria-hidden="true"></span>
+     <div class="nn-page-header__heading">
+       <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">…</nav>
+       <h1 class="nn-page-header__title">…</h1>
      </div>
-     <span class="nn-admin-header__divider" aria-hidden="true"></span>
+     <span class="nn-page-header__divider" aria-hidden="true"></span>
    </header> */
-.nn-admin-header {
+.nn-page-header {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--nn-space-3);
 }
 
-.nn-admin-header__heading {
+.nn-page-header__heading {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.nn-admin-header__compass {
+.nn-page-header__compass {
   flex: 0 0 auto;
   width: 46px;
   aspect-ratio: 1;
   background: url('/assets/images/web-icons-1/compass-star.png') no-repeat center / contain;
 }
 
-.nn-admin-header__breadcrumb {
+.nn-page-header__breadcrumb {
   font-size: 0.7rem;
 }
 
-.nn-admin-header__breadcrumb a {
+.nn-page-header__breadcrumb a {
   color: inherit;
   text-decoration: none;
 }
 
-.nn-admin-header__breadcrumb a:hover {
+.nn-page-header__breadcrumb a:hover {
   text-decoration: underline;
 }
 
-.nn-admin-header__title {
+.nn-page-header__title {
   font-size: 1.6rem;
   margin: 0;
 }
 
+
 /* The small ornament in the middle, with lines fading out on both sides.
    The gap between the two lines leaves room for the ornament. */
-.nn-admin-header__divider {
+.nn-page-header__divider {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -980,21 +921,21 @@ body:has(.nn-theme) > app-root {
   pointer-events: none;
 }
 
-.nn-admin-header__divider::before,
-.nn-admin-header__divider::after {
+.nn-page-header__divider::before,
+.nn-page-header__divider::after {
   content: '';
   flex: 1 1 auto;
   height: 1px;
   background: linear-gradient(to right, transparent, var(--nn-gold));
 }
 
-.nn-admin-header__divider::after {
+.nn-page-header__divider::after {
   background: linear-gradient(to left, transparent, var(--nn-gold));
 }
 
 /* The divider would run into the title on narrower screens */
 @media (max-width: 1099px) {
-  .nn-admin-header__divider {
+  .nn-page-header__divider {
     display: none;
   }
 }

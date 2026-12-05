@@ -25,7 +25,7 @@
 
 /* The middle of the Library's divider (its small ornament, no lines), centred on the
    page like the Library's (and over the card's top star), level with the tabs' middle.
-   The header is position: relative (nn-admin-header). */
+   The header is position: relative (nn-page-header). */
 .user-ornament {
   position: absolute;
   left: 50%;
@@ -84,7 +84,7 @@
     width: 42px;
   }
 
-  .nn-admin-header__title {
+  .nn-page-header__title {
     font-size: 1.35rem;
   }
 }

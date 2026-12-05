@@ -4,16 +4,16 @@
 
 <section class="friends">
   <!-- Same header as Library, Add book and Manage books: compass, breadcrumb, title, centred divider -->
-  <header class="nn-admin-header friends__header">
+  <header class="nn-page-header friends__header">
     <!-- The Friends logo (two dragons) in the compass spot -->
-    <span class="nn-admin-header__compass friends__logo" aria-hidden="true"></span>
-    <div class="nn-admin-header__heading">
-      <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">
+    <span class="nn-page-header__compass friends__logo" aria-hidden="true"></span>
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
         <a routerLink="/home">Home</a> / Friends
       </nav>
-      <h1 class="nn-admin-header__title">Friends</h1>
+      <h1 class="nn-page-header__title">Friends</h1>
     </div>
-    <span class="nn-admin-header__divider" aria-hidden="true"></span>
+    <span class="nn-page-header__divider" aria-hidden="true"></span>
     <!-- One search for friends, requests and new people; results drop down under the field,
          and the same text filters "Your friends" below -->
     <div class="friends__search" (focusin)="openSearch()" (focusout)="onSearchFocusOut($event)" (keydown.escape)="closeSearch()">

@@ -1,10 +1,14 @@
 <section class="notifications">
-  <header class="notifications__header">
-    <i class="bi nn-icon-notification notifications__icon" aria-hidden="true"></i>
-    <div class="notifications__heading">
-      <h1 class="notifications__title">Notifications</h1>
-      <p class="notifications__subtitle">What has happened to your books.</p>
+  <!-- Same header as Library and Friends; Mark all as read sits where Manage books has Add e-book -->
+  <header class="nn-page-header notifications__header">
+    <span class="nn-page-header__compass" aria-hidden="true"></span>
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/home">Home</a> / Notifications
+      </nav>
+      <h1 class="nn-page-header__title">Notifications</h1>
     </div>
+    <span class="nn-page-header__divider" aria-hidden="true"></span>
     @if (hasUnread) {
       <button type="button" class="nn-btn nn-btn--outline notifications__mark-all" (click)="markAllAsRead()">
         Mark all as read

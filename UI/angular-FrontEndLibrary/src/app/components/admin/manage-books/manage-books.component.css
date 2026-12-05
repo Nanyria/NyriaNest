@@ -84,7 +84,7 @@
   }
 }
 
-/* ---------- Header (theme nn-admin-header) ---------- */
+/* ---------- Header (theme nn-page-header) ---------- */
 .mb-add {
   margin-left: auto; /* push the button to the right of the title */
   white-space: nowrap;
@@ -92,7 +92,7 @@
 
 /* Phones: the button gets its own row instead of squeezing the title */
 @media (max-width: 640px) {
-  .nn-admin-header {
+  .nn-page-header {
     flex-wrap: wrap;
   }
 

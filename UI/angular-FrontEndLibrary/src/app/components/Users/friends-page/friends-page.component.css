@@ -255,7 +255,7 @@
     flex-wrap: wrap;
   }
 
-  .friends__header .nn-admin-header__divider {
+  .friends__header .nn-page-header__divider {
     display: none;
   }
 

@@ -104,7 +104,7 @@
 }
 
 /* The header (compass, breadcrumb, title, divider) uses the theme's
-   nn-admin-header, shared with Manage Books */
+   nn-page-header, shared with Manage Books */
 
 .add-book__help {
   margin: 0;
