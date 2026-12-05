@@ -43,8 +43,7 @@ export class RegisterUserComponent {
   registerUser() {
     this.errorMessages = [];
     this.userActionsService.addUser(this.user).subscribe({
-      next: (response) => {
-        console.log('User registered successfully:', response);
+      next: () => {
         this.registrationSuccess = true;
       },
       error: (error) => {

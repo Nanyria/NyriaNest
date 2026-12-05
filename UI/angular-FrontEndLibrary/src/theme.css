@@ -98,8 +98,8 @@ button {
 }
 
 /* ---------- Scope ----------
-   Wrap migrated layouts in .nn-theme so the new base type and colors
-   don't leak into pages that still use the old dark styles. */
+   The app shell and the start page wrap everything in .nn-theme: the base
+   colours, type and spacing below hang off it. */
 .nn-theme {
   background-color: var(--nn-page);
   color: var(--nn-ink);

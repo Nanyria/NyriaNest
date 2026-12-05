@@ -5,7 +5,6 @@ import { HomePageComponent } from './components/home/home-page/home-page.compone
 import { UserPageComponent } from './components/Users/user-page/user-page.component';
 import { UserSettingsComponent } from './components/Users/user-settings/user-settings-component';
 import { MyRequestsComponent } from './components/Users/my-requests/my-requests.component';
-// import { UserMessagesComponent } from './components/Users/user-messages/user-messages.component';
 import { UserReadlistComponent } from './components/Users/user-readlist/user-readlist-component';
 import { MyLoansComponent } from './components/Users/my-loans/my-loans.component';
 import { MyOwnedBooksComponent } from './components/Users/my-owned-books/my-owned-books.component';
@@ -19,7 +18,7 @@ import { MorePageComponent } from './components/more-page/more-page.component';
 import { NotificationsPageComponent } from './components/Users/notifications-page/notifications-page.component';
 import { FriendsPageComponent } from './components/Users/friends-page/friends-page.component';
 export const routes: Routes = [
-  { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // Add canActivate here
+  { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // logged in: the guard sends you to /home
   // Resetting a forgotten password (#51), in the start page's card. Open to everyone:
   // they're for people who can't log in (and Settings links to the first one).
   { path: 'forgot-password', component: StartPageComponent, data: { mode: 'forgot' } },
