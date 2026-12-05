@@ -1,3 +1,19 @@
+/* Spacing matches Manage books */
 :host {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+}
+
+.mu-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* The fields in the row being edited stay narrow enough for the table */
+.nn-table .nn-input,
+.nn-table .nn-select {
+  min-width: 8rem;
+  padding: 6px 10px;
 }
