@@ -1,26 +1,13 @@
-/* Same width and side padding as Library and the admin pages, so they line up */
-.user-content {
-  width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: var(--nn-space-2) var(--nn-space-4) 0;
-}
 
 /* ---------- Header: picture, title, ornament, tabs on one row above the card ----------
-   Everything sits on the card's top edge: the tabs stand on it, the title block
-   ends just above it */
+   The title block ends 16px above the card like on every page; the tabs reach down
+   over that gap and stand on the card's top edge */
 .user-header {
   align-items: flex-end;
 }
 
 .user-logo {
-  width: 56px;
-  align-self: center;
   background-image: url('/assets/images/web-icons-1/icon-open-book.png');
-}
-
-.user-heading {
-  padding-bottom: var(--nn-space-2);
 }
 
 /* The middle of the Library's divider (its small ornament, no lines), centred on the
@@ -29,7 +16,7 @@
 .user-ornament {
   position: absolute;
   left: 50%;
-  bottom: 9px;
+  bottom: calc(9px - var(--nn-space-4)); /* the tabs reach 16px below the header */
   width: 76px;
   height: 24px;
   transform: translateX(-50%);
@@ -45,6 +32,7 @@
   margin-left: auto;
   min-width: 0;
   padding-right: 12px;
+  margin-bottom: calc(-1 * var(--nn-space-4)); /* over the header's gap, onto the card */
   position: relative;
   z-index: 1;
 }
@@ -78,13 +66,5 @@
   .user-tabs {
     flex-basis: 100%;
     padding-left: 12px;
-  }
-
-  .user-logo {
-    width: 42px;
-  }
-
-  .nn-page-header__title {
-    font-size: 1.35rem;
   }
 }

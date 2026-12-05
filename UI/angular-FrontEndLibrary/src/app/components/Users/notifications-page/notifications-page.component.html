@@ -1,12 +1,11 @@
-<section class="notifications">
+<section class="nn-page nn-page--narrow">
   <!-- Same header as Library and Friends; Mark all as read sits where Manage books has Add e-book -->
   <header class="nn-page-header notifications__header">
-    <span class="nn-page-header__compass" aria-hidden="true"></span>
     <div class="nn-page-header__heading">
       <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
         <a routerLink="/home">Home</a> / Notifications
       </nav>
-      <h1 class="nn-page-header__title">Notifications</h1>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Notifications</h1>
     </div>
     <span class="nn-page-header__divider" aria-hidden="true"></span>
     @if (hasUnread) {

@@ -1,15 +1,7 @@
-/* Same width and side padding as Library, Add book and Manage books */
-.home {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: var(--nn-space-2) var(--nn-space-4) 0;
-}
-
 .home__panels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: var(--nn-space-4);
-  margin-top: var(--nn-space-5);
 }
 
 .home__panels .nn-section-title {

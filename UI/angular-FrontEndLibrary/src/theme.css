@@ -856,33 +856,75 @@ body:has(.nn-theme) > app-root {
   position: relative;
 }
 
+/* ---------- Page ----------
+   Every routed page reaches over the shell's side padding and adds it back inside,
+   so page decoration is clipped at the edge of the main area instead of making the
+   page scroll sideways. Fixed things (popups, menus, Friends' bookshelves) aren't
+   clipped. Keep in step with .nn-shell__main's padding in app.component.css. */
+.nn-shell__main > * {
+  display: block;
+  margin-inline: calc(-1 * var(--nn-space-6));
+  padding-inline: var(--nn-space-6);
+  overflow-x: clip;
+}
+
+@media (max-width: 991px) {
+  .nn-shell__main > * {
+    margin-inline: calc(-1 * var(--nn-space-4));
+    padding-inline: var(--nn-space-4);
+  }
+}
+
+/* The wrapper of every logged-in page: centred, as wide as the others, with the same
+   space above the header. nn-page--narrow is for pages that are one list of rows. */
+.nn-page {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--nn-space-2) var(--nn-space-4) 0;
+}
+
+.nn-page--narrow {
+  max-width: calc(760px + 2 * var(--nn-space-4));
+}
+
 /* ---------- Page header ----------
-   Compass, breadcrumb and title on the left, a gold divider centred on the page:
+   Breadcrumb and title on the left with the compass beside the title, a gold divider
+   centred on the page:
    <header class="nn-page-header">
-     <span class="nn-page-header__compass" aria-hidden="true"></span>
      <div class="nn-page-header__heading">
        <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">…</nav>
-       <h1 class="nn-page-header__title">…</h1>
+       <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>…</h1>
      </div>
      <span class="nn-page-header__divider" aria-hidden="true"></span>
    </header> */
+/* 16px to what follows. A page that is a flex column with a gap sets --nn-page-gap to
+   that gap, so the header still ends up 16px above the next element. */
 .nn-page-header {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--nn-space-3);
+  margin-bottom: calc(var(--nn-space-4) - var(--nn-page-gap, 0px));
 }
 
+/* The left padding is the compass's room */
 .nn-page-header__heading {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding-left: calc(46px + var(--nn-space-3));
 }
 
+/* Centred on the title line and out of the flow, so it adds no height */
 .nn-page-header__compass {
-  flex: 0 0 auto;
+  position: absolute;
+  right: 100%;
+  top: 50%;
   width: 46px;
   aspect-ratio: 1;
+  margin-right: var(--nn-space-3);
+  transform: translateY(-50%);
   background: url('/assets/images/web-icons-1/compass-star.png') no-repeat center / contain;
 }
 
@@ -900,6 +942,7 @@ body:has(.nn-theme) > app-root {
 }
 
 .nn-page-header__title {
+  position: relative; /* the compass is placed against the title */
   font-size: 1.6rem;
   margin: 0;
 }

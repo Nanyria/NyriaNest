@@ -1,14 +1,4 @@
-.notifications {
-  max-width: 760px;
-  margin: 0 auto;
-  padding-top: var(--nn-space-2);
-}
-
 /* ---------- Header (nn-page-header): Mark all as read on the right ---------- */
-.notifications__header {
-  margin-bottom: var(--nn-space-5);
-}
-
 .notifications__mark-all {
   margin-left: auto; /* push the button to the right of the title */
   white-space: nowrap;

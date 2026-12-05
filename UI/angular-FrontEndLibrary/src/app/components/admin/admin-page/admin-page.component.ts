@@ -7,7 +7,6 @@ import { RouterOutlet } from '@angular/router';
   selector: 'app-admin-page',
   standalone: true,
   templateUrl: './admin-page.component.html',
-  styleUrls: ['./admin-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterOutlet],
 })

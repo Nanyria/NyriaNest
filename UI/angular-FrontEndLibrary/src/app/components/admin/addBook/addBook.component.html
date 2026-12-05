@@ -1,4 +1,4 @@
-<form class="add-book nn-compact" [formGroup]="addBookForm" (ngSubmit)="onSubmit()" novalidate>
+<form class="nn-page add-book nn-compact" [formGroup]="addBookForm" (ngSubmit)="onSubmit()" novalidate>
   <!-- Decoration only: books art behind the top right of the Format card,
        leaves peeking out behind the panels -->
   <span class="add-book__art" aria-hidden="true"></span>
@@ -8,12 +8,11 @@
 
   <!-- Compass lines up with the left edge of the cards; the divider is centred on the page -->
   <header class="nn-page-header">
-    <span class="nn-page-header__compass" aria-hidden="true"></span>
     <div class="nn-page-header__heading">
       <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
         <a [routerLink]="backLink">{{ area === 'my' ? 'My books / My owned books' : 'Admin / Books' }}</a> / {{ isEdit ? 'Edit book' : 'Add book' }}
       </nav>
-      <h1 class="nn-page-header__title">{{ heading }}</h1>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>{{ heading }}</h1>
     </div>
     <span class="nn-page-header__divider" aria-hidden="true"></span>
   </header>
