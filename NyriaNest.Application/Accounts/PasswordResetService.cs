@@ -1,10 +1,8 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Users;
 using NyriaNest.Application.Interfaces;
-using NyriaNest.Domain.Entities;
 using System.Buffers.Text;
 using System.Net;
 using System.Text;
@@ -28,18 +26,18 @@ namespace NyriaNest.Application.Accounts
         public const string SentMessage = "If an account exists for that email, we've sent a link to reset your password.";
         public const string InvalidLinkMessage = "This reset link is invalid or has expired.";
 
-        private readonly UserManager<User> _userManager;
+        private readonly IIdentityService _identity;
         private readonly IEmailService _emailService;
         private readonly ILogger<PasswordResetService> _logger;
         private readonly string _frontendBaseUrl;
 
         public PasswordResetService(
-            UserManager<User> userManager,
+            IIdentityService identity,
             IEmailService emailService,
             ILogger<PasswordResetService> logger,
             IConfiguration configuration)
         {
-            _userManager = userManager;
+            _identity = identity;
             _emailService = emailService;
             _logger = logger;
             // Checked at startup (Program.cs), so it's always set here
@@ -48,10 +46,10 @@ namespace NyriaNest.Application.Accounts
 
         public async Task<APIResponse<string>> SendResetLinkAsync(ForgotPasswordDto request)
         {
-            var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+            var user = await _identity.FindByEmailAsync(request.Email.Trim());
             if (user?.Email is not null)
             {
-                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var token = await _identity.CreatePasswordResetTokenAsync(user);
                 // The token may contain + / =, so it's made URL-safe for the link
                 var urlToken = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token));
                 var link = $"{_frontendBaseUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={urlToken}";
@@ -74,7 +72,7 @@ namespace NyriaNest.Application.Accounts
         {
             var response = new APIResponse<string> { IsSuccess = false, StatusCode = HttpStatusCode.BadRequest };
 
-            var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+            var user = await _identity.FindByEmailAsync(request.Email.Trim());
             var token = Decode(request.Token);
             if (user is null || token is null)
             {
@@ -84,13 +82,13 @@ namespace NyriaNest.Application.Accounts
 
             // Identity checks the token, then the new password against the rules. Changing the
             // password changes the user's security stamp, which makes the token single-use.
-            var result = await _userManager.ResetPasswordAsync(user, token, request.NewPassword);
+            var result = await _identity.ResetPasswordAsync(user, token, request.NewPassword);
             if (!result.Succeeded)
             {
-                if (result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken)))
+                if (result.InvalidToken)
                     response.ErrorMessages.Add(InvalidLinkMessage);
                 else
-                    response.ErrorMessages.AddRange(result.Errors.Select(e => e.Description));
+                    response.ErrorMessages.AddRange(result.Errors);
                 return response;
             }
 
