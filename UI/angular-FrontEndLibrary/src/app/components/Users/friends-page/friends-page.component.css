@@ -325,17 +325,6 @@
   gap: var(--nn-space-4);
 }
 
-.friends__panel-title {
-  font-family: var(--nn-font-display);
-  font-size: 1.6rem;
-  font-weight: 600;
-  color: var(--nn-ink-strong);
-}
-
-.friends__panel-title--small {
-  font-size: 1.3rem;
-}
-
 /* Beside the limit cards: a little tighter than the big framed sections */
 .friends__requests-panel {
   gap: var(--nn-space-3);
@@ -952,15 +941,7 @@ label.friends__row-label {
     border: 0 !important;
   }
 
-  .friends__panel-title {
-    font-size: 1.35rem;
-  }
-
   /* "Friend requests" and the pager on one line */
-  .friends__panel-title--small {
-    font-size: 1.2rem;
-  }
-
   .friends__requests-head .nn-section-title__rule {
     display: none;
   }

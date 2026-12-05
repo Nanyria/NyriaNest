@@ -51,6 +51,8 @@
   /* Type */
   --nn-font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
   --nn-font-body: 'EB Garamond', Georgia, serif;
+  --nn-section-title-size: 1.25rem; /* panel titles: nn-section-title and nn-section-header__title */
+  --nn-section-icon-size: 1.35rem; /* the icon in front of a panel title */
 
   /* Spacing */
   --nn-space-1: 4px;
@@ -318,13 +320,13 @@ body:has(.nn-theme) > app-root {
 }
 
 .nn-section-header__icon {
-  color: var(--nn-gold);
-  font-size: 1.6rem;
+  color: var(--nn-gold-ink);
+  font-size: var(--nn-section-icon-size);
   line-height: 1;
 }
 
 .nn-section-header__title {
-  font-size: 1.5rem;
+  font-size: var(--nn-section-title-size);
 }
 
 .nn-section-header__subtitle {
@@ -988,7 +990,7 @@ body:has(.nn-theme) > app-root {
    <h2 class="nn-section-title"><i class="bi bi-book" aria-hidden="true"></i>Book details
      <span class="nn-section-title__rule" aria-hidden="true"></span></h2> */
 .nn-section-title {
-  font-size: 1.25rem;
+  font-size: var(--nn-section-title-size);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -997,7 +999,7 @@ body:has(.nn-theme) > app-root {
 
 .nn-section-title > .bi {
   color: var(--nn-gold-ink);
-  font-size: 1.35rem;
+  font-size: var(--nn-section-icon-size);
 }
 
 .nn-section-title__rule {

@@ -31,7 +31,7 @@
          the shared library has e-books, and an existing book keeps its format. -->
     <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__format" [class.add-book__panel--invalid]="showFormatError" aria-labelledby="format-label">
       <div class="add-book__format-head">
-        <h2 id="format-label" class="add-book__format-title">
+        <h2 id="format-label" class="nn-section-title add-book__format-title">
           <i class="bi bi-layers" aria-hidden="true"></i><span>{{ showFormatChoice ? 'Format' : 'Type' }}<span class="nn-required" aria-hidden="true">*</span></span>
         </h2>
         <p class="add-book__help">{{ formatHelp }}</p>

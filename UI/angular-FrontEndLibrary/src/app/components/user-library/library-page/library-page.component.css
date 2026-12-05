@@ -30,25 +30,25 @@
   display: contents;
 }
 
-/* Overhangs its row, so the row is only as tall as the title and the
-   subtitle sits right under it */
-.library__section .nn-section-header > .library__section-icon {
-  margin-block: -6px;
-}
-
+/* The theme's section icon colour, as on Manage books. Larger than the theme's icon
+   size for now: the genres' compass (an SVG of thin lines, no font size of its own)
+   needs the room, and the four sections keep one size. They overhang their row, so
+   the title's row doesn't grow. */
 .library__section-icon {
+  --library-icon-size: calc(var(--nn-section-icon-size) * 1.6);
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  color: var(--nn-gold);
-  font-size: 1.8rem;
+  width: var(--library-icon-size);
+  height: var(--library-icon-size);
+  margin-block: -6px;
+  color: var(--nn-gold-ink);
+  font-size: var(--library-icon-size);
   text-align: center;
-  line-height: 40px;
+  line-height: 1;
 }
 
+/* Same size as the panel titles on Manage books (--nn-section-title-size in the theme) */
 .library__section .nn-section-header__title {
   margin: 0;
-  font-size: clamp(1.3rem, 1.8vw, 1.5rem);
   line-height: 1.2;
 }
 
@@ -210,17 +210,6 @@
     --panel-padding: 20px;
     padding-top: 18px;
     padding-bottom: 22px;
-  }
-
-  .library__section-icon {
-    width: 34px;
-    height: 34px;
-    font-size: 1.5rem;
-    line-height: 34px;
-  }
-
-  .library__section .nn-section-header > .library__section-icon {
-    margin-block: -4px;
   }
 
   /* No room for the rule on phones: the action takes the free space and sits at the end */

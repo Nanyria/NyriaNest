@@ -132,19 +132,8 @@
   gap: 2px var(--nn-space-3);
 }
 
-.add-book__format-title {
-  font-size: 1.2rem;
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-}
-
-.add-book__format-title > .bi {
-  color: var(--nn-gold-ink);
-  font-size: 1.1rem;
-}
-
-/* Matches the field labels, where the asterisk sits right after the word */
+/* A plain nn-section-title (no rule: the help text follows it). The asterisk matches
+   the field labels, where it sits right after the word */
 .add-book__format-title .nn-required {
   font-size: 1rem;
 }

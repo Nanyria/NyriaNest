@@ -543,9 +543,10 @@
   box-shadow: none;
 }
 
+/* The panel titles' size; the warning colour sets it apart */
 .settings__danger-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--nn-section-title-size);
   color: var(--nn-accent);
 }
 
