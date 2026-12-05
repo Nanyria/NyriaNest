@@ -335,18 +335,6 @@
   line-height: 1.45;
 }
 
-.settings__error {
-  color: var(--nn-accent);
-  font-size: 0.9rem;
-}
-
-.settings__api-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 0;
-  color: var(--nn-accent);
-}
 
 /* Password rules: a small card that pops up under the field while typing,
    floating over what's below so nothing jumps. Each rule ticks off when it's met. */

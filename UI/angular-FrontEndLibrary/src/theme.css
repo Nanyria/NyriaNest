@@ -23,6 +23,8 @@
   --nn-on-primary: #f7eedb;
   --nn-accent: #8e1f1c;
   --nn-accent-hover: #741816;
+  --nn-alert-border: #d99a93; /* nn-alert: the red box */
+  --nn-alert-bg: #f8e4e1;
   --nn-gold: #b38a52;
   --nn-gold-soft: #d8c097;
   --nn-gold-ink: #8a6634; /* gold dark enough for text on parchment */
@@ -1175,6 +1177,41 @@ body:has(.nn-theme) > app-root {
   }
 }
 
+/* ---------- Messages ----------
+   nn-alert: a red box for something that went wrong, e.g. the API's answer to an action:
+     <p class="nn-alert" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> …</p>
+   nn-form-error: a form's message, with its icon (log in, register, settings)
+   nn-field-error: a short line under one field */
+.nn-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--nn-alert-border);
+  border-radius: var(--nn-radius-sm);
+  background-color: var(--nn-alert-bg);
+  color: var(--nn-accent);
+  text-align: left;
+}
+
+.nn-form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nn-space-2);
+  margin: 0;
+  color: var(--nn-accent);
+}
+
+/* Starts in line with the text inside the field above it (nn-input: 1px border + 14px) */
+.nn-field-error {
+  padding-left: 15px;
+  color: var(--nn-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 /* ---------- Page state ----------
    A list page's loading, empty and error message, with its button under it:
    <p class="nn-page-state" aria-busy="true">Loading your books…</p>
@@ -1310,7 +1347,7 @@ button.nn-stat[aria-pressed='true'] {
      <p class="nn-dialog__context">Lent to Anna since 1 Nov 2026.</p>
      <label class="nn-dialog__field"><span class="nn-field-label">Returned on</span> <input class="nn-input" …>
        <span class="nn-dialog__hint is-error">Pick a day between …</span></label></div>
-   <p class="nn-dialog__alert" role="alert"><i class="bi bi-exclamation-circle"></i> The API's message</p> */
+   <p class="nn-alert" role="alert"><i class="bi bi-exclamation-circle"></i> The API's message</p> */
 .nn-dialog__fields {
   display: flex;
   flex-direction: column;
@@ -1341,21 +1378,6 @@ button.nn-stat[aria-pressed='true'] {
 
 .nn-dialog__hint.is-error {
   color: var(--nn-accent);
-}
-
-/* Same look as the alert on Manage books */
-.nn-dialog__alert {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  width: 100%;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid #d99a93;
-  border-radius: var(--nn-radius-sm);
-  background-color: #f8e4e1;
-  color: var(--nn-accent);
-  text-align: left;
 }
 
 /* ---------- Filter panel ----------

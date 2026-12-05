@@ -117,14 +117,14 @@
                   <label class="nn-field-label" for="firstName">First name<span class="nn-required" aria-hidden="true">*</span></label>
                   <input id="firstName" class="nn-input" formControlName="firstName" autocomplete="given-name" (blur)="leftField(profileForm.controls.firstName, $event)" required />
                   @if (showError('profile', profileForm.controls.firstName)) {
-                    <span class="settings__error">First name is required.</span>
+                    <span class="nn-field-error">First name is required.</span>
                   }
                 </div>
                 <div class="settings__field">
                   <label class="nn-field-label" for="lastName">Last name<span class="nn-required" aria-hidden="true">*</span></label>
                   <input id="lastName" class="nn-input" formControlName="lastName" autocomplete="family-name" (blur)="leftField(profileForm.controls.lastName, $event)" required />
                   @if (showError('profile', profileForm.controls.lastName)) {
-                    <span class="settings__error">Last name is required.</span>
+                    <span class="nn-field-error">Last name is required.</span>
                   }
                 </div>
               </div>
@@ -149,14 +149,14 @@
                   placeholder="Tell other readers a little about yourself…"
                 ></textarea>
                 @if (profileForm.controls.bio.hasError('maxlength')) {
-                  <span class="settings__error">The bio can be at most {{ bioMaxLength }} characters.</span>
+                  <span class="nn-field-error">The bio can be at most {{ bioMaxLength }} characters.</span>
                 }
               </div>
             </div>
           </div>
 
           @for (message of apiErrors.profile; track message) {
-            <p class="settings__api-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
+            <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
           }
           <div class="settings__actions">
             @if (profileForm.dirty) {
@@ -207,11 +207,11 @@
                   <label class="nn-field-label" for="newEmail">New email address</label>
                   <input id="newEmail" class="nn-input" type="email" formControlName="email" autocomplete="email" (blur)="leftField(emailForm.controls.email, $event)" required />
                   @if (showError('email', emailForm.controls.email)) {
-                    <span class="settings__error">
+                    <span class="nn-field-error">
                       {{ emailForm.controls.email.hasError('required') ? 'Enter your new email address.' : 'Enter a valid email address.' }}
                     </span>
                   } @else if (submitted.email && emailUnchanged) {
-                    <span class="settings__error">That's already your email address.</span>
+                    <span class="nn-field-error">That's already your email address.</span>
                   }
                 </div>
                 <div class="settings__field">
@@ -221,12 +221,12 @@
                   </div>
                   <input id="emailCurrentPassword" class="nn-input" type="password" formControlName="currentPassword" autocomplete="current-password" (blur)="leftField(emailForm.controls.currentPassword, $event)" required />
                   @if (showError('email', emailForm.controls.currentPassword)) {
-                    <span class="settings__error">Enter your current password to change your email.</span>
+                    <span class="nn-field-error">Enter your current password to change your email.</span>
                   }
                 </div>
 
                 @for (message of apiErrors.email; track message) {
-                  <p class="settings__api-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
+                  <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
                 }
                 <div class="settings__actions">
                   <button type="button" class="nn-btn nn-btn--ghost" (click)="closeRow('email')">Cancel</button>
@@ -261,7 +261,7 @@
                   </div>
                   <input id="currentPassword" class="nn-input" type="password" formControlName="currentPassword" autocomplete="current-password" (blur)="leftField(passwordForm.controls.currentPassword, $event)" required />
                   @if (showError('password', passwordForm.controls.currentPassword)) {
-                    <span class="settings__error">Enter your current password.</span>
+                    <span class="nn-field-error">Enter your current password.</span>
                   }
                 </div>
                 <div class="settings__field">
@@ -292,7 +292,7 @@
                     </div>
                   </div>
                   @if (showError('password', passwordForm.controls.newPassword)) {
-                    <span class="settings__error">
+                    <span class="nn-field-error">
                       {{ newPassword ? 'Your password still needs: ' + missingPasswordRules + '.' : 'Enter a new password.' }}
                     </span>
                   }
@@ -301,14 +301,14 @@
                   <label class="nn-field-label" for="confirmPassword">Confirm new password</label>
                   <input id="confirmPassword" class="nn-input" type="password" formControlName="confirmPassword" autocomplete="new-password" (blur)="leftField(passwordForm.controls.confirmPassword, $event)" required />
                   @if (passwordForm.hasError('mismatch') && (hasLeft(passwordForm.controls.confirmPassword) || submitted.password)) {
-                    <span class="settings__error">The passwords don't match.</span>
+                    <span class="nn-field-error">The passwords don't match.</span>
                   } @else if (showError('password', passwordForm.controls.confirmPassword)) {
-                    <span class="settings__error">Enter the new password again.</span>
+                    <span class="nn-field-error">Enter the new password again.</span>
                   }
                 </div>
 
                 @for (message of apiErrors.password; track message) {
-                  <p class="settings__api-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
+                  <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
                 }
                 <div class="settings__actions">
                   <button type="button" class="nn-btn nn-btn--ghost" (click)="closeRow('password')">Cancel</button>

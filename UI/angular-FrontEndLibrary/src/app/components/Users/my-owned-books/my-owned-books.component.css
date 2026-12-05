@@ -27,18 +27,6 @@
   white-space: nowrap;
 }
 
-.ob-alert {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid #d99a93;
-  border-radius: var(--nn-radius-sm);
-  background-color: #f8e4e1;
-  color: var(--nn-accent);
-}
-
 /* Loading, empty and error messages: the theme's nn-page-state */
 
 /* Search and filters: the shared filter bar (layout/filter-bar) */

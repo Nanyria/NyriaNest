@@ -276,11 +276,6 @@
   line-height: 1.45;
 }
 
-.add-book__error {
-  color: var(--nn-accent);
-  font-size: 0.9rem;
-}
-
 /* After a save attempt with no format chosen: the gold frame turns red.
    (The EPUB drop area's version is with the drop styles.) */
 .add-book__panel--invalid {
@@ -606,17 +601,7 @@
   color: var(--nn-ink-muted);
 }
 
-.add-book__banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border: 1px solid #e2b2a9;
-  border-radius: var(--nn-radius-sm);
-  background-color: #fbedea;
-  color: var(--nn-accent);
-}
-
+/* The save error: the theme's nn-alert */
 .add-book__banner strong {
   margin-right: 4px;
 }

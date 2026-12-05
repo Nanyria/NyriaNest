@@ -63,7 +63,7 @@
 }
 
 @if (actionError(); as message) {
-  <p class="ob-alert" role="alert">
+  <p class="nn-alert" role="alert">
     <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
   </p>
 }
@@ -79,7 +79,7 @@
 } @else {
     @let books = s.books;
     @if (s.requests === null) {
-      <p class="ob-alert" role="alert">
+      <p class="nn-alert" role="alert">
         <i class="bi bi-exclamation-circle" aria-hidden="true"></i> Couldn't load your friends' requests.
         <button type="button" class="nn-link-button" (click)="retry()">Try again</button>
       </p>

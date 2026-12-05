@@ -797,21 +797,9 @@ label.friends__row-label {
   font-size: 1.1rem;
 }
 
-/* A refused change, e.g. over the limit: under the boxes, in the accent colour */
+/* A refused change, e.g. over the limit: the theme's nn-alert, under the boxes */
 .friends__error {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nn-space-2);
-  margin: var(--nn-space-3) 0 0;
-  padding: var(--nn-space-2) var(--nn-space-3);
-  border-left: 3px solid var(--nn-accent);
-  border-radius: var(--nn-radius-sm);
-  background-color: color-mix(in srgb, var(--nn-accent) 8%, transparent);
-  color: var(--nn-accent);
-}
-
-.friends__error .bi {
-  margin-top: 2px;
+  margin-top: var(--nn-space-3);
 }
 
 /* ---------- Bootstrap's switch in the site's colours ---------- */

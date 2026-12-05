@@ -123,23 +123,23 @@
     </div>
 
     @if (submitted && registerForm.invalid) {
-      <p class="auth-form__error" role="alert">
+      <p class="nn-form-error" role="alert">
         <i class="bi bi-exclamation-circle"></i>Please fill in all fields with a valid email.
       </p>
     }
     @if ((submitted || user.password) && !passwordValid()) {
-      <p class="auth-form__hint" [class.auth-form__error]="submitted">
+      <p class="auth-form__hint" [class.nn-form-error]="submitted">
         <i class="bi bi-info-circle"></i>At least 8 characters, with an uppercase
         and a lowercase letter, a digit and a symbol.
       </p>
     }
     @if (confirmPassword && !passwordsMatch()) {
-      <p class="auth-form__error" role="alert">
+      <p class="nn-form-error" role="alert">
         <i class="bi bi-exclamation-circle"></i>The passwords don't match.
       </p>
     }
     @for (message of errorMessages; track message) {
-      <p class="auth-form__error" role="alert">
+      <p class="nn-form-error" role="alert">
         <i class="bi bi-exclamation-circle"></i>{{ message }}
       </p>
     }
