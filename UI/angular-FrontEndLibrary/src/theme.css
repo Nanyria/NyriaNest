@@ -1,6 +1,5 @@
 /* theme.css — NyriaNest parchment design system.
-   New UI builds on these tokens and nn-* classes. The old variables in
-   styles.css stay until every page has been migrated. */
+   The app's one global stylesheet: tokens, global element rules and nn-* classes. */
 
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
@@ -62,6 +61,42 @@
   --nn-space-6: 32px;
 }
 
+/* ---------- Global ----------
+   Rules for plain elements, outside .nn-theme */
+
+/* No default paragraph spacing (Bootstrap adds a bottom margin); pages space their own text */
+p {
+  margin: 0;
+  padding: 0;
+}
+
+/* The app fills the window as a flex column */
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+body, html {
+  height: 100%;
+  min-height: 100%;
+}
+
+/* Lets badges and other absolutely placed parts sit inside a button */
+button {
+  position: relative;
+}
+
+/* Wrapper for the logged-out pages (app.component.html) */
+.app-body {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  padding: 0;
+}
+
 /* ---------- Scope ----------
    Wrap migrated layouts in .nn-theme so the new base type and colors
    don't leak into pages that still use the old dark styles. */
@@ -73,21 +108,14 @@
   line-height: 1.5;
 }
 
-/* The old styles.css pads the body and paints it dark; undo that while a
-   migrated page is on screen */
+/* The page colour reaches past the app, e.g. when the page bounces on scroll */
 body:has(.nn-theme) {
-  padding: 0;
   background-color: var(--nn-page);
 }
 
-/* body is a flex column in styles.css; let app-root shrink to the viewport */
+/* body is a flex column (Global above); let app-root shrink to the viewport */
 body:has(.nn-theme) > app-root {
   min-width: 0;
-}
-
-/* styles.css sets Eagle Lake on every <header>; migrated pages use the theme fonts */
-.nn-theme header {
-  font-family: inherit;
 }
 
 .nn-theme h1,
