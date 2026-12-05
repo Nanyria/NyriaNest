@@ -3,7 +3,7 @@
 
 namespace NyriaNest.Application.DTOs.ReadingList
 {
-    public class FavoriteItemDto
+    public class ReadingListItemDto
     {
         public string UserId { get; set; } = null!;
         public int BookId { get; set; }

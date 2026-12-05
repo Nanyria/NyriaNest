@@ -35,7 +35,7 @@ namespace NyriaNest.Infrastructure.Repositories
                     .ThenInclude(r => r.Book)
                 .Include(u => u.CheckedOutBooks)
                      .ThenInclude(r => r.Book)
-                .Include(u => u.ReadList)
+                .Include(u => u.ReadingList)
                     .ThenInclude(f => f.Book)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }

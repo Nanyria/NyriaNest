@@ -211,7 +211,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     private Task<int> FavoritesAsync(string userId, int bookId) => factory.WithDbAsync(db =>
-        db.FavoriteItems.CountAsync(f => f.UserId == userId && f.BookId == bookId, Ct));
+        db.ReadingListItems.CountAsync(f => f.UserId == userId && f.BookId == bookId, Ct));
 
     private Task<int> ReviewsAsync(string userId, int bookId) => factory.WithDbAsync(db =>
         db.ReviewItems.CountAsync(r => r.UserId == userId && r.BookId == bookId, Ct));

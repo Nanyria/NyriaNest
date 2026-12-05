@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace NyriaNest.Domain.Entities
 {
-    public class FavoriteItem
+    public class ReadingListItem
     {
         public int Id { get; set; }
         [Required]

@@ -128,5 +128,5 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     // ---- helpers ----
 
     private Task<List<int>> BooksOnListOf(string userId) => factory.WithDbAsync(db =>
-        db.FavoriteItems.Where(f => f.UserId == userId).Select(f => f.BookId).ToListAsync(Ct));
+        db.ReadingListItems.Where(f => f.UserId == userId).Select(f => f.BookId).ToListAsync(Ct));
 }

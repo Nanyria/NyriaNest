@@ -16,7 +16,7 @@ namespace NyriaNest.Application.Interfaces
         DbSet<Book> Books { get; }
         DbSet<ReviewItem> ReviewItems { get; }
         DbSet<RatingItem> RatingItems { get; }
-        DbSet<FavoriteItem> FavoriteItems { get; }
+        DbSet<ReadingListItem> ReadingListItems { get; }
         DbSet<StatusHistoryItem> StatusHistoryItems { get; }
         DbSet<CheckedOutItem> CheckOutItems { get; }
         DbSet<ReservationItem> ReservationItems { get; }

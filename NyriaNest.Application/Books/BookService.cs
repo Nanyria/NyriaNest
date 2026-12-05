@@ -935,8 +935,8 @@ namespace NyriaNest.Application.Books
         private async Task TakeOutOfCirculationAsync(Book book)
         {
             _dbContext.ReservationItems.RemoveRange(book.Reservations);
-            _dbContext.FavoriteItems.RemoveRange(
-                await _dbContext.FavoriteItems.Where(f => f.BookId == book.BookId).ToListAsync());
+            _dbContext.ReadingListItems.RemoveRange(
+                await _dbContext.ReadingListItems.Where(f => f.BookId == book.BookId).ToListAsync());
 
             var openRequests = await _dbContext.BorrowRequests
                 .Where(r => r.BookId == book.BookId && r.Status == BorrowRequestStatus.Requested)

@@ -51,7 +51,7 @@ public static class DbSetup
     /// <summary>The book on <paramref name="userId"/>'s reading list.</summary>
     public static Task AddFavoriteAsync(this ApiFactory factory, int bookId, string userId) => factory.WithDbAsync(async db =>
     {
-        db.FavoriteItems.Add(new() { BookId = bookId, UserId = userId });
+        db.ReadingListItems.Add(new() { BookId = bookId, UserId = userId });
         await db.SaveChangesAsync(Ct);
     });
 

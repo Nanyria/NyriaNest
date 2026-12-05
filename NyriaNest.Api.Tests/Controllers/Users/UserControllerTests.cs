@@ -270,7 +270,7 @@ public class UserControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
             // Lent by name, with a history entry that has no user, and on someone else's favourites
             db.CheckOutItems.Add(new() { BookId = own.BookId, BorrowerName = "Anna", CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(14) });
             db.StatusHistoryItems.Add(new() { BookId = own.BookId, BookStatus = BookStatusEnum.CheckedOut, Notes = "Lent to Anna" });
-            db.FavoriteItems.Add(new() { BookId = own.BookId, UserId = other.Id, CreatedAt = DateTime.UtcNow });
+            db.ReadingListItems.Add(new() { BookId = own.BookId, UserId = other.Id, CreatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync(Ct);
             return (own.BookId, others.BookId, shared.BookId);
         });
@@ -283,7 +283,7 @@ public class UserControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
             (await db.Books.AnyAsync(b => b.BookId == ownBookId, Ct)).Should().BeFalse();
             (await db.CheckOutItems.AnyAsync(c => c.BookId == ownBookId, Ct)).Should().BeFalse();
             (await db.StatusHistoryItems.AnyAsync(h => h.BookId == ownBookId, Ct)).Should().BeFalse();
-            (await db.FavoriteItems.AnyAsync(f => f.BookId == ownBookId, Ct)).Should().BeFalse();
+            (await db.ReadingListItems.AnyAsync(f => f.BookId == ownBookId, Ct)).Should().BeFalse();
             (await db.Books.AnyAsync(b => b.BookId == othersBookId, Ct)).Should().BeTrue();
             (await db.Books.AnyAsync(b => b.BookId == sharedBookId, Ct)).Should().BeTrue();
         });
@@ -428,7 +428,7 @@ public class UserControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         db.CheckOutItems.Add(new() { BookId = loaned.BookId, UserId = userId, CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(14) });
         db.ReservationItems.Add(new() { BookId = reserved.BookId, UserId = userId, ReservationDate = DateTime.UtcNow });
-        db.FavoriteItems.Add(new() { BookId = loaned.BookId, UserId = userId, CreatedAt = DateTime.UtcNow });
+        db.ReadingListItems.Add(new() { BookId = loaned.BookId, UserId = userId, CreatedAt = DateTime.UtcNow });
         db.StatusHistoryItems.Add(new() { BookId = loaned.BookId, UserId = userId, BookStatus = BookStatusEnum.CheckedOut });
         await db.SaveChangesAsync(Ct);
     });
@@ -440,7 +440,7 @@ public class UserControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         factory.WithDbAsync(async db => (
             await db.CheckOutItems.CountAsync(c => c.UserId == userId, Ct),
             await db.ReservationItems.CountAsync(r => r.UserId == userId, Ct),
-            await db.FavoriteItems.CountAsync(f => f.UserId == userId, Ct),
+            await db.ReadingListItems.CountAsync(f => f.UserId == userId, Ct),
             await db.StatusHistoryItems.CountAsync(h => h.UserId == userId, Ct)));
 
     // ---- Helpers ----

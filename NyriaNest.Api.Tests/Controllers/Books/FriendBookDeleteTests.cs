@@ -208,7 +208,7 @@ public class FriendBookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactor
 
     private Task FavoriteAsync(int bookId, User user) => factory.WithDbAsync(async db =>
     {
-        db.FavoriteItems.Add(new FavoriteItem { BookId = bookId, UserId = user.Id });
+        db.ReadingListItems.Add(new ReadingListItem { BookId = bookId, UserId = user.Id });
         await db.SaveChangesAsync(Ct);
     });
 

@@ -225,7 +225,7 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.MessagesOf(both.Id)).Should().ContainSingle();
         (await factory.MessagesOf(me.Id)).Should().BeEmpty();
         (await factory.MessagesOf(bystander.Id)).Should().BeEmpty();
-        (await factory.WithDbAsync(db => db.FavoriteItems.CountAsync(f => f.BookId == bookId, Ct))).Should().Be(0);
+        (await factory.WithDbAsync(db => db.ReadingListItems.CountAsync(f => f.BookId == bookId, Ct))).Should().Be(0);
         (await factory.WithDbAsync(db => db.BorrowRequests.SingleAsync(r => r.Id == requestId, Ct)))
             .Status.Should().Be(BorrowRequestStatus.Cancelled);
     }

@@ -20,7 +20,7 @@ namespace NyriaNest.Domain.Entities
         [MaxLength(50)]
         public required string Role { get; set; }
 
-        public List<FavoriteItem> ReadList { get; set; } = new List<FavoriteItem>();
+        public List<ReadingListItem> ReadingList { get; set; } = new List<ReadingListItem>();
         public List<ReviewItem> Reviews { get; set; } = new List<ReviewItem>();
         public List<CheckedOutItem> CheckedOutBooks { get; set; } = new List<CheckedOutItem>();
         public List<ReservationItem> ReservedBooks { get; set; } = new List<ReservationItem>();

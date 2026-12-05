@@ -10,13 +10,13 @@ namespace NyriaNest.Application.ReadingList
 {
     public interface IReadingListService
     {
-        Task<APIResponse<List<FavoriteItemDto>>> GetFavoriteItemsAsync(string userId);
-        Task<APIResponse<FavoriteItemDto>> AddToFavoritesAsync(string userId, int bookId);
-        Task<APIResponse<FavoriteItemDto>> RemoveFromFavoritesAsync(string userId, int bookId);
+        Task<APIResponse<List<ReadingListItemDto>>> GetReadingListAsync(string userId);
+        Task<APIResponse<ReadingListItemDto>> AddToReadingListAsync(string userId, int bookId);
+        Task<APIResponse<ReadingListItemDto>> RemoveFromReadingListAsync(string userId, int bookId);
     }
 
     /// <summary>
-    /// The user's reading list (stored as FavoriteItems): list, add and remove books.
+    /// The user's reading list (ReadingListItems, in the FavoriteItems table): list, add and remove books.
     /// Moved out of UserActionsService unchanged (#116).
     /// </summary>
     public class ReadingListService : IReadingListService
@@ -34,9 +34,9 @@ namespace NyriaNest.Application.ReadingList
             _mapper = mapper;
         }
 
-        public async Task<APIResponse<List<FavoriteItemDto>>> GetFavoriteItemsAsync(string userId)
+        public async Task<APIResponse<List<ReadingListItemDto>>> GetReadingListAsync(string userId)
         {
-            var response = new APIResponse<List<FavoriteItemDto>>
+            var response = new APIResponse<List<ReadingListItemDto>>
             {
                 IsSuccess = false,
                 StatusCode = HttpStatusCode.BadRequest
@@ -48,22 +48,22 @@ namespace NyriaNest.Application.ReadingList
                 response.StatusCode = HttpStatusCode.NotFound;
                 return response;
             }
-            if (user.ReadList == null || !user.ReadList.Any())
+            if (user.ReadingList == null || !user.ReadingList.Any())
             {
                 response.ErrorMessages.Add("No favorites found for this user.");
                 response.StatusCode = HttpStatusCode.NotFound;
                 return response;
             }
 
-            var favoriteDtos = _mapper.Map<List<FavoriteItemDto>>(user.ReadList);
+            var favoriteDtos = _mapper.Map<List<ReadingListItemDto>>(user.ReadingList);
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
             response.Result = favoriteDtos;
             return response;
         }
-        public async Task<APIResponse<FavoriteItemDto>> AddToFavoritesAsync(string userId, int bookId)
+        public async Task<APIResponse<ReadingListItemDto>> AddToReadingListAsync(string userId, int bookId)
         {
-            var response = new APIResponse<FavoriteItemDto>
+            var response = new APIResponse<ReadingListItemDto>
             {
                 IsSuccess = false,
                 StatusCode = HttpStatusCode.BadRequest
@@ -81,39 +81,39 @@ namespace NyriaNest.Application.ReadingList
             }
 
             // Prevent duplicates
-            if (user.ReadList.Any(f => f.BookId == bookId))
+            if (user.ReadingList.Any(f => f.BookId == bookId))
             {
                 response.ErrorMessages.Add("Book already in favorites.");
                 response.StatusCode = HttpStatusCode.Conflict;
                 return response;
             }
 
-            var newFavorite = new FavoriteItem
+            var newFavorite = new ReadingListItem
             {
                 BookId = book.BookId,
                 UserId = user.Id,
                 CreatedAt = DateTime.UtcNow
             };
 
-            _dbContext.FavoriteItems.Add(newFavorite);
-            user.ReadList.Add(newFavorite);
+            _dbContext.ReadingListItems.Add(newFavorite);
+            user.ReadingList.Add(newFavorite);
             await _dbContext.SaveChangesAsync();
 
-            var resultDto = _mapper.Map<FavoriteItemDto>(newFavorite);
+            var resultDto = _mapper.Map<ReadingListItemDto>(newFavorite);
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.Created;
             response.Result = resultDto;
             return response;
         }
-        public async Task<APIResponse<FavoriteItemDto>> RemoveFromFavoritesAsync(string userId, int bookId)
+        public async Task<APIResponse<ReadingListItemDto>> RemoveFromReadingListAsync(string userId, int bookId)
         {
-            var response = new APIResponse<FavoriteItemDto>
+            var response = new APIResponse<ReadingListItemDto>
             {
                 IsSuccess = false,
                 StatusCode = HttpStatusCode.BadRequest
             };
 
-            var favorite = await _dbContext.FavoriteItems
+            var favorite = await _dbContext.ReadingListItems
                 .FirstOrDefaultAsync(f => f.UserId == userId && f.BookId == bookId);
 
             if (favorite == null)
@@ -123,12 +123,12 @@ namespace NyriaNest.Application.ReadingList
                 return response;
             }
 
-            _dbContext.FavoriteItems.Remove(favorite);
+            _dbContext.ReadingListItems.Remove(favorite);
             await _dbContext.SaveChangesAsync();
 
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
-            response.Result = _mapper.Map<FavoriteItemDto>(favorite);
+            response.Result = _mapper.Map<ReadingListItemDto>(favorite);
             return response;
         }
     }

@@ -316,5 +316,5 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         db.Books.AsNoTracking().SingleAsync(b => b.BookId == bookId, Ct));
 
     private Task<int> FavoriteCountOf(int bookId) => factory.WithDbAsync(db =>
-        db.FavoriteItems.CountAsync(f => f.BookId == bookId, Ct));
+        db.ReadingListItems.CountAsync(f => f.BookId == bookId, Ct));
 }
