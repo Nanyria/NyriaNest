@@ -1,6 +1,6 @@
 <section class="nn-page nn-page--narrow">
   <!-- Same header as Library and Friends; Mark all as read sits where Manage books has Add e-book -->
-  <header class="nn-page-header notifications__header">
+  <header class="nn-page-header">
     <div class="nn-page-header__heading">
       <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
         <a routerLink="/home">Home</a> / Notifications
@@ -9,7 +9,7 @@
     </div>
     <span class="nn-page-header__divider" aria-hidden="true"></span>
     @if (hasUnread) {
-      <button type="button" class="nn-btn nn-btn--outline notifications__mark-all" (click)="markAllAsRead()">
+      <button type="button" class="nn-btn nn-btn--outline nn-page-header__action" (click)="markAllAsRead()">
         Mark all as read
       </button>
     }
@@ -17,10 +17,10 @@
 
   @switch (state) {
     @case ('loading') {
-      <p class="notifications__state" aria-busy="true">Loading notifications…</p>
+      <p class="nn-page-state" aria-busy="true">Loading notifications…</p>
     }
     @case ('error') {
-      <div class="notifications__state">
+      <div class="nn-page-state">
         <p>Couldn't load your notifications.</p>
         <button type="button" class="nn-btn nn-btn--outline" (click)="load(page?.page ?? 1)">Try again</button>
       </div>
@@ -28,7 +28,7 @@
     @default {
       @let p = page!;
       @if (p.items.length === 0) {
-        <div class="notifications__state">
+        <div class="nn-page-state">
           <p>No notifications</p>
           <!-- e.g. a later page that has become empty -->
           @if (p.page > 1 && p.totalCount > 0) {

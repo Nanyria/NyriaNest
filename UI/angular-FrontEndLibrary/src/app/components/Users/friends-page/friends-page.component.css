@@ -43,15 +43,7 @@
   }
 }
 
-/* ---------- Loading and error ---------- */
-.friends__state {
-  padding: var(--nn-space-5) 0;
-  color: var(--nn-ink-muted);
-}
-
-.friends__state p {
-  margin: 0 0 var(--nn-space-3);
-}
+/* Loading and error messages: the theme's nn-page-state */
 
 /* ---------- Top row: the two limit cards (left half), friend requests (right half) ---------- */
 .friends__top {
@@ -206,8 +198,7 @@
 .friends__search {
   position: relative;
   z-index: 5; /* the dropdown lies over the limit cards */
-  margin-left: auto; /* to the right of the title, where Manage books has "Add e-book" */
-  width: min(360px, 100%);
+  width: min(360px, 100%); /* to the right of the title: nn-page-header__action */
 }
 
 .friends__search-panel {
@@ -319,7 +310,6 @@
 
 /* ---------- Framed sections ---------- */
 .friends__panel {
-  padding: var(--nn-frame-pad); /* clears the frame (nn-panel--framed) */
   display: flex;
   flex-direction: column;
   gap: var(--nn-space-4);

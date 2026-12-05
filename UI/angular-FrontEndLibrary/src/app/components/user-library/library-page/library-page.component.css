@@ -1,9 +1,7 @@
 /* ---------- Sections: the theme's framed panels (nn-panel--framed) ---------- */
 .library__section {
-  --panel-padding: 32px; /* clears the frame corners */
   /* Scroll arrows centred on the panel's side edges */
-  --strip-arrow-offset: calc(-1 * var(--panel-padding) - 21px);
-  padding: 22px var(--panel-padding) 26px;
+  --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x) - 21px);
 }
 
 .library__section + .library__section {
@@ -206,12 +204,6 @@
 }
 
 @media (max-width: 600px) {
-  .library__section {
-    --panel-padding: 20px;
-    padding-top: 18px;
-    padding-bottom: 22px;
-  }
-
   /* No room for the rule on phones: the action takes the free space and sits at the end */
   .library__section .nn-section-header {
     grid-template-columns: auto 1fr auto;

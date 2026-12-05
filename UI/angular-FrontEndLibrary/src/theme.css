@@ -176,7 +176,7 @@ body:has(.nn-theme) > app-root {
    In star.svg (112 x 47) the star's middle is at y 19.6.
    The corner stars' insides are coloured by the cornerDeco-fill-* files, which
    sit in the same spots in the background; their colour is set in the files.
-   Panels set padding: var(--nn-frame-pad) so content clears the frame.
+   The padding (--nn-frame-pad) keeps the content clear of the frame.
    Add nn-panel--titled when a title runs along the top: then only the bottom
    line gets a star, so it doesn't collide with the title's rule. */
 .nn-panel--framed {
@@ -187,13 +187,15 @@ body:has(.nn-theme) > app-root {
   --nn-frame-inset-y: 0px;
   /* Small enough that the bottom star clears the outer line (about 2px) */
   --nn-frame-star: calc(var(--nn-frame-corner) * 0.8);
-  --nn-frame-pad: 20px 32px 26px;
+  --nn-frame-pad-x: 32px; /* also for things placed against the sides, e.g. scroll arrows */
+  --nn-frame-pad: 20px var(--nn-frame-pad-x) 26px;
   --nn-frame-line-y: calc(var(--nn-frame-inset-y) + var(--nn-frame-corner) * 0.1995);
   --nn-frame-gap-top: calc(var(--nn-frame-star) / 2 + 2px);
   --nn-frame-gap-bottom: calc(var(--nn-frame-star) / 2 + 2px);
   --nn-frame-top-star: url('/assets/images/cards/star.svg');
   --nn-frame-top-star-fill: url('/assets/images/cards/star-fill.svg');
   position: relative;
+  padding: var(--nn-frame-pad);
   /* No border: the outer line is drawn with the corners in ::after */
   border: none;
   border-radius: calc(var(--nn-frame-corner) * 0.28);
@@ -302,7 +304,8 @@ body:has(.nn-theme) > app-root {
 @media (max-width: 640px) {
   .nn-panel--framed {
     --nn-frame-corner: 28px;
-    --nn-frame-pad: 16px 20px 20px;
+    --nn-frame-pad-x: 20px;
+    --nn-frame-pad: 16px var(--nn-frame-pad-x) 20px;
   }
 }
 
@@ -950,6 +953,28 @@ body:has(.nn-theme) > app-root {
 }
 
 
+/* Something to the right of the title: a button (Add e-book, Mark all as read) or a
+   search field (Friends). On phones it gets its own row instead of squeezing the title. */
+.nn-page-header__action {
+  margin-left: auto;
+}
+
+/* A button's label stays on one line */
+.nn-btn.nn-page-header__action {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .nn-page-header {
+    flex-wrap: wrap;
+  }
+
+  .nn-page-header__action {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
 /* The small ornament in the middle, with lines fading out on both sides.
    The gap between the two lines leaves room for the ornament. */
 .nn-page-header__divider {
@@ -1340,6 +1365,7 @@ button.nn-stat[aria-pressed='true'] {
      <div class="nn-divider">…</div>
      <button class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply">…</button></div></aside> */
 .nn-filter-panel {
+  padding: 0; /* the body has the frame padding (nn-filter-panel__body) */
   display: flex;
   flex-direction: column;
   color: var(--nn-ink);

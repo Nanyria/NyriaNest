@@ -85,27 +85,9 @@
   }
 }
 
-/* ---------- Header (theme nn-page-header) ---------- */
-.mb-add {
-  margin-left: auto; /* push the button to the right of the title */
-  white-space: nowrap;
-}
-
-/* Phones: the button gets its own row instead of squeezing the title */
-@media (max-width: 640px) {
-  .nn-page-header {
-    flex-wrap: wrap;
-  }
-
-  .mb-add {
-    margin-left: 0;
-    width: 100%;
-  }
-}
 
 /* ---------- Panels ---------- */
 .mb-panel {
-  padding: var(--nn-frame-pad); /* clears the frame (nn-panel--framed) */
   display: flex;
   flex-direction: column;
   gap: 10px;

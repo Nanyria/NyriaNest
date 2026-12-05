@@ -112,7 +112,6 @@
 
 /* ---------- Panels ---------- */
 .add-book__panel {
-  padding: var(--nn-frame-pad); /* clears the frame (nn-panel--framed) */
   display: flex;
   flex-direction: column;
   gap: 10px;

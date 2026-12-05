@@ -111,7 +111,6 @@
   z-index: 1;
   max-height: calc(100vh - var(--bottom-nav-top) - var(--nn-space-6));
   overflow-y: auto;
-  padding: var(--nn-frame-pad);
   box-shadow: var(--nn-shadow-raised);
   animation: bottom-nav-sheet-in 180ms ease-out;
 }

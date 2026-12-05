@@ -1,18 +1,4 @@
-/* ---------- Header (nn-page-header): Mark all as read on the right ---------- */
-.notifications__mark-all {
-  margin-left: auto; /* push the button to the right of the title */
-  white-space: nowrap;
-}
-
-/* ---------- Loading, error and empty ---------- */
-.notifications__state {
-  padding: var(--nn-space-5) 0;
-  color: var(--nn-ink-muted);
-}
-
-.notifications__state p {
-  margin: 0 0 var(--nn-space-3);
-}
+/* Loading, error and empty messages: the theme's nn-page-state */
 
 /* ---------- The list ---------- */
 .notifications__list {
@@ -86,16 +72,6 @@
 
 /* Phones: Mark as read goes under the message */
 @media (max-width: 640px) {
-  /* The button gets its own row instead of squeezing the title, as on Manage books */
-  .notifications__header {
-    flex-wrap: wrap;
-  }
-
-  .notifications__mark-all {
-    margin-left: 0;
-    width: 100%;
-  }
-
   .notifications__item {
     flex-direction: column;
     align-items: flex-start;

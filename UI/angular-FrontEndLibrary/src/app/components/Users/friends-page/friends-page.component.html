@@ -15,7 +15,7 @@
     <span class="nn-page-header__divider" aria-hidden="true"></span>
     <!-- One search for friends, requests and new people; results drop down under the field,
          and the same text filters "Your friends" below -->
-    <div class="friends__search" (focusin)="openSearch()" (focusout)="onSearchFocusOut($event)" (keydown.escape)="closeSearch()">
+    <div class="nn-page-header__action friends__search" (focusin)="openSearch()" (focusout)="onSearchFocusOut($event)" (keydown.escape)="closeSearch()">
       <div class="nn-field">
         <i class="bi bi-search" aria-hidden="true"></i>
         <input
@@ -108,10 +108,10 @@
 
   @switch (state) {
     @case ('loading') {
-      <p class="friends__state" aria-busy="true">Loading friends…</p>
+      <p class="nn-page-state" aria-busy="true">Loading friends…</p>
     }
     @case ('error') {
-      <div class="friends__state">
+      <div class="nn-page-state">
         <p>Couldn't load your friends.</p>
         <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
       </div>

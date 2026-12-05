@@ -37,11 +37,6 @@
   z-index: 1;
 }
 
-/* Same framed card as Library, Manage books and Add book; it holds only the page */
-.user-panel {
-  padding: var(--nn-frame-pad);
-}
-
 /* Below 1300px the tabs are only icons (my-books-tabs), so they still fit beside the
    title and clear the ornament in the middle */
 
