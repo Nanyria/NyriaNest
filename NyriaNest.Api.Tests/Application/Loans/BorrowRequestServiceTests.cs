@@ -21,7 +21,7 @@ namespace NyriaNest.Api.Tests.Application.Loans;
 /// (then they reserve instead). Several friends may ask at once, one open request each. Accepting
 /// one lends the book (a normal 1-month loan); the other open requests join the queue in the order
 /// they asked. A request that isn't yours to answer or withdraw looks missing (404).
-/// The routes and "me from the token" are in BorrowRequestsControllerTests.
+/// The routes and "me from the token" are in BorrowRequestRoutesTests.
 /// </summary>
 public class BorrowRequestServiceTests : IDisposable
 {

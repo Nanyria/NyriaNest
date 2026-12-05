@@ -15,7 +15,7 @@ namespace NyriaNest.Api.Tests.Api.Loans;
 /// #85 step 3: the api/borrow-requests endpoints. The rules are in BorrowRequestServiceTests;
 /// these check the routes, that "me" comes from the token (never the body), and the status codes.
 /// </summary>
-public class BorrowRequestsControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class BorrowRequestRoutesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string Url = "api/borrow-requests";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

@@ -22,7 +22,7 @@ namespace NyriaNest.Api.Tests.Api.Users;
 /// | Change a role                          | no                 | yes, but not their own          |
 /// | Delete a user                          | regular users only | anyone except a SuperAdmin      |
 /// </summary>
-public class UserControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string NewPassword = "New-Password-456!";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

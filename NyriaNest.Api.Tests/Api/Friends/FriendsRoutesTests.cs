@@ -14,7 +14,7 @@ namespace NyriaNest.Api.Tests.Api.Friends;
 /// the routes, that "me" comes from the token, the status codes, and that the limits come from
 /// configuration (appsettings: 100 / 10).
 /// </summary>
-public class FriendsControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class FriendsRoutesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

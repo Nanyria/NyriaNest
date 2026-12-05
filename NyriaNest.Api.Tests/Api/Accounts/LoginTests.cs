@@ -15,7 +15,7 @@ namespace NyriaNest.Api.Tests.Api.Accounts;
 /// Login, and that the JWT it hands out is what [Authorize] accepts – and nothing else is.
 /// GET api/User (Admin or SuperAdmin only) is used as the protected endpoint.
 /// </summary>
-public class AuthControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class LoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string AdminOnlyEndpoint = "api/User";
 

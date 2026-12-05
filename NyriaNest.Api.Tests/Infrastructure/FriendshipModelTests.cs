@@ -59,7 +59,7 @@ public class FriendshipModelTests : IDisposable
     [Fact]
     public async Task DeletingAUserWithAFriendship_IsBlockedByTheDatabase()
     {
-        // Restrict: the user delete removes friendships on purpose (UserControllerTests),
+        // Restrict: the user delete removes friendships on purpose (UserAdminRulesTests),
         // and from #78 on accounts are anonymised, never deleted.
         var (me, anna) = await TwoUsersAsync();
         await SaveFriendshipAsync(me.Id, anna.Id);
