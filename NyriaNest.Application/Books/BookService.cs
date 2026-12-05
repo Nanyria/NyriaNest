@@ -623,10 +623,9 @@ namespace NyriaNest.Application.Books
             if (book.BookStatus != BookStatusEnum.Lost)
                 return Failure<bool>(HttpStatusCode.BadRequest, "This book isn't lost.");
 
-            // GetBookStatus keeps Lost, so it's lifted first; "Returned" then works it out: Available,
-            // or Reserved if anyone is queued
+            // Recalculating keeps Lost, so it's lifted first: then Available, or Reserved if anyone is queued
             book.BookStatus = BookStatusEnum.Available;
-            _availability.GetBookStatus(book, BookStatusEnum.Returned);
+            _availability.RecalculateBookStatus(book);
             await AddHistoryByAsync(ownerId, book, book.BookStatus, "Found again");
             await _bookRepo.UpdateAsync(book);
             await _bookRepo.SaveAsync();
@@ -908,14 +907,13 @@ namespace NyriaNest.Application.Books
             var reason = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
 
             // A restore lifts Removed if it's set, else Lost (#134): a book that is both stays Lost.
-            // GetBookStatus keeps Lost, so it's lifted here first.
+            // Recalculating keeps Lost, so it's lifted here first.
             if (book.AdminStatus == null && book.BookStatus == BookStatusEnum.Lost)
                 book.BookStatus = BookStatusEnum.Available;
             book.AdminStatus = null;
             book.AdminStatusSetAt = null;
             book.AdminStatusNotes = null;
-            // "Returned" makes GetBookStatus recompute: Reserved if there are reservations, else Available
-            _availability.GetBookStatus(book, BookStatusEnum.Returned);
+            _availability.RecalculateBookStatus(book);
 
             await AddHistoryByAsync(adminUserId, book, book.BookStatus,
                 reason is null ? "Restored by admin" : $"Restored by admin: {reason}");

@@ -188,11 +188,11 @@ namespace NyriaNest.Application.Users
                     book.Reviews.RemoveAll(r => r.UserId == userId);
                     book.StatusHistory.RemoveAll(s => s.UserId == userId);
 
-                    // As after a cancel or a return: the queue may move up, and "Returned"
-                    // makes the status be worked out again (CheckedOut, Reserved or Available).
-                    // Passing the book's old status left it Reserved with an empty queue (#118).
+                    // As after a cancel or a return: the queue may move up, and the status is
+                    // worked out again (CheckedOut, Reserved or Available). Keeping the book's
+                    // old status left it Reserved with an empty queue (#118). Saved below.
                     _availability.RecalculateAvailabilityDates(book);
-                    await _availability.UpdateBookStatusAsync(book, null, BookStatusEnum.Returned, "Updated after user deletion");
+                    _availability.RecalculateBookStatus(book);
                 }
 
                 await _dbContext.SaveChangesAsync();

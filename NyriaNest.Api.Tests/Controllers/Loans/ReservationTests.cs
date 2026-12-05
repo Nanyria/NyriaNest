@@ -151,8 +151,8 @@ public class ReservationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Unreserve_WhileAFriendHasTheBook_KeepsItCheckedOut_AndTheRestOfTheQueue()
     {
-        // From LoanRulesTests (#39): cancelling sends "Returned" to GetBookStatus, which only looks
-        // at the queue, so the book might show as free while on loan
+        // From LoanRulesTests (#39): cancelling recalculates the status; looking only at the
+        // queue would show the book as free while on loan
         var owner = await factory.CreateUserAsync();
         var holder = await FriendOfAsync(owner);
         var (client, me) = await LoggedInFriendOfAsync(owner);

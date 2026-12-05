@@ -8,7 +8,7 @@ using NyriaNest.Domain.Enums;
 namespace NyriaNest.Api.Tests.Application.Loans;
 
 /// <summary>
-/// GetBookStatus is a plain function of the book's loan, reservations and admin status,
+/// GetBookStatus and RecalculateBookStatus are plain functions of the book's loan, reservations and admin status,
 /// so these tests need no database (#39).
 /// </summary>
 public class GetBookStatusTests
@@ -34,38 +34,51 @@ public class GetBookStatusTests
         result.BookStatus.Should().Be(adminStatus);
     }
 
+    [Theory]
+    [InlineData(BookStatusEnum.Lost)]
+    [InlineData(BookStatusEnum.Removed)]
+    public void Recalculate_KeepsLostOrRemoved(BookStatusEnum adminStatus)
+    {
+        var book = TestData.Book();
+        TestData.TakeDown(book, adminStatus);
+
+        _service.RecalculateBookStatus(book);
+
+        book.BookStatus.Should().Be(adminStatus);
+    }
+
     [Fact]
-    public void Returned_WithReservations_IsReserved()
+    public void Recalculate_WithReservations_IsReserved()
     {
         var book = TestData.Book(status: BookStatusEnum.CheckedOut);
         book.Reservations.Add(TestData.Reservation(book, TestData.User("next")));
 
-        var result = _service.GetBookStatus(book, BookStatusEnum.Returned);
+        _service.RecalculateBookStatus(book);
 
-        result.BookStatus.Should().Be(BookStatusEnum.Reserved);
+        book.BookStatus.Should().Be(BookStatusEnum.Reserved);
     }
 
     [Fact]
-    public void Returned_WithNoReservations_IsAvailable()
+    public void Recalculate_WithNoReservations_IsAvailable()
     {
         var book = TestData.Book(status: BookStatusEnum.CheckedOut);
 
-        var result = _service.GetBookStatus(book, BookStatusEnum.Returned);
+        _service.RecalculateBookStatus(book);
 
-        result.BookStatus.Should().Be(BookStatusEnum.Available);
+        book.BookStatus.Should().Be(BookStatusEnum.Available);
     }
 
     [Fact]
-    public void Returned_WhileStillOnLoan_StaysCheckedOut()
+    public void Recalculate_WhileStillOnLoan_StaysCheckedOut()
     {
-        // Cancelling a reservation sends Returned while someone else still has the book
+        // Cancelling a reservation recalculates while someone else still has the book
         var book = TestData.Book(status: BookStatusEnum.CheckedOut);
         book.CheckedOutBy = TestData.Loan(book, TestData.User("holder"));
         book.Reservations.Add(TestData.Reservation(book, TestData.User("next")));
 
-        var result = _service.GetBookStatus(book, BookStatusEnum.Returned);
+        _service.RecalculateBookStatus(book);
 
-        result.BookStatus.Should().Be(BookStatusEnum.CheckedOut);
+        book.BookStatus.Should().Be(BookStatusEnum.CheckedOut);
     }
 
     [Fact]
