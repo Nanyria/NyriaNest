@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using Microsoft.AspNetCore.Identity;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Users;
 using NyriaNest.Application.Interfaces;
@@ -24,16 +23,16 @@ namespace NyriaNest.Application.Accounts
     {
         private readonly IUserRepo _userRepo;
         private readonly IMapper _mapper;
-        private readonly UserManager<User> _userManager;
+        private readonly IIdentityService _identity;
         private readonly IEmailService _emailService;
         private readonly IProfilePictureService _profilePictures;
 
-        public AccountService(IUserRepo userRepo, IMapper mapper, UserManager<User> userManager, IEmailService emailService, IProfilePictureService profilePictures)
+        public AccountService(IUserRepo userRepo, IMapper mapper, IIdentityService identity, IEmailService emailService, IProfilePictureService profilePictures)
         {
             _profilePictures = profilePictures;
             _userRepo = userRepo;
             _mapper = mapper;
-            _userManager = userManager;
+            _identity = identity;
             _emailService = emailService;
         }
         //Register methods
@@ -54,13 +53,13 @@ namespace NyriaNest.Application.Accounts
             var user = _mapper.Map<User>(createUserDTO);
             user.Role = Roles.User; // always, whatever the request contains
             // Create user with password
-            var result = await _userManager.CreateAsync(user, createUserDTO.Password);
+            var result = await _identity.CreateUserAsync(user, createUserDTO.Password);
             if (!result.Succeeded)
             {
-                response.ErrorMessages.AddRange(result.Errors.Select(e => e.Description));
+                response.ErrorMessages.AddRange(result.Errors);
                 return response;
             }
-            await _userManager.AddToRoleAsync(user, Roles.User);
+            await _identity.AddToRoleAsync(user, Roles.User);
             await _emailService.SendRegistrationEmailAsync(
                 createUserDTO.Email,
                 createUserDTO.FirstName,
@@ -113,7 +112,7 @@ namespace NyriaNest.Application.Accounts
                     && !string.Equals(userToUpdate.Email, user.Email, StringComparison.OrdinalIgnoreCase);
                 if ((changesPassword || changesEmail)
                     && (string.IsNullOrEmpty(userToUpdate.CurrentPassword)
-                        || !await _userManager.CheckPasswordAsync(user, userToUpdate.CurrentPassword)))
+                        || !await _identity.CheckPasswordAsync(user, userToUpdate.CurrentPassword)))
                 {
                     response.ErrorMessages.Add("The current password you entered is incorrect. Please try again.");
                     return response;
@@ -124,19 +123,19 @@ namespace NyriaNest.Application.Accounts
 
                 if (changesPassword)
                 {
-                    var passwordResult = await _userManager.ChangePasswordAsync(
+                    var passwordResult = await _identity.ChangePasswordAsync(
                         user, userToUpdate.CurrentPassword!, userToUpdate.Password!);
                     if (!passwordResult.Succeeded)
                     {
-                        response.ErrorMessages.AddRange(passwordResult.Errors.Select(e => e.Description));
+                        response.ErrorMessages.AddRange(passwordResult.Errors);
                         return response;
                     }
                 }
 
-                var updateResult = await _userManager.UpdateAsync(user);
+                var updateResult = await _identity.UpdateUserAsync(user);
                 if (!updateResult.Succeeded)
                 {
-                    response.ErrorMessages.AddRange(updateResult.Errors.Select(e => e.Description));
+                    response.ErrorMessages.AddRange(updateResult.Errors);
                     return response;
                 }
 
@@ -144,7 +143,7 @@ namespace NyriaNest.Application.Accounts
                 // The password change already renewed the security stamp; the email is set
                 // directly above, so its stamp is renewed here.
                 if (changesEmail)
-                    await _userManager.UpdateSecurityStampAsync(user);
+                    await _identity.RenewSecurityStampAsync(user);
 
                 // Switched away from an uploaded picture: its file isn't needed any more
                 if (user.ProfilePictureUrl != oldPicture)
