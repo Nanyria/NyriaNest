@@ -28,12 +28,6 @@ namespace NyriaNest.Api.Controllers.Users
             var response = await _users.GetAllUsersAsync();
             return StatusCode((int)response.StatusCode, response);
         }
-        //[HttpPost]
-        //public async Task<IActionResult> AddUser([FromBody] CreateUserDto createUserDto)
-        //{
-        //    var response = await _users.AddUserAsync(createUserDto);
-        //    return StatusCode((int)response.StatusCode, response);
-        //}
         [Authorize(Roles = Roles.SuperAdmin)]
         [HttpPost("create-admin")]
         public async Task<IActionResult> CreateAdminUser([FromBody] CreateAdminUserDto adminUserDto)
