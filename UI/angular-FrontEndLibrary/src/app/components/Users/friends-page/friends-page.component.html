@@ -348,11 +348,11 @@
                   </button>
                   <!-- Popover, like My owned books: closes on Esc or a click outside -->
                   <div
-                    class="friends__menu nn-panel"
+                    class="nn-menu nn-panel"
                     popover
                     [id]="'friend-menu-' + friend.id"
-                    (beforetoggle)="placeMenu($event, menuButton)"
-                    (click)="closeMenu($event)"
+                    [nnMenu]="menuButton"
+                    [nnMenuRoom]="120"
                   >
                     <button type="button" class="is-danger" (click)="remove(friend)">
                       <i class="bi bi-person-dash" aria-hidden="true"></i> Remove friend

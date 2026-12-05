@@ -1285,6 +1285,63 @@ dialog.nn-panel--framed {
   }
 }
 
+/* ---------- Menu ----------
+   A short list of actions or choices on a panel: <div class="nn-menu nn-panel">.
+   The ⋯ / ⋮ menus on rows and cards are popovers (add popover and [nnMenu],
+   see layout/menu/menu.directive.ts); Sort in the filter bar places its own.
+   Links and buttons in it look the same. */
+.nn-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+}
+
+/* In the top layer; nnMenu sets top/bottom and right. inset and margin undo the
+   browser's default centring. Hidden while closed, which display: flex would undo. */
+.nn-menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+}
+
+.nn-menu[popover]:not(:popover-open) {
+  display: none;
+}
+
+.nn-menu button,
+.nn-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--nn-radius-sm);
+  background: none;
+  color: var(--nn-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nn-menu a {
+  text-decoration: none;
+}
+
+.nn-menu a:hover,
+.nn-menu button:hover:not(:disabled) {
+  background-color: var(--nn-surface-hover);
+}
+
+.nn-menu button:disabled {
+  color: var(--nn-ink-faint);
+  cursor: not-allowed;
+}
+
+.nn-menu .is-danger:not(:disabled) {
+  color: var(--nn-accent);
+}
+
 /* ---------- Page state ----------
    A list page's loading, empty and error message, with its button under it:
    <p class="nn-page-state" aria-busy="true">Loading your books…</p>

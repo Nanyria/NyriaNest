@@ -201,11 +201,10 @@
                       </button>
                       <!-- Popover: closes on Esc or a click outside -->
                       <div
-                        class="mb-menu__list nn-panel"
+                        class="nn-menu nn-panel"
                         popover
                         [id]="'mb-menu-' + b.bookId"
-                        (beforetoggle)="placeMenu($event, menuButton)"
-                        (click)="closeMenu($event)"
+                        [nnMenu]="menuButton"
                       >
                           <a [routerLink]="['/admin/manage-books', b.bookId, 'edit']">
                             <i class="bi bi-pencil" aria-hidden="true"></i> Edit

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
@@ -11,6 +11,7 @@ import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { FriendshipStatus } from '../../../Helpers/Enums/enum';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { ToastService } from '../../../Services/toast.service';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 
 // One row in the search results: a friend, a request either way, or someone new
 interface SearchRow {
@@ -30,7 +31,7 @@ interface SearchRow {
   templateUrl: './friends-page.component.html',
   styleUrls: ['./friends-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, ReactiveFormsModule],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, ReactiveFormsModule, MenuDirective],
 })
 export class FriendsPageComponent {
   overview: FriendsOverview | null = null;
@@ -299,28 +300,6 @@ export class FriendsPageComponent {
 
   errorFor(friend: FriendshipItem): string | null {
     return this.sharingError?.friendId === friend.id ? this.sharingError.message : null;
-  }
-
-  // ---------- The ⋮ menu on each card (same popover as My owned books) ----------
-  placeMenu(event: Event, button: HTMLElement): void {
-    if ((event as ToggleEvent).newState !== 'open') return;
-    const menu = event.target as HTMLElement;
-    const r = button.getBoundingClientRect();
-    const openUp = r.bottom > window.innerHeight - 120;
-    menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
-    menu.style.top = openUp ? 'auto' : `${r.bottom + 4}px`;
-    menu.style.bottom = openUp ? `${window.innerHeight - r.top + 4}px` : 'auto';
-  }
-
-  closeMenu(event: Event): void {
-    (event.currentTarget as HTMLElement).hidePopover();
-  }
-
-  // The menu is placed once when it opens, so scrolling or resizing closes it
-  @HostListener('window:scroll')
-  @HostListener('window:resize')
-  closeOpenMenus(): void {
-    document.querySelectorAll<HTMLElement>('.friends__menu:popover-open').forEach((m) => m.hidePopover());
   }
 
   // ---------- Remove (from the ⋮ menu) ----------

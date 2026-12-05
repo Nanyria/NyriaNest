@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
@@ -24,6 +24,7 @@ import { PagerComponent } from '../../layout/pager/pager.component';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
 import { LoanDialogComponent, LoanDialogMode } from '../../layout/loan-dialog/loan-dialog.component';
 import { LostDialogComponent } from './lost-dialog.component';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
 type ViewState =
@@ -104,7 +105,7 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity:
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent],
+  imports: [RouterLink, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, MenuDirective],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {
@@ -366,27 +367,6 @@ export class MyOwnedBooksComponent {
     // A reported return and a request have their own line, with a link to answer
     if (this.isLent(b) && !this.hasReportedReturn(b)) return `since ${formatDay(b.lentOn)} · due ${formatDay(b.dueDate)}`;
     return '';
-  }
-
-  // ---------- ⋯ menu (same popover as Manage books) ----------
-  placeMenu(event: Event, button: HTMLElement) {
-    if ((event as ToggleEvent).newState !== 'open') return;
-    const menu = event.target as HTMLElement;
-    const r = button.getBoundingClientRect();
-    const openUp = r.bottom > window.innerHeight - 180;
-    menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
-    menu.style.top = openUp ? 'auto' : `${r.bottom + 4}px`;
-    menu.style.bottom = openUp ? `${window.innerHeight - r.top + 4}px` : 'auto';
-  }
-
-  closeMenu(event: Event) {
-    (event.currentTarget as HTMLElement).hidePopover();
-  }
-
-  @HostListener('window:scroll')
-  @HostListener('window:resize')
-  closeOpenMenus() {
-    document.querySelectorAll<HTMLElement>('.ob-menu__list:popover-open').forEach((m) => m.hidePopover());
   }
 
   // ---------- Lend / return ----------

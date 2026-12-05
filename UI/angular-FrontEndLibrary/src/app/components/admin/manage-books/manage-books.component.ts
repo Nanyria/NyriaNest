@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  HostListener,
   computed,
   inject,
   signal,
@@ -24,6 +23,7 @@ import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { AuthService } from '../../../Services/auth.service';
 import { PagerComponent } from '../../layout/pager/pager.component';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import {
   AdminBook,
@@ -71,7 +71,7 @@ function readQuery(p: ParamMap): CatalogueQuery {
   templateUrl: './manage-books.component.html',
   styleUrls: ['./manage-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterLink, PagerComponent, ReasonDialogComponent],
+  imports: [ReactiveFormsModule, RouterLink, PagerComponent, ReasonDialogComponent, MenuDirective],
   host: { class: 'nn-compact' }, // the theme's tighter, lighter fields, like Add book
 })
 export class ManageBooksComponent {
@@ -226,31 +226,6 @@ export class ManageBooksComponent {
   ownerTag(b: AdminBook): { text: string; icon: string; shared: boolean } {
     if (!b.ownerId) return { text: 'Shared', icon: 'collection', shared: true };
     return { text: b.ownerName ?? 'Unknown owner', icon: 'person', shared: false };
-  }
-
-  // The ⋯ menu is a popover: it opens in the browser's top layer, so the
-  // table's scroll area can't clip it or make the page scroll. Place it under
-  // its button, or above it when the button is near the bottom of the window.
-  placeMenu(event: Event, button: HTMLElement) {
-    if ((event as ToggleEvent).newState !== 'open') return;
-    const menu = event.target as HTMLElement;
-    const r = button.getBoundingClientRect();
-    const openUp = r.bottom > window.innerHeight - 180;
-    menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
-    menu.style.top = openUp ? 'auto' : `${r.bottom + 4}px`;
-    menu.style.bottom = openUp ? `${window.innerHeight - r.top + 4}px` : 'auto';
-  }
-
-  // Close once an action is picked
-  closeMenu(event: Event) {
-    (event.currentTarget as HTMLElement).hidePopover();
-  }
-
-  // The menu is fixed to the window, so it would drift away from its button
-  @HostListener('window:scroll')
-  @HostListener('window:resize')
-  closeOpenMenus() {
-    document.querySelectorAll<HTMLElement>('.mb-menu__list:popover-open').forEach((m) => m.hidePopover());
   }
 
   markLost(b: AdminBook) {

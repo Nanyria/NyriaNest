@@ -208,11 +208,10 @@
                     </button>
                     <!-- Popover: closes on Esc or a click outside -->
                     <div
-                      class="ob-menu__list nn-panel"
+                      class="nn-menu nn-panel"
                       popover
                       [id]="'ob-menu-' + b.bookId"
-                      (beforetoggle)="placeMenu($event, menuButton)"
-                      (click)="closeMenu($event)"
+                      [nnMenu]="menuButton"
                     >
                       <!-- A book an admin took down: only its history and deleting it -->
                       @if (!isWithdrawn(b)) {
