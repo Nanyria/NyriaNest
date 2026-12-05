@@ -1228,6 +1228,63 @@ dialog.nn-panel--framed {
   font-weight: 600;
 }
 
+/* ---------- Password rules ----------
+   A small card under a new-password field while typing, floating over what's below
+   so nothing jumps. Each rule ticks off (is-met) when it's met. The field's wrapper
+   needs position: relative. Used by Reset password and Settings. */
+.nn-rules {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  min-width: 240px;
+  padding: 10px 14px;
+  background-color: var(--nn-surface);
+  border: 1px solid var(--nn-gold-soft);
+  border-radius: var(--nn-radius);
+  box-shadow: var(--nn-shadow-raised);
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+}
+
+.nn-rules.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.nn-rules__title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--nn-ink);
+}
+
+.nn-rules ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nn-rules li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nn-rules li.is-met {
+  color: var(--nn-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nn-rules {
+    transition: none;
+  }
+}
+
 /* ---------- Page state ----------
    A list page's loading, empty and error message, with its button under it:
    <p class="nn-page-state" aria-busy="true">Loading your books…</p>

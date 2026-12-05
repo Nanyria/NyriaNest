@@ -330,33 +330,14 @@
 }
 
 
-/* Password rules: a small card that pops up under the field while typing,
-   floating over what's below so nothing jumps. Each rule ticks off when it's met. */
+/* The password rules card (nn-rules in theme.css) floats from here.
+   Settings adds a pointer, a small gap between rules and a fade as they tick off. */
 .settings__password-wrap {
   position: relative;
 }
 
-.settings__rules {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 5;
-  min-width: 240px;
-  padding: 10px 14px;
-  background-color: var(--nn-surface);
-  border: 1px solid var(--nn-gold-soft);
-  border-radius: var(--nn-radius);
-  box-shadow: var(--nn-shadow-raised);
-  font-size: 0.9rem;
-  color: var(--nn-ink-muted);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
-}
-
 /* Small pointer up to the field */
-.settings__rules::before {
+.settings__password-wrap .nn-rules::before {
   content: '';
   position: absolute;
   top: -6px;
@@ -369,41 +350,18 @@
   transform: rotate(45deg);
 }
 
-.settings__rules.is-open {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-
-.settings__rules-title {
-  margin: 0 0 4px;
-  font-weight: 600;
-  color: var(--nn-ink);
-}
-
-.settings__rules ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.settings__password-wrap .nn-rules ul {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.settings__rules li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.settings__password-wrap .nn-rules li {
   transition: color 0.15s;
 }
 
-.settings__rules li.is-met {
-  color: var(--nn-primary);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .settings__rules,
-  .settings__rules li {
+  .settings__password-wrap .nn-rules li {
     transition: none;
   }
 }
