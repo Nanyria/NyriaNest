@@ -15,16 +15,6 @@ namespace NyriaNest.Infrastructure.Repositories
             _db = db;
         }
 
-        public async Task CreateAsync<T>(T entity) where T : User
-        {
-            await _db.Set<T>().AddAsync(entity);
-        }
-
-        public async Task DeleteAsync<T>(T entity) where T : User
-        {
-            _db.Set<T>().Remove(entity);
-        }
-
         public async Task UpdateAsync<T>(T entity) where T : User
         {
             _db.Set<T>().Update(entity);
