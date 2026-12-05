@@ -51,7 +51,7 @@
   /* Type */
   --nn-font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
   --nn-font-body: 'EB Garamond', Georgia, serif;
-  --nn-section-title-size: 1.25rem; /* panel titles: nn-section-title and nn-section-header__title */
+  --nn-section-title-size: 1.25rem; /* panel titles (nn-section-title) */
   --nn-section-icon-size: 1.35rem; /* the icon in front of a panel title */
 
   /* Spacing */
@@ -312,34 +312,6 @@ body:has(.nn-theme) > app-root {
 .nn-panel--flush {
   padding: 0;
   overflow: hidden;
-}
-
-/* ---------- Section header (icon, title, subtitle, action link) ---------- */
-.nn-section-header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nn-space-3);
-  margin-bottom: var(--nn-space-4);
-}
-
-.nn-section-header__icon {
-  color: var(--nn-gold-ink);
-  font-size: var(--nn-section-icon-size);
-  line-height: 1;
-}
-
-.nn-section-header__title {
-  font-size: var(--nn-section-title-size);
-}
-
-.nn-section-header__subtitle {
-  color: var(--nn-ink-muted);
-  margin-top: 2px;
-}
-
-.nn-section-header__action {
-  margin-left: auto;
-  white-space: nowrap;
 }
 
 /* ---------- Links ---------- */
@@ -1035,6 +1007,13 @@ body:has(.nn-theme) > app-root {
   background-color: var(--nn-gold-soft);
 }
 
+/* A count after the title, e.g. "Books (123)" */
+.nn-section-title__count {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--nn-ink-muted);
+}
+
 .nn-section-title__rule::before {
   content: '';
   position: absolute;
@@ -1045,6 +1024,42 @@ body:has(.nn-theme) > app-root {
   border: 1px solid var(--nn-gold);
   background-color: var(--nn-gold-soft);
   transform: translateY(-50%) rotate(45deg);
+}
+
+/* ---------- Section head ----------
+   A section title with something on its right: a link, a sort control, a pager.
+   The title takes the free space, so its rule runs up to the action; on phones the
+   rule makes way, and an action that doesn't fit goes to its own row.
+   <div class="nn-section-head">
+     <h2 class="nn-section-title"><i class="bi bi-journals" aria-hidden="true"></i>Books
+       <span class="nn-section-title__count">(123)</span>
+       <span class="nn-section-title__rule" aria-hidden="true"></span></h2>
+     <div class="nn-section-head__action">…</div>
+   </div> */
+.nn-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nn-space-3) var(--nn-space-4);
+}
+
+.nn-section-head > .nn-section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nn-section-head__action {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .nn-section-head .nn-section-title__rule {
+    display: none;
+  }
 }
 
 /* ---------- Nav bar frame ----------

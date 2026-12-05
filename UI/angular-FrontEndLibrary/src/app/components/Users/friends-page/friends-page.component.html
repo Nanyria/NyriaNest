@@ -125,17 +125,17 @@
         <!-- Requests: received ones first (they need an answer), then the ones I sent; one at a time with ‹ › -->
         <section class="nn-panel nn-panel--framed nn-panel--titled friends__panel friends__requests-panel" aria-labelledby="requests-h">
           @let requests = requestRows;
-          <div class="friends__requests-head">
-            <h2 id="requests-h" class="nn-section-title friends__panel-title">
+          <div class="nn-section-head">
+            <h2 id="requests-h" class="nn-section-title">
               <i class="bi bi-person-plus" aria-hidden="true"></i>Friend requests
               <!-- With more than one, the pager's "1 / 4" shows the total instead -->
               @if (requests.length === 1) {
-                <span class="friends__section-count">(1)</span>
+                <span class="nn-section-title__count">(1)</span>
               }
               <span class="nn-section-title__rule" aria-hidden="true"></span>
             </h2>
             @if (requests.length > 1) {
-              <div class="friends__pager">
+              <div class="nn-section-head__action friends__pager">
                 <button
                   type="button"
                   class="friends__pager-btn"
@@ -278,7 +278,7 @@
         @let shown = shownFriends;
         <h2 id="friends-h" class="nn-section-title">
           <i class="bi bi-people" aria-hidden="true"></i>Your friends
-          <span class="friends__section-count">
+          <span class="nn-section-title__count">
             @if (shown.length === o.friends.length) {
               ({{ o.friends.length }})
             } @else {

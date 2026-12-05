@@ -13,19 +13,9 @@
   position: relative;
 }
 
-/* Icon, title, rule and action on one line; the subtitle under the title.
-   The title block is flattened (display: contents) so its title and subtitle
-   take part in the grid. */
-.library__section .nn-section-header {
-  display: grid;
-  grid-template-columns: auto auto 1fr auto;
-  align-items: center;
-  gap: 0 var(--nn-space-3); /* no gap between the title and subtitle rows */
+/* The theme's section head (nn-section-head), with space to the content */
+.library__section .nn-section-head {
   margin-bottom: var(--nn-space-3);
-}
-
-.library__section .nn-section-header > div {
-  display: contents;
 }
 
 /* The theme's section icon colour, as on Manage books. Larger than the theme's icon
@@ -44,28 +34,8 @@
   line-height: 1;
 }
 
-/* Same size as the panel titles on Manage books (--nn-section-title-size in the theme) */
-.library__section .nn-section-header__title {
-  margin: 0;
-  line-height: 1.2;
-}
-
-.library__section .nn-section-header__subtitle {
-  grid-row: 2;
-  grid-column: 2 / -1;
-  font-size: 0.95rem;
-}
-
-/* The theme's title rule (gold diamond and line, as on Manage books), running
-   from the title to the action link */
-.library__rule {
-  align-self: center;
-  min-width: 24px;
-  margin-right: var(--nn-space-2);
-}
-
+/* "View all" and the like: a link-styled button */
 .library__action {
-  margin-left: auto;
   padding: 0;
   border: none;
   background: none;
@@ -204,19 +174,6 @@
 }
 
 @media (max-width: 600px) {
-  /* No room for the rule on phones: the action takes the free space and sits at the end */
-  .library__section .nn-section-header {
-    grid-template-columns: auto 1fr auto;
-  }
-
-  .library__rule {
-    display: none;
-  }
-
-  .library__section .nn-section-header__subtitle {
-    font-size: 0.9rem;
-  }
-
   .genre-card {
     width: 100px;
     height: 112px;

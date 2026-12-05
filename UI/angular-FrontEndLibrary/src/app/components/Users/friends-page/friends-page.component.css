@@ -320,24 +320,7 @@
   gap: var(--nn-space-3);
 }
 
-/* Title on the left, ‹ 1 / 4 › on the right */
-.friends__requests-head {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-}
-
-.friends__requests-head .friends__panel-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.friends__pager {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-}
+/* Title on the left, ‹ 1 / 4 › on the right: the theme's section head */
 
 /* Round arrow buttons, like the one on the friend cards */
 .friends__pager-btn {
@@ -371,11 +354,6 @@
   white-space: nowrap;
 }
 
-.friends__section-count {
-  font-size: 1.1rem;
-  font-weight: 400;
-  color: var(--nn-ink-muted);
-}
 
 .friends__empty {
   margin: 0;
@@ -929,11 +907,6 @@ label.friends__row-label {
     clip: rect(0, 0, 0, 0) !important;
     white-space: nowrap !important;
     border: 0 !important;
-  }
-
-  /* "Friend requests" and the pager on one line */
-  .friends__requests-head .nn-section-title__rule {
-    display: none;
   }
 
   .friends__card {

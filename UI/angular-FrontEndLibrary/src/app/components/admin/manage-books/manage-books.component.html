@@ -79,15 +79,15 @@
 <!-- 2. Books -->
 <section class="nn-panel nn-panel--framed nn-panel--titled mb-panel" aria-labelledby="books-h">
   <!-- The title's rule runs up to the sort control -->
-  <div class="mb-toolbar">
-    <h2 id="books-h" class="nn-section-title mb-toolbar__title">
+  <div class="nn-section-head">
+    <h2 id="books-h" class="nn-section-title">
       <i class="bi bi-journals" aria-hidden="true"></i>Books
       @if (page(); as p) {
-        <span class="nn-muted mb-count">({{ p.totalCount }})</span>
+        <span class="nn-section-title__count">({{ p.totalCount }})</span>
       }
       <span class="nn-section-title__rule" aria-hidden="true"></span>
     </h2>
-    <label class="mb-sort">
+    <label class="nn-section-head__action">
       <span class="nn-field-label">Sort by</span>
       <!-- Values are the backend's CatalogueSort names; anything else gets a 400 -->
       <select class="nn-select nn-select--plain" (change)="setFilter({ sort: $any($event.target).value })">
