@@ -12,7 +12,7 @@ import { ToastService } from '../../../Services/toast.service';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { WithdrawRequestService } from '../../../Services/withdraw-request.service';
 import { LendRequestDialogComponent } from './lend-request-dialog.component';
-import { LoanDialogComponent } from '../my-owned-books/loan-dialog.component';
+import { LoanDialogComponent } from '../../layout/loan-dialog/loan-dialog.component';
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
 import { isExtensionToAnswer } from '../../../Helpers/owned-books';
 import { DATE_AND_TITLE_SORTS } from '../../../Helpers/sort-options';

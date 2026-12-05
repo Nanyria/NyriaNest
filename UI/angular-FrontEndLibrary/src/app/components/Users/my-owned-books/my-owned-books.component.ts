@@ -22,7 +22,7 @@ import {
 } from '../../../Helpers/Enums/enum';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
-import { LoanDialogComponent, LoanDialogMode } from './loan-dialog.component';
+import { LoanDialogComponent, LoanDialogMode } from '../../layout/loan-dialog/loan-dialog.component';
 import { LostDialogComponent } from './lost-dialog.component';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
