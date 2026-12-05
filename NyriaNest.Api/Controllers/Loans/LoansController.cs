@@ -14,11 +14,11 @@ namespace NyriaNest.Api.Controllers.Loans
     [Authorize]
     [ApiController]
     [Route("api/UserActions")]
-    public class LoanController : ControllerBase
+    public class LoansController : ControllerBase
     {
         private readonly ILoanService _loans;
 
-        public LoanController(ILoanService loans)
+        public LoansController(ILoanService loans)
         {
             _loans = loans;
         }

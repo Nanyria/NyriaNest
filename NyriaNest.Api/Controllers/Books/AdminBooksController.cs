@@ -13,14 +13,15 @@ using System.Security.Claims;
 namespace NyriaNest.Api.Controllers.Books;
 
 [Authorize(Roles = Roles.SuperAdmin + "," + Roles.Admin)]
-[Route("api/[controller]")]
+// A fixed route: the class name no longer matches it
+[Route("api/Book")]
 [ApiController]
-public class BookController : ControllerBase
+public class AdminBooksController : ControllerBase
 {
     private readonly IBookService _bookService;
     private readonly ILoanService _loanService;
     private readonly ICoverImageService _covers;
-    public BookController(IBookService bookService, ILoanService loanService, ICoverImageService covers)
+    public AdminBooksController(IBookService bookService, ILoanService loanService, ICoverImageService covers)
     {
         _bookService = bookService;
         _loanService = loanService;

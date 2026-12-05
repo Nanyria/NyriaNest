@@ -11,7 +11,7 @@ using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 namespace NyriaNest.Api.Tests.Controllers.Books;
 
 /// <summary>
-/// #76: the BookController endpoints that returned the Book entity. For a book with
+/// #76: the AdminBooksController endpoints that returned the Book entity. For a book with
 /// reservations that looped (reservation → book → reservations …) and ended in a 500.
 /// - GET api/Book/{id} returns an EditBookDto: what the edit page reads, nothing more.
 /// - Set / clear admin status return true.

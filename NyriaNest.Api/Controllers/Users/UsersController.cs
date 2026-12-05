@@ -9,12 +9,13 @@ namespace NyriaNest.Api.Controllers.Users
 {
     [Authorize(Roles = Roles.SuperAdmin + "," + Roles.Admin)]
     [ApiController]
-    [Route("api/[controller]")]
-    public class UserController : ControllerBase
+    // A fixed route: the class name no longer matches it
+    [Route("api/User")]
+    public class UsersController : ControllerBase
     {
         private readonly IUserAdminService _users;
 
-        public UserController(IUserAdminService users)
+        public UsersController(IUserAdminService users)
         {
             _users = users;
         }

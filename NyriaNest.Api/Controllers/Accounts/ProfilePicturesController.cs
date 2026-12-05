@@ -10,12 +10,13 @@ namespace NyriaNest.Api.Controllers.Accounts
     /// </summary>
     [AllowAnonymous]
     [ApiController]
+    // The route keeps its old name: it is saved in users' ProfilePictureUrl
     [Route("api/avatars")]
-    public class AvatarsController : ControllerBase
+    public class ProfilePicturesController : ControllerBase
     {
         private readonly IProfilePictureService _profilePictures;
 
-        public AvatarsController(IProfilePictureService profilePictures)
+        public ProfilePicturesController(IProfilePictureService profilePictures)
         {
             _profilePictures = profilePictures;
         }
