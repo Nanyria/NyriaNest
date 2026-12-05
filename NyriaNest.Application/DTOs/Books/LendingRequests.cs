@@ -4,7 +4,7 @@ namespace NyriaNest.Application.DTOs.Books
 {
     /// <summary>
     /// The body of POST api/my/books/{id}/lend (#83). Exactly one borrower: a member's user id
-    /// or the name of someone without an account. Members are refused until friends exist (#85).
+    /// or the name of someone without an account. A user id is refused: friends borrow by asking (#85).
     /// The name is trimmed, then checked (not blank, at most 100), so it has no attributes here.
     /// LentOn is for recording a loan after the fact: today or earlier, today when left out.
     /// DueDate (#133): not before the lend date; the lend date + 1 month when left out.
