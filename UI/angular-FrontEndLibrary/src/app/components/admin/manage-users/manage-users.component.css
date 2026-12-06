@@ -6,9 +6,28 @@
   gap: var(--nn-page-gap);
 }
 
-/* The fields in the row being edited stay narrow enough for the table */
-.nn-table .nn-input,
-.nn-table .nn-select {
-  min-width: 8rem;
-  padding: 6px 10px;
+/* The name opens the details page */
+.mu-name {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mu-name:hover,
+.mu-name:focus-visible {
+  text-decoration: underline;
+}
+
+/* The email moves under the name on narrower screens, as Manage books' meta columns do */
+.mu-email-inline {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .mu-col-email {
+    display: none;
+  }
+
+  .mu-email-inline {
+    display: block;
+  }
 }

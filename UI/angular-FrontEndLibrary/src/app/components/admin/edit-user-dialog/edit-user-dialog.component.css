@@ -1,0 +1,38 @@
+/* The card comes from confirm-dialog.component.css; the fields as in the reason dialog */
+.eu__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+  width: 100%;
+  text-align: left;
+}
+
+.eu__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--nn-space-3);
+}
+
+.eu__field {
+  margin: 0;
+}
+
+.eu__field .nn-input,
+.eu__field .nn-select {
+  background-color: var(--nn-field);
+}
+
+.eu__hint {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+}
+
+.eu__hint.is-error {
+  color: var(--nn-accent);
+}
+
+@media (max-width: 480px) {
+  .eu__row {
+    grid-template-columns: 1fr;
+  }
+}

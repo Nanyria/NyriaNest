@@ -1,0 +1,77 @@
+<!-- The confirm dialog's card (its CSS is shared), with the user's fields -->
+<dialog
+  #dialog
+  class="confirm nn-panel--framed nn-compact"
+  aria-labelledby="edit-user-title"
+  (close)="onNativeClose()"
+  (click)="onClick($event)"
+>
+  <form class="confirm__body" novalidate [formGroup]="form" (ngSubmit)="save()">
+    <span class="confirm__seal" aria-hidden="true"><i class="bi bi-person-gear"></i></span>
+    <h2 id="edit-user-title" class="confirm__title">Edit {{ user().userName }}</h2>
+    <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
+
+    <div class="eu__fields">
+      <label class="nn-form-field eu__field">
+        <span class="nn-field-label">Username</span>
+        <input class="nn-input" formControlName="userName" autocomplete="off" [attr.aria-invalid]="invalid('userName')" />
+        @if (invalid('userName')) {
+          <span class="eu__hint is-error">Write a username.</span>
+        }
+      </label>
+
+      <div class="eu__row">
+        <label class="nn-form-field eu__field">
+          <span class="nn-field-label">First name</span>
+          <input class="nn-input" formControlName="firstName" autocomplete="off" />
+        </label>
+        <label class="nn-form-field eu__field">
+          <span class="nn-field-label">Last name</span>
+          <input class="nn-input" formControlName="lastName" autocomplete="off" />
+        </label>
+      </div>
+
+      <label class="nn-form-field eu__field">
+        <span class="nn-field-label">Email</span>
+        <input class="nn-input" type="email" formControlName="email" autocomplete="off" [attr.aria-invalid]="invalid('email')" />
+        @if (invalid('email')) {
+          <span class="eu__hint is-error">Write a valid email address.</span>
+        }
+      </label>
+
+      <label class="nn-form-field eu__field">
+        <span class="nn-field-label">Role</span>
+        <select class="nn-select nn-select--plain" formControlName="role">
+          @for (r of roles; track r.value) {
+            <option [value]="r.value">{{ r.label }}</option>
+          }
+        </select>
+        @if (!mayChangeRole()) {
+          <span class="eu__hint">
+            {{ caller().isSuperAdmin ? "You can't change your own role." : 'Only a SuperAdmin can change roles.' }}
+          </span>
+        }
+      </label>
+
+      <label class="nn-form-field eu__field">
+        <span class="nn-field-label">New password</span>
+        <input class="nn-input" type="password" formControlName="password" autocomplete="new-password"
+               [placeholder]="maySetPassword() ? 'Leave empty to keep it' : ''" />
+        @if (!maySetPassword()) {
+          <span class="eu__hint">Only a SuperAdmin can set another user's password.</span>
+        }
+      </label>
+    </div>
+
+    @if (error(); as message) {
+      <p class="nn-alert" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
+      </p>
+    }
+
+    <div class="confirm__actions">
+      <button type="button" class="nn-btn nn-btn--outline" [disabled]="saving()" (click)="close(null)">Cancel</button>
+      <button type="submit" class="nn-btn nn-btn--primary nn-btn--ornate" [disabled]="saving()">Save changes</button>
+    </div>
+  </form>
+</dialog>
