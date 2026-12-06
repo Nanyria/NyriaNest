@@ -14,12 +14,12 @@
     <button
       type="button"
       class="genre-card"
-      [class.is-active]="selectedGenre === genre.value"
-      [attr.aria-pressed]="selectedGenre === genre.value"
+      [class.is-active]="query().genre === genre.value"
+      [attr.aria-pressed]="query().genre === genre.value"
       [attr.data-genre]="genre.value"
       [style.--genre-tint]="genre.tint"
       [style.--genre-ink]="genre.ink"
-      (click)="onGenreSelected(selectedGenre === genre.value ? allGenres : genre.value)"
+      (click)="onGenreSelected(query().genre === genre.value ? allGenres : genre.value)"
     >
       <span class="genre-card__art" aria-hidden="true">
         @if (genre.image) {
@@ -104,7 +104,7 @@
         <label class="nn-select-field">
           <i class="bi bi-arrow-down-up"></i>
           <span class="visually-hidden">Sort by</span>
-          <select class="nn-select" [(ngModel)]="sortBy">
+          <select class="nn-select" [ngModel]="query().sort" (ngModelChange)="setSort($event)">
             @for (option of sortOptions; track option.value) {
               <option [ngValue]="option.value">{{ option.label }}</option>
             }
