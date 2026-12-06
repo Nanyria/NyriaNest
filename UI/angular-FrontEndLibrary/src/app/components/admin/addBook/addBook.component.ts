@@ -11,6 +11,7 @@ import { AuthService } from '../../../Services/auth.service';
 import { OTHER_REASON, REASON_MAX_LENGTH, REASON_PRESETS } from '../../layout/reason-dialog/reason-dialog.component';
 import { EditBookDto, SlimBookDto } from '../../../Models/interfaces';
 import { CoverError, prepareCoverImage } from '../../../Helpers/cover-image';
+import { EpubPickerComponent } from './epub-picker/epub-picker.component';
 import {
   BookArea,
   BookControlName,
@@ -22,7 +23,6 @@ import {
   bookFormValues,
   bookFormats,
   buildBookForm,
-  epubFileError,
   epubFileValidator,
   firstType,
   serverMessages,
@@ -46,9 +46,9 @@ type LoadState = 'loading' | 'error' | 'ready';
   selector: 'app-addbook',
   standalone: true,
   templateUrl: './addBook.component.html',
-  styleUrls: ['./addBook.component.css'],
+  styleUrls: ['./file-drop.css', './addBook.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule],
+  imports: [ReactiveFormsModule, RouterModule, EpubPickerComponent],
 })
 export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   addBookForm!: BookForm;
@@ -79,11 +79,6 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   storedEpubName: string | null = null;
   storedEpubSize: number | null = null;
   private storedBookType: BookTypeEnums | null = null;
-
-  // EPUB drop area
-  isDraggingEpub = false;
-  rejectedEpubName = '';
-  epubError = '';
 
   coverPreviewFailed = false;
 
@@ -138,8 +133,9 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     }
   }
 
-  // The EPUB is required for new e-books only; any other type drops the file.
-  // When editing, the details can be saved without one (the catalogue flags it).
+  // The EPUB is required for new e-books only; any other type drops the file
+  // (and the picker, with its error). When editing, the details can be saved
+  // without one (the catalogue flags it).
   private applyEpubRule(type: BookTypeEnums | null): void {
     const epub = this.addBookForm.controls.epubFile;
     if (type === BookTypeEnums.EBook) {
@@ -147,7 +143,6 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     } else {
       epub.clearValidators();
       epub.setValue(null);
-      this.clearEpubError();
     }
     epub.updateValueAndValidity();
   }
@@ -333,28 +328,7 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     return control.invalid && (control.dirty || control.touched);
   }
 
-  // ---------- EPUB file ----------
-
-  onEpubSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.takeEpub(input.files?.[0] ?? null);
-    input.value = ''; // lets the same file be picked again after Remove
-  }
-
-  onEpubDragOver(event: DragEvent): void {
-    event.preventDefault(); // required, otherwise the browser never fires drop
-    this.isDraggingEpub = true;
-  }
-
-  onEpubDragLeave(): void {
-    this.isDraggingEpub = false;
-  }
-
-  onEpubDrop(event: DragEvent): void {
-    event.preventDefault();
-    this.isDraggingEpub = false;
-    this.takeEpub(event.dataTransfer?.files?.[0] ?? null);
-  }
+  // ---------- Files ----------
 
   // A file dropped next to a drop area would make the browser open it and
   // throw the form away; outside the drop areas a drop does nothing instead
@@ -366,36 +340,6 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     if (event.dataTransfer && !target?.closest('.add-book__drop, .add-book__file')) {
       event.dataTransfer.dropEffect = 'none';
     }
-  }
-
-  removeEpub(): void {
-    this.addBookForm.controls.epubFile.setValue(null);
-    this.clearEpubError();
-  }
-
-  // Edit mode: nothing is deleted until the admin saves
-  setRemoveStoredEpub(remove: boolean): void {
-    this.addBookForm.patchValue({ removeStoredEpub: remove });
-    this.addBookForm.controls.removeStoredEpub.markAsDirty();
-  }
-
-  private takeEpub(file: File | null): void {
-    if (!file) return;
-    const error = epubFileError(file);
-    if (error) {
-      this.epubError = error;
-      this.rejectedEpubName = file.name;
-      this.addBookForm.controls.epubFile.setValue(null);
-      return;
-    }
-    this.clearEpubError();
-    this.addBookForm.controls.epubFile.setValue(file);
-    this.addBookForm.controls.epubFile.markAsDirty();
-  }
-
-  private clearEpubError(): void {
-    this.epubError = '';
-    this.rejectedEpubName = '';
   }
 
   // ---------- Cover image ----------
@@ -460,11 +404,6 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
 
   ngOnDestroy(): void {
     this.setCoverFilePreview(null);
-  }
-
-  formatSize(bytes: number): string {
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   }
 
   // ---------- Save ----------
