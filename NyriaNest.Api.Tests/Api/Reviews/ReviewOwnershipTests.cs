@@ -146,27 +146,5 @@ public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory
         reviewText = "Changed",
     };
 
-    private async Task<int> AddReviewAsync(string userId, int? rating = null)
-    {
-        var bookId = await factory.AddBookAsync();
-        return await factory.WithDbAsync(async db =>
-        {
-            var review = new ReviewItem
-            {
-                UserId = userId,
-                BookId = bookId,
-                ReviewHeader = "Original",
-                ReviewText = "Original text",
-                CreatedAt = DateTime.UtcNow,
-            };
-            db.ReviewItems.Add(review);
-            await db.SaveChangesAsync(Ct);
-            if (rating is int value)
-            {
-                db.RatingItems.Add(new RatingItem { ReviewItemId = review.Id, Rating = value, CreatedAt = DateTime.UtcNow });
-                await db.SaveChangesAsync(Ct);
-            }
-            return review.Id;
-        });
-    }
+    private Task<int> AddReviewAsync(string userId, int? rating = null) => factory.AddReviewAsync(userId, rating);
 }

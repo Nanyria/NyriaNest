@@ -85,6 +85,9 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the friend an admin cancelled their request, and why (#85, support). Doesn't save.</summary>
         void NotifyRequestCancelledByAdmin(string borrowerId, Book book, string reason);
 
+        /// <summary>An admin removed the author's review of the book, or only its rating, with a reason (#50).</summary>
+        void NotifyReviewRemovedByAdmin(string authorId, Book book, bool onlyTheRating, string reason);
+
         /// <summary>Tells the owner an admin cancelled a friend's request for their book, and why (#85, support). Doesn't save.</summary>
         void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerUserName, string reason);
 
@@ -308,6 +311,13 @@ namespace NyriaNest.Application.Notifications
             AddBookNotification(borrowerId, book,
                 $"An admin cancelled your request to borrow \"{book.Title}\". Reason: {reason}",
                 NotificationType.LoanRequestAnswered);
+
+        public void NotifyReviewRemovedByAdmin(string authorId, Book book, bool onlyTheRating, string reason) =>
+            AddBookNotification(authorId, book,
+                (onlyTheRating
+                    ? $"An admin removed your rating of \"{book.Title}\". Your review is still there."
+                    : $"An admin removed your review of \"{book.Title}\".") + $" Reason: {reason}",
+                NotificationType.ReviewRemovedByAdmin);
 
         public void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerUserName, string reason) =>
             NotifyOwner(book, $"An admin cancelled {borrowerUserName}'s request to borrow your book \"{book.Title}\". Reason: {reason}",

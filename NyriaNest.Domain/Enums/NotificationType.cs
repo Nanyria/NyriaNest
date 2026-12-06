@@ -72,5 +72,8 @@
         /// <summary>The owner (or an admin) approved or declined the user's request to extend a loan (#149).
         /// Leads to the user's loans.</summary>
         LoanExtensionAnswered = 19,
+
+        /// <summary>An admin removed the user's review, or only its rating, with a reason (#50).</summary>
+        ReviewRemovedByAdmin = 20,
     }
 }

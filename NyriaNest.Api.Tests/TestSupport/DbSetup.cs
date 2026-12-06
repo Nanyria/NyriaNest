@@ -48,6 +48,34 @@ public static class DbSetup
         await db.SaveChangesAsync(Ct);
     });
 
+    /// <summary>
+    /// A review by <paramref name="userId"/> (header "Original") on a new book, with a rating when
+    /// <paramref name="rating"/> is given. Returns the review's id.
+    /// </summary>
+    public static async Task<int> AddReviewAsync(this ApiFactory factory, string userId, int? rating = null)
+    {
+        var bookId = await factory.AddBookAsync();
+        return await factory.WithDbAsync(async db =>
+        {
+            var review = new ReviewItem
+            {
+                UserId = userId,
+                BookId = bookId,
+                ReviewHeader = "Original",
+                ReviewText = "Original text",
+                CreatedAt = DateTime.UtcNow,
+            };
+            db.ReviewItems.Add(review);
+            await db.SaveChangesAsync(Ct);
+            if (rating is int value)
+            {
+                db.RatingItems.Add(new RatingItem { ReviewItemId = review.Id, Rating = value, CreatedAt = DateTime.UtcNow });
+                await db.SaveChangesAsync(Ct);
+            }
+            return review.Id;
+        });
+    }
+
     /// <summary>The book on <paramref name="userId"/>'s reading list.</summary>
     public static Task AddFavoriteAsync(this ApiFactory factory, int bookId, string userId) => factory.WithDbAsync(async db =>
     {
