@@ -60,10 +60,13 @@ namespace NyriaNest.Api.Controllers.Users
         }
 
 
+        // #50: what the user did and the borrow requests they sent, newest first.
+        // type: loans, reservations or requests; left out, everything.
         [HttpGet("history/{userId}")]
-        public async Task<IActionResult> GetUserHistory([FromRoute] string userId)
+        public async Task<IActionResult> GetUserHistory([FromRoute] string userId,
+            [FromQuery] string? type = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
-            var response = await _users.GetUserHistoryAsync(userId);
+            var response = await _users.GetUserHistoryAsync(userId, type, page, pageSize);
             return StatusCode((int)response.StatusCode, response);
         }
     }

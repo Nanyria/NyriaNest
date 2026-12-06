@@ -19,7 +19,9 @@ namespace NyriaNest.Application.Users
         Task<APIResponse<UserDto>> GetUserByIdAsync(string userId);
         Task<APIResponse<List<UserDto>>> GetAllUsersAsync();
         Task<APIResponse<UserDto>> CreateAdminUserAsync(CreateAdminUserDto createAdminUserDto);
-        Task<APIResponse<List<StatusHistoryItem>>> GetUserHistoryAsync(string userId);
+        // #50: what the user did and the borrow requests they sent, newest first, one page at a time.
+        // type: null for everything, or "loans", "reservations" or "requests".
+        Task<APIResponse<PagedResult<UserActivityItemDto>>> GetUserHistoryAsync(string userId, string? type, int page, int pageSize);
     }
 
     public class UserAdminService : IUserAdminService
@@ -379,35 +381,113 @@ namespace NyriaNest.Application.Users
             return response;
         }
 
-        public async Task<APIResponse<List<StatusHistoryItem>>> GetUserHistoryAsync(string userId)
+        private const int MaxHistoryPageSize = 50;
+
+        public async Task<APIResponse<PagedResult<UserActivityItemDto>>> GetUserHistoryAsync(
+            string userId, string? type, int page, int pageSize)
         {
-            var response = new APIResponse<List<StatusHistoryItem>>
+            var response = new APIResponse<PagedResult<UserActivityItemDto>>
             {
                 IsSuccess = false,
                 StatusCode = HttpStatusCode.BadRequest
             };
-            var user = await _userRepo.GetByIdAsync<User>(userId);
-            if (user != null)
+            UserActivityType? only = null;
+            if (!string.IsNullOrWhiteSpace(type))
             {
-                response.IsSuccess = true;
-                response.StatusCode = HttpStatusCode.OK;
-                // Queried directly: GetByIdAsync doesn't load UserHistory (#121), and
-                // every other caller would load it for nothing
-                response.Result = await _dbContext.StatusHistoryItems
-                    .AsNoTracking()
-                    .Include(h => h.Book)
-                    .Where(h => h.UserId == userId)
-                    .OrderByDescending(h => h.Timestamp)
-                    .ToListAsync();
+                if (!Enum.TryParse<UserActivityType>(type, ignoreCase: true, out var parsed)
+                    || parsed == UserActivityType.Other || int.TryParse(type, out _))
+                {
+                    response.ErrorMessages.Add("Choose loans, reservations or requests, or leave the type out.");
+                    return response;
+                }
+                only = parsed;
             }
-            else
+            if (await _userRepo.GetByIdAsync<User>(userId) == null)
             {
                 response.ErrorMessages.Add("User not found.");
                 response.StatusCode = HttpStatusCode.NotFound;
+                return response;
             }
+            pageSize = Math.Clamp(pageSize, 1, MaxHistoryPageSize);
+            page = Math.Max(1, page);
+
+            // Queried directly: GetByIdAsync doesn't load UserHistory (#121). A history row carries
+            // whoever acted, so these are the things the user did; the requests they sent come from
+            // their own table. Both become one shape, so the database sorts and pages them together.
+            var history = _dbContext.StatusHistoryItems
+                .Where(h => h.UserId == userId)
+                .Select(h => new ActivityRow
+                {
+                    Type = h.BookStatus == BookStatusEnum.CheckedOut || h.BookStatus == BookStatusEnum.Returned
+                            || h.BookStatus == BookStatusEnum.Overdue ? UserActivityType.Loans
+                        : h.BookStatus == BookStatusEnum.Reserved ? UserActivityType.Reservations
+                        : UserActivityType.Other,
+                    Timestamp = h.Timestamp,
+                    BookId = h.BookId,
+                    BookTitle = h.Book.Title,
+                    Status = (int)h.BookStatus,
+                    Notes = h.Notes,
+                });
+            var requests = _dbContext.BorrowRequests
+                .Where(r => r.BorrowerId == userId)
+                .Select(r => new ActivityRow
+                {
+                    Type = UserActivityType.Requests,
+                    Timestamp = r.RequestedAt,
+                    BookId = r.BookId,
+                    BookTitle = r.Book.Title,
+                    Status = (int)r.Status,
+                    Notes = null,
+                });
+            // Filtered before the merge, so each part stays a plain query
+            var timeline = only switch
+            {
+                null => history.Concat(requests),
+                UserActivityType.Requests => requests,
+                _ => history.Where(h => h.Type == only),
+            };
+
+            var total = await timeline.CountAsync();
+            var rows = await timeline
+                .OrderByDescending(r => r.Timestamp)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            response.IsSuccess = true;
+            response.StatusCode = HttpStatusCode.OK;
+            response.Result = new PagedResult<UserActivityItemDto>
+            {
+                Items = rows.Select(ToActivityDto).ToList(),
+                TotalCount = total,
+                Page = page,
+                PageSize = pageSize,
+            };
             return response;
         }
 
+        // The shape both parts of the timeline share; status is the enum's number until after paging
+        private sealed class ActivityRow
+        {
+            public UserActivityType Type { get; init; }
+            public DateTime? Timestamp { get; init; }
+            public int BookId { get; init; }
+            public string BookTitle { get; init; } = "";
+            public int Status { get; init; }
+            public string? Notes { get; init; }
+        }
+
+        private static UserActivityItemDto ToActivityDto(ActivityRow row) => new()
+        {
+            Type = row.Type.ToString().ToLowerInvariant(),
+            Timestamp = row.Timestamp,
+            BookId = row.BookId,
+            BookTitle = row.BookTitle,
+            Status = row.Type == UserActivityType.Requests
+                ? ((BorrowRequestStatus)row.Status).ToString()
+                : ((BookStatusEnum)row.Status).ToString(),
+            Notes = row.Notes,
+        };
 
     }
 }
