@@ -151,23 +151,6 @@
   margin: 0;
 }
 
-/* ---------- Filter panel ("Refine your search") ---------- */
-/* Between the topbar and, on small screens, the bottom nav bar */
-.filter-backdrop {
-  position: fixed;
-  inset: var(--topbar-height, 84px) 0 var(--bottom-nav-total, 0px);
-  z-index: 21;
-}
-
-/* The card itself is the theme's nn-filter-panel; here, where it sits */
-.library-filters {
-  position: absolute;
-  top: 10px;
-  right: clamp(16px, 4vw, 72px);
-  width: min(420px, calc(100vw - 32px));
-  max-height: calc(100% - 20px);
-}
-
 @media (max-width: 600px) {
   .genre-card {
     width: 100px;

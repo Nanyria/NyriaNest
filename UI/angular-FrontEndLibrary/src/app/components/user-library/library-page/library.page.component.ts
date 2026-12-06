@@ -24,19 +24,14 @@ import { BookPopupComponent } from '../../books/book-popup/book-popup.component'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
-import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
-import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
+import { LibraryFilterPanelComponent, LibraryPanelFilters } from './filter-panel/library-filter-panel.component';
 import {
-  BookFormatFilter,
   FORMAT_FILTERS,
   LIBRARY_FILTERS,
   LIBRARY_SORT_OPTIONS,
-  LibraryFilter,
   LibrarySort,
   LibraryUrl,
-  RATING_FILTERS,
   STATUS_FILTERS,
-  StatusFilter,
   libraryFriends,
   mostReviewed,
   newArrivals,
@@ -58,8 +53,7 @@ import {
     BookCoverListComponent,
     BookPopupComponent,
     ScrollStripComponent,
-    FilterCardComponent,
-    FilterSectionComponent,
+    LibraryFilterPanelComponent,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -76,24 +70,12 @@ export class LibraryComponent implements AfterViewInit {
   viewMode: 'grid' | 'list' = 'grid';
   genresExpanded = false;
 
-  // The filter panel edits a draft that only takes effect on "Apply filters"
+  // The filter panel (app-library-filter-panel) edits a draft that only takes effect on "Apply filters"
   filtersOpen = false;
-  draft = {
-    genre: GenreEnums.All,
-    status: 'all' as StatusFilter,
-    library: 'all' as LibraryFilter,
-    format: 'all' as BookFormatFilter,
-    minimumRating: 0,
-    owner: '', // one friend, under "Friends' books"
-  };
-  // Which fold-out sections start open: decided when the panel opens (Genre, and any
-  // with a choice set), then left to the reader, so a click never folds one away
-  openSections = { genre: true, format: false, rating: false, library: false, status: false };
 
   readonly libraryFilters = LIBRARY_FILTERS;
   readonly statusFilters = STATUS_FILTERS;
   readonly formatFilters = FORMAT_FILTERS;
-  readonly ratingFilters = RATING_FILTERS;
   readonly sortOptions = LIBRARY_SORT_OPTIONS;
   // One illustrated card per genre ("All" is the header link, not a card)
   genreCards = realGenres.map((g) => ({
@@ -105,7 +87,6 @@ export class LibraryComponent implements AfterViewInit {
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;
-  @ViewChild('filterGenreStrip') filterGenreStrip?: ScrollStripComponent;
   // The book popup (app-book-popup) is open while a book is selected
   selectedBook: LibraryBook | null = null;
   isSuperAdmin: boolean = false;
@@ -256,63 +237,10 @@ export class LibraryComponent implements AfterViewInit {
   /** The friends whose books are in the library (shared with me), A → Z, with their picture */
   readonly friendOptions = computed(() => libraryFriends(this.books()));
 
-  // What a closed section says is chosen
-  get genreSummary(): string {
-    return this.draft.genre === GenreEnums.All ? 'Any genre' : GenreDisplayNames[this.draft.genre];
-  }
-  get formatSummary(): string {
-    return this.formatFilters.find((f) => f.value === this.draft.format)?.label ?? 'Any format';
-  }
-  get ratingSummary(): string {
-    return this.ratingLabel(this.draft.minimumRating);
-  }
-  get librarySummary(): string {
-    const library = this.libraryFilters.find((f) => f.value === this.draft.library)!.label;
-    return this.draft.owner ? `${library} · ${this.draft.owner}` : library;
-  }
-  get statusSummary(): string {
-    return this.draft.status === 'all'
-      ? 'Any availability'
-      : this.statusFilters.find((f) => f.value === this.draft.status)!.label;
-  }
-
-  ratingLabel(rating: number): string {
-    return rating === 0 ? 'Any rating' : rating === 5 ? '5 stars' : `${rating}+ stars`;
-  }
-
-  setDraftLibrary(library: LibraryFilter) {
-    this.draft.library = library;
-    if (library !== 'friends') this.draft.owner = '';
-  }
-
-  // Click a friend to see only their books, again to see all friends' books
-  toggleDraftOwner(name: string) {
-    this.draft.owner = this.draft.owner === name ? '' : name;
-  }
-
+  // The panel is created on open, so it starts from the filters in effect
   openFilters() {
-    const q = this.query();
-    this.draft = {
-      genre: q.genre,
-      status: q.status,
-      library: q.library,
-      format: q.format,
-      minimumRating: q.minimumRating,
-      owner: q.owner,
-    };
-    this.openSections = {
-      genre: true,
-      format: this.draft.format !== 'all',
-      rating: this.draft.minimumRating !== 0,
-      library: this.draft.library !== 'all',
-      status: this.draft.status !== 'all',
-    };
     this.filtersOpen = true;
     this.libraryUi.filtersOpen.set(true);
-    // The genre row scrolls sideways: once the panel is drawn, bring the chosen genre into view
-    if (this.draft.genre !== GenreEnums.All) {
-      setTimeout(() => this.filterGenreStrip?.centerOn(`[data-genre="${this.draft.genre}"]`));
-    }
   }
 
   closeFilters() {
@@ -320,28 +248,8 @@ export class LibraryComponent implements AfterViewInit {
     this.libraryUi.filtersOpen.set(false);
   }
 
-  resetDraftFilters() {
-    this.draft = {
-      genre: GenreEnums.All,
-      status: 'all',
-      library: 'all',
-      format: 'all',
-      minimumRating: 0,
-      owner: '',
-    };
-  }
-
-  applyFilters() {
-    const d = this.draft;
-    this.setQuery({
-      genre: d.genre,
-      status: d.status,
-      library: d.library,
-      // One friend's books only under Friends' books
-      owner: d.library === 'friends' ? d.owner : '',
-      format: d.format,
-      minimumRating: d.minimumRating,
-    });
+  applyFilters(filters: LibraryPanelFilters) {
+    this.setQuery(filters);
     this.closeFilters();
   }
 
