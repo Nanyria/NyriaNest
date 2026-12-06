@@ -1,13 +1,12 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ElementRef, HostListener, inject } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { BookService } from '../../../Services/book.services';
+import { BookEditorService, FileUpload } from '../../../Services/book-editor.service';
 import { HasUnsavedChanges } from '../../../Services/unsaved-changes.guard';
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
-import { MyBooksService } from '../../../Services/my-books.service';
 import { AuthService } from '../../../Services/auth.service';
 import { OTHER_REASON, REASON_MAX_LENGTH, REASON_PRESETS } from '../../layout/reason-dialog/reason-dialog.component';
 import { EditBookDto, SlimBookDto } from '../../../Models/interfaces';
@@ -40,9 +39,6 @@ import {
 } from '../../../Helpers/Enums/enum';
 
 type LoadState = 'loading' | 'error' | 'ready';
-
-// A file request made after the details are saved
-type FileUpload = { what: 'epub' | 'cover'; request: Observable<unknown> };
 
 // One page for adding and editing, for own books and admins alike; the route decides:
 // /my/owned-books/add, /my/owned-books/:id/edit, /admin/manage-books/add, /admin/manage-books/:id/edit
@@ -110,8 +106,7 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   private myId = inject(AuthService).getUserId();
 
   constructor(
-    private bookService: BookService,
-    private myBooks: MyBooksService,
+    private editor: BookEditorService,
     private router: Router,
     private route: ActivatedRoute,
     private toast: ToastService,
@@ -191,9 +186,7 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
 
   private loadBook(id: string): void {
     this.loadState = 'loading';
-    const request: Observable<{ isSuccess: boolean; result: Omit<EditBookDto, 'bookId'> }> =
-      this.area === 'my' ? this.myBooks.get(Number(id)) : this.bookService.getBookById(id);
-    request.subscribe({
+    this.editor.load(this.area, id).subscribe({
       next: (res) => (res.isSuccess ? this.fillForm(res.result) : (this.loadState = 'error')),
       error: () => (this.loadState = 'error'),
     });
@@ -513,12 +506,8 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
       return;
     }
 
-    // Own books are physical (OWNER_EBOOKS); the admin side adds shared e-books.
-    // Both answer with the new book's id, which the cover upload needs.
-    const request: Observable<{ result: number }> =
-      this.area === 'my' ? this.myBooks.add(book) : this.bookService.addEbook(book, this.epubFile!);
-
-    request.subscribe({
+    // The new book's id is needed for the cover upload
+    this.editor.add(this.area, book, this.epubFile).subscribe({
       next: (res) => this.afterAdd(String(res.result), book.title),
       error: (err) => this.showServerErrors(err, 'The book could not be saved.'),
     });
@@ -539,11 +528,7 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   // The details and the file are separate requests: details first, then the
   // files (EPUB, cover). If only a file fails, the details stay saved and the page says so.
   private saveChanges(id: string, book: SlimBookDto): void {
-    const request: Observable<unknown> =
-      this.area === 'my'
-        ? this.myBooks.update(Number(id), book)
-        : this.bookService.updateBook(id, book, this.needsReason ? this.reason : undefined);
-    request.subscribe({
+    this.editor.update(this.area, id, book, this.needsReason ? this.reason : undefined).subscribe({
       next: () => {
         // The API drops the file when an e-book becomes another type
         this.storedBookType = book.bookType ?? null;
@@ -556,7 +541,7 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
         const cover = this.coverRequest(id);
         if (cover) uploads.push({ what: 'cover', request: cover });
 
-        this.runUploads(uploads, (failed) => {
+        this.editor.runUploads(uploads).subscribe((failed) => {
           if (!failed.length) {
             this.finish(`"${book.title}" was saved.`);
             return;
@@ -586,7 +571,7 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   private afterAdd(id: string, title: string): void {
     const cover = this.coverRequest(id);
     const uploads: FileUpload[] = cover ? [{ what: 'cover', request: cover }] : [];
-    this.runUploads(uploads, (failed) => {
+    this.editor.runUploads(uploads).subscribe((failed) => {
       this.finish(`"${title}" was added.`);
       if (failed.length) {
         this.toast.error(
@@ -596,32 +581,12 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     });
   }
 
-  // Runs every upload, even when one fails, then hands over the ones that failed
-  private runUploads(uploads: FileUpload[], done: (failed: { what: FileUpload['what']; error: unknown }[]) => void): void {
-    if (!uploads.length) {
-      done([]);
-      return;
-    }
-    forkJoin(
-      uploads.map((u) =>
-        u.request.pipe(
-          map(() => null),
-          catchError((error) => of({ what: u.what, error })),
-        ),
-      ),
-    ).subscribe((results) => done(results.filter((r) => r !== null)));
-  }
-
-  // The picked picture, to the endpoint for the area. On success the book has the
-  // new cover, so a second save (after another file failed) doesn't send it again.
+  // The picked picture. On success the book has the new cover, so a second
+  // save (after another file failed) doesn't send it again.
   private coverRequest(id: string): Observable<unknown> | null {
     const cover = this.coverFile;
     if (!cover) return null;
-    const request: Observable<{ result: string }> =
-      this.area === 'my'
-        ? this.myBooks.uploadCover(Number(id), cover.blob, cover.fileName)
-        : this.bookService.uploadCover(id, cover.blob, cover.fileName);
-    return request.pipe(
+    return this.editor.uploadCover(this.area, id, cover).pipe(
       map((res) => {
         this.storedCoverUrl = res.result;
         this.removeCoverFile();
@@ -632,11 +597,11 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   }
 
   // A new file replaces the stored one; otherwise a removed file is deleted.
-  // Only shared e-books have files (own books are physical).
+  // Only shared e-books have files: own books are physical until #80.
   private epubRequest(id: string): Observable<unknown> | null {
     if (!this.isEbook || this.area === 'my') return null;
-    if (this.epubFile) return this.bookService.uploadEpub(id, this.epubFile);
-    if (this.hasStoredEpub && this.removeStoredEpub) return this.bookService.deleteEpub(id);
+    if (this.epubFile) return this.editor.uploadEpub(this.area, id, this.epubFile);
+    if (this.hasStoredEpub && this.removeStoredEpub) return this.editor.deleteEpub(this.area, id);
     return null;
   }
 
