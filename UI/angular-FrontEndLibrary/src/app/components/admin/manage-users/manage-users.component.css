@@ -6,12 +6,6 @@
   gap: var(--nn-page-gap);
 }
 
-.mu-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
 /* The fields in the row being edited stay narrow enough for the table */
 .nn-table .nn-input,
 .nn-table .nn-select {

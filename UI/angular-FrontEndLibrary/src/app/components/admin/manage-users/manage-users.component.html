@@ -42,7 +42,7 @@
                 </select>
               </td>
               <td>
-                <div class="mu-actions">
+                <div class="nn-table__actions">
                   <button type="button" class="nn-btn nn-btn--primary nn-btn--icon" (click)="saveUser(editUser)" aria-label="Save changes">
                     <i class="bi bi-floppy" aria-hidden="true"></i>
                   </button>
@@ -63,7 +63,7 @@
               <td>{{ user.email }}</td>
               <td>{{ getRoleLabel(user.role) }}</td>
               <td>
-                <div class="mu-actions">
+                <div class="nn-table__actions">
                   <button type="button" class="nn-btn nn-btn--outline nn-btn--icon" (click)="populateForm(user)" [attr.aria-label]="'Edit ' + user.userName">
                     <i class="bi bi-pen" aria-hidden="true"></i>
                   </button>

@@ -106,22 +106,6 @@
   color: #5a3d72;
 }
 
-.mb-detail {
-  font-size: 0.85rem;
-  color: var(--nn-ink-muted);
-  margin-top: 3px;
-}
-
-.mb-detail.is-overdue {
-  color: var(--nn-accent);
-}
-
-.mb-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
 /* ---------- Narrower screens: fold genre/type into the book cell ---------- */
 .mb-meta-inline {
   display: none;
@@ -145,13 +129,5 @@
      book cell; beat the theme's display: block */
   .nn-table td.mb-col-meta {
     display: none;
-  }
-
-  .mb-cell-status { grid-column: 1; grid-row: 2; }
-
-  .mb-cell-actions {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: center;
   }
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, combineLatest, firstValueFrom, forkJoin, of } from 'rxjs';
@@ -16,6 +17,7 @@ import { LoanDialogComponent } from '../../layout/loan-dialog/loan-dialog.compon
 import { formatDay, formatMoment } from '../../../Helpers/loan-dates';
 import { isExtensionToAnswer } from '../../../Helpers/owned-books';
 import { DATE_AND_TITLE_SORTS } from '../../../Helpers/sort-options';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef } from '../../layout/filter-bar/filter-bar.component';
 import {
   DEFAULT_REQUEST_SORT,
@@ -68,7 +70,7 @@ const resultOf = <T,>(res: ApiResponse<T[]>): T[] => {
   templateUrl: './my-requests.component.html',
   styleUrls: ['./my-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent, LendRequestDialogComponent, LoanDialogComponent],
+  imports: [RouterLink, NgTemplateOutlet, FilterBarComponent, LendRequestDialogComponent, LoanDialogComponent, MenuDirective],
   host: { class: 'nn-compact' }, // the filter bar's search box as on Loans and Owned books
 })
 export class MyRequestsComponent {
@@ -210,7 +212,13 @@ export class MyRequestsComponent {
   /** The Friend column: who asks me, who I asked, or the shared library */
   friendText(r: RequestRow): string {
     if (isReceived(r)) return `from ${r.friend}`;
-    return r.friend ? `to ${r.friend}` : 'Shared library';
+    return r.friend || 'Shared library';
+  }
+
+  /** A friend's book I have: the status line already names them ("anna chooses when
+   *  it's back"), so a phone card leaves out the Friend line */
+  friendInStatus(r: RequestRow): boolean {
+    return r.kind === 'reservation' && !!r.friend;
   }
 
   // Received: Wants to borrow / Extension. Sent: a shared-library book is reserved in the old
@@ -224,7 +232,8 @@ export class MyRequestsComponent {
   statusDetail(r: RequestRow): string {
     if (r.kind === 'incoming') return '';
     if (r.kind === 'extension') return `until ${formatDay(r.extension?.until)}`;
-    if (r.kind === 'request') return `waiting for ${r.friend} to answer`;
+    // A sent request: the Friend column (a line of its own on phones) says who
+    if (r.kind === 'request') return '';
     const back = r.expectedBack ? `, expected back ${formatDay(r.expectedBack)}` : '';
     return r.friend
       ? `lent out${back} · ${r.friend} chooses when it's back`

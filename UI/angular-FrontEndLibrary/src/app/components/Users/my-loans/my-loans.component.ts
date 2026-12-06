@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
@@ -7,6 +8,7 @@ import { MyLoan, PastLoan } from '../../../Models/interfaces';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { ToastService } from '../../../Services/toast.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { ReportReturnDialogComponent } from './report-return-dialog.component';
 import { ExtendLoanDialogComponent } from './extend-loan-dialog.component';
@@ -64,7 +66,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   templateUrl: './my-loans.component.html',
   styleUrls: ['./my-loans.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent],
+  imports: [RouterLink, NgTemplateOutlet, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent, MenuDirective],
   host: { class: 'nn-compact' },
 })
 export class MyLoansComponent {

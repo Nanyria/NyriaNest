@@ -1942,8 +1942,12 @@ button.nn-stat[aria-pressed='true'] {
      <div class="nn-table-wrap"><table class="nn-table"> … <tr class="nn-table__row">
      <td><div class="nn-table__book"><img class="nn-cover nn-table__cover"> <div>
        <div class="nn-table__title"> <div class="nn-table__author"> …
+   In other cells: nn-table__detail (grey line under the text) and
+   nn-table__actions (the row's buttons, at the right).
    On phones each nn-table__row becomes a small card: two columns, the first cell
-   (the book) across the top. Each page places its other cells itself. */
+   (the book) across the top. Each page places its other cells itself, or puts
+   nn-table__cell-status and nn-table__cell-actions on two cells: status under the
+   book, buttons beside it. */
 
 /* position: relative keeps absolutely positioned children (e.g. the
    visually-hidden "Actions" header) inside the scroll area; without it they
@@ -1994,6 +1998,57 @@ button.nn-stat[aria-pressed='true'] {
   color: var(--nn-ink);
 }
 
+/* A small grey line under a cell's main text (a status's date, a due date);
+   is-overdue makes it red */
+.nn-table__detail {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  margin-top: 3px;
+}
+
+.nn-table__detail.is-overdue {
+  color: var(--nn-accent);
+}
+
+/* A row's buttons, side by side at the right */
+.nn-table__actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Optional: the row's actions as buttons on wide screens and in a ⋮ menu on phones
+   (My loans, My requests). The page renders the same actions in both:
+     <div class="nn-table__buttons">…nn-btn buttons…</div>
+     <div class="nn-table__menu"><button ⋮> <div class="nn-menu nn-panel" popover>…</div></div> */
+.nn-table__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--nn-space-2);
+}
+
+.nn-table__buttons .nn-btn {
+  white-space: nowrap;
+}
+
+.nn-table__menu {
+  display: none;
+  justify-content: flex-end;
+}
+
+/* Optional: a small cell such as an owner or a date; on phones it gets its own
+   grey line. nn-table__cell-date also keeps a date on one line. */
+.nn-table__cell-date {
+  white-space: nowrap;
+}
+
+/* The column header says it on wide screens; on a phone the line needs the word
+   ("Due 3 Dec"): <span class="nn-table__label">Due </span> */
+.nn-table__label {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .nn-table,
   .nn-table tbody,
@@ -2025,6 +2080,71 @@ button.nn-stat[aria-pressed='true'] {
 
   .nn-table__row td:first-child {
     grid-column: 1 / -1;
+  }
+
+  /* Optional: the status cell under the book on the left, the buttons beside it on
+     the right (Manage books, My owned books) */
+  .nn-table__cell-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .nn-table__cell-actions {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  /* No actions on this row: no empty gap in the card */
+  .nn-table__cell-actions:empty {
+    display: none;
+  }
+
+  .nn-table__buttons {
+    display: none;
+  }
+
+  .nn-table__menu {
+    display: flex;
+  }
+
+  /* With owner and date lines (My loans, My requests): the buttons on the card's
+     last line, at the right, instead of beside the status */
+  .nn-table__cell-actions--last {
+    grid-row: auto;
+    align-self: end;
+  }
+
+  /* The button is taller than a line: the cell itself takes no height, and the
+     button grows upward from the last line's bottom into the empty right column,
+     so it doesn't stretch the last line or reach below it */
+  .nn-table td.nn-table__cell-actions--last:not(:empty) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 0;
+  }
+
+  .nn-table__cell-actions--last > * {
+    flex-shrink: 0;
+  }
+
+  /* Owners and dates: each on its own grey line under the status, in the left
+     column, so an nn-table__cell-actions--last can sit beside the last one */
+  .nn-table__cell-meta,
+  .nn-table__cell-date {
+    grid-column: 1;
+    font-size: 0.85rem;
+    color: var(--nn-ink-muted);
+  }
+
+  .nn-table__label {
+    display: inline;
+  }
+
+  /* A cell the card doesn't need, e.g. a friend the status line already names */
+  .nn-table td.nn-table__wide-only {
+    display: none;
   }
 }
 

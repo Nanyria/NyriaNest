@@ -94,18 +94,18 @@
                     </div>
                   </div>
                 </td>
-                <td class="mr-cell-owner">
-                  <span class="mr-since-label">Owner </span>{{ r.owner }}
+                <td class="nn-table__cell-meta">
+                  <span class="nn-table__label">Owner </span>{{ r.owner }}
                 </td>
-                <td class="mr-cell-status">
+                <td class="nn-table__cell-status">
                   <span class="nn-tag" [class]="t.cls">{{ t.text }}</span>
-                  <div class="mr-detail">{{ t.detail(r.owner) }}</div>
+                  <div class="nn-table__detail">{{ t.detail(r.owner) }}</div>
                 </td>
-                <td class="mr-cell-since">
-                  <span class="mr-since-label">Asked </span>{{ formatMoment(r.askedAt) }}
+                <td class="nn-table__cell-date">
+                  <span class="nn-table__label">Asked </span>{{ formatMoment(r.askedAt) }}
                 </td>
-                <td class="mr-cell-since">
-                  <span class="mr-since-label">Answered </span>{{ formatMoment(r.answeredAt) }}
+                <td class="nn-table__cell-date">
+                  <span class="nn-table__label">Answered </span>{{ formatMoment(r.answeredAt) }}
                 </td>
               </tr>
             }
@@ -176,77 +176,42 @@
                 </div>
               </div>
             </td>
-            <td class="mr-cell-owner">{{ friendText(r) }}</td>
-            <td class="mr-cell-status">
+            <td class="nn-table__cell-meta" [class.nn-table__wide-only]="friendInStatus(r)">{{ friendText(r) }}</td>
+            <td class="nn-table__cell-status">
               <span class="nn-tag nn-tag--reserved">{{ tagLabel(r) }}</span>
               @if (statusDetail(r); as detail) {
-                <div class="mr-detail">{{ detail }}</div>
+                <div class="nn-table__detail">{{ detail }}</div>
               }
               @if (r.extension; as e) {
-                <div class="mr-detail">due {{ formatDay(e.due) }}@if (e.waiting.length) { · Waiting: {{ e.waiting.join(', ') }}}</div>
+                <div class="nn-table__detail">due {{ formatDay(e.due) }}@if (e.waiting.length) { · Waiting: {{ e.waiting.join(', ') }}}</div>
               }
             </td>
-            <td class="mr-cell-since">
+            <td class="nn-table__cell-date">
               @if (r.waitingSince) {
-                <span class="mr-since-label">Waiting since </span>{{ formatMoment(r.waitingSince) }}
+                <span class="nn-table__label">Waiting since </span>{{ formatMoment(r.waitingSince) }}
               } @else {
                 <span class="nn-muted" aria-label="No date">—</span>
               }
             </td>
-            <td class="mr-cell-actions">
-              <!-- Received (#153): Lend / Decline a borrow request, Approve / Decline an extension -->
-              @if (r.kind === 'incoming') {
-                <div class="mr-buttons">
-                  <button
-                    type="button"
-                    class="nn-btn nn-btn--primary"
-                    [disabled]="busy() === r"
-                    [attr.aria-label]="'Lend ' + r.title + ' to ' + r.friend"
-                    (click)="lend(r)"
-                  >
-                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend to {{ r.friend }}
-                  </button>
-                  <button
-                    type="button"
-                    class="nn-btn nn-btn--outline"
-                    [disabled]="busy() === r"
-                    [attr.aria-label]="'Decline ' + r.friend + '\'s request for ' + r.title"
-                    (click)="decline(r)"
-                  >
-                    <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
-                  </button>
-                </div>
-              } @else if (r.kind === 'extension') {
-                <div class="mr-buttons">
-                  <button
-                    type="button"
-                    class="nn-btn nn-btn--primary"
-                    [disabled]="busy() === r"
-                    [attr.aria-label]="'Approve ' + r.friend + '\'s extension for ' + r.title"
-                    (click)="approve(r)"
-                  >
-                    <i class="bi bi-calendar-check" aria-hidden="true"></i> Approve
-                  </button>
-                  <button
-                    type="button"
-                    class="nn-btn nn-btn--outline"
-                    [disabled]="busy() === r"
-                    [attr.aria-label]="'Decline ' + r.friend + '\'s extension for ' + r.title"
-                    (click)="declineExtension(r)"
-                  >
-                    <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
-                  </button>
-                </div>
-              } @else {
+            <!-- Buttons on wide screens, the same actions in a ⋮ menu on phones -->
+            <td class="nn-table__cell-actions nn-table__cell-actions--last">
+              <div class="nn-table__buttons">
+                <ng-container *ngTemplateOutlet="requestActions; context: { $implicit: r, inMenu: false }" />
+              </div>
+              <div class="nn-table__menu">
                 <button
+                  #menuButton
                   type="button"
-                  class="nn-btn nn-btn--outline"
-                  [attr.aria-label]="'Withdraw request for ' + r.title"
-                  (click)="withdraw(r)"
+                  class="nn-btn nn-btn--outline nn-btn--icon"
+                  [attr.popovertarget]="'mr-menu-' + r.kind + r.id"
+                  [attr.aria-label]="'Actions for ' + r.title"
                 >
-                  <i class="bi bi-x-circle" aria-hidden="true"></i> Withdraw
+                  <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                 </button>
-              }
+                <div class="nn-menu nn-panel" popover [id]="'mr-menu-' + r.kind + r.id" [nnMenu]="menuButton">
+                  <ng-container *ngTemplateOutlet="requestActions; context: { $implicit: r, inMenu: true }" />
+                </div>
+              </div>
             </td>
           </tr>
         }
@@ -256,6 +221,59 @@
   }
 }
 }
+
+<!-- A request's actions, as nn-btn buttons in the row or as items in its ⋮ menu.
+     Received (#153): Lend / Decline a borrow request, Approve / Decline an extension -->
+<ng-template #requestActions let-r let-inMenu="inMenu">
+  @if (r.kind === 'incoming') {
+    <button
+      type="button"
+      [class]="inMenu ? '' : 'nn-btn nn-btn--primary'"
+      [disabled]="busy() === r"
+      [attr.aria-label]="'Lend ' + r.title + ' to ' + r.friend"
+      (click)="lend(r)"
+    >
+      <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend to {{ r.friend }}
+    </button>
+    <button
+      type="button"
+      [class]="inMenu ? '' : 'nn-btn nn-btn--outline'"
+      [disabled]="busy() === r"
+      [attr.aria-label]="'Decline ' + r.friend + '\'s request for ' + r.title"
+      (click)="decline(r)"
+    >
+      <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
+    </button>
+  } @else if (r.kind === 'extension') {
+    <button
+      type="button"
+      [class]="inMenu ? '' : 'nn-btn nn-btn--primary'"
+      [disabled]="busy() === r"
+      [attr.aria-label]="'Approve ' + r.friend + '\'s extension for ' + r.title"
+      (click)="approve(r)"
+    >
+      <i class="bi bi-calendar-check" aria-hidden="true"></i> Approve
+    </button>
+    <button
+      type="button"
+      [class]="inMenu ? '' : 'nn-btn nn-btn--outline'"
+      [disabled]="busy() === r"
+      [attr.aria-label]="'Decline ' + r.friend + '\'s extension for ' + r.title"
+      (click)="declineExtension(r)"
+    >
+      <i class="bi bi-x-circle" aria-hidden="true"></i> Decline
+    </button>
+  } @else {
+    <button
+      type="button"
+      [class]="inMenu ? '' : 'nn-btn nn-btn--outline'"
+      [attr.aria-label]="'Withdraw request for ' + r.title"
+      (click)="withdraw(r)"
+    >
+      <i class="bi bi-x-circle" aria-hidden="true"></i> Withdraw
+    </button>
+  }
+</ng-template>
 
 @if (lending(); as r) {
   <!-- A modal dialog: the due date, and who keeps waiting -->

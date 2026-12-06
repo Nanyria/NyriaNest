@@ -28,22 +28,6 @@
 /* ---------- Table ---------- */
 /* The table, book cell and phone cards are the theme's nn-table */
 
-.ob-detail {
-  font-size: 0.85rem;
-  color: var(--nn-ink-muted);
-  margin-top: 3px;
-}
-
-.ob-detail.is-overdue {
-  color: var(--nn-accent);
-}
-
-.ob-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
 /* ---------- History under a row ---------- */
 .ob-history-row td {
   border-top: none;
@@ -134,14 +118,6 @@
   /* A dash says nothing on a card */
   .nn-table td.ob-col-reading {
     display: none;
-  }
-
-  .ob-cell-status { grid-column: 1; grid-row: 2; }
-
-  .ob-cell-actions {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: center;
   }
 
   .ob-history-row {
