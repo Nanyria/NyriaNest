@@ -130,6 +130,21 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task GetUserById_LeavesOutTheReadingList()
+    {
+        // #63: the reading list is the user's private list, so an admin doesn't see it
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var target = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync();
+        await factory.AddFavoriteAsync(bookId, target.Id);
+
+        var response = await admin.GetAsync($"api/User/{target.Id}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ResultOf(response)).GetProperty("readList").GetArrayLength().Should().Be(0);
+    }
+
     // ---- a user's history ----
 
     [Fact]

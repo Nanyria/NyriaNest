@@ -17,6 +17,7 @@ namespace NyriaNest.Application.Users
         Task<APIResponse<UserDto>> DeleteUserAsync(bool callerIsSuperAdmin, string userId);
         Task<APIResponse<UserDto>> UpdateUserAsAdminAsync(string callerId, bool callerIsSuperAdmin, string userId, UpdateUserAsAdminDto userToUpdate);
         Task<APIResponse<UserDto>> GetUserByIdAsync(string userId);
+        Task<APIResponse<UserDto>> GetUserForAdminAsync(string userId);
         Task<APIResponse<List<UserDto>>> GetAllUsersAsync();
         Task<APIResponse<UserDto>> CreateAdminUserAsync(CreateAdminUserDto createAdminUserDto);
         // #50: what the user did and the borrow requests they sent, newest first, one page at a time.
@@ -348,6 +349,16 @@ namespace NyriaNest.Application.Users
             }
             return response;
         }
+
+        // #63: what an admin sees of a user. The reading list is the user's private list, so it's
+        // left out here; the user's own profile (GetUserByIdAsync, via "me") keeps it.
+        public async Task<APIResponse<UserDto>> GetUserForAdminAsync(string userId)
+        {
+            var response = await GetUserByIdAsync(userId);
+            response.Result?.ReadList.Clear();
+            return response;
+        }
+
         // DTOs, never the Identity users themselves: those carry PasswordHash and SecurityStamp
         public async Task<APIResponse<List<UserDto>>> GetAllUsersAsync()
         {
