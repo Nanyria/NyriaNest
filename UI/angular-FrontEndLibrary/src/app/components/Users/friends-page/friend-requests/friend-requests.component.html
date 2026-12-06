@@ -2,7 +2,7 @@
      wait for my answer) and Sent filter the requests (?view=); a pressed card again = All.
      Beside them the round Add friend button, which opens the search for people. Then the requests, two per row like
      the friend cards: received first, then the ones I sent. -->
-<section aria-labelledby="requests-h">
+<section class="nn-stack nn-stack--tight" aria-labelledby="requests-h">
   @let shown = shownRows;
   @let c = counts();
   @let v = view();
@@ -47,7 +47,7 @@
         @if (row.received) {
           <li class="friends__request friends__request--received">
             <img
-              class="friends__avatar friends__avatar--small"
+              class="nn-avatar nn-avatar--small"
               [src]="request.friendProfilePictureUrl || defaultPicture"
               (error)="onAvatarError($event)"
               alt=""

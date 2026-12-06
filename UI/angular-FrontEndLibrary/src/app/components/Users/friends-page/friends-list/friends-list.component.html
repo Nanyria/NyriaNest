@@ -1,6 +1,6 @@
 @let o = overview!;
 
-<section aria-labelledby="friends-h">
+<section class="nn-stack nn-stack--tight" aria-labelledby="friends-h">
   @let shown = shownFriends();
   <h2 id="friends-h" class="nn-section-title">
     <i class="bi bi-people" aria-hidden="true"></i>Your friends
@@ -91,7 +91,7 @@
         <li class="friends__card">
           <div class="friends__who">
             <img
-              class="friends__avatar friends__avatar--large"
+              class="nn-avatar friends__avatar--large"
               [src]="friend.friendProfilePictureUrl || defaultPicture"
               (error)="onAvatarError($event)"
               alt=""

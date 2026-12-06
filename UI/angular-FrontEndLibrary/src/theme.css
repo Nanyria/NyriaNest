@@ -1430,6 +1430,23 @@ dialog.nn-panel--framed {
   transform: translate(-50%, 0);
 }
 
+/* ---------- Avatar ----------
+   A person's round picture: <img class="nn-avatar" [src]="…" alt="">.
+   48px; nn-avatar--small is 32px. A page can set its own size or border. */
+.nn-avatar {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--nn-border-strong);
+}
+
+.nn-avatar--small {
+  width: 32px;
+  height: 32px;
+}
+
 /* ---------- Page state ----------
    A list page's loading, empty and error message, with its button under it:
    <p class="nn-page-state" aria-busy="true">Loading your books…</p>
@@ -2157,6 +2174,11 @@ button.nn-stat[aria-pressed='true'] {
   display: flex;
   flex-direction: column;
   gap: var(--nn-space-4);
+}
+
+/* 12px, like the parts of a framed panel (the Friends tabs' sections) */
+.nn-stack--tight {
+  gap: var(--nn-space-3);
 }
 
 .nn-row {

@@ -6,12 +6,6 @@
   gap: var(--nn-space-5);
 }
 
-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .friends__empty {
   margin: 0;
   color: var(--nn-ink-muted);
@@ -46,15 +40,6 @@ section {
   display: flex;
   align-items: center;
   gap: var(--nn-space-3);
-}
-
-.friends__avatar {
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--nn-border-strong);
 }
 
 /* A gold ring, like the avatar in the topbar */
