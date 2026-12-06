@@ -4,7 +4,8 @@
 import { ParamMap } from '@angular/router';
 import { MyBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums } from './Enums/enum';
-import { byText, sortBooks } from './sort-options';
+import { BOOK_SORTS, BookSort, byText, sortBooks } from './sort-options';
+import { matchesText, readChoice, readNumber } from './list-query';
 
 /** One of my books is lent out (to a friend or someone by name) */
 export const isLentOut = (b: MyBook): boolean => !!b.lentTo;
@@ -64,7 +65,7 @@ export function shelfFilterOptions(books: MyBook[]) {
 // ---------- The query, in the URL ----------
 
 /** The shared sort words; newest / oldest = added */
-export type ShelfSort = 'newest' | 'oldest' | 'title' | 'author';
+export type ShelfSort = BookSort;
 
 /** What the Returns counter shows (#85 10h): lent books whose borrower says they're back.
  *  Not a filter-bar filter (the counter is the switch, as on Loans), so the bar's Clear all
@@ -85,27 +86,22 @@ export interface ShelfQuery {
  *  Back button keep them. They filter the loaded list instead of calling the API: a shelf
  *  is small, so every own book is loaded at once. */
 export function readShelfQuery(p: ParamMap): ShelfQuery {
-  const num = (k: string) => (p.has(k) ? Number(p.get(k)) : undefined);
-  const sort = p.get('sort');
-  const status = p.get('status');
-  const show = p.get('show');
   return {
     q: p.get('q') ?? undefined,
-    genre: num('genre'),
-    bookType: num('bookType'),
-    status: status === 'shelf' || status === 'lent' || status === 'down' ? status : undefined,
-    show: show === 'returns' ? show : undefined,
-    sort: sort === 'oldest' || sort === 'title' || sort === 'author' ? sort : 'newest',
-    page: Math.max(1, Math.floor(num('page') ?? 1) || 1),
+    genre: readNumber(p, 'genre'),
+    bookType: readNumber(p, 'bookType'),
+    status: readChoice(p, 'status', ['shelf', 'lent', 'down']),
+    show: readChoice(p, 'show', ['returns']),
+    sort: readChoice(p, 'sort', BOOK_SORTS, 'newest'),
+    page: Math.max(1, Math.floor(readNumber(p, 'page') ?? 1) || 1),
   };
 }
 
 /** Search (title, author), the filters and the Returns counter, then sorted (the list comes newest first) */
 export function shownShelfBooks(books: MyBook[], q: ShelfQuery): MyBook[] {
-  const text = q.q?.trim().toLowerCase();
   const rows = books.filter(
     (b) =>
-      (!text || b.title.toLowerCase().includes(text) || b.author.toLowerCase().includes(text)) &&
+      matchesText(q.q, b.title, b.author) &&
       (q.genre === undefined || b.genre === q.genre) &&
       (q.bookType === undefined || b.bookType === q.bookType) &&
       (q.status === undefined || shelfStatus(b) === q.status) &&

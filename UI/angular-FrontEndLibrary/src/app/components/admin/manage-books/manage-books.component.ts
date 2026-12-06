@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { readNumber } from '../../../Helpers/list-query';
 import { BehaviorSubject, Observable, combineLatest, forkJoin, of } from 'rxjs';
 import {
   catchError,
@@ -50,14 +51,13 @@ const PAGE_SIZE = 10;
 // The URL query string is the single source of truth for filters, sorting and
 // paging, so refresh and the Back button keep the admin's place.
 function readQuery(p: ParamMap): CatalogueQuery {
-  const num = (k: string) => (p.has(k) ? Number(p.get(k)) : undefined);
   return {
     q: p.get('q') ?? undefined,
-    genre: num('genre'),
-    bookType: num('bookType'),
+    genre: readNumber(p, 'genre'),
+    bookType: readNumber(p, 'bookType'),
     status: (p.get('status') as CatalogueStatus | null) ?? undefined,
     sort: (p.get('sort') as CatalogueSort | null) ?? 'titleAsc',
-    page: num('page') ?? 1,
+    page: readNumber(p, 'page') ?? 1,
     pageSize: PAGE_SIZE,
   };
 }

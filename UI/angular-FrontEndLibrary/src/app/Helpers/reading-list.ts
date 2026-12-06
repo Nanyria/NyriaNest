@@ -5,7 +5,8 @@ import { ParamMap } from '@angular/router';
 import { FavoriteItem, LibraryBook } from '../Models/interfaces';
 import { BookTypeEnums, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { SHARED_LIBRARY_OWNER } from './my-loans';
-import { byText, sortBooks } from './sort-options';
+import { BOOK_SORTS, BookSort, byText, sortBooks } from './sort-options';
+import { matchesText, readChoice, readNumber } from './list-query';
 
 /** A book on the list: the Library's book (owner, status, my requests) and when I bookmarked it */
 export type ReadingListBook = LibraryBook & { addedToListAt: string };
@@ -76,7 +77,7 @@ export function lendingOptions(books: LibraryBook[]): { value: string; label: st
 // ---------- The query, in the URL ----------
 
 /** The shared sort words; newest / oldest = when I bookmarked it */
-export type ReadingListSort = 'newest' | 'oldest' | 'title' | 'author';
+export type ReadingListSort = BookSort;
 
 export interface ReadingListQuery {
   q?: string;
@@ -88,28 +89,21 @@ export interface ReadingListQuery {
 }
 
 export function readReadingListQuery(p: ParamMap): ReadingListQuery {
-  const num = (k: string) => (p.has(k) ? Number(p.get(k)) : undefined);
-  const sort = p.get('sort');
-  const status = p.get('status');
   return {
     q: p.get('q') ?? undefined,
-    genre: num('genre'),
-    bookType: num('bookType'),
+    genre: readNumber(p, 'genre'),
+    bookType: readNumber(p, 'bookType'),
     owner: p.get('owner') ?? undefined,
-    status: status && status in LENDING_LABELS ? (status as LendingStatus) : undefined,
-    sort: sort === 'oldest' || sort === 'title' || sort === 'author' ? sort : 'newest',
+    status: readChoice(p, 'status', Object.keys(LENDING_LABELS) as LendingStatus[]),
+    sort: readChoice(p, 'sort', BOOK_SORTS, 'newest'),
   };
 }
 
 /** Search (title, author, owner), the filters, then sorted (the list comes newest bookmark first) */
 export function shownReadingList(books: ReadingListBook[], q: ReadingListQuery): ReadingListBook[] {
-  const text = q.q?.trim().toLowerCase();
   const rows = books.filter(
     (b) =>
-      (!text ||
-        b.title.toLowerCase().includes(text) ||
-        b.author.toLowerCase().includes(text) ||
-        ownerKey(b).toLowerCase().includes(text)) &&
+      matchesText(q.q, b.title, b.author, ownerKey(b)) &&
       (q.genre === undefined || b.genre === q.genre) &&
       (q.bookType === undefined || b.bookType === q.bookType) &&
       (q.owner === undefined || ownerKey(b) === q.owner) &&

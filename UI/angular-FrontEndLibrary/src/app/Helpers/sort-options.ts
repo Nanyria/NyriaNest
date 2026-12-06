@@ -18,14 +18,15 @@ export const DATE_AND_TITLE_SORTS = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE];
  *  (so "Åsa" sorts with A, and "dune" next to "Dune"). Every list sorts text this way. */
 export const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
+/** The shared sorts of a book list, as written in the URL */
+export const BOOK_SORTS = ['newest', 'oldest', 'title', 'author'] as const;
+export type BookSort = (typeof BOOK_SORTS)[number];
+
 /**
  * A book list in one of the shared sorts. The rows must come newest first (by the list's
  * own date), so Oldest first is the same list reversed. Author A → Z ties go by title.
  */
-export function sortBooks<T extends { title: string; author: string }>(
-  rows: T[],
-  sort: 'newest' | 'oldest' | 'title' | 'author',
-): T[] {
+export function sortBooks<T extends { title: string; author: string }>(rows: T[], sort: BookSort): T[] {
   if (sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
   if (sort === 'author') return [...rows].sort((a, b) => byText(a.author, b.author) || byText(a.title, b.title));
   return sort === 'oldest' ? [...rows].reverse() : rows;
