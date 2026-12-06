@@ -12,7 +12,8 @@ import { ModalDialog } from '../modal-dialog/modal-dialog';
 
 export type ReasonKind =
   | 'edit' | 'delete' | 'removed' | 'lost' | 'restore'
-  | 'return' | 'due-date' | 'extension-approve' | 'extension-decline';
+  | 'return' | 'due-date' | 'extension-approve' | 'extension-decline'
+  | 'cancel-request' | 'remove-review' | 'remove-rating';
 
 export const OTHER_REASON = 'Other';
 
@@ -24,7 +25,10 @@ export const REASON_PRESETS: Record<ReasonKind, string[]> = {
   removed: ['Inappropriate content', 'Not a real book / spam', 'Duplicate'],
   lost: ['Reported lost by the owner'],
   restore: ['Removed by mistake', 'The problem is fixed'],
-  // A user's loans, from the user details page (#63)
+  // A user's loans, requests and reviews, from the user details page (#63)
+  'cancel-request': ['The request is no longer needed', 'Asked by the user'],
+  'remove-review': ['Inappropriate content', 'Spam', 'Spoilers'],
+  'remove-rating': ['Not a real rating / spam', 'Asked by the user'],
   return: ['The owner asked for help', 'The book is back but was never marked'],
   'due-date': ['Agreed with the owner and the borrower', 'Wrong date set'],
   'extension-approve': ['The owner asked for help', 'The owner is away'],

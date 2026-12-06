@@ -438,6 +438,7 @@ namespace NyriaNest.Application.Users
                     BookTitle = h.Book.Title,
                     Status = (int)h.BookStatus,
                     Notes = h.Notes,
+                    RequestId = null,
                 });
             var requests = _dbContext.BorrowRequests
                 .Where(r => r.BorrowerId == userId)
@@ -449,6 +450,7 @@ namespace NyriaNest.Application.Users
                     BookTitle = r.Book.Title,
                     Status = (int)r.Status,
                     Notes = null,
+                    RequestId = r.Id,
                 });
             // Filtered before the merge, so each part stays a plain query
             var timeline = only switch
@@ -486,6 +488,7 @@ namespace NyriaNest.Application.Users
             public string BookTitle { get; init; } = "";
             public int Status { get; init; }
             public string? Notes { get; init; }
+            public int? RequestId { get; init; }
         }
 
         private static UserActivityItemDto ToActivityDto(ActivityRow row) => new()
@@ -498,6 +501,7 @@ namespace NyriaNest.Application.Users
                 ? ((BorrowRequestStatus)row.Status).ToString()
                 : ((BookStatusEnum)row.Status).ToString(),
             Notes = row.Notes,
+            RequestId = row.RequestId,
         };
 
     }

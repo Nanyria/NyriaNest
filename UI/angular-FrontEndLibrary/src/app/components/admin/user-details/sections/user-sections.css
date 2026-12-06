@@ -1,0 +1,87 @@
+/* Shared by the user details page's sections (#63) */
+:host {
+  display: block;
+}
+
+/* History: the type filter as chips, the pressed one green */
+.ud-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nn-space-2);
+  margin-bottom: var(--nn-space-3);
+}
+
+.ud-filter__chip {
+  cursor: pointer;
+}
+
+.ud-filter__chip[aria-pressed='true'] {
+  background-color: var(--nn-green-bg);
+  border-color: var(--nn-green-border);
+  color: var(--nn-green-ink);
+}
+
+/* History: one line per row, an icon for its type */
+.ud-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+}
+
+.ud-timeline__row {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: var(--nn-space-2);
+  align-items: baseline;
+}
+
+.ud-timeline__icon {
+  color: var(--nn-ink-muted);
+}
+
+.ud-timeline__status {
+  margin-left: var(--nn-space-1);
+}
+
+.ud-timeline__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nn-space-2);
+  margin-top: var(--nn-space-3);
+}
+
+/* Reviews: one card-like row each */
+.ud-reviews {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+}
+
+.ud-review + .ud-review {
+  border-top: 1px solid var(--nn-border);
+  padding-top: var(--nn-space-3);
+}
+
+.ud-review__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--nn-space-2);
+}
+
+.ud-review__header {
+  font-weight: 600;
+  margin: var(--nn-space-2) 0 0;
+}
+
+.ud-review__text {
+  margin: var(--nn-space-1) 0 0;
+  white-space: pre-line;
+}

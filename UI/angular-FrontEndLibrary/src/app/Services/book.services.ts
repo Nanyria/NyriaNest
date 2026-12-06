@@ -117,6 +117,15 @@ export class BookService {
     return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/extension/decline`, { reason });
   }
 
+  // Moderation (#50): remove anyone's review, or only its rating; the author is told the reason
+  removeReviewAsAdmin(reviewId: number, reason: string): Observable<ApiResponse<unknown>> {
+    return this.http.delete<ApiResponse<unknown>>(`${this.apiUrl}/reviews/${reviewId}`, { body: { reason } });
+  }
+
+  removeRatingAsAdmin(reviewId: number, reason: string): Observable<ApiResponse<unknown>> {
+    return this.http.delete<ApiResponse<unknown>>(`${this.apiUrl}/reviews/${reviewId}/rating`, { body: { reason } });
+  }
+
   // reason: required when the book is someone else's.
   // confirmLent: delete a book marked as lent to a name anyway (the loan goes too).
   deleteBook(bookID: string, options: { reason?: string; confirmLent?: boolean } = {}): Observable<any> {

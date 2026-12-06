@@ -10,6 +10,10 @@ import { AuthService } from '../../../Services/auth.service';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import { EditUserDialogComponent, EditableUser } from '../edit-user-dialog/edit-user-dialog.component';
+import { UserRequestsSectionComponent } from './sections/user-requests-section.component';
+import { UserBooksSectionComponent } from './sections/user-books-section.component';
+import { UserReviewsSectionComponent } from './sections/user-reviews-section.component';
+import { UserHistorySectionComponent } from './sections/user-history-section.component';
 import { dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
 import {
   AdminCaller,
@@ -43,7 +47,16 @@ const REASON_LABEL = 'Reason (the owner and the borrower see it)';
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, MenuDirective, ReasonDialogComponent, EditUserDialogComponent],
+  imports: [
+    RouterLink,
+    MenuDirective,
+    ReasonDialogComponent,
+    EditUserDialogComponent,
+    UserRequestsSectionComponent,
+    UserBooksSectionComponent,
+    UserReviewsSectionComponent,
+    UserHistorySectionComponent,
+  ],
   host: { class: 'nn-compact' },
 })
 export class UserDetailsComponent {
@@ -62,6 +75,8 @@ export class UserDetailsComponent {
   readonly actionError = signal<string | null>(null);
   readonly editing = signal(false);
   readonly pending = signal<PendingAction | null>(null);
+  // Bumped after any change, so the sections (requests, books, reviews, history) reload
+  readonly version = signal(0);
 
   private userId = '';
 
@@ -94,8 +109,14 @@ export class UserDetailsComponent {
     });
   }
 
+  // A section changed something: everything that could show it reloads
+  onChanged() {
+    this.reload();
+  }
+
   // Reloads without the loading state, so the page doesn't jump after an action
   private reload() {
+    this.version.update((v) => v + 1);
     this.userService.getUserDetails(this.userId).subscribe({
       next: (res) => this.state.set({ kind: 'ready', user: res.result }),
       error: () => this.state.set({ kind: 'error' }),

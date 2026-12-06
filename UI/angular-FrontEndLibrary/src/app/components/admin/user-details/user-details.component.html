@@ -219,6 +219,12 @@
       }
     </section>
 
+    <!-- Each loads its own part; "version" reloads them all after a change -->
+    <app-user-requests-section [userId]="u.userId" [version]="version()" (changed)="onChanged()" />
+    <app-user-books-section [userId]="u.userId" [version]="version()" />
+    <app-user-reviews-section [userId]="u.userId" [version]="version()" (changed)="onChanged()" />
+    <app-user-history-section [userId]="u.userId" [version]="version()" />
+
     @if (editing()) {
       <app-edit-user-dialog [user]="u" [caller]="caller" (closed)="onEditClosed($event)" />
     }

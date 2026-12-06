@@ -1,7 +1,15 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AdminUserDetails, ApiResponse, UserDto } from '../Models/interfaces';
+import {
+  AdminUserDetails,
+  ApiResponse,
+  PagedResult,
+  UserActivityItem,
+  UserActivityType,
+  UserDto,
+  UserReview,
+} from '../Models/interfaces';
 
 @Injectable({
   providedIn: 'root',
@@ -24,6 +32,18 @@ private apiUrl = 'api/User'; // Base URL for the User API
   // The same answer, typed for the user details page (#63): profile, loans and reservations
   getUserDetails(userId: string): Observable<ApiResponse<AdminUserDetails>> {
     return this.http.get<ApiResponse<AdminUserDetails>>(`${this.apiUrl}/${userId}`);
+  }
+
+  // A user's timeline, newest first, one page at a time; type left out = everything (#50)
+  getUserHistory(userId: string, type: UserActivityType | null, page: number, pageSize: number): Observable<ApiResponse<PagedResult<UserActivityItem>>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (type) params = params.set('type', type);
+    return this.http.get<ApiResponse<PagedResult<UserActivityItem>>>(`${this.apiUrl}/history/${userId}`, { params });
+  }
+
+  // A user's reviews and ratings, newest first (#50)
+  getUserReviews(userId: string): Observable<ApiResponse<UserReview[]>> {
+    return this.http.get<ApiResponse<UserReview[]>>(`${this.apiUrl}/${userId}/reviews`);
   }
 
   // The logged-in user's own profile, for every role (the user comes from the token)

@@ -245,6 +245,7 @@ export interface CatalogueQuery {
   sort?: CatalogueSort;
   page?: number;
   pageSize?: number;
+  ownerId?: string; // only this user's own books (#63)
 }
 // User interfaces
 export interface UserDto {
@@ -300,6 +301,31 @@ export interface AdminUserDetails {
   profilePictureUrl?: string | null;
   checkedOutBooks: UserLoan[];
   reservedBooks: UserReservation[];
+}
+
+/** The type filter of a user's timeline: GET api/User/history/{userId}?type= (#50) */
+export type UserActivityType = 'loans' | 'reservations' | 'requests' | 'other';
+
+/** One row in a user's timeline: something they did, or a borrow request they sent */
+export interface UserActivityItem {
+  type: UserActivityType;
+  timestamp: string | null;
+  bookId: number;
+  bookTitle: string;
+  status: string; // a book status (CheckedOut …) or, on a request row, its status (Requested, Declined …)
+  notes?: string | null;
+  requestId?: number | null; // request rows only, for admin-cancel
+}
+
+/** A user's review with its rating: GET api/User/{userId}/reviews (#50) */
+export interface UserReview {
+  id: number;
+  bookId: number;
+  book: SlimBookDto;
+  reviewHeader?: string | null;
+  reviewText?: string | null;
+  ratingItem?: { id: number; rating: number } | null;
+  createdAt: string;
 }
 
 export interface UpdateUserDto{

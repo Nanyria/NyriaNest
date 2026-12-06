@@ -208,6 +208,24 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task GetUserHistory_GivesARequestRowItsRequestId_AndOtherRowsNone()
+    {
+        // #63: the details page cancels a pending request with admin-cancel, which needs its id
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var target = await factory.CreateUserAsync();
+        var requestId = await AddRequestAsync(target.Id, "Asked for", BorrowRequestStatus.Requested, hoursAgo: 1);
+        await AddHistoryAsync(target.Id, "Lent", (BookStatusEnum.CheckedOut, "lent"));
+
+        var items = (await ResultOf(await admin.GetAsync($"api/User/history/{target.Id}", Ct))).GetProperty("items")
+            .EnumerateArray().ToList();
+
+        items.Single(i => i.GetProperty("type").GetString() == "requests")
+            .GetProperty("requestId").GetInt32().Should().Be(requestId);
+        items.Single(i => i.GetProperty("type").GetString() == "loans")
+            .GetProperty("requestId").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task GetUserHistory_IsPaged_NewestFirst_WithTheTotal()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
@@ -376,14 +394,14 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         });
 
     /// <summary>A borrow request from the user for a new book of someone else's, sent <paramref name="hoursAgo"/> hours ago.</summary>
-    private async Task AddRequestAsync(string borrowerId, string title, BorrowRequestStatus status, int hoursAgo)
+    private async Task<int> AddRequestAsync(string borrowerId, string title, BorrowRequestStatus status, int hoursAgo)
     {
         var owner = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(owner.Id, title);
-        await factory.WithDbAsync(async db =>
+        return await factory.WithDbAsync(async db =>
         {
             var sentAt = DateTime.UtcNow.AddHours(-hoursAgo);
-            db.BorrowRequests.Add(new NyriaNest.Domain.Entities.BorrowRequest
+            var request = new NyriaNest.Domain.Entities.BorrowRequest
             {
                 BookId = bookId,
                 BorrowerId = borrowerId,
@@ -391,8 +409,10 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 RequestedAt = sentAt,
                 AvailableAt = sentAt,
                 AnsweredAt = status == BorrowRequestStatus.Requested ? null : DateTime.UtcNow,
-            });
+            };
+            db.BorrowRequests.Add(request);
             await db.SaveChangesAsync(Ct);
+            return request.Id;
         });
     }
 
