@@ -238,10 +238,10 @@
     <button
       type="button"
       [class]="inMenu ? '' : 'nn-btn nn-btn--outline'"
-      [attr.aria-label]="(l.reportedReturnedDate ? 'Change the return date for ' : 'Report returned: ') + l.book.title"
+      [attr.aria-label]="(isWaitingForOwner(l) ? 'Change the return date for ' : 'Report returned: ') + l.book.title"
       (click)="reporting.set(l)"
     >
-      @if (l.reportedReturnedDate) {
+      @if (isWaitingForOwner(l)) {
         <i class="bi bi-calendar-event" aria-hidden="true"></i> Change date
       } @else {
         <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Report returned

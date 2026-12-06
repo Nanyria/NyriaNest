@@ -14,6 +14,7 @@ import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validatio
 import { MyLoan } from '../../../Models/interfaces';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
+import { isWaitingForOwner } from '../../../Helpers/my-loans';
 
 // "yyyy-MM-dd" strings compare correctly as text
 const between = (min: () => string, max: () => string) => (c: AbstractControl): ValidationErrors | null =>
@@ -62,7 +63,7 @@ export class ReportReturnDialogComponent implements OnInit {
 
   /** Already reported: this changes the date */
   isChange(): boolean {
-    return !!this.loan().reportedReturnedDate;
+    return isWaitingForOwner(this.loan());
   }
 
   /** The day I borrowed it, the earliest it can have gone back */

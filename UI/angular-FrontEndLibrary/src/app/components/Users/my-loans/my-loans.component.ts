@@ -22,6 +22,7 @@ import {
   LoansView,
   shownPastLoans,
   daysLeft,
+  isWaitingForOwner,
   loanCounts,
   loanState,
   ownerOptions,
@@ -81,6 +82,7 @@ export class MyLoansComponent {
   readonly formatDay = formatDay;
   readonly formatMoment = formatMoment; // History's dates are moments (when lent, when confirmed)
   readonly isPhysical = isPhysical;
+  readonly isWaitingForOwner = isWaitingForOwner;
   readonly sortOptions = SORT_OPTIONS;
   readonly defaultSort = DEFAULT_SORT;
 
@@ -213,7 +215,7 @@ export class MyLoansComponent {
   // ---------- Request extension (a friend's book; the owner approves or declines, #149) ----------
   /** A friend's book I haven't reported returned: I can still ask for more time */
   canRequestExtension(loan: MyLoan): boolean {
-    return !!loan.ownerUserName && !loan.reportedReturnedDate;
+    return !!loan.ownerUserName && !isWaitingForOwner(loan);
   }
 
   // Sent: say so and reload the list (the row now shows the requested day)

@@ -15,6 +15,7 @@ import { Observable } from 'rxjs';
 import { MyBook } from '../../../Models/interfaces';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { addMonths, dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
+import { isReturnToConfirm } from '../../../Helpers/owned-books';
 
 // due-date (#133): move the due date of a book that is lent out
 // extension (#149): approve the friend's extension request, the due date starting at the requested day
@@ -143,7 +144,7 @@ export class LoanDialogComponent implements OnInit {
 
   /** Return mode for a book the friend has reported returned: the owner confirms */
   isConfirm(): boolean {
-    return this.mode() === 'return' && !!this.book().reportedReturnedDate;
+    return this.mode() === 'return' && isReturnToConfirm(this.book());
   }
 
   reportedText(): string {
