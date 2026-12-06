@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterNextRender,
   inject,
   output,
   viewChild,
@@ -17,6 +16,7 @@ import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
 import { FriendshipStatus } from '../../../../Helpers/Enums/enum';
 import { ToastService } from '../../../../Services/toast.service';
 import { FriendsStore, onAvatarError } from '../friends.store';
+import { ModalDialog } from '../../../layout/modal-dialog/modal-dialog';
 
 // One row in the search results: a friend, a request either way, or someone new
 interface SearchRow {
@@ -39,8 +39,9 @@ interface SearchRow {
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class AddFriendDialogComponent {
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+export class AddFriendDialogComponent extends ModalDialog<void> {
+  protected override readonly dismissed = undefined;
+
   private searchInput = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
   private store = inject(FriendsStore);
   private friendsService = inject(FriendsService);
@@ -51,7 +52,7 @@ export class AddFriendDialogComponent {
   readonly onAvatarError = onAvatarError;
 
   constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
+    super();
     this.listenToSearch();
   }
 
@@ -173,27 +174,5 @@ export class AddFriendDialogComponent {
       this.strangers = this.strangers.filter((u) => u.userId !== row.key);
       this.busyAdd = null;
     });
-  }
-
-  // ---------- Closing ----------
-  private finished = false;
-
-  // Tells the page once, however the dialog was closed (Done, Esc, backdrop)
-  close(): void {
-    if (this.finished) return;
-    this.finished = true;
-    const dialog = this.dialog().nativeElement;
-    if (dialog.open) dialog.close();
-    this.closed.emit();
-  }
-
-  // Esc closes the native dialog by itself
-  onNativeClose(): void {
-    this.close();
-  }
-
-  // The content fills the dialog, so a click on the dialog itself is the backdrop
-  onClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.close();
   }
 }

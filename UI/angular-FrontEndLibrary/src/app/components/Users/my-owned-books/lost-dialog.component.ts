@@ -1,17 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  afterNextRender,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MyBook } from '../../../Models/interfaces';
 import { MyBooksService } from '../../../Services/my-books.service';
+import { ModalDialog } from '../../layout/modal-dialog/modal-dialog';
 
 // For a lent book (#134): how it got lost. "lent" = somewhere during the loan, nobody to blame
 export type LostHow = 'lent' | 'by-borrower' | 'returned-first';
@@ -51,9 +49,13 @@ export type LostHow = 'lent' | 'by-borrower' | 'returned-first';
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class LostDialogComponent {
+export class LostDialogComponent extends ModalDialog<boolean> {
+  protected override readonly dismissed = false;
+  protected override busy(): boolean {
+    return this.saving();
+  }
+
   private myBooks = inject(MyBooksService);
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly book = input.required<MyBook>();
   readonly closed = output<boolean>();
@@ -66,10 +68,6 @@ export class LostDialogComponent {
   readonly notes = new FormControl('', { nonNullable: true, validators: [Validators.maxLength(this.maxNoteLength)] });
   // Bound with [formGroup] so (ngSubmit) fires and the browser's own submit is stopped
   readonly form = new FormGroup({ how: this.how, notes: this.notes });
-
-  constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
-  }
 
   isLent(): boolean {
     return !!this.book().lentTo;
@@ -94,26 +92,5 @@ export class LostDialogComponent {
           this.error.set(err?.error?.errorMessages?.[0] ?? "Couldn't mark the book as lost. Try again.");
         },
       });
-  }
-
-  // Tells the page once, however the dialog was closed (button, Esc, backdrop)
-  private finished = false;
-
-  close(saved: boolean): void {
-    if (this.finished) return;
-    this.finished = true;
-    const dialog = this.dialog().nativeElement;
-    if (dialog.open) dialog.close();
-    this.closed.emit(saved);
-  }
-
-  // Esc closes the native dialog by itself, before any button is pressed
-  onNativeClose(): void {
-    this.close(false);
-  }
-
-  // The content fills the dialog, so a click on the dialog itself is the backdrop
-  onClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement && !this.saving()) this.close(false);
   }
 }

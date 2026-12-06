@@ -1,15 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  afterNextRender,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { addMonths, todayIso } from '../../../Helpers/loan-dates';
+import { ModalDialog } from '../../layout/modal-dialog/modal-dialog';
 
 // Lending a book to a friend who asked for it (#133): the owner picks the due date,
 // today + 1 month to start with, today at the earliest. Only asks: the request row
@@ -24,8 +22,9 @@ import { addMonths, todayIso } from '../../../Helpers/loan-dates';
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class LendRequestDialogComponent {
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+export class LendRequestDialogComponent extends ModalDialog<string | null> {
+  protected override readonly dismissed = null;
+
 
   readonly bookTitle = input.required<string>();
   readonly borrowerName = input.required<string>();
@@ -47,34 +46,9 @@ export class LendRequestDialogComponent {
   // Bound with [formGroup] so (ngSubmit) fires and the browser's own submit is stopped
   readonly form = new FormGroup({ dueOn: this.dueOn });
 
-  constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
-  }
-
   save(): void {
     this.submitted.set(true);
     if (this.dueOn.invalid) return;
     this.close(this.dueOn.value);
-  }
-
-  // Tells the row once, however the dialog was closed (button, Esc, backdrop)
-  private finished = false;
-
-  close(dueDate: string | null): void {
-    if (this.finished) return;
-    this.finished = true;
-    const dialog = this.dialog().nativeElement;
-    if (dialog.open) dialog.close();
-    this.closed.emit(dueDate);
-  }
-
-  // Esc closes the native dialog by itself
-  onNativeClose(): void {
-    this.close(null);
-  }
-
-  // The content fills the dialog, so a click on the dialog itself is the backdrop
-  onClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.close(null);
   }
 }

@@ -1,15 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  afterNextRender,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { ModalDialog } from '../modal-dialog/modal-dialog';
 
 export type ReasonKind = 'edit' | 'delete' | 'removed' | 'lost' | 'restore';
 
@@ -51,8 +49,12 @@ export interface ReasonDialogOptions {
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class ReasonDialogComponent {
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+export class ReasonDialogComponent extends ModalDialog<boolean> {
+  protected override readonly dismissed = false;
+  protected override busy(): boolean {
+    return this.saving();
+  }
+
 
   readonly options = input.required<ReasonDialogOptions>();
   readonly closed = output<boolean>();
@@ -71,10 +73,6 @@ export class ReasonDialogComponent {
   // Bound with [formGroup] so (ngSubmit) fires and the browser's own submit
   // (which would reload the page) is stopped
   readonly form = new FormGroup({ preset: this.preset, otherText: this.otherText });
-
-  constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
-  }
 
   presets(): string[] {
     return REASON_PRESETS[this.options().kind];
@@ -103,26 +101,5 @@ export class ReasonDialogComponent {
         this.error.set(err?.error?.errorMessages?.[0] ?? this.options().fallbackError);
       },
     });
-  }
-
-  // Tells the page once, however the dialog was closed (button, Esc, backdrop)
-  private finished = false;
-
-  close(done: boolean): void {
-    if (this.finished) return;
-    this.finished = true;
-    const dialog = this.dialog().nativeElement;
-    if (dialog.open) dialog.close();
-    this.closed.emit(done);
-  }
-
-  // Esc closes the native dialog by itself, before any button is pressed
-  onNativeClose(): void {
-    this.close(false);
-  }
-
-  // The content fills the dialog, so a click on the dialog itself is the backdrop
-  onClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement && !this.saving()) this.close(false);
   }
 }
