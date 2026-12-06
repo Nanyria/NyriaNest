@@ -86,35 +86,6 @@
 }
 
 
-/* ---------- Panels ---------- */
-/* The lighter field colour, as on Add book and in the topbar search.
-   background-color only, so nn-select keeps its arrow image. */
-.mb-panel .nn-input,
-.mb-panel .nn-select {
-  background-color: var(--nn-field);
-}
-
-/* ---------- Find books ---------- */
-.mb-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px var(--nn-space-4);
-  align-items: flex-end;
-}
-
-.mb-filter {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 180px;
-  margin: 0;
-}
-
-.mb-clear {
-  align-self: flex-start;
-}
-
-/* ---------- Books: the theme's section head with the sort control as its action ---------- */
 /* Loading, empty and error messages: the theme's nn-page-state */
 
 /* The table, book cell and phone cards are the theme's nn-table */

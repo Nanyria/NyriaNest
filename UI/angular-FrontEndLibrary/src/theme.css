@@ -1360,7 +1360,7 @@ dialog.nn-panel--framed {
 }
 
 /* ---------- Counters ----------
-   The row of numbers at the top of a My books page (Owned books, Loans). One
+   The row of numbers at the top of a list (the My books pages, Manage books). One
    equal column per counter; icon on the left, number above its label:
    <ul class="nn-stats" aria-label="…">
      <li class="nn-stat nn-stat--lead"><i class="bi … nn-stat__icon" aria-hidden="true"></i>
@@ -1580,9 +1580,9 @@ button.nn-stat[aria-pressed='true'] {
   padding: 0 var(--nn-space-2);
 }
 
+/* The title is nn-section-title; it fills the row so its rule reaches Reset */
 .nn-filter-panel__heading h2 {
   flex: 1;
-  font-size: 1.65rem;
 }
 
 .nn-filter-panel__reset {
@@ -1683,7 +1683,7 @@ button.nn-stat[aria-pressed='true'] {
 }
 
 .nn-filter-panel__label {
-  font: 600 1.25rem var(--nn-font-display);
+  font: 600 1.05rem var(--nn-font-display);
   color: var(--nn-ink-strong);
 }
 
