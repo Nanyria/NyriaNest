@@ -18,8 +18,8 @@ import {
   shownReadingList,
 } from '../../../Helpers/reading-list';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
-import { BookCoverListComponent } from '../../user-library/book-cover-list/book-cover-list.component';
-import { BookPopupComponent } from '../../user-library/book-popup/book-popup.component';
+import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
+import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
 
 type LibraryState =
   | { kind: 'loading' }
