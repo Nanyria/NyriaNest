@@ -14,7 +14,7 @@
 }
 
 .book-dialog::backdrop {
-  background-color: rgba(42, 22, 14, 0.4);
+  background-color: var(--nn-backdrop);
   backdrop-filter: blur(2px);
 }
 
@@ -43,7 +43,7 @@
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  box-shadow: 3px 5px 12px rgba(42, 22, 14, 0.35);
+  box-shadow: var(--nn-cover-shadow);
 }
 
 .book-dialog__details {
@@ -116,8 +116,8 @@
   background-color: var(--nn-surface);
 }
 
-.book-dialog__status.is-ok strong { color: #2e5d3f; }
-.book-dialog__status.is-out strong { color: #8a3b22; }
+.book-dialog__status.is-ok strong { color: var(--nn-green-ink); }
+.book-dialog__status.is-out strong { color: var(--nn-rust-ink); }
 .book-dialog__status.is-muted strong { color: var(--nn-ink-muted); }
 
 .book-dialog__status span {

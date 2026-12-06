@@ -102,7 +102,7 @@
   height: 100%;
   max-width: 84px;
   object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgba(42, 22, 14, 0.2));
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--nn-ink-strong) 20%, transparent));
 }
 
 .genre-card__label {

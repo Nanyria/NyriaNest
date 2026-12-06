@@ -40,7 +40,7 @@
 
 
 .friends__request--received {
-  background-color: color-mix(in srgb, var(--nn-surface), #fff 45%);
+  background-color: color-mix(in srgb, var(--nn-surface), var(--nn-white) 45%);
   border: 1px solid var(--nn-border);
 }
 

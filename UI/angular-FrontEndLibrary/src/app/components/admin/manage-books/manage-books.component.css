@@ -95,15 +95,15 @@
 .mb-owner {
   margin-top: 4px;
   padding: 1px 10px;
-  background-color: #dfe7f0;
-  border-color: #b4c4d6;
-  color: #2f4a66;
+  background-color: var(--nn-owner-bg);
+  border-color: var(--nn-owner-border);
+  color: var(--nn-owner-ink);
 }
 
 .mb-owner--shared {
-  background-color: #ebe1f0;
-  border-color: #cbb6d8;
-  color: #5a3d72;
+  background-color: var(--nn-library-bg);
+  border-color: var(--nn-library-border);
+  color: var(--nn-library-ink);
 }
 
 /* ---------- Narrower screens: fold genre/type into the book cell ---------- */

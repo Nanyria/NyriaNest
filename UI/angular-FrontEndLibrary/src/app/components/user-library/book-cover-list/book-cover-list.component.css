@@ -32,12 +32,12 @@
   width: 100%;
   height: 165px;
   object-fit: cover;
-  box-shadow: 3px 5px 12px rgba(42, 22, 14, 0.35);
+  box-shadow: var(--nn-cover-shadow);
   transition: box-shadow 0.15s;
 }
 
 .books--shelf .book:hover .book__cover {
-  box-shadow: 4px 8px 18px rgba(42, 22, 14, 0.4);
+  box-shadow: var(--nn-cover-shadow-raised);
 }
 
 .books--shelf .book:focus-visible {
@@ -135,7 +135,7 @@
   padding: 1px 10px;
   border: 1px solid var(--nn-primary);
   border-radius: var(--nn-radius-pill);
-  box-shadow: 0 1px 3px rgba(42, 22, 14, 0.35);
+  box-shadow: var(--nn-badge-shadow);
   font-size: 0.75rem;
   pointer-events: none;
 }
@@ -321,7 +321,7 @@
   width: 30px;
   height: 30px;
   border: 2px solid var(--nn-surface);
-  box-shadow: 0 1px 3px rgba(42, 22, 14, 0.35);
+  box-shadow: var(--nn-badge-shadow);
 }
 
 /* "Can I get it?": an icon in the bottom-left corner of the cover, in the theme's
@@ -338,7 +338,7 @@
   justify-content: center;
   border: 2px solid var(--nn-surface);
   border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(42, 22, 14, 0.35);
+  box-shadow: var(--nn-badge-shadow);
   font-size: 0.95rem;
   line-height: 1;
 }

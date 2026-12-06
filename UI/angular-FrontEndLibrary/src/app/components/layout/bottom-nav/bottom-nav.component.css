@@ -100,7 +100,7 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  background-color: rgba(42, 22, 14, 0.35);
+  background-color: color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
 }
 
 .bottom-nav__sheet {

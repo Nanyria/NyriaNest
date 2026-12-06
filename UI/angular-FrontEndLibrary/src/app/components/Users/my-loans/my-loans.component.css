@@ -8,12 +8,12 @@
 /* ---------- Counters: the theme's nn-stats, as buttons that filter ---------- */
 /* Due soon and Overdue in the tags' colours, so the counter matches the rows it shows */
 .ml-stat--due-soon .nn-stat__icon {
-  background-color: #f6e8c6;
-  color: #6e4b0c;
+  background-color: var(--nn-amber-bg);
+  color: var(--nn-amber-ink);
 }
 
 .ml-stat--overdue .nn-stat__icon {
-  background-color: #f3d4d0;
+  background-color: var(--nn-red-bg);
   color: var(--nn-accent);
 }
 

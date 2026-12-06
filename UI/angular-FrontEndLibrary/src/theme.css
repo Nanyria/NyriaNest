@@ -9,6 +9,7 @@
   --nn-surface: #faf3e5;
   --nn-surface-sunken: #efe2c9;
   --nn-surface-hover: #f6ebd6;
+  --nn-white: #fff; /* to mix lighter tints, e.g. color-mix(in srgb, var(--nn-surface), var(--nn-white) 30%) */
   --nn-field: #fffcf6; /* compact form fields: lighter than the panels so they stand out */
 
   /* Text */
@@ -20,6 +21,7 @@
   /* Brand */
   --nn-primary: #2f4a37;
   --nn-primary-hover: #233929;
+  --nn-primary-deep: #1c2e21; /* the topbar's active item's edge */
   --nn-on-primary: #f7eedb;
   --nn-accent: #8e1f1c;
   --nn-accent-hover: #741816;
@@ -33,6 +35,38 @@
   --nn-waiting: #e9b44c;
   --nn-waiting-ink: #3d2604;
   --nn-star: #b0611c;
+
+  /* Status colours: background, border and text of the book status tags (nn-tag--…),
+     also used by counters and texts that match them */
+  --nn-green-bg: #e3ecd9; /* available */
+  --nn-green-border: #b9c9ad;
+  --nn-green-ink: #2e5d3f;
+  --nn-rust-bg: #f5e0d6; /* checked out */
+  --nn-rust-border: #e2bba8;
+  --nn-rust-ink: #8a3b22;
+  --nn-red-bg: #f3d4d0; /* overdue; border --nn-alert-border, text --nn-accent */
+  --nn-amber-bg: #f6e8c6; /* requested, due soon */
+  --nn-amber-border: #e2c98f;
+  --nn-amber-ink: #6e4b0c;
+  --nn-stone-bg: #ebe2d5; /* lost or removed */
+  --nn-stone-border: #d3c4ae;
+  --nn-stone-ink: #5a4a3d;
+  /* A form's states (Add book): what's wrong in red, what's fine in green */
+  --nn-danger-bg: #fbedea;
+  --nn-danger-bg-light: #fbf1ee;
+  --nn-danger-border: #e2b2a9;
+  --nn-danger-frame: #c4655d; /* a framed card's edge when it's invalid */
+  --nn-success-bg: #eef3ec;
+  --nn-success-bg-strong: #e6ece3; /* a drop area while a file is over it */
+  --nn-success-border: #b9cbb5;
+  /* Whose book it is (Manage books): blue for an owner, plum for the shared
+     library, so neither is mistaken for a status */
+  --nn-owner-bg: #dfe7f0;
+  --nn-owner-border: #b4c4d6;
+  --nn-owner-ink: #2f4a66;
+  --nn-library-bg: #ebe1f0;
+  --nn-library-border: #cbb6d8;
+  --nn-library-ink: #5a3d72;
   /* Ornamental borders: the card frames and the nav bars. A panel can set its
      own (an invalid form card turns red). */
   --nn-frame-color: var(--nn-gold);
@@ -49,6 +83,15 @@
   --nn-radius-pill: 999px;
   --nn-shadow: 0 1px 2px rgba(59, 38, 25, 0.08), 0 4px 14px rgba(59, 38, 25, 0.06);
   --nn-shadow-raised: 0 2px 4px rgba(59, 38, 25, 0.10), 0 10px 24px rgba(59, 38, 25, 0.10);
+  /* Darker shadows in the strongest ink: a book cover, raised on hover, and a small
+     badge on a cover. For other strengths, mix --nn-ink-strong with transparent. */
+  --nn-cover-shadow: 3px 5px 12px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  --nn-cover-shadow-raised: 4px 8px 18px color-mix(in srgb, var(--nn-ink-strong) 40%, transparent);
+  --nn-badge-shadow: 0 1px 3px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  /* Behind an open dialog */
+  --nn-backdrop: color-mix(in srgb, var(--nn-ink-strong) 40%, transparent);
+  /* The round knob of the scroll bars (scroll-area, scroll-strip) */
+  --nn-knob: radial-gradient(circle at 35% 30%, #f6e3b5, #e2c48a);
 
   /* Type */
   --nn-font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
@@ -558,11 +601,11 @@ dialog.nn-panel--framed {
 }
 
 /* Book status colours, e.g. <span class="nn-tag nn-tag--reserved"> */
-.nn-tag--available   { background-color: #e3ecd9; border-color: #b9c9ad; color: #2e5d3f; }
-.nn-tag--checked-out { background-color: #f5e0d6; border-color: #e2bba8; color: #8a3b22; }
-.nn-tag--overdue     { background-color: #f3d4d0; border-color: #d99a93; color: var(--nn-accent); }
-.nn-tag--reserved    { background-color: #f6e8c6; border-color: #e2c98f; color: #6e4b0c; }
-.nn-tag--withdrawn   { background-color: #ebe2d5; border-color: #d3c4ae; color: #5a4a3d; } /* Lost or Removed */
+.nn-tag--available   { background-color: var(--nn-green-bg); border-color: var(--nn-green-border); color: var(--nn-green-ink); }
+.nn-tag--checked-out { background-color: var(--nn-rust-bg); border-color: var(--nn-rust-border); color: var(--nn-rust-ink); }
+.nn-tag--overdue     { background-color: var(--nn-red-bg); border-color: var(--nn-alert-border); color: var(--nn-accent); }
+.nn-tag--reserved    { background-color: var(--nn-amber-bg); border-color: var(--nn-amber-border); color: var(--nn-amber-ink); }
+.nn-tag--withdrawn   { background-color: var(--nn-stone-bg); border-color: var(--nn-stone-border); color: var(--nn-stone-ink); } /* Lost or Removed */
 
 /* ---------- Form fields ---------- */
 /* A label with its field (and any hint) under it, 2px apart:

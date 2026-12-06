@@ -262,7 +262,7 @@
 /* After a save attempt with no format chosen: the gold frame turns red.
    (The EPUB drop area's version is with the drop styles.) */
 .add-book__panel--invalid {
-  --nn-frame-color: #c4655d;
+  --nn-frame-color: var(--nn-danger-frame);
 }
 
 /* ---------- Cover ----------
@@ -364,18 +364,18 @@
 .add-book__drop--active {
   border-style: solid;
   border-color: var(--nn-primary);
-  background-color: #e6ece3;
+  background-color: var(--nn-success-bg-strong);
 }
 
 /* No EPUB for a new e-book, after a save attempt. After :focus-within so it
    stays red when the save jumps here; the ring still shows the focus. */
 .add-book__drop--invalid:not(.add-book__drop--active) {
-  border-color: #d99a93;
-  background-color: #fbf1ee;
+  border-color: var(--nn-alert-border);
+  background-color: var(--nn-danger-bg-light);
 }
 
 .add-book__drop--invalid:not(.add-book__drop--active):focus-within {
-  box-shadow: 0 0 0 3px rgba(142, 31, 28, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nn-accent) 18%, transparent);
 }
 
 .add-book__drop-text {
@@ -468,9 +468,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nn-space-2) var(--nn-space-3);
-  border: 1px solid #b9cbb5;
+  border: 1px solid var(--nn-success-border);
   border-radius: var(--nn-radius);
-  background-color: #eef3ec;
+  background-color: var(--nn-success-bg);
 }
 
 .add-book__file > .bi {
@@ -540,8 +540,8 @@
 }
 
 .add-book__file--error {
-  border-color: #e2b2a9;
-  background-color: #fbedea;
+  border-color: var(--nn-danger-border);
+  background-color: var(--nn-danger-bg);
 }
 
 .add-book__file--error > .bi,
