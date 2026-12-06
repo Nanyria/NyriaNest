@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NyriaNest.Api.Auth;
 using NyriaNest.Application.DTOs.Users;
+using NyriaNest.Application.Reviews;
 using NyriaNest.Application.Users;
 using NyriaNest.Domain.Constants;
 
@@ -14,10 +15,12 @@ namespace NyriaNest.Api.Controllers.Users
     public class UsersController : ControllerBase
     {
         private readonly IUserAdminService _users;
+        private readonly IReviewService _reviews;
 
-        public UsersController(IUserAdminService users)
+        public UsersController(IUserAdminService users, IReviewService reviews)
         {
             _users = users;
+            _reviews = reviews;
         }
 
         // The admin making the request, from the token. What they may do to whom is
@@ -59,6 +62,14 @@ namespace NyriaNest.Api.Controllers.Users
             return StatusCode((int)response.StatusCode, response);
         }
 
+
+        // #50: the user's reviews and ratings, for the user details page (#63)
+        [HttpGet("{userId}/reviews")]
+        public async Task<IActionResult> GetUserReviews([FromRoute] string userId)
+        {
+            var response = await _reviews.GetUserReviewsAsAdminAsync(userId);
+            return StatusCode((int)response.StatusCode, response);
+        }
 
         // #50: what the user did and the borrow requests they sent, newest first.
         // type: loans, reservations or requests; left out, everything.

@@ -282,6 +282,65 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    // ---- #50: a user's reviews and ratings, for the user details page (#63) ----
+
+    [Fact]
+    public async Task GetUserReviews_ReturnsOnlyThatUsersReviews_WithTheirRatings_NewestFirst()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var target = await factory.CreateUserAsync();
+        var someoneElse = await factory.CreateUserAsync();
+        var older = await factory.AddReviewAsync(target.Id, rating: 7);
+        var newer = await factory.AddReviewAsync(target.Id);
+        await factory.AddReviewAsync(someoneElse.Id, rating: 3);
+
+        var response = await admin.GetAsync($"api/User/{target.Id}/reviews", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var reviews = (await ResultOf(response)).EnumerateArray().ToList();
+        reviews.Select(r => r.GetProperty("id").GetInt32()).Should().Equal(newer, older);
+        reviews[1].GetProperty("ratingItem").GetProperty("rating").GetInt32().Should().Be(7);
+        reviews[1].GetProperty("book").GetProperty("title").GetString().Should().Be("Test book");
+    }
+
+    [Fact]
+    public async Task GetUserReviews_OfAUserWithoutReviews_IsAnEmptyList()
+    {
+        // Unlike the user's own api/UserActions/reviews (404 when empty): on the details page
+        // "no reviews" is an answer, and 404 means the user doesn't exist
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var target = await factory.CreateUserAsync();
+
+        var response = await admin.GetAsync($"api/User/{target.Id}/reviews", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ResultOf(response)).GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetUserReviews_UnknownUser_Returns404()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.SuperAdmin);
+
+        var response = await admin.GetAsync($"api/User/{Guid.NewGuid()}/reviews", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GetUserReviews_IsForAdminsOnly()
+    {
+        var (user, me) = await factory.LoginAsAsync();
+        await factory.AddReviewAsync(me.Id);
+        using var anonymous = factory.CreateClient();
+
+        var asAnonymous = await anonymous.GetAsync($"api/User/{me.Id}/reviews", Ct);
+        var asTheUser = await user.GetAsync($"api/User/{me.Id}/reviews", Ct);
+
+        asAnonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        asTheUser.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     /// <summary>History rows for the user on one new book, a day apart, the first given oldest.</summary>
     private Task AddHistoryAsync(string userId, string title, params (BookStatusEnum Status, string Notes)[] rows) =>
         factory.WithDbAsync(async db =>

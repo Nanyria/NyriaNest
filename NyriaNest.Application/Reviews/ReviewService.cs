@@ -13,6 +13,8 @@ namespace NyriaNest.Application.Reviews
     {
         Task<APIResponse<List<BookReviewDto>>> GetBookReviewsAsync(int bookId, string? userId);
         Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId);
+        // #50: any user's reviews for admins, newest first; none is an empty list
+        Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId);
         Task<APIResponse<CreateReviewItemDto>> CreateReviewAsync(CreateReviewItemDto reviewItemDto);
         // userId = who is asking. Only the review's author may change or delete it.
         Task<APIResponse<ReviewItemDto>> EditReviewAsync(string userId, int reviewId, ReviewItemDto reviewItemDto);
@@ -75,7 +77,15 @@ namespace NyriaNest.Application.Reviews
             return response;
         }
 
-        public async Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId)
+        public Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId) =>
+            GetUserReviewsAsync(userId, forAdmin: false);
+
+        public Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId) =>
+            GetUserReviewsAsync(userId, forAdmin: true);
+
+        // forAdmin (#50, the user details page): newest first, and no reviews is an empty list,
+        // so 404 only means the user doesn't exist. The user's own list keeps its old answers.
+        private async Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId, bool forAdmin)
         {
             var response = new APIResponse<List<ReviewItemDto>>
             {
@@ -91,12 +101,14 @@ namespace NyriaNest.Application.Reviews
             }
             // Read straight from the reviews: the user as loaded above doesn't include them,
             // so this list always looked empty (#117)
-            var reviews = await _dbContext.ReviewItems
+            var query = _dbContext.ReviewItems
                 .Include(r => r.Book)
                 .Include(r => r.RatingItem)
-                .Where(r => r.UserId == userId)
-                .ToListAsync();
-            if (!reviews.Any())
+                .Where(r => r.UserId == userId);
+            if (forAdmin)
+                query = query.OrderByDescending(r => r.CreatedAt);
+            var reviews = await query.ToListAsync();
+            if (!reviews.Any() && !forAdmin)
             {
                 response.ErrorMessages.Add("No reviews found for this user.");
                 response.StatusCode = HttpStatusCode.NotFound;
