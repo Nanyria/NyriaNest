@@ -51,7 +51,9 @@
   align-items: flex-start;
 }
 
+/* The picture column is also the anchor for the menu */
 .settings__picture-col {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -66,11 +68,6 @@
   object-fit: cover;
   border: 3px solid var(--nn-gold);
   background-color: var(--nn-surface);
-}
-
-/* The picture column is the anchor for the menu */
-.settings__picture-col {
-  position: relative;
 }
 
 .settings__avatar-wrap {
@@ -140,18 +137,9 @@
   box-shadow: var(--nn-shadow-raised);
 }
 
-/* Small pointer up to the picture */
-.settings__picture-menu::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: calc(50% - 5px);
-  width: 10px;
-  height: 10px;
-  background-color: var(--nn-surface);
-  border-left: 1px solid var(--nn-gold-soft);
-  border-top: 1px solid var(--nn-gold-soft);
-  transform: rotate(45deg);
+/* The theme's nn-pointer, in the middle: up to the picture */
+.settings__picture-menu {
+  --nn-pointer-left: calc(50% - 5px);
 }
 
 .settings__picture-menu-title {
@@ -235,13 +223,6 @@
   flex: 1 1 180px;
 }
 
-.settings__field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 /* Above the names: who you are, read-only (plain text, not a field) */
 .settings__username-value {
   padding: 2px 0;
@@ -262,25 +243,10 @@
   line-height: 1.45;
 }
 
-
 /* The password rules card (nn-rules in theme.css) floats from here.
-   Settings adds a pointer, a small gap between rules and a fade as they tick off. */
+   Settings adds a pointer (nn-pointer), a small gap between rules and a fade as they tick off. */
 .settings__password-wrap {
   position: relative;
-}
-
-/* Small pointer up to the field */
-.settings__password-wrap .nn-rules::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 20px;
-  width: 10px;
-  height: 10px;
-  background-color: var(--nn-surface);
-  border-left: 1px solid var(--nn-gold-soft);
-  border-top: 1px solid var(--nn-gold-soft);
-  transform: rotate(45deg);
 }
 
 .settings__password-wrap .nn-rules ul {
@@ -326,18 +292,10 @@
   font-weight: 600;
 }
 
-/* Why Save is grey: shown in place of Cancel while nothing has changed */
-/* "Forgot password?" on the right of the current-password label, a link like the
-   login page's */
+/* "Forgot password?" on the right of the current-password label: the theme's
+   nn-text-link, a little smaller */
 .settings__forgot {
   font-size: 0.85rem;
-  color: var(--nn-gold-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.settings__forgot:hover {
-  color: var(--nn-ink-strong);
 }
 
 /* Save profile, with a note under it while nothing has changed */
@@ -452,7 +410,6 @@
     padding-inline: 0;
   }
 
-  /* Phones just scroll: the panels follow each other closely enough */
   /* Both sections on one page: no tabs */
   .settings__tabs {
     display: none;

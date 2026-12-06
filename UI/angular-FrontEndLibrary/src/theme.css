@@ -363,6 +363,17 @@ dialog.nn-panel--framed {
   color: var(--nn-primary-hover);
 }
 
+/* A small side link in a form, gold and underlined ("Forgot password?") */
+.nn-text-link {
+  color: var(--nn-gold-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nn-text-link:hover {
+  color: var(--nn-ink-strong);
+}
+
 /* ---------- Buttons ---------- */
 .nn-btn {
   display: inline-flex;
@@ -550,6 +561,15 @@ dialog.nn-panel--framed {
 .nn-tag--withdrawn   { background-color: #ebe2d5; border-color: #d3c4ae; color: #5a4a3d; } /* Lost or Removed */
 
 /* ---------- Form fields ---------- */
+/* A label with its field (and any hint) under it, 2px apart:
+   <div class="nn-form-field"><label>…</label><input class="nn-input"></div> */
+.nn-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .nn-input {
   width: 100%;
   padding: 10px 14px;
@@ -1428,6 +1448,23 @@ dialog.nn-panel--framed {
 [data-tip]:focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* ---------- Pointer ----------
+   A small arrow on the top edge of a floating card, pointing up at what opened it
+   (Settings' picture menu and password rules). The card must be positioned; set
+   --nn-pointer-left to move the arrow (default 20px from the left). */
+.nn-pointer::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--nn-pointer-left, 20px);
+  width: 10px;
+  height: 10px;
+  background-color: var(--nn-surface);
+  border-left: 1px solid var(--nn-gold-soft);
+  border-top: 1px solid var(--nn-gold-soft);
+  transform: rotate(45deg);
 }
 
 /* ---------- Avatar ----------

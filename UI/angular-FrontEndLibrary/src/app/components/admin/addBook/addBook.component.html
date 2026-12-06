@@ -98,14 +98,14 @@
         </h2>
 
         <div class="add-book__row">
-          <div class="add-book__field add-book__field--title">
+          <div class="nn-form-field add-book__field add-book__field--title">
             <label class="nn-field-label" for="title">Title<span class="nn-required" aria-hidden="true">*</span></label>
             <input id="title" class="nn-input" formControlName="title" placeholder="Enter book title" maxlength="100" required />
             @if (showError('title')) {
               <span class="nn-field-error">Title is required.</span>
             }
           </div>
-          <div class="add-book__field add-book__field--author">
+          <div class="nn-form-field add-book__field add-book__field--author">
             <label class="nn-field-label" for="author">Author<span class="nn-required" aria-hidden="true">*</span></label>
             <input id="author" class="nn-input" formControlName="author" placeholder="Enter author name" maxlength="75" required />
             @if (showError('author')) {
@@ -115,14 +115,14 @@
         </div>
 
         <div class="add-book__row">
-          <div class="add-book__field add-book__field--year">
+          <div class="nn-form-field add-book__field add-book__field--year">
             <label class="nn-field-label" for="publicationYear">Publication year<span class="nn-required" aria-hidden="true">*</span></label>
             <input id="publicationYear" class="nn-input" formControlName="publicationYear" placeholder="YYYY" inputmode="numeric" maxlength="4" required />
             @if (showError('publicationYear')) {
               <span class="nn-field-error">Enter a four-digit year.</span>
             }
           </div>
-          <div class="add-book__field add-book__field--select">
+          <div class="nn-form-field add-book__field add-book__field--select">
             <label class="nn-field-label" for="genre">Genre<span class="nn-required" aria-hidden="true">*</span></label>
             <select id="genre" class="nn-select nn-select--plain add-book__select" formControlName="genre" required>
               <option [ngValue]="null" disabled>Select genre</option>
@@ -134,7 +134,7 @@
               <span class="nn-field-error">Choose a genre.</span>
             }
           </div>
-          <div class="add-book__field add-book__field--select">
+          <div class="nn-form-field add-book__field add-book__field--select">
             <label class="nn-field-label" for="language">Language<span class="nn-required" aria-hidden="true">*</span></label>
             <select id="language" class="nn-select nn-select--plain add-book__select" formControlName="language" required>
               @for (language of languageOptions; track language) {
@@ -147,7 +147,7 @@
           </div>
         </div>
 
-        <div class="add-book__field add-book__field--grow">
+        <div class="nn-form-field add-book__field add-book__field--grow">
           <label class="nn-field-label" for="bookDescription">Description</label>
           <textarea id="bookDescription" class="nn-input add-book__textarea" formControlName="bookDescription" rows="4" placeholder="Write a description of the book…"></textarea>
         </div>
@@ -161,7 +161,7 @@
           <span class="nn-section-title__rule" aria-hidden="true"></span>
         </h2>
 
-        <div class="add-book__field">
+        <div class="nn-form-field add-book__field">
           <span class="nn-field-label">Cover image <span class="add-book__optional">· optional</span></span>
           <div class="add-book__cover-row">
             <!-- A picked picture, otherwise the pasted URL -->
@@ -223,7 +223,7 @@
         </div>
 
         @if (isEbook) {
-          <div class="add-book__field">
+          <div class="nn-form-field add-book__field">
             <!-- Required for new e-books only; an edited book can be saved without one -->
             <span class="nn-field-label">EPUB file@if (!isEdit) {<span class="nn-required" aria-hidden="true">*</span>}</span>
 
@@ -333,7 +333,7 @@
           This book belongs to {{ ownerName ?? 'someone else' }}. They're told what you changed and why.
         </p>
         <div class="add-book__row">
-          <div class="add-book__field add-book__field--select">
+          <div class="nn-form-field add-book__field add-book__field--select">
             <label class="nn-field-label" for="reasonPreset">Reason<span class="nn-required" aria-hidden="true">*</span></label>
             <select id="reasonPreset" class="nn-select nn-select--plain add-book__select" formControlName="reasonPreset" required>
               <option value="" disabled>Pick a reason</option>
@@ -347,7 +347,7 @@
             }
           </div>
           @if (isOtherReason) {
-            <div class="add-book__field add-book__field--grow">
+            <div class="nn-form-field add-book__field add-book__field--grow">
               <label class="nn-field-label" for="reasonOther">Your reason<span class="nn-required" aria-hidden="true">*</span></label>
               <input id="reasonOther" class="nn-input" formControlName="reasonOther" [maxlength]="reasonMaxLength" required />
               @if (showError('reasonOther') || (submitAttempted && addBookForm.get('reasonOther')!.invalid)) {
