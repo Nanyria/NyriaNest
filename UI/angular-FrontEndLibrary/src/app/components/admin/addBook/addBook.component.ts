@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ElementRef, HostListener, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, ElementRef, HostListener, inject } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Observable, map } from 'rxjs';
@@ -10,7 +10,7 @@ import { ConfirmService } from '../../../Services/confirm.service';
 import { AuthService } from '../../../Services/auth.service';
 import { OTHER_REASON, REASON_MAX_LENGTH, REASON_PRESETS } from '../../layout/reason-dialog/reason-dialog.component';
 import { EditBookDto, SlimBookDto } from '../../../Models/interfaces';
-import { CoverError, prepareCoverImage } from '../../../Helpers/cover-image';
+import { CoverPickerComponent } from './cover-picker/cover-picker.component';
 import { EpubPickerComponent } from './epub-picker/epub-picker.component';
 import {
   BookArea,
@@ -46,11 +46,11 @@ type LoadState = 'loading' | 'error' | 'ready';
   selector: 'app-addbook',
   standalone: true,
   templateUrl: './addBook.component.html',
-  styleUrls: ['./file-drop.css', './addBook.component.css'],
+  styleUrls: ['./addBook.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule, EpubPickerComponent],
+  imports: [ReactiveFormsModule, RouterModule, CoverPickerComponent, EpubPickerComponent],
 })
-export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
+export class AddBookComponent implements OnInit, HasUnsavedChanges {
   addBookForm!: BookForm;
 
   // Set when editing, null when adding
@@ -80,14 +80,10 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   storedEpubSize: number | null = null;
   private storedBookType: BookTypeEnums | null = null;
 
-  coverPreviewFailed = false;
-
-  // Cover: a pasted URL or a picked picture, never both (#37). The picked
-  // picture is already shrunk; it's uploaded after the details are saved.
-  coverFilePreview: string | null = null; // object URL of the picked picture
-  isDraggingCover = false;
+  // Cover: a pasted URL or a picked picture, never both (#37). The picker
+  // shrinks a picked picture; it's uploaded after the details are saved.
+  // Saving waits while a picture is still being shrunk.
   isPreparingCover = false;
-  coverError = '';
   // Edit mode: the cover the book has now; sent with the details while a
   // picked picture waits to replace it
   private storedCoverUrl = '';
@@ -121,12 +117,6 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     this.addBookForm.controls.bookType.valueChanges.subscribe((type) => this.applyEpubRule(type));
     // A type picked up front (one format) needs the rule too
     if (onlyFormat) this.applyEpubRule(this.bookType);
-
-    // Typing a URL drops a picked picture (picking one empties the URL)
-    this.addBookForm.controls.coverImagePath.valueChanges.subscribe((url) => {
-      this.coverPreviewFailed = false;
-      if ((url ?? '').trim() && this.coverFile) this.removeCoverFile();
-    });
 
     if (this.bookId) {
       this.loadBook(this.bookId);
@@ -274,11 +264,6 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     return this.addBookForm.controls.coverFile.value;
   }
 
-  // What the preview shows: the picked picture, otherwise the pasted URL
-  get coverPreview(): string {
-    return this.coverFilePreview ?? this.coverUrl;
-  }
-
   // The fields that block saving, in page order. Each field's own message
   // explains what's wrong; this drives the summary and the jump to the first one.
   get invalidFields(): FieldRef[] {
@@ -331,7 +316,8 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   // ---------- Files ----------
 
   // A file dropped next to a drop area would make the browser open it and
-  // throw the form away; outside the drop areas a drop does nothing instead
+  // throw the form away; outside the drop areas a drop does nothing instead.
+  // The drop areas and file cards are in the cover and EPUB pickers.
   @HostListener('window:dragover', ['$event'])
   @HostListener('window:drop', ['$event'])
   preventFileOpen(event: DragEvent): void {
@@ -340,70 +326,6 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     if (event.dataTransfer && !target?.closest('.add-book__drop, .add-book__file')) {
       event.dataTransfer.dropEffect = 'none';
     }
-  }
-
-  // ---------- Cover image ----------
-
-  onCoverSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.takeCover(input.files?.[0] ?? null);
-    input.value = ''; // lets the same picture be picked again after Remove
-  }
-
-  onCoverDragOver(event: DragEvent): void {
-    event.preventDefault(); // required, otherwise the browser never fires drop
-    this.isDraggingCover = true;
-  }
-
-  onCoverDragLeave(): void {
-    this.isDraggingCover = false;
-  }
-
-  onCoverDrop(event: DragEvent): void {
-    event.preventDefault();
-    this.isDraggingCover = false;
-    this.takeCover(event.dataTransfer?.files?.[0] ?? null);
-  }
-
-  removeCoverFile(): void {
-    this.addBookForm.controls.coverFile.setValue(null);
-    this.setCoverFilePreview(null);
-    this.coverError = '';
-  }
-
-  // Shrinks the picture first (cover-image.ts); a picture that can't be used
-  // leaves the cover as it was and says why
-  private async takeCover(file: File | null): Promise<void> {
-    if (!file) return;
-    this.coverError = '';
-    this.isPreparingCover = true;
-    try {
-      const prepared = await prepareCoverImage(file);
-      const control = this.addBookForm.controls.coverFile;
-      control.setValue({ ...prepared, name: file.name });
-      control.markAsDirty();
-      this.setCoverFilePreview(URL.createObjectURL(prepared.blob));
-      this.coverPreviewFailed = false;
-      // A picture replaces a pasted URL
-      if (this.coverUrl) {
-        this.addBookForm.controls.coverImagePath.setValue('', { emitEvent: false });
-        this.addBookForm.controls.coverImagePath.markAsDirty();
-      }
-    } catch (error) {
-      this.coverError =
-        error instanceof CoverError ? error.message : "Picture couldn't be read. Formats allowed: JPEG, PNG or WebP.";
-    } finally {
-      this.isPreparingCover = false;
-    }
-  }
-
-  private setCoverFilePreview(url: string | null): void {
-    if (this.coverFilePreview) URL.revokeObjectURL(this.coverFilePreview);
-    this.coverFilePreview = url;
-  }
-
-  ngOnDestroy(): void {
-    this.setCoverFilePreview(null);
   }
 
   // ---------- Save ----------
@@ -528,7 +450,8 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
     return this.editor.uploadCover(this.area, id, cover).pipe(
       map((res) => {
         this.storedCoverUrl = res.result;
-        this.removeCoverFile();
+        // The picker drops its preview when the picture is emptied
+        this.addBookForm.controls.coverFile.setValue(null);
         this.addBookForm.controls.coverImagePath.setValue(res.result);
         return res;
       }),

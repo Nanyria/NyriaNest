@@ -1,6 +1,6 @@
-/* Drop areas and the hidden file input, shared by the Add book page's
-   cover and EPUB pickers (and the page itself until the cover moves out) */
-/* ---------- Drop areas ---------- */
+/* Drop areas, the hidden file input and the check mark after a picked file,
+   shared by the Add book page's cover and EPUB pickers (both list this file
+   before their own styles, which build on it) */
 .add-book__drop {
   position: relative;
   flex: 1 1 auto;
