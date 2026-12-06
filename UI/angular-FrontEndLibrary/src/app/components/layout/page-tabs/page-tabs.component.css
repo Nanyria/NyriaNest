@@ -1,18 +1,22 @@
-/* Folder tabs standing on the My books card's top edge (mbt = my books tabs): cream with a
-   gold edge, the current one dark green like the topbar's active My books button. */
-.mbt {
+/* Folder tabs standing on the section card's top edge: cream with a gold edge, the
+   current one dark green like the topbar's active My books button. */
+.tabs {
   display: flex;
   gap: 6px;
   /* One row: on a narrow screen it scrolls sideways instead of wrapping */
   overflow-x: auto;
   scrollbar-width: none;
+  /* Room for the current tab's diamond above its top edge, which the sideways scroll
+     would clip; the negative margin keeps the row where it was */
+  padding-top: 6px;
+  margin-top: -6px;
 }
 
-.mbt::-webkit-scrollbar {
+.tabs::-webkit-scrollbar {
   display: none;
 }
 
-.mbt__tab {
+.tabs__tab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -27,25 +31,41 @@
   white-space: nowrap;
 }
 
-.mbt__tab .bi {
+.tabs__tab .bi {
   color: var(--nn-gold-ink);
 }
 
-.mbt__tab:hover {
+.tabs__tab:hover {
   background-color: var(--nn-surface-hover);
 }
 
-.mbt__tab.is-current {
+/* The current tab: dark green with the thin gold inner line of the topbar's active item,
+   and one gold diamond on its top edge (the topbar has one on each side) */
+.tabs__tab.is-current {
+  position: relative;
   background-color: var(--nn-primary);
   border-color: var(--nn-primary-hover);
+  box-shadow: inset 0 0 0 2px var(--nn-primary), inset 0 0 0 3px var(--nn-gold);
   color: var(--nn-on-primary);
 }
 
-.mbt__tab.is-current .bi {
+.tabs__tab.is-current::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  background-color: var(--nn-gold);
+  border: 1px solid var(--nn-primary-hover);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.tabs__tab.is-current .bi {
   color: var(--nn-gold-soft);
 }
 
-.mbt__count {
+.tabs__count {
   min-width: 20px;
   padding: 0 6px;
   border-radius: 10px;
@@ -57,15 +77,15 @@
   text-align: center;
 }
 
-.mbt__tab.is-current .mbt__count {
+.tabs__tab.is-current .tabs__count {
   background-color: var(--nn-gold-soft);
   color: var(--nn-primary-hover);
 }
 
-/* Things waiting for my answer (returns on Owned books, friends' requests on Requests, #153):
+/* Things waiting for my answer (e.g. returns on Owned books, friends' requests on Requests, #153):
    the theme's waiting amber, also on the current tab */
-.mbt__count--waiting,
-.mbt__tab.is-current .mbt__count--waiting {
+.tabs__count--waiting,
+.tabs__tab.is-current .tabs__count--waiting {
   background-color: var(--nn-waiting);
   color: var(--nn-waiting-ink);
 }
@@ -75,17 +95,17 @@
    about 1280px); the title says which page this is, and the words stay for screen
    readers and on hover */
 @media (max-width: 1299px) {
-  .mbt {
+  .tabs {
     gap: 4px;
   }
 
-  .mbt__tab {
+  .tabs__tab {
     gap: 4px;
     padding: 8px 14px 7px;
     font-size: 1.1rem;
   }
 
-  .mbt__label {
+  .tabs__label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -94,18 +114,18 @@
     white-space: nowrap;
   }
 
-  .mbt__count {
+  .tabs__count {
     font-size: 0.7rem;
   }
 }
 
-/* Phones: the four tabs share the card's whole width, under the title */
+/* Phones: the tabs share the card's whole width, under the title */
 @media (max-width: 640px) {
-  .mbt {
+  .tabs {
     width: 100%;
   }
 
-  .mbt__tab {
+  .tabs__tab {
     flex: 1 1 0;
     justify-content: center;
     padding: 8px 6px 7px;

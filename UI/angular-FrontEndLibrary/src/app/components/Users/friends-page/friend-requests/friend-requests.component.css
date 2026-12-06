@@ -1,0 +1,131 @@
+/* The Requests tab, inside the Friends card: the theme's section title, then the requests,
+   two per row like the friend cards */
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.friends__empty {
+  margin: 0;
+  color: var(--nn-ink-muted);
+}
+
+/* ---------- Requests: received in a light box, sent as a dashed line ----------
+   Two per row like the friend cards (friends-list); one per row below 992px, as they do */
+.friends__requests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nn-space-3) var(--nn-space-4);
+}
+
+@media (max-width: 991px) {
+  .friends__requests {
+    grid-template-columns: 1fr;
+  }
+}
+
+.friends__request {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nn-space-2) var(--nn-space-3);
+  padding: var(--nn-space-2) var(--nn-space-3);
+  border-radius: var(--nn-radius);
+}
+
+.friends__avatar.friends__avatar--small {
+  width: 32px;
+  height: 32px;
+}
+
+.friends__request-btn {
+  padding: 4px 14px;
+  font-size: 0.9rem;
+}
+
+
+
+.friends__request--received {
+  background-color: color-mix(in srgb, var(--nn-surface), #fff 45%);
+  border: 1px solid var(--nn-border);
+}
+
+.friends__request-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--nn-ink);
+  overflow-wrap: anywhere;
+}
+
+.friends__request-text strong {
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+
+.friends__request-actions {
+  display: flex;
+  gap: var(--nn-space-2);
+  margin-left: auto;
+}
+
+/* Sent: lighter than a received request, since there's nothing to answer */
+.friends__request--sent {
+  border: 1px dashed var(--nn-border-strong);
+  font-size: 0.95rem;
+}
+
+.friends__sent-icon {
+  color: var(--nn-ink-muted);
+}
+
+.friends__waiting {
+  color: var(--nn-ink-muted);
+}
+
+/* "Cancel request": a quiet underlined text button */
+.friends__link-button {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--nn-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.friends__link-button:hover:not(:disabled) {
+  color: var(--nn-primary-hover);
+}
+
+.friends__link-button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* The picture beside a received request (the small size is below) */
+.friends__avatar {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--nn-border-strong);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  /* A received request: Decline and Accept on their own line, sharing the width */
+  .friends__request-actions {
+    flex-basis: 100%;
+  }
+
+  .friends__request-actions .nn-btn {
+    flex: 1;
+  }
+}

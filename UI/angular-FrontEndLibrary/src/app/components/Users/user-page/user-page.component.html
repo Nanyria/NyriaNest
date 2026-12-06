@@ -15,7 +15,7 @@
       <h1 class="nn-page-header__title"><span class="nn-page-header__compass user-logo" aria-hidden="true"></span>{{ currentPage() ?? 'My books' }}</h1>
     </div>
     <span class="user-ornament" aria-hidden="true"></span>
-    <app-my-books-tabs class="user-tabs" />
+    <app-page-tabs class="user-tabs" label="My books" [tabs]="tabs()" />
   </header>
 
   <div class="nn-panel nn-panel--framed">

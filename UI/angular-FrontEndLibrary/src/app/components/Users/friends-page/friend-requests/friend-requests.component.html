@@ -1,0 +1,70 @@
+<!-- Requests: received ones first (they need an answer), then the ones I sent; all of them,
+     two per row like the friend cards -->
+<section aria-labelledby="requests-h">
+  @let requests = requestRows;
+  <div class="nn-section-head">
+    <h2 id="requests-h" class="nn-section-title">
+      <i class="bi bi-person-plus" aria-hidden="true"></i>Friend requests
+      @if (requests.length > 0) {
+        <span class="nn-section-title__count">({{ requests.length }})</span>
+      }
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+    </h2>
+  </div>
+  @if (requests.length === 0) {
+    <p class="friends__empty">No friend requests right now. Use the search above to find people.</p>
+  } @else {
+    <ul class="friends__requests">
+      @for (row of requests; track row.item.id) {
+        @let request = row.item;
+        @if (row.received) {
+          <li class="friends__request friends__request--received">
+            <img
+              class="friends__avatar friends__avatar--small"
+              [src]="request.friendProfilePictureUrl || defaultPicture"
+              (error)="onAvatarError($event)"
+              alt=""
+            />
+            <span class="friends__request-text">
+              <strong>{{ request.friendUserName }}</strong>&nbsp;<span class="friends__waiting">wants to be your friend · {{ request.requestedAt | date: 'mediumDate' }}</span>
+            </span>
+            <div class="friends__request-actions">
+              <button
+                type="button"
+                class="nn-btn nn-btn--outline friends__request-btn"
+                [disabled]="busyRequest === request.id"
+                (click)="decline(request)"
+              >
+                Decline
+              </button>
+              <button
+                type="button"
+                class="nn-btn nn-btn--primary friends__request-btn"
+                [disabled]="busyRequest === request.id"
+                (click)="accept(request)"
+              >
+                Accept
+              </button>
+            </div>
+          </li>
+        } @else {
+          <li class="friends__request friends__request--sent">
+            <i class="bi bi-send friends__sent-icon" aria-hidden="true"></i>
+            <span class="friends__request-text">
+              <!-- &nbsp;: Angular drops the plain space between the two tags -->
+              You asked <strong>{{ request.friendUserName }}</strong>&nbsp;<span class="friends__waiting">· waiting for an answer</span>
+            </span>
+            <button
+              type="button"
+              class="friends__link-button"
+              [disabled]="busyRequest === request.id"
+              (click)="cancel(request)"
+            >
+              Cancel request
+            </button>
+          </li>
+        }
+      }
+    </ul>
+  }
+</section>

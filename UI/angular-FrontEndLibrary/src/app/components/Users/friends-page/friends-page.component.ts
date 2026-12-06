@@ -1,17 +1,16 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
-import { FriendsService, SharingSetting } from '../../../Services/friends.service';
+import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { FriendsService } from '../../../Services/friends.service';
 import { FriendshipItem, FriendsOverview, UserSearchResult } from '../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { FriendshipStatus } from '../../../Helpers/Enums/enum';
-import { ConfirmService } from '../../../Services/confirm.service';
 import { ToastService } from '../../../Services/toast.service';
-import { MenuDirective } from '../../layout/menu/menu.directive';
+import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
+import { FriendsStore, onAvatarError } from './friends.store';
 
 // One row in the search results: a friend, a request either way, or someone new
 interface SearchRow {
@@ -22,41 +21,67 @@ interface SearchRow {
   friendship?: FriendshipItem; // not for strangers
 }
 
-// Friends and friend requests, and what the user shares with each friend (#84).
-// Everything comes from one overview call, loaded again after each change so the
-// "7 of 10" counts always match the server.
+// The Friends section (#84): the header with the search for people, then the tabs on a
+// card, as on My books: Friends (/friends, FriendsListComponent) and Requests
+// (/friends/requests, FriendRequestsComponent). The overview is loaded here, once, into
+// FriendsStore, which the tabs share; switching tab doesn't reload it.
 @Component({
   selector: 'app-friends-page',
   standalone: true,
   templateUrl: './friends-page.component.html',
   styleUrls: ['./friends-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, ReactiveFormsModule, MenuDirective],
+  imports: [RouterLink, RouterOutlet, ReactiveFormsModule, PageTabsComponent],
+  providers: [FriendsStore],
 })
 export class FriendsPageComponent {
-  overview: FriendsOverview | null = null;
-  state: 'loading' | 'error' | 'ready' = 'loading';
+  private store = inject(FriendsStore);
+  private friendsService = inject(FriendsService);
+  private toast = inject(ToastService);
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
+  readonly onAvatarError = onAvatarError;
 
-  constructor(
-    private friendsService: FriendsService,
-    private confirmDialog: ConfirmService,
-    private toast: ToastService,
-  ) {
-    this.load();
+  constructor() {
+    this.store.load();
     this.listenToSearch();
   }
 
+  get state(): 'loading' | 'error' | 'ready' {
+    return this.store.state();
+  }
+
+  get overview(): FriendsOverview | null {
+    return this.store.overview();
+  }
+
+  load(): void {
+    this.store.load();
+  }
+
+  // ---------- The tabs ----------
+  // Requests: amber with the received ones while there are any (they wait for my answer),
+  // else plain with the ones I sent, as on My books' Requests tab
+  readonly tabs = computed((): PageTab[] => {
+    const o = this.store.overview();
+    const received = o?.received.length ?? 0;
+    const sent = o?.sent.length ?? 0;
+    return [
+      { label: 'Friends', icon: 'bi-people', route: '/friends', exact: true },
+      { label: 'Requests', icon: 'bi-person-plus', route: '/friends/requests', count: received || sent, waiting: received > 0 },
+    ];
+  });
+
   // ---------- Search for friends: one bar for friends, requests and new people ----------
   // Friends and open requests come from the overview (the API search leaves them out);
-  // everyone else comes from the API. The same text also filters "Your friends".
+  // everyone else comes from the API. ("Your friends" has its own search, in the filter bar.)
   readonly minSearchLength = 2;
   readonly search = new FormControl('', { nonNullable: true });
-  // The text being searched for, after the pause in typing; '' below the minimum
-  searchTerm = '';
   // State of the API part only: known people show at once
   searchState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
   private strangers: UserSearchResult[] = [];
+
+  // The text being searched for, after the pause in typing; '' below the minimum
+  searchTerm = '';
 
   // Same rule as the API: user name starts with the text, any case
   private matches(userName: string): boolean {
@@ -66,8 +91,8 @@ export class FriendsPageComponent {
   // Everyone the search found, by name. Built from the overview each time, so a reload
   // after Accept (or later Add) moves the person to their new status.
   get searchResults(): SearchRow[] {
-    if (!this.searchTerm || !this.overview) return [];
     const o = this.overview;
+    if (!this.searchTerm || !o) return [];
     const known = (items: FriendshipItem[], kind: SearchRow['kind']): SearchRow[] =>
       items.filter((f) => this.matches(f.friendUserName)).map((f) => ({
         key: f.friendUserId,
@@ -107,6 +132,15 @@ export class FriendsPageComponent {
     if (!wrapper.contains(event.relatedTarget as Node | null)) this.closeSearch();
   }
 
+  // Accept a request from the search results
+  get busyRequest(): number | null {
+    return this.store.busyRequest();
+  }
+
+  accept(request: FriendshipItem): void {
+    this.store.accept(request);
+  }
+
   // ---------- Add: send a friend request to someone new from the search results ----------
   // The user waiting for the server, so the button can't be clicked twice
   busyAdd: string | null = null;
@@ -143,43 +177,10 @@ export class FriendsPageComponent {
   // so they leave the API results at that same moment: no gap where the row disappears.
   // Someone the server doesn't know simply drops out of the results.
   private reloadAfterAdd(row: SearchRow): void {
-    this.load(() => {
+    this.store.load(() => {
       this.strangers = this.strangers.filter((u) => u.userId !== row.key);
       this.busyAdd = null;
     });
-  }
-
-  // ---------- Chips above "Your friends": who shares what, on top of the search ----------
-  readonly friendFilters = [
-    { value: 'all', label: 'All friends' },
-    { value: 'shares-with-me', label: 'Shares with me' },
-    { value: 'sharing-with-them', label: 'Sharing with them' },
-  ] as const;
-  friendFilter: (typeof this.friendFilters)[number]['value'] = 'all';
-
-  // Either kind of book counts: physical library or e-books
-  private passesFilter(f: FriendshipItem): boolean {
-    switch (this.friendFilter) {
-      case 'shares-with-me': return f.friendSharesPhysicalLibrary || f.friendSharesEbooks;
-      case 'sharing-with-them': return f.iSharePhysicalLibrary || f.iShareEbooks;
-      default: return true;
-    }
-  }
-
-  // "Your friends" narrowed by the chip and the search; all of them when neither is set
-  get shownFriends(): FriendshipItem[] {
-    const friends = this.overview?.friends ?? [];
-    return friends.filter((f) => this.passesFilter(f) && (!this.searchTerm || this.matches(f.friendUserName)));
-  }
-
-  // Why the list is empty although there are friends: names the chip and/or the search
-  get noMatchMessage(): string {
-    const byName = this.searchTerm ? ` with a user name starting with "${this.searchTerm}"` : '';
-    switch (this.friendFilter) {
-      case 'shares-with-me': return `None of your friends${byName} shares their books with you yet.`;
-      case 'sharing-with-them': return `You don't share your books with any friend${byName} yet.`;
-      default: return `None of your friends has a user name starting with "${this.searchTerm}".`;
-    }
   }
 
   // Waits for a pause in typing; switchMap drops an older answer when a newer search starts
@@ -212,196 +213,5 @@ export class FriendsPageComponent {
           this.searchState = 'ready';
         }
       });
-  }
-
-  // Only the first load shows "Loading…"; reloads after a change keep the page in place
-  // afterLoad: runs once the new overview is in (e.g. to update the search results at the same moment)
-  load(afterLoad?: () => void): void {
-    if (!this.overview) this.state = 'loading';
-    this.friendsService.getOverview().subscribe({
-      next: (response) => {
-        this.overview = response.result;
-        this.state = 'ready';
-        afterLoad?.();
-      },
-      error: () => (this.state = 'error'),
-    });
-  }
-
-  // ---------- The two limit cards ----------
-  // At most this many faces on a limit card; the rest are a "+3"
-  readonly maxFaces = 4;
-
-  // The friends I've turned this setting on for, in the list's order (by name)
-  sharingWith(setting: SharingSetting): FriendshipItem[] {
-    const friends = this.overview?.friends ?? [];
-    return friends.filter((f) => (setting === 'ebooks' ? f.iShareEbooks : f.iSharePhysicalLibrary));
-  }
-
-  // How full the bar is, 0-100. At least a sliver when something is shared, so 1 of 100 shows.
-  barPercent(used: number, limit: number): number {
-    if (limit <= 0 || used <= 0) return 0;
-    return Math.min(100, Math.max(2, (used / limit) * 100));
-  }
-
-  // ---------- Friend cards: collapsed to a summary, "Sharing" opens the switches ----------
-  // Kept by friendship id, so a card stays open through the reload after a change
-  private openCards = new Set<number>();
-
-  isOpen(friend: FriendshipItem): boolean {
-    return this.openCards.has(friend.id);
-  }
-
-  toggleCard(friend: FriendshipItem): void {
-    if (!this.openCards.delete(friend.id)) this.openCards.add(friend.id);
-  }
-
-  // The sentence behind one of the four icons, as tooltip and for screen readers,
-  // e.g. "You share your physical books with boris.books" / "boris.books doesn't share their e-books with you"
-  shareLabel(friend: FriendshipItem, side: 'mine' | 'theirs', kind: 'physical' | 'ebooks'): string {
-    const name = friend.friendUserName;
-    const what = kind === 'physical' ? 'physical books' : 'e-books';
-    if (side === 'mine') {
-      const on = kind === 'physical' ? friend.iSharePhysicalLibrary : friend.iShareEbooks;
-      return on ? `You share your ${what} with ${name}` : `You don't share your ${what} with ${name}`;
-    }
-    const on = kind === 'physical' ? friend.friendSharesPhysicalLibrary : friend.friendSharesEbooks;
-    return on ? `${name} shares their ${what} with you` : `${name} doesn't share their ${what} with you`;
-  }
-
-  // The switch waiting for the server, e.g. "12:ebooks", so it can't be clicked twice
-  busySwitch: string | null = null;
-
-  isBusy(friend: FriendshipItem, setting: SharingSetting): boolean {
-    return this.busySwitch === `${friend.id}:${setting}`;
-  }
-
-  // Turns one of my sharing settings for this friend on or off, then reloads so the
-  // switches and the "7 of 10" counts show what the server has
-  setSharing(friend: FriendshipItem, setting: SharingSetting, input: HTMLInputElement): void {
-    const on = input.checked;
-    this.busySwitch = `${friend.id}:${setting}`;
-    this.sharingError = null;
-    this.friendsService.setSharing(friend.id, setting, on).subscribe({
-      next: () => this.afterSharingChange(),
-      error: (err: HttpErrorResponse) => {
-        // The reloaded value is the same as before, so Angular won't move the switch back itself
-        input.checked = !on;
-        // Over the limit, the API's message names it ("…with 10 friends, which is the limit…")
-        const message = err.error?.errorMessages?.[0] ?? "Couldn't change that setting. Please try again.";
-        this.sharingError = { friendId: friend.id, message };
-        this.afterSharingChange();
-      },
-    });
-  }
-
-  // The last refused change, shown on that friend's card until the next change
-  sharingError: { friendId: number; message: string } | null = null;
-
-  errorFor(friend: FriendshipItem): string | null {
-    return this.sharingError?.friendId === friend.id ? this.sharingError.message : null;
-  }
-
-  // ---------- Remove (from the ⋮ menu) ----------
-  // Ends the friendship for both of us: the row goes, with all four settings
-  async remove(friend: FriendshipItem): Promise<void> {
-    const confirmed = await this.confirmDialog.confirm({
-      title: `Remove ${friend.friendUserName}?`,
-      message: 'Sharing stops both ways, and you can no longer see each other\'s books.',
-      confirmLabel: 'Remove friend',
-      danger: true,
-      icon: 'person-dash',
-    });
-    if (!confirmed) return;
-    this.sharingError = null;
-    this.friendsService.remove(friend.id).subscribe({
-      next: () => {
-        this.toast.success(`${friend.friendUserName} is no longer your friend.`);
-        this.load();
-      },
-      error: () => {
-        this.toast.error(`Couldn't remove ${friend.friendUserName}. Please try again.`);
-        this.load();
-      },
-    });
-  }
-
-  // ---------- Requests ----------
-  // Received first (they need an answer), then sent. The panel shows one at a time,
-  // with ‹ › to move through them, so it stays as tall as the limit cards beside it.
-  private requestPosition = 0;
-
-  // Kept in range when the list gets shorter (e.g. after accepting the last one)
-  get requestIndex(): number {
-    return Math.min(this.requestPosition, Math.max(0, this.requestRows.length - 1));
-  }
-
-  showRequest(index: number): void {
-    this.requestPosition = Math.max(0, Math.min(index, this.requestRows.length - 1));
-  }
-
-  get requestRows(): { item: FriendshipItem; received: boolean }[] {
-    const o = this.overview;
-    if (!o) return [];
-    return [
-      ...o.received.map((item) => ({ item, received: true })),
-      ...o.sent.map((item) => ({ item, received: false })),
-    ];
-  }
-
-  get shownRequests(): { item: FriendshipItem; received: boolean }[] {
-    const rows = this.requestRows;
-    return rows.slice(this.requestIndex, this.requestIndex + 1);
-  }
-
-  // The request waiting for the server, so its buttons can't be clicked twice
-  busyRequest: number | null = null;
-
-  accept(request: FriendshipItem): void {
-    this.answer(request, this.friendsService.accept(request.id),
-      `You and ${request.friendUserName} are now friends.`,
-      `Couldn't accept the request from ${request.friendUserName}. Please try again.`);
-  }
-
-  decline(request: FriendshipItem): void {
-    this.answer(request, this.friendsService.decline(request.id),
-      `Request from ${request.friendUserName} declined.`,
-      `Couldn't decline the request from ${request.friendUserName}. Please try again.`);
-  }
-
-  cancel(request: FriendshipItem): void {
-    this.answer(request, this.friendsService.cancel(request.id),
-      `Request to ${request.friendUserName} cancelled.`,
-      `Couldn't cancel the request to ${request.friendUserName}. Please try again.`);
-  }
-
-  // Accept, decline and cancel all end the same way: a toast, then a reload
-  // (e.g. the other person may have cancelled meanwhile, which gives a 404)
-  private answer(request: FriendshipItem, call: Observable<unknown>, done: string, failed: string): void {
-    this.busyRequest = request.id;
-    this.sharingError = null;
-    call.subscribe({
-      next: () => {
-        this.busyRequest = null;
-        this.toast.success(done);
-        this.load();
-      },
-      error: () => {
-        this.busyRequest = null;
-        this.toast.error(failed);
-        this.load();
-      },
-    });
-  }
-
-  // A picture that can't be loaded (e.g. a deleted upload) falls back to the default, like the topbar
-  onAvatarError(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    if (!img.src.endsWith(this.defaultPicture)) img.src = this.defaultPicture;
-  }
-
-  private afterSharingChange(): void {
-    this.busySwitch = null;
-    this.load();
   }
 }

@@ -37,7 +37,7 @@
   z-index: 1;
 }
 
-/* Below 1300px the tabs are only icons (my-books-tabs), so they still fit beside the
+/* Below 1300px the tabs are only icons (layout/page-tabs), so they still fit beside the
    title and clear the ornament in the middle */
 
 /* Narrow: the ornament in the middle would touch the title (measured: below about 750px) */
