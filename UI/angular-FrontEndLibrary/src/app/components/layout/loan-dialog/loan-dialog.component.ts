@@ -10,6 +10,7 @@ import {
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { MyBook } from '../../../Models/interfaces';
+import { notBlank } from '../../../Helpers/validators';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { addMonths, dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
 import { isReturnToConfirm } from '../../../Helpers/owned-books';
@@ -58,7 +59,7 @@ export class LoanDialogComponent extends ModalDialog<boolean> implements OnInit 
 
   readonly borrowerName = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(100), (c) => (c.value?.trim() ? null : { required: true })],
+    validators: [Validators.required, Validators.maxLength(100), notBlank],
   });
   readonly lentOn = new FormControl(this.today, {
     nonNullable: true,

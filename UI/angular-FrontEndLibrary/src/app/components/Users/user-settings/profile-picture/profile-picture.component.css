@@ -1,0 +1,160 @@
+/* The host is the picture column, and the anchor for the menu */
+:host {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nn-space-3);
+}
+
+.settings__avatar {
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--nn-gold);
+  background-color: var(--nn-surface);
+}
+
+.settings__avatar-wrap {
+  position: relative;
+}
+
+/* Round pencil button on the picture's lower right edge */
+.settings__avatar-edit {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--nn-gold);
+  background-color: var(--nn-primary);
+  color: var(--nn-on-primary);
+  font-size: 1.05rem;
+  box-shadow: var(--nn-shadow);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s;
+}
+
+.settings__avatar-edit:hover:not(:disabled) {
+  background-color: var(--nn-primary-hover);
+  transform: scale(1.05);
+}
+
+.settings__avatar-edit[aria-expanded='true'] {
+  background-color: var(--nn-primary-hover);
+}
+
+.settings__avatar-edit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* While a new picture is being saved */
+.settings__avatar-busy {
+  position: absolute;
+  inset: 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background-color: rgba(250, 242, 226, 0.7);
+  color: var(--nn-primary);
+}
+
+/* The menu under the picture: presets, then upload */
+.settings__picture-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 10;
+  width: 260px;
+  transform: translateX(-50%);
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  background-color: var(--nn-surface);
+  border: 1px solid var(--nn-gold-soft);
+  border-radius: var(--nn-radius);
+  box-shadow: var(--nn-shadow-raised);
+}
+
+/* The theme's nn-pointer, in the middle: up to the picture */
+.settings__picture-menu {
+  --nn-pointer-left: calc(50% - 5px);
+}
+
+.settings__picture-menu-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--nn-ink);
+  text-align: center;
+}
+
+.settings__picture-menu-rule {
+  height: 1px;
+  background-color: var(--nn-gold-soft);
+}
+
+/* Touch-friendly, like every button on Settings: at least 44px tall */
+.settings__upload {
+  justify-content: center;
+  min-height: 44px;
+}
+
+.settings__picture-options {
+  display: flex;
+  justify-content: center;
+  gap: var(--nn-space-3);
+}
+
+.settings__picture {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.settings__picture img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--nn-border);
+  background-color: var(--nn-surface);
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.settings__picture:hover img {
+  border-color: var(--nn-gold-soft);
+  transform: translateY(-1px);
+}
+
+.settings__picture.is-selected img {
+  border-color: var(--nn-gold);
+  box-shadow: 0 0 0 3px var(--nn-gold-soft);
+}
+
+.settings__picture:focus-visible {
+  outline: none;
+}
+
+.settings__picture:focus-visible img {
+  outline: 2px solid var(--nn-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .settings__avatar {
+    width: 128px;
+    height: 128px;
+  }
+}

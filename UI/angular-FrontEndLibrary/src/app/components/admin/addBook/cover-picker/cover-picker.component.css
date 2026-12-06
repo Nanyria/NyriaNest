@@ -1,0 +1,102 @@
+/* The drop area styles are in ../file-drop.css */
+.add-book__optional {
+  color: var(--nn-ink-muted);
+  font-weight: 400;
+}
+
+/* ---------- Cover ----------
+   Preview on the left; drop area and URL field stacked beside it.
+   Physical books get a larger cover; e-books a compact one (see --compact). */
+.add-book__cover-row {
+  display: flex;
+  gap: var(--nn-space-3);
+  align-items: stretch;
+}
+
+.add-book__cover-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+}
+
+/* A large preview, as in the template; the drop area and URL field beside it
+   fill its height */
+.add-book__cover {
+  width: 120px;
+  height: 180px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border: 1px solid var(--nn-border-strong);
+  border-radius: 4px;
+  background-color: var(--nn-field);
+}
+
+.add-book__cover--empty {
+  padding: 4px;
+  color: var(--nn-gold);
+  background-color: var(--nn-surface-sunken);
+}
+
+.add-book__cover--empty svg {
+  width: 100%;
+  height: 100%;
+}
+
+.add-book__url {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The drop area fills the height left beside the preview above the URL field */
+.add-book__cover-side .add-book__drop {
+  min-height: 0;
+}
+
+/* E-books also show the EPUB field, so the cover is a little smaller; still
+   tall enough to match the drop area and URL field beside it. After
+   .add-book__cover, which it overrides. */
+.add-book__cover--compact {
+  width: 92px;
+  height: 138px;
+}
+
+.add-book__url label {
+  color: var(--nn-ink-muted);
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+/* The picked cover picture under the cover row: its name and a Remove link */
+.add-book__cover-picked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--nn-ink-muted);
+  font-size: 0.85rem;
+}
+
+.add-book__cover-picked-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-book__cover-remove {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nn-ink-muted);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.add-book__cover-remove:hover,
+.add-book__cover-remove:focus-visible {
+  color: var(--nn-accent);
+}

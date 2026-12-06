@@ -10,7 +10,8 @@ import { ConfirmService } from '../../../../Services/confirm.service';
 import { ToastService } from '../../../../Services/toast.service';
 import { MenuDirective } from '../../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../../layout/filter-bar/filter-bar.component';
-import { SORT_NAME, SORT_NAME_DESC, SORT_NEWEST, SORT_OLDEST } from '../../../../Helpers/sort-options';
+import { SORT_NAME, SORT_NAME_DESC, SORT_NEWEST, SORT_OLDEST, byText } from '../../../../Helpers/sort-options';
+import { matchesText } from '../../../../Helpers/list-query';
 import { FriendsStore, onAvatarError } from '../friends.store';
 import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
 import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
@@ -130,16 +131,15 @@ export class FriendsListComponent {
   readonly shownFriends = computed((): FriendshipItem[] => {
     const friends = this.store.overview()?.friends ?? [];
     const p = this.params();
-    const text = p.get('q')?.trim().toLowerCase();
     const show = this.show();
     const theyShare = p.get('theyShare');
     const rows = friends.filter(
       (f) =>
         this.passesShow(f, show) &&
         this.passesTheyShare(f, theyShare) &&
-        (!text || f.friendUserName.toLowerCase().includes(text)),
+        matchesText(p.get('q'), f.friendUserName),
     );
-    const byName = (a: FriendshipItem, b: FriendshipItem) => a.friendUserName.localeCompare(b.friendUserName);
+    const byName = (a: FriendshipItem, b: FriendshipItem) => byText(a.friendUserName, b.friendUserName);
     const since = (f: FriendshipItem) => f.acceptedAt ?? '';
     switch (p.get('sort') ?? SORT_NAME.value) {
       case SORT_NAME_DESC.value: return rows.sort((a, b) => byName(b, a));

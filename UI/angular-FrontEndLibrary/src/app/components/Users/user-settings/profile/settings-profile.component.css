@@ -1,0 +1,82 @@
+/* Settings: the Profile section (names, bio, Save); the picture is ProfilePictureComponent */
+
+.settings__profile-body {
+  display: flex;
+  gap: var(--nn-space-5);
+  align-items: flex-start;
+}
+
+.settings__fields {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+}
+
+.settings__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nn-space-3);
+}
+
+.settings__row > .settings__field {
+  flex: 1 1 180px;
+}
+
+/* Above the names: who you are, read-only (plain text, not a field) */
+.settings__username-value {
+  padding: 2px 0;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--nn-ink-strong);
+  overflow-wrap: anywhere;
+}
+
+.settings__textarea {
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.settings__counter {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings__counter.is-over {
+  color: var(--nn-accent);
+  font-weight: 600;
+}
+
+/* Save profile, with a note under it while nothing has changed */
+.settings__save {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.settings__no-changes {
+  color: var(--nn-ink-muted);
+  font-size: 0.85rem;
+}
+
+/* Hidden while editing, but keeps its space so Save doesn't move */
+.settings__no-changes.is-hidden {
+  visibility: hidden;
+}
+
+@media (max-width: 640px) {
+  .settings__profile-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings__save {
+    flex: 1 1 auto;
+    align-items: stretch;
+    text-align: center;
+  }
+}

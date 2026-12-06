@@ -1,0 +1,88 @@
+/* Settings: the Account & security section (email and password rows, their forms) */
+
+/* ---------- Account & security: read-only rows, a form opens under its row ---------- */
+
+.settings__account {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings__account-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--nn-space-2) var(--nn-space-3);
+  padding: var(--nn-space-3) 0;
+}
+
+/* A thin line between the rows (the open form sits above the line) */
+.settings__account-row:not(:first-child) {
+  border-top: 1px solid var(--nn-gold-soft);
+}
+
+.settings__account-label {
+  font-weight: 600;
+  color: var(--nn-ink);
+}
+
+.settings__account-value {
+  color: var(--nn-ink-strong);
+  overflow-wrap: anywhere;
+}
+
+.settings__account-value--secret {
+  letter-spacing: 0.15em;
+}
+
+.settings__row-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+  margin: 0 0 var(--nn-space-3);
+  padding: var(--nn-space-3) var(--nn-space-4) var(--nn-space-4);
+  background-color: var(--nn-surface-sunken);
+  border: 1px solid var(--nn-gold-soft);
+  border-radius: var(--nn-radius);
+}
+
+/* The password rules card (nn-rules in theme.css) floats from here.
+   Settings adds a pointer (nn-pointer), a small gap between rules and a fade as they tick off. */
+.settings__password-wrap {
+  position: relative;
+}
+
+.settings__password-wrap .nn-rules ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings__password-wrap .nn-rules li {
+  transition: color 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings__password-wrap .nn-rules li {
+    transition: none;
+  }
+}
+
+/* "Forgot password?" on the right of the current-password label: the theme's
+   nn-text-link, a little smaller */
+.settings__forgot {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .settings__account-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings__change {
+    justify-self: start;
+  }
+
+  .settings__row-form {
+    padding-inline: var(--nn-space-3);
+  }
+}

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { BookReview, ILoggedInUser, LibraryBook, MyBook } from '../../../Models/interfaces';
-import { BookStatusEnum, BookTypeEnums } from '../../../Helpers/Enums/enum';
+import { BookStatusEnum, BookTypeEnums, isAvailable } from '../../../Helpers/Enums/enum';
 import { formatDay } from '../../../Helpers/loan-dates';
 import { LibraryService } from '../../../Services/library.services';
 import { BookService } from '../../../Services/book.services';
@@ -156,7 +156,7 @@ export class BookPopupComponent {
     if (hasRequested(book)) {
       return { label: 'Withdraw request', icon: 'bi-x-circle', action: () => this.withdrawRequest(book) };
     }
-    if (isLent(book) || book.bookStatus === BookStatusEnum.Available || book.bookStatus === BookStatusEnum.Returned) {
+    if (isLent(book) || isAvailable(book.bookStatus)) {
       return { label: 'Request', icon: 'bi-send', action: () => this.requestBook(book) };
     }
     return null; // e.g. Lost or Removed: nothing to ask for

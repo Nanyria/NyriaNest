@@ -1,0 +1,74 @@
+<h2 id="profile-title" class="nn-section-title">
+  <i class="bi bi-person" aria-hidden="true"></i>Profile
+  <span class="nn-section-title__rule" aria-hidden="true"></span>
+</h2>
+
+<div class="settings__profile-body">
+  <app-profile-picture [(url)]="pictureUrl" (saved)="pictureSaved.emit($event)" />
+
+  <div class="settings__fields">
+    <!-- Read-only: usernames can't be changed -->
+    <div class="nn-form-field settings__field settings__username">
+      <span class="nn-field-label">Username</span>
+      <span class="settings__username-value">{{ userName() }}</span>
+    </div>
+
+    <div class="settings__row">
+      <div class="nn-form-field settings__field">
+        <label class="nn-field-label" for="firstName">First name<span class="nn-required" aria-hidden="true">*</span></label>
+        <input id="firstName" class="nn-input" [formControl]="form().controls.firstName" autocomplete="given-name" (blur)="fieldLeft.emit({ control: form().controls.firstName, event: $event })" required />
+        @if (showError()(form().controls.firstName)) {
+          <span class="nn-field-error">First name is required.</span>
+        }
+      </div>
+      <div class="nn-form-field settings__field">
+        <label class="nn-field-label" for="lastName">Last name<span class="nn-required" aria-hidden="true">*</span></label>
+        <input id="lastName" class="nn-input" [formControl]="form().controls.lastName" autocomplete="family-name" (blur)="fieldLeft.emit({ control: form().controls.lastName, event: $event })" required />
+        @if (showError()(form().controls.lastName)) {
+          <span class="nn-field-error">Last name is required.</span>
+        }
+      </div>
+    </div>
+
+    <div class="nn-form-field settings__field">
+      <div class="settings__label-row">
+        <label class="nn-field-label" for="bio">Bio</label>
+        <span
+          id="bio-count"
+          class="settings__counter"
+          [class.is-over]="form().controls.bio.value.length > bioMaxLength"
+        >
+          {{ form().controls.bio.value.length }} / {{ bioMaxLength }}
+        </span>
+      </div>
+      <textarea
+        id="bio"
+        class="nn-input settings__textarea"
+        [formControl]="form().controls.bio"
+        rows="4"
+        aria-describedby="bio-count"
+        placeholder="Tell other readers a little about yourself…"
+      ></textarea>
+      @if (form().controls.bio.hasError('maxlength')) {
+        <span class="nn-field-error">The bio can be at most {{ bioMaxLength }} characters.</span>
+      }
+    </div>
+  </div>
+</div>
+
+@for (message of apiErrors(); track message) {
+  <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
+}
+<div class="settings__actions">
+  @if (form().dirty) {
+    <button type="button" class="nn-btn nn-btn--ghost" (click)="cancelled.emit()">Cancel</button>
+  }
+  <!-- The note says why Save is grey. It keeps its space while hidden, so the
+       button doesn't move when editing starts. -->
+  <div class="settings__save">
+    <button type="submit" class="nn-btn nn-btn--primary" [disabled]="!form().dirty || saving()">
+      <i class="bi bi-person-check" aria-hidden="true"></i>{{ saving() ? 'Saving…' : 'Save profile' }}
+    </button>
+    <span class="settings__no-changes" [class.is-hidden]="form().dirty">No unsaved changes</span>
+  </div>
+</div>

@@ -1,0 +1,77 @@
+/* Drop areas, the hidden file input and the check mark after a picked file,
+   shared by the Add book page's cover and EPUB pickers (both list this file
+   before their own styles, which build on it) */
+.add-book__drop {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 84px;
+  margin: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1.5px dashed var(--nn-border-strong);
+  border-radius: var(--nn-radius);
+  background-color: var(--nn-field);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.add-book__drop:hover,
+.add-book__drop:focus-within {
+  border-color: var(--nn-gold);
+  background-color: var(--nn-surface-hover);
+}
+
+.add-book__drop > .bi {
+  color: var(--nn-ink);
+  font-size: 1.4rem;
+}
+
+.add-book__drop--active {
+  border-style: solid;
+  border-color: var(--nn-primary);
+  background-color: var(--nn-success-bg-strong);
+}
+
+.add-book__drop-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.add-book__drop-title {
+  color: var(--nn-ink);
+}
+
+/* "browse" reads as the clickable part of the drop area */
+.add-book__browse {
+  color: var(--nn-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.add-book__drop-hint {
+  color: var(--nn-ink-muted);
+  font-size: 0.88rem;
+}
+
+/* The real file input stays focusable for keyboard users but is invisible */
+.add-book__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+/* The check mark after a picked file name (EPUB card, picked cover) */
+.add-book__file-check {
+  flex: 0 0 auto;
+  color: var(--nn-primary);
+}

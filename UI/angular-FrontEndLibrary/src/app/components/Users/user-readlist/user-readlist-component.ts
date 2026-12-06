@@ -8,7 +8,7 @@ import { AuthService } from '../../../Services/auth.service';
 import { LibraryService } from '../../../Services/library.services';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookTypeDisplayNames, GenreDisplayNames } from '../../../Helpers/Enums/enum';
-import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from '../../../Helpers/sort-options';
 import {
   ReadingListBook,
   lendingOptions,
@@ -28,7 +28,6 @@ type LibraryState =
 
 const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT_AUTHOR];
 
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 // The Reading list (#85 10g, #67): the books I've bookmarked, as covers like the Library's,
 // opening the same popup (Request, Withdraw, Download, the bookmark). The books come from

@@ -5,9 +5,12 @@ import {
   HostListener,
   ViewChild,
   ChangeDetectionStrategy,
+  computed,
   inject,
+  signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { NgTemplateOutlet } from '@angular/common';
 
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
@@ -15,35 +18,30 @@ import { LibraryService } from '../../../Services/library.services';
 import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
 import { ReadingListService } from '../../../Services/reading-list.service';
-import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
+import { GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
-import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
-import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
-import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
+import { LibraryFilterPanelComponent, LibraryPanelFilters } from './filter-panel/library-filter-panel.component';
+import {
+  FORMAT_FILTERS,
+  LIBRARY_FILTERS,
+  LIBRARY_SORT_OPTIONS,
+  LibrarySort,
+  LibraryUrl,
+  STATUS_FILTERS,
+  libraryFriends,
+  mostReviewed,
+  newArrivals,
+  readLibraryUrl,
+  shownLibraryBooks,
+} from '../../../Helpers/library';
 import {
   GENRE_CARD_STYLES,
   GenreCardStyle,
 } from '../../../Helpers/genre-styles/genre-cards';
-
-type StatusFilter = 'all' | 'available' | 'reserved' | 'checkedOut';
-// Whose books: mine, friends' (shared with me), or the shared library's (no owner)
-type LibraryFilter = 'all' | 'mine' | 'friends' | 'shared';
-const LIBRARY_FILTER_VALUES: LibraryFilter[] = ['all', 'mine', 'friends', 'shared'];
-// Newest / oldest = added to the library (2026-12-03: the same words on every list);
-// publication has its own sort, "Publication year" (the newest published first)
-type SortOption = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular';
-type BookFormatFilter = 'physical' | 'ebook' | 'audiobook' | 'all';
-
-const byRecentlyAdded = (a: LibraryBook, b: LibraryBook) =>
-  (Date.parse(b.dateAdded) || 0) - (Date.parse(a.dateAdded) || 0);
-const byPublicationYear = (a: LibraryBook, b: LibraryBook) =>
-  (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0);
-const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.reviewCount;
 
 @Component({
   selector: 'app-library',
@@ -55,8 +53,7 @@ const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.rev
     BookCoverListComponent,
     BookPopupComponent,
     ScrollStripComponent,
-    FilterCardComponent,
-    FilterSectionComponent,
+    LibraryFilterPanelComponent,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -66,65 +63,20 @@ export class LibraryComponent implements AfterViewInit {
   private destroyRef = inject(DestroyRef);
   user: ILoggedInUser | null = null;
   currentUserId: string = '';
-  books: LibraryBook[] = []; // Every book; the template shows visibleBooks
-  loading = true;
-  loadError = false;
+  readonly books = signal<LibraryBook[]>([]); // Every book; the template shows visibleBooks
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
 
-  // Filtering and sorting happen client-side over the loaded books
-  searchTerm = '';
-  selectedGenre: GenreEnums = GenreEnums.All;
-  selectedStatus: StatusFilter = 'all';
-  selectedLibrary: LibraryFilter = 'all';
-  // One friend's books (?owner=<user name>, as the Owner filter on Loans and Requests);
-  // the Friends page's Browse link sets it
-  selectedOwner = '';
-  selectedBookFormat: BookFormatFilter = 'all';
-  selectedMinimumRating = 0;
-  sortBy: SortOption = 'title';
   viewMode: 'grid' | 'list' = 'grid';
-  showAll = false; // "See all" pressed: list every book even without filters
   genresExpanded = false;
 
-  // The filter panel edits a draft that only takes effect on "Apply filters"
+  // The filter panel (app-library-filter-panel) edits a draft that only takes effect on "Apply filters"
   filtersOpen = false;
-  draft = {
-    genre: GenreEnums.All,
-    status: 'all' as StatusFilter,
-    library: 'all' as LibraryFilter,
-    format: 'all' as BookFormatFilter,
-    minimumRating: 0,
-    owner: '', // one friend, under "Friends' books"
-  };
-  // Which fold-out sections start open: decided when the panel opens (Genre, and any
-  // with a choice set), then left to the reader, so a click never folds one away
-  openSections = { genre: true, format: false, rating: false, library: false, status: false };
 
-  libraryFilters: { value: LibraryFilter; label: string }[] = [
-    { value: 'all', label: 'All libraries' },
-    { value: 'mine', label: 'Mine' },
-    { value: 'friends', label: "Friends' books" },
-    { value: 'shared', label: 'Shared library' },
-  ];
-  statusFilters: { value: StatusFilter; label: string }[] = [
-    { value: 'all', label: 'All' },
-    { value: 'available', label: 'Available' },
-    { value: 'reserved', label: 'Reserved' },
-    { value: 'checkedOut', label: 'Checked out' },
-  ];
-  formatFilters: { value: BookFormatFilter; label: string }[] = [
-    { value: 'physical', label: 'Physical book' },
-    { value: 'ebook', label: 'E-book' },
-    { value: 'audiobook', label: 'Audiobook' },
-  ];
-  ratingFilters = [0, 3, 4, 5];
-  sortOptions: { value: SortOption; label: string }[] = [
-    SORT_TITLE,
-    SORT_AUTHOR,
-    SORT_NEWEST,
-    SORT_OLDEST,
-    { value: 'year', label: 'Publication year' },
-    { value: 'popular', label: 'Most reviewed' },
-  ];
+  readonly libraryFilters = LIBRARY_FILTERS;
+  readonly statusFilters = STATUS_FILTERS;
+  readonly formatFilters = FORMAT_FILTERS;
+  readonly sortOptions = LIBRARY_SORT_OPTIONS;
   // One illustrated card per genre ("All" is the header link, not a card)
   genreCards = realGenres.map((g) => ({
     value: g,
@@ -135,7 +87,6 @@ export class LibraryComponent implements AfterViewInit {
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;
-  @ViewChild('filterGenreStrip') filterGenreStrip?: ScrollStripComponent;
   // The book popup (app-book-popup) is open while a book is selected
   selectedBook: LibraryBook | null = null;
   isSuperAdmin: boolean = false;
@@ -147,6 +98,14 @@ export class LibraryComponent implements AfterViewInit {
     private route: ActivatedRoute,
     private readingList: ReadingListService,
   ) {}
+
+  // The filters live in the URL (see readLibraryUrl), so a reload, a link or coming back keeps
+  // them; filtering and sorting happen client-side over the loaded books. Owner = one friend's
+  // books (?owner=<user name>, as the Owner filter on Loans and Requests; the Friends page's
+  // Browse link sets it). showAll = "See all" pressed: list every book even without filters.
+  readonly query = toSignal(this.route.queryParamMap.pipe(map(readLibraryUrl)), {
+    initialValue: readLibraryUrl(this.route.snapshot.queryParamMap),
+  });
 
   ngOnInit(): void {
     // The panel starts closed; tell the topbar, and again when leaving the page
@@ -163,21 +122,9 @@ export class LibraryComponent implements AfterViewInit {
         this.currentUserId = user?.userId ?? '';
         this.isSuperAdmin = !!user?.isSuperAdmin; // <-- Set here, after user is loaded
       });
-    // Genre, search and "see all" live in the URL (/library?genre=Fantasy&q=dune)
-    // so the topbar search and links can point straight at a filtered view
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
-        const genre = GenreEnums[params.get('genre') as keyof typeof GenreEnums];
-        this.selectedGenre = genre ?? GenreEnums.All;
-        this.searchTerm = params.get('q') ?? '';
-        this.showAll = params.get('view') === 'all';
-        // Whose books (?library=mine|friends|shared, ?owner=<user name>), so a reload
-        // or a link (Friends' Browse) keeps them
-        const library = params.get('library') as LibraryFilter;
-        this.selectedLibrary = LIBRARY_FILTER_VALUES.includes(library) ? library : 'all';
-        this.selectedOwner = params.get('owner')?.trim() ?? '';
-        if (this.selectedOwner) this.selectedLibrary = 'friends';
         // The topbar's Filters button on other pages links here with
         // filters=open; open the panel and drop the flag from the URL
         if (params.get('filters') === 'open') {
@@ -196,237 +143,104 @@ export class LibraryComponent implements AfterViewInit {
   getAllBooks() {
     this.libraryService.getAllBooks().subscribe(
       (response: { isSuccess: boolean; result: LibraryBook[] }) => {
-        this.books =
-          response.isSuccess && Array.isArray(response.result)
-            ? response.result
-            : [];
-        this.loading = false;
-        this.loadError = false;
+        this.books.set(response.isSuccess && Array.isArray(response.result) ? response.result : []);
+        this.loading.set(false);
+        this.loadError.set(false);
         // The "…ByMe" flags come from the server, so an open popup takes the fresh copy
         if (this.selectedBook) {
-          const fresh = this.books.find((b) => b.bookId === this.selectedBook!.bookId);
+          const fresh = this.books().find((b) => b.bookId === this.selectedBook!.bookId);
           if (fresh) this.selectedBook = fresh;
         }
       },
       () => {
-        this.books = [];
-        this.loading = false;
-        this.loadError = true;
+        this.books.set([]);
+        this.loading.set(false);
+        this.loadError.set(true);
       },
     );
   }
 
-  get visibleBooks(): LibraryBook[] {
-    const term = this.searchTerm.trim().toLowerCase();
-    const filtered = this.books.filter(
-      (book) =>
-        (this.selectedGenre === GenreEnums.All ||
-          book.genre === this.selectedGenre) &&
-        this.matchesStatus(book) &&
-        this.matchesLibrary(book) &&
-        this.matchesFormat(book) &&
-        this.matchesMinimumRating(book) &&
-        (!term ||
-          book.title?.toLowerCase().includes(term) ||
-          book.author?.toLowerCase().includes(term) ||
-          GenreDisplayNames[book.genre]?.toLowerCase().includes(term)),
-    );
-    return filtered.sort((a, b) => {
-      switch (this.sortBy) {
-        case 'author':
-          return (a.author ?? '').localeCompare(b.author ?? '');
-        case 'newest':
-          return byRecentlyAdded(a, b);
-        case 'oldest':
-          return byRecentlyAdded(b, a);
-        case 'year':
-          return byPublicationYear(a, b);
-        case 'popular':
-          return byMostReviewed(a, b);
-        default:
-          return (a.title ?? '').localeCompare(b.title ?? '');
-      }
-    });
-  }
-
-  private matchesFormat(book: LibraryBook): boolean {
-    switch (this.selectedBookFormat) {
-      case 'physical':
-        return (
-          book.bookType === BookTypeEnums.Paperback ||
-          book.bookType === BookTypeEnums.Hardcover
-        );
-      case 'ebook':
-        return book.bookType === BookTypeEnums.EBook;
-      case 'audiobook':
-        return book.bookType === BookTypeEnums.Audiobook;
-      default:
-        return true;
-    }
-  }
-
-  private matchesMinimumRating(book: LibraryBook): boolean {
-    return (
-      !this.selectedMinimumRating ||
-      (book.averageRating ?? 0) >= this.selectedMinimumRating
-    );
-  }
+  readonly visibleBooks = computed(() => {
+    const q = this.query();
+    return shownLibraryBooks(this.books(), q, q.sort);
+  });
 
   // ---------- Browse view: shelves of books ----------
-  get newArrivalBooks(): LibraryBook[] {
-    return [...this.books].sort(byRecentlyAdded).slice(0, 12);
-  }
-
-  get popularBooks(): LibraryBook[] {
-    return [...this.books].sort(byMostReviewed).slice(0, 12);
-  }
+  readonly newArrivalBooks = computed(() => newArrivals(this.books()));
+  readonly popularBooks = computed(() => mostReviewed(this.books()));
 
   // Any search, filter or "see all" swaps the shelves for the full results list
-  get isResultsMode(): boolean {
-    return this.showAll || this.activeFilters.length > 0;
-  }
+  readonly isResultsMode = computed(() => this.query().showAll || this.activeFilters().length > 0);
 
   // The filters in effect, as removable chips above the results
-  get activeFilters(): { label: string; clear: () => void }[] {
+  readonly activeFilters = computed(() => {
+    const q = this.query();
     const chips: { label: string; clear: () => void }[] = [];
-    if (this.searchTerm.trim()) {
-      chips.push({
-        label: `"${this.searchTerm.trim()}"`,
-        clear: () => {
-          this.searchTerm = '';
-          this.updateQueryParams();
-        },
-      });
+    if (q.q.trim()) {
+      chips.push({ label: `"${q.q.trim()}"`, clear: () => this.setQuery({ q: '' }) });
     }
-    if (this.selectedGenre !== GenreEnums.All) {
+    if (q.genre !== GenreEnums.All) {
       chips.push({
-        label: GenreDisplayNames[this.selectedGenre],
+        label: GenreDisplayNames[q.genre],
         clear: () => this.onGenreSelected(GenreEnums.All),
       });
     }
-    if (this.selectedBookFormat !== 'all') {
+    if (q.format !== 'all') {
       chips.push({
-        label: this.formatFilters.find((f) => f.value === this.selectedBookFormat)!.label,
-        clear: () => (this.selectedBookFormat = 'all'),
+        label: this.formatFilters.find((f) => f.value === q.format)!.label,
+        clear: () => this.setQuery({ format: 'all' }),
       });
     }
-    if (this.selectedMinimumRating) {
+    if (q.minimumRating) {
       chips.push({
-        label: `${this.selectedMinimumRating}+ stars`,
-        clear: () => (this.selectedMinimumRating = 0),
+        label: `${q.minimumRating}+ stars`,
+        clear: () => this.setQuery({ minimumRating: 0 }),
       });
     }
-    if (this.selectedLibrary !== 'all' && !this.selectedOwner) {
+    if (q.library !== 'all' && !q.owner) {
       chips.push({
-        label: this.libraryFilters.find((f) => f.value === this.selectedLibrary)!.label,
-        clear: () => {
-          this.selectedLibrary = 'all';
-          this.updateQueryParams();
-        },
+        label: this.libraryFilters.find((f) => f.value === q.library)!.label,
+        clear: () => this.setQuery({ library: 'all' }),
       });
     }
-    if (this.selectedOwner) {
+    if (q.owner) {
       chips.push({
-        label: `${this.selectedOwner}'s books`,
-        clear: () => {
-          this.selectedOwner = '';
-          this.selectedLibrary = 'all';
-          this.updateQueryParams();
-        },
+        label: `${q.owner}'s books`,
+        clear: () => this.setQuery({ owner: '', library: 'all' }),
       });
     }
-    if (this.selectedStatus !== 'all') {
+    if (q.status !== 'all') {
       chips.push({
-        label: this.statusFilters.find((f) => f.value === this.selectedStatus)!.label,
-        clear: () => (this.selectedStatus = 'all'),
+        label: this.statusFilters.find((f) => f.value === q.status)!.label,
+        clear: () => this.setQuery({ status: 'all' }),
       });
     }
     return chips;
-  }
+  });
 
-  get resultsTitle(): string {
-    if (this.activeFilters.length === 0) return 'All books';
-    return this.searchTerm.trim() ? 'Search results' : 'Filtered books';
-  }
+  readonly resultsTitle = computed(() => {
+    if (this.activeFilters().length === 0) return 'All books';
+    return this.query().q.trim() ? 'Search results' : 'Filtered books';
+  });
 
   // "See all" on a shelf lists every book in that shelf's order
-  seeAll(sort: SortOption) {
-    this.sortBy = sort;
-    this.showAll = true;
-    this.updateQueryParams();
+  seeAll(sort: LibrarySort) {
+    this.setQuery({ sort, showAll: true });
     window.scrollTo({ top: 0 });
+  }
+
+  setSort(sort: LibrarySort) {
+    this.setQuery({ sort });
   }
 
   // ---------- Filter panel ----------
   /** The friends whose books are in the library (shared with me), A → Z, with their picture */
-  get friendOptions(): { name: string; picture: string }[] {
-    const friends = new Map<string, string>();
-    for (const b of this.books) {
-      if (!b.isMine && b.ownerName && !friends.has(b.ownerName)) {
-        friends.set(b.ownerName, b.ownerProfilePictureUrl || DEFAULT_PROFILE_PICTURE);
-      }
-    }
-    return [...friends]
-      .map(([name, picture]) => ({ name, picture }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-  }
+  readonly friendOptions = computed(() => libraryFriends(this.books()));
 
-  // What a closed section says is chosen
-  get genreSummary(): string {
-    return this.draft.genre === GenreEnums.All ? 'Any genre' : GenreDisplayNames[this.draft.genre];
-  }
-  get formatSummary(): string {
-    return this.formatFilters.find((f) => f.value === this.draft.format)?.label ?? 'Any format';
-  }
-  get ratingSummary(): string {
-    return this.ratingLabel(this.draft.minimumRating);
-  }
-  get librarySummary(): string {
-    const library = this.libraryFilters.find((f) => f.value === this.draft.library)!.label;
-    return this.draft.owner ? `${library} · ${this.draft.owner}` : library;
-  }
-  get statusSummary(): string {
-    return this.draft.status === 'all'
-      ? 'Any availability'
-      : this.statusFilters.find((f) => f.value === this.draft.status)!.label;
-  }
-
-  ratingLabel(rating: number): string {
-    return rating === 0 ? 'Any rating' : rating === 5 ? '5 stars' : `${rating}+ stars`;
-  }
-
-  setDraftLibrary(library: LibraryFilter) {
-    this.draft.library = library;
-    if (library !== 'friends') this.draft.owner = '';
-  }
-
-  // Click a friend to see only their books, again to see all friends' books
-  toggleDraftOwner(name: string) {
-    this.draft.owner = this.draft.owner === name ? '' : name;
-  }
-
+  // The panel is created on open, so it starts from the filters in effect
   openFilters() {
-    this.draft = {
-      genre: this.selectedGenre,
-      status: this.selectedStatus,
-      library: this.selectedLibrary,
-      format: this.selectedBookFormat,
-      minimumRating: this.selectedMinimumRating,
-      owner: this.selectedOwner,
-    };
-    this.openSections = {
-      genre: true,
-      format: this.draft.format !== 'all',
-      rating: this.draft.minimumRating !== 0,
-      library: this.draft.library !== 'all',
-      status: this.draft.status !== 'all',
-    };
     this.filtersOpen = true;
     this.libraryUi.filtersOpen.set(true);
-    // The genre row scrolls sideways: once the panel is drawn, bring the chosen genre into view
-    if (this.draft.genre !== GenreEnums.All) {
-      setTimeout(() => this.filterGenreStrip?.centerOn(`[data-genre="${this.draft.genre}"]`));
-    }
   }
 
   closeFilters() {
@@ -434,26 +248,8 @@ export class LibraryComponent implements AfterViewInit {
     this.libraryUi.filtersOpen.set(false);
   }
 
-  resetDraftFilters() {
-    this.draft = {
-      genre: GenreEnums.All,
-      status: 'all',
-      library: 'all',
-      format: 'all',
-      minimumRating: 0,
-      owner: '',
-    };
-  }
-
-  applyFilters() {
-    this.selectedGenre = this.draft.genre;
-    this.selectedStatus = this.draft.status;
-    this.selectedLibrary = this.draft.library;
-    // One friend's books only under Friends' books
-    this.selectedOwner = this.selectedLibrary === 'friends' ? this.draft.owner : '';
-    this.selectedBookFormat = this.draft.format;
-    this.selectedMinimumRating = this.draft.minimumRating;
-    this.updateQueryParams();
+  applyFilters(filters: LibraryPanelFilters) {
+    this.setQuery(filters);
     this.closeFilters();
   }
 
@@ -464,54 +260,22 @@ export class LibraryComponent implements AfterViewInit {
     }
   }
 
-  private matchesLibrary(book: LibraryBook): boolean {
-    if (this.selectedOwner && (book.isMine || book.ownerName !== this.selectedOwner)) {
-      return false;
-    }
-    switch (this.selectedLibrary) {
-      case 'mine':
-        return book.isMine;
-      case 'friends':
-        return !book.isMine && !!book.ownerName;
-      case 'shared':
-        return !book.isMine && !book.ownerName;
-      default:
-        return true;
-    }
-  }
-
-  private matchesStatus(book: LibraryBook): boolean {
-    switch (this.selectedStatus) {
-      case 'available':
-        return (
-          book.bookStatus === BookStatusEnum.Available ||
-          book.bookStatus === BookStatusEnum.Returned
-        );
-      case 'reserved':
-        return book.bookStatus === BookStatusEnum.Reserved;
-      case 'checkedOut':
-        return (
-          book.bookStatus === BookStatusEnum.CheckedOut ||
-          book.bookStatus === BookStatusEnum.Overdue
-        );
-      default:
-        return true;
-    }
-  }
-
-  // Keep genre and search in the URL without adding history entries per keystroke
-  updateQueryParams() {
+  /** Changes some filters by rewriting the URL; defaults are left out. replaceUrl: picking
+   *  filters doesn't add history entries. */
+  private setQuery(patch: Partial<LibraryUrl>) {
+    const f = { ...this.query(), ...patch };
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
-        genre:
-          this.selectedGenre === GenreEnums.All
-            ? null
-            : GenreEnums[this.selectedGenre],
-        q: this.searchTerm.trim() || null,
-        view: this.showAll ? 'all' : null,
-        library: this.selectedLibrary === 'all' ? null : this.selectedLibrary,
-        owner: this.selectedOwner || null,
+        genre: f.genre === GenreEnums.All ? null : GenreEnums[f.genre],
+        q: f.q.trim() || null,
+        view: f.showAll ? 'all' : null,
+        library: f.library === 'all' ? null : f.library,
+        owner: f.owner || null,
+        format: f.format === 'all' ? null : f.format,
+        rating: f.minimumRating || null,
+        status: f.status === 'all' ? null : f.status,
+        sort: f.sort === 'title' ? null : f.sort,
       },
       replaceUrl: true,
     });
@@ -519,16 +283,7 @@ export class LibraryComponent implements AfterViewInit {
 
   // Back to the browse view with no filters at all
   clearFilters() {
-    this.showAll = false;
-    this.sortBy = 'title';
-    this.searchTerm = '';
-    this.selectedGenre = GenreEnums.All;
-    this.selectedStatus = 'all';
-    this.selectedLibrary = 'all';
-    this.selectedOwner = '';
-    this.selectedBookFormat = 'all';
-    this.selectedMinimumRating = 0;
-    this.updateQueryParams();
+    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
   // The popup (app-book-popup) loads the rest and does the actions; it says "changed"
@@ -543,8 +298,8 @@ export class LibraryComponent implements AfterViewInit {
   }
 
   retry() {
-    this.loading = true;
-    this.loadError = false;
+    this.loading.set(true);
+    this.loadError.set(false);
     this.getAllBooks();
   }
   closeBook() {
@@ -552,14 +307,14 @@ export class LibraryComponent implements AfterViewInit {
   }
 
   onGenreSelected(genre: GenreEnums) {
-    this.selectedGenre = genre;
-    this.updateQueryParams();
+    this.setQuery({ genre });
   }
 
   // When arriving with ?genre=…, centre that genre in the strip
   ngAfterViewInit() {
-    if (this.selectedGenre !== GenreEnums.All) {
-      this.genreStrip?.centerOn(`[data-genre="${this.selectedGenre}"]`);
+    const genre = this.query().genre;
+    if (genre !== GenreEnums.All) {
+      this.genreStrip?.centerOn(`[data-genre="${genre}"]`);
     }
   }
 }

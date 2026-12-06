@@ -4,6 +4,8 @@
 import { ParamMap } from '@angular/router';
 import { MyLoan, PastLoan } from '../Models/interfaces';
 import { dateOnly, todayIso } from './loan-dates';
+import { byText } from './sort-options';
+import { matchesText, readChoice } from './list-query';
 
 /** I reported the book returned; waiting for the owner to confirm (#85). The owner's
  *  side of it is isReturnToConfirm in owned-books.ts. */
@@ -31,7 +33,8 @@ export type LoansView = 'current' | 'history';
 
 /** The shared sort words (Helpers/sort-options.ts). Newest / oldest: Current by when it was lent
  *  (oldest first = due soonest, a friend's loan always runs a month), History by when it came back. */
-export type LoanSort = 'newest' | 'oldest' | 'title';
+const LOAN_SORTS = ['newest', 'oldest', 'title'] as const;
+export type LoanSort = (typeof LOAN_SORTS)[number];
 
 /** Current: oldest first (what's due soonest on top). History: newest first (the latest return). */
 export const DEFAULT_SORT: Record<LoansView, LoanSort> = { current: 'oldest', history: 'newest' };
@@ -86,7 +89,6 @@ export function ownerKey(loan: Owned): string {
   return loan.ownerUserName ?? SHARED_LIBRARY_OWNER;
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 /** Only the owners in the list: friends A → Z, then Shared library */
 export function ownerOptions(loans: Owned[]): { value: string; label: string }[] {
@@ -97,30 +99,21 @@ export function ownerOptions(loans: Owned[]): { value: string; label: string }[]
 }
 
 export function readLoansQuery(p: ParamMap): LoansQuery {
-  const view: LoansView = p.get('view') === 'history' ? 'history' : 'current';
-  const status = p.get('status');
+  const view: LoansView = readChoice(p, 'view', ['history'], 'current');
   return {
     view,
     q: p.get('q') ?? undefined,
     owner: p.get('owner') ?? undefined,
-    status: view === 'current' && (status === 'due-soon' || status === 'overdue') ? status : undefined,
-    sort: readSort(p.get('sort'), DEFAULT_SORT[view]),
+    status: view === 'current' ? readChoice(p, 'status', ['due-soon', 'overdue']) : undefined,
+    sort: readChoice(p, 'sort', LOAN_SORTS, DEFAULT_SORT[view]),
   };
-}
-
-function readSort(value: string | null, fallback: LoanSort): LoanSort {
-  return value === 'newest' || value === 'oldest' || value === 'title' ? value : fallback;
 }
 
 /** History's rows: search (title, author, owner), Owner, then by return (newest or oldest first) or title */
 export function shownPastLoans(loans: PastLoan[], query: LoansQuery): PastLoan[] {
-  const text = query.q?.trim().toLowerCase();
   const rows = loans.filter(
     (l) =>
-      (!text ||
-        l.bookTitle.toLowerCase().includes(text) ||
-        l.bookAuthor.toLowerCase().includes(text) ||
-        ownerKey(l).toLowerCase().includes(text)) &&
+      matchesText(query.q, l.bookTitle, l.bookAuthor, ownerKey(l)) &&
       (query.owner === undefined || ownerKey(l) === query.owner),
   );
   // The API sends them newest return first
@@ -130,15 +123,11 @@ export function shownPastLoans(loans: PastLoan[], query: LoansQuery): PastLoan[]
 
 /** The rows to show: search (title, author, owner), Owner, status counter, then sorted */
 export function shownLoans(loans: MyLoan[], query: LoansQuery, today = todayIso()): MyLoan[] {
-  const text = query.q?.trim().toLowerCase();
   const wanted: LoanState | undefined =
     query.status === 'due-soon' ? 'dueSoon' : query.status === 'overdue' ? 'overdue' : undefined;
   const rows = loans.filter(
     (l) =>
-      (!text ||
-        l.book.title.toLowerCase().includes(text) ||
-        l.book.author.toLowerCase().includes(text) ||
-        ownerKey(l).toLowerCase().includes(text)) &&
+      matchesText(query.q, l.book.title, l.book.author, ownerKey(l)) &&
       (query.owner === undefined || ownerKey(l) === query.owner) &&
       (wanted === undefined || loanState(l, today) === wanted),
   );

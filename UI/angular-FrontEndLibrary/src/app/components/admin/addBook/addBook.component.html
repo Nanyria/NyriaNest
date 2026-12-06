@@ -154,170 +154,31 @@
       </section>
 
       <!-- Right: cover and files -->
-      <!-- E-books also need the EPUB field, so the cover gets a compact layout to keep the page short -->
-      <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__files" [class.add-book__files--compact]="isEbook" aria-labelledby="files-title">
+      <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__files" aria-labelledby="files-title">
         <h2 id="files-title" class="nn-section-title">
           <i class="bi bi-file-earmark" aria-hidden="true"></i>Files and cover
           <span class="nn-section-title__rule" aria-hidden="true"></span>
         </h2>
 
-        <div class="nn-form-field add-book__field">
-          <span class="nn-field-label">Cover image <span class="add-book__optional">· optional</span></span>
-          <div class="add-book__cover-row">
-            <!-- A picked picture, otherwise the pasted URL -->
-            @if (coverPreview && !coverPreviewFailed) {
-              <img class="add-book__cover" [src]="coverPreview" alt="Cover preview" (error)="coverPreviewFailed = true" />
-            } @else {
-              <!-- Framed landscape placeholder until a cover is set -->
-              <div class="add-book__cover add-book__cover--empty" aria-hidden="true">
-                <svg viewBox="0 0 48 72" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
-                  <rect x="3" y="3" width="42" height="66" rx="2"></rect>
-                  <rect x="7" y="7" width="34" height="58" rx="1"></rect>
-                  <path d="M33 21a4 4 0 1 1-3.6-5.6 3.2 3.2 0 0 0 3.6 5.6z"></path>
-                  <path d="M15 22.5h.01M19 17h.01" stroke-width="1.8" stroke-linecap="round"></path>
-                  <path d="M7 55l10-14 7 9 6-7 11 12"></path>
-                  <path d="M7 65V58l9-5 9 4 8-3 8 4v7"></path>
-                </svg>
-              </div>
-            }
-            <div class="add-book__cover-side">
-              <!-- Picking a picture (again) replaces the picked one or the pasted URL -->
-              <label
-                class="add-book__drop"
-                [class.add-book__drop--active]="isDraggingCover"
-                (dragover)="onCoverDragOver($event)"
-                (dragleave)="onCoverDragLeave()"
-                (drop)="onCoverDrop($event)"
-              >
-                <i class="bi bi-image" aria-hidden="true"></i>
-                <span class="add-book__drop-text">
-                  @if (isPreparingCover) {
-                    <span class="add-book__drop-title" role="status">Preparing picture…</span>
-                  } @else if (isDraggingCover) {
-                    <span class="add-book__drop-title">Drop to add picture</span>
-                  } @else {
-                    <span class="add-book__drop-title">Drag an image here or <span class="add-book__browse">browse</span></span>
-                  }
-                  <span class="add-book__drop-hint">JPG, PNG or WebP, max 2 MB</span>
-                </span>
-                <input type="file" accept="image/jpeg,image/png,image/webp" class="add-book__file-input" aria-label="Cover image" (change)="onCoverSelected($event)" />
-              </label>
-              <div class="add-book__url">
-                <label for="coverImagePath">or paste a URL</label>
-                <input id="coverImagePath" class="nn-input" formControlName="coverImagePath" placeholder="https://…" />
-              </div>
-            </div>
-          </div>
-          @if (coverFile) {
-            <span class="add-book__cover-picked">
-              <i class="bi bi-check-circle-fill add-book__file-check" aria-hidden="true"></i>
-              <span class="add-book__cover-picked-name">{{ coverFile.name }}</span>
-              <button type="button" class="add-book__cover-remove" aria-label="Remove picked cover image" (click)="removeCoverFile()">Remove</button>
-            </span>
-          }
-          @if (coverError) {
-            <span class="nn-field-error" role="alert">{{ coverError }}</span>
-          } @else if (!coverFile && coverUrl && coverPreviewFailed) {
-            <span class="nn-field-error">The image could not be loaded. Check the URL.</span>
-          }
-        </div>
+        <!-- E-books also need the EPUB field, so the cover gets a compact layout to keep the page short -->
+        <app-cover-picker
+          class="nn-form-field add-book__field"
+          [fileControl]="addBookForm.controls.coverFile"
+          [urlControl]="addBookForm.controls.coverImagePath"
+          [compact]="isEbook"
+          (preparing)="isPreparingCover = $event"
+        />
 
         @if (isEbook) {
-          <div class="nn-form-field add-book__field">
-            <!-- Required for new e-books only; an edited book can be saved without one -->
-            <span class="nn-field-label">EPUB file@if (!isEdit) {<span class="nn-required" aria-hidden="true">*</span>}</span>
-
-            <!-- Chosen or rejected file: one card, with its buttons inside -->
-            @if (epubFile) {
-              <div class="add-book__file" (dragover)="onEpubDragOver($event)" (dragleave)="onEpubDragLeave()" (drop)="onEpubDrop($event)">
-                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-                <span class="add-book__file-text">
-                  <span class="add-book__file-name">
-                    <strong>{{ epubFile.name }}</strong>
-                    <i class="bi bi-check-circle-fill add-book__file-check" aria-hidden="true"></i>
-                  </span>
-                  <span>{{ formatSize(epubFile.size) }} · EPUB{{ hasStoredEpub ? ' · replaces the current file' : '' }}</span>
-                </span>
-                <!-- Labels hide on narrower screens so the buttons stay on the same row -->
-                <span class="add-book__file-actions">
-                  <label class="nn-btn nn-btn--outline add-book__file-btn" title="Replace file">
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="add-book__btn-label">Replace</span>
-                    <input type="file" accept=".epub" class="add-book__file-input" aria-label="Replace EPUB file" (change)="onEpubSelected($event)" />
-                  </label>
-                  <button type="button" class="nn-btn nn-btn--outline add-book__file-btn add-book__file-btn--remove" title="Remove file" aria-label="Remove EPUB file" (click)="removeEpub()">
-                    <i class="bi bi-trash3" aria-hidden="true"></i><span class="add-book__btn-label">Remove</span>
-                  </button>
-                </span>
-              </div>
-            } @else if (epubError) {
-              <div class="add-book__file add-book__file--error" role="alert" (dragover)="onEpubDragOver($event)" (dragleave)="onEpubDragLeave()" (drop)="onEpubDrop($event)">
-                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
-                <span class="add-book__file-text">
-                  <strong>{{ epubError }}</strong>
-                  <span>{{ rejectedEpubName }}</span>
-                </span>
-                <span class="add-book__file-actions">
-                  <label class="nn-btn nn-btn--outline add-book__file-btn">
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>Choose another
-                    <input type="file" accept=".epub" class="add-book__file-input" (change)="onEpubSelected($event)" />
-                  </label>
-                </span>
-              </div>
-            } @else if (hasStoredEpub && !removeStoredEpub) {
-              <!-- Edit mode: the file the book already has -->
-              <div class="add-book__file" (dragover)="onEpubDragOver($event)" (dragleave)="onEpubDragLeave()" (drop)="onEpubDrop($event)">
-                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-                <span class="add-book__file-text">
-                  <span class="add-book__file-name">
-                    <!-- Older uploads have no stored name or size -->
-                    <strong>{{ storedEpubName ?? 'Current EPUB file' }}</strong>
-                    <i class="bi bi-check-circle-fill add-book__file-check" aria-hidden="true"></i>
-                  </span>
-                  <span>{{ storedEpubSize !== null ? formatSize(storedEpubSize) + ' · ' : '' }}EPUB · current file</span>
-                </span>
-                <span class="add-book__file-actions">
-                  <label class="nn-btn nn-btn--outline add-book__file-btn" title="Replace file">
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="add-book__btn-label">Replace</span>
-                    <input type="file" accept=".epub" class="add-book__file-input" aria-label="Replace EPUB file" (change)="onEpubSelected($event)" />
-                  </label>
-                  <button type="button" class="nn-btn nn-btn--outline add-book__file-btn add-book__file-btn--remove" title="Remove file" aria-label="Remove EPUB file" (click)="setRemoveStoredEpub(true)">
-                    <i class="bi bi-trash3" aria-hidden="true"></i><span class="add-book__btn-label">Remove</span>
-                  </button>
-                </span>
-              </div>
-            } @else {
-              <label
-                class="add-book__drop add-book__drop--row"
-                [class.add-book__drop--active]="isDraggingEpub"
-                [class.add-book__drop--invalid]="showError('epubFile')"
-                (dragover)="onEpubDragOver($event)"
-                (dragleave)="onEpubDragLeave()"
-                (drop)="onEpubDrop($event)"
-              >
-                <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
-                <span class="add-book__drop-text">
-                  @if (isDraggingEpub) {
-                    <span class="add-book__drop-title">Drop to add file</span>
-                  } @else {
-                    <span class="add-book__drop-title">Drag an EPUB file here or <span class="add-book__browse">browse</span></span>
-                  }
-                  <span class="add-book__drop-hint">.epub, max 100 MB{{ isEdit ? '' : ' · required for e-books' }}</span>
-                </span>
-                <input type="file" accept=".epub" class="add-book__file-input" aria-label="EPUB file" (change)="onEpubSelected($event)" />
-              </label>
-              @if (showError('epubFile')) {
-                <span class="nn-field-error">Add an EPUB file.</span>
-              }
-            }
-
-            <!-- Nothing is deleted until Save, so the admin can change their mind -->
-            @if (hasStoredEpub && removeStoredEpub && !epubFile) {
-              <span class="add-book__removed-note">
-                The current file will be deleted when you save.
-                <button type="button" class="nn-link-button" (click)="setRemoveStoredEpub(false)">Undo</button>
-              </span>
-            }
-          </div>
+          <app-epub-picker
+            class="nn-form-field add-book__field"
+            [fileControl]="addBookForm.controls.epubFile"
+            [removeStoredControl]="addBookForm.controls.removeStoredEpub"
+            [isEdit]="isEdit"
+            [hasStored]="hasStoredEpub"
+            [storedName]="storedEpubName"
+            [storedSize]="storedEpubSize"
+          />
         }
       </section>
     </div>

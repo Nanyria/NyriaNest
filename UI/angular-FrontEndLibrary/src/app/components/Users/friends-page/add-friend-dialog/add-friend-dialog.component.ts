@@ -17,6 +17,7 @@ import { FriendshipStatus } from '../../../../Helpers/Enums/enum';
 import { ToastService } from '../../../../Services/toast.service';
 import { FriendsStore, onAvatarError } from '../friends.store';
 import { ModalDialog } from '../../../layout/modal-dialog/modal-dialog';
+import { byText } from '../../../../Helpers/sort-options';
 
 // One row in the search results: a friend, a request either way, or someone new
 interface SearchRow {
@@ -90,7 +91,7 @@ export class AddFriendDialogComponent extends ModalDialog<void> {
       ...known(o.sent, 'sent'),
       ...this.strangers.map((u): SearchRow => ({ key: u.userId, userName: u.userName, picture: null, kind: 'stranger' })),
     ];
-    return rows.sort((a, b) => a.userName.localeCompare(b.userName));
+    return rows.sort((a, b) => byText(a.userName, b.userName));
   }
 
   // Waits for a pause in typing; switchMap drops an older answer when a newer search starts

@@ -4,6 +4,8 @@ import { ParamMap } from '@angular/router';
 import { BorrowRequest, MyBook, MyReservation } from '../Models/interfaces';
 import { BorrowRequestStatus } from './Enums/enum';
 import { SHARED_LIBRARY_OWNER } from './my-loans';
+import { byText } from './sort-options';
+import { matchesText, readChoice } from './list-query';
 
 // ---------- Current: what I've asked for (sent) and what friends ask me (received, #153) ----------
 
@@ -161,7 +163,8 @@ export type RequestsView = 'all' | 'received' | 'sent' | 'history';
 
 /** The shared sort words (Helpers/sort-options.ts). Newest / oldest: the open ones by when they
  *  asked (oldest first = longest waiting), History by when it was answered. */
-export type RequestSort = 'newest' | 'oldest' | 'title';
+const REQUEST_SORTS = ['newest', 'oldest', 'title'] as const;
+export type RequestSort = (typeof REQUEST_SORTS)[number];
 
 /** Open ones: oldest first (longest waiting on top). History: newest first (the latest answer). */
 export const DEFAULT_REQUEST_SORT: Record<RequestsView, RequestSort> = {
@@ -181,27 +184,20 @@ export interface RequestsQuery {
 }
 
 export function readRequestsQuery(p: ParamMap): RequestsQuery {
-  const v = p.get('view');
-  const view: RequestsView = v === 'received' || v === 'sent' || v === 'history' ? v : 'all';
-  const status = p.get('status') as HistoryStatus | null;
+  const view: RequestsView = readChoice(p, 'view', ['received', 'sent', 'history'], 'all');
   return {
     view,
     q: p.get('q') ?? undefined,
     friend: view !== 'history' ? (p.get('friend') ?? undefined) : undefined,
     owner: view === 'history' ? (p.get('owner') ?? undefined) : undefined,
-    status: view === 'history' && status && status in HISTORY_TAGS ? status : undefined,
-    sort: readSort(p.get('sort'), DEFAULT_REQUEST_SORT[view]),
+    status: view === 'history' ? readChoice(p, 'status', Object.keys(HISTORY_TAGS) as HistoryStatus[]) : undefined,
+    sort: readChoice(p, 'sort', REQUEST_SORTS, DEFAULT_REQUEST_SORT[view]),
   };
-}
-
-function readSort(value: string | null, fallback: RequestSort): RequestSort {
-  return value === 'newest' || value === 'oldest' || value === 'title' ? value : fallback;
 }
 
 /** The Friend / Owner filter's value: the user name, or "Shared library" (as on Loans) */
 const whoKey = (name: string | null) => name ?? SHARED_LIBRARY_OWNER;
 
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 /** Only the names in the list: friends A → Z, then Shared library */
 function whoOptions(names: (string | null)[]): { value: string; label: string }[] {
@@ -222,15 +218,8 @@ export const inView = (rows: RequestRow[], view: RequestsView) =>
   view === 'all' ? rows : rows.filter((r) => isReceived(r) === (view === 'received'));
 
 /** Search on title, author and the name */
-const matches = (r: { title: string; author: string }, name: string | null, q: string | undefined) => {
-  const text = q?.trim().toLowerCase();
-  return (
-    !text ||
-    r.title.toLowerCase().includes(text) ||
-    r.author.toLowerCase().includes(text) ||
-    whoKey(name).toLowerCase().includes(text)
-  );
-};
+const matches = (r: { title: string; author: string }, name: string | null, q: string | undefined) =>
+  matchesText(q, r.title, r.author, whoKey(name));
 
 /** All, Received or Sent: the view's rows, searched and filtered, then sorted. They come in the
  *  default order; Newest first turns each group around, and Title A → Z ignores the groups. */

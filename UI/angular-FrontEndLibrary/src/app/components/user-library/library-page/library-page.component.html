@@ -14,12 +14,12 @@
     <button
       type="button"
       class="genre-card"
-      [class.is-active]="selectedGenre === genre.value"
-      [attr.aria-pressed]="selectedGenre === genre.value"
+      [class.is-active]="query().genre === genre.value"
+      [attr.aria-pressed]="query().genre === genre.value"
       [attr.data-genre]="genre.value"
       [style.--genre-tint]="genre.tint"
       [style.--genre-ink]="genre.ink"
-      (click)="onGenreSelected(selectedGenre === genre.value ? allGenres : genre.value)"
+      (click)="onGenreSelected(query().genre === genre.value ? allGenres : genre.value)"
     >
       <span class="genre-card__art" aria-hidden="true">
         @if (genre.image) {
@@ -70,26 +70,26 @@
     }
   </section>
 
-  @if (isResultsMode) {
+  @if (isResultsMode()) {
     <!-- Results: every book matching the search and filters -->
     <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="results-title">
       <div class="nn-section-head">
         <h2 id="results-title" class="nn-section-title">
-          <i class="bi bi-search library__section-icon" aria-hidden="true"></i>{{ resultsTitle }}
-          @if (!loading) {
-            <span class="nn-section-title__count">({{ visibleBooks.length }})</span>
+          <i class="bi bi-search library__section-icon" aria-hidden="true"></i>{{ resultsTitle() }}
+          @if (!loading()) {
+            <span class="nn-section-title__count">({{ visibleBooks().length }})</span>
           }
           <span class="nn-section-title__rule" aria-hidden="true"></span>
         </h2>
         <button type="button" class="nn-link nn-section-head__action library__action" (click)="clearFilters()">
           <i class="bi bi-arrow-left"></i>
-          {{ activeFilters.length ? 'Clear filters' : 'Back to browse' }}
+          {{ activeFilters().length ? 'Clear filters' : 'Back to browse' }}
         </button>
       </div>
 
       <div class="library__toolbar">
         <div class="library__active-filters">
-          @for (filter of activeFilters; track filter.label) {
+          @for (filter of activeFilters(); track filter.label) {
             <button
               type="button"
               class="nn-chip is-active library__filter-chip"
@@ -104,7 +104,7 @@
         <label class="nn-select-field">
           <i class="bi bi-arrow-down-up"></i>
           <span class="visually-hidden">Sort by</span>
-          <select class="nn-select" [(ngModel)]="sortBy">
+          <select class="nn-select" [ngModel]="query().sort" (ngModelChange)="setSort($event)">
             @for (option of sortOptions; track option.value) {
               <option [ngValue]="option.value">{{ option.label }}</option>
             }
@@ -133,14 +133,14 @@
         </div>
       </div>
 
-      @if (loading) {
+      @if (loading()) {
         <p class="library__message">Loading books …</p>
-      } @else if (loadError) {
+      } @else if (loadError()) {
         <div class="library__message" role="alert">
           <p><i class="bi bi-exclamation-circle"></i> The library couldn't be loaded.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
         </div>
-      } @else if (visibleBooks.length === 0) {
+      } @else if (visibleBooks().length === 0) {
         <div class="library__message">
           <p>No books match your filters.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">
@@ -149,7 +149,7 @@
         </div>
       } @else {
         <app-book-cover-list
-          [books]="visibleBooks"
+          [books]="visibleBooks()"
           [user]="user"
           [currentUserId]="currentUserId"
           [viewMode]="viewMode"
@@ -158,11 +158,11 @@
         ></app-book-cover-list>
       }
     </section>
-  } @else if (loading || loadError || books.length === 0) {
+  } @else if (loading() || loadError() || books().length === 0) {
     <section class="nn-panel nn-panel--framed library__section">
-      @if (loading) {
+      @if (loading()) {
         <p class="library__message">Loading books …</p>
-      } @else if (loadError) {
+      } @else if (loadError()) {
         <div class="library__message" role="alert">
           <p><i class="bi bi-exclamation-circle"></i> The library couldn't be loaded.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
@@ -185,7 +185,7 @@
       </div>
       <app-scroll-strip label="New arrivals">
         <app-book-cover-list
-          [books]="newArrivalBooks"
+          [books]="newArrivalBooks()"
           [user]="user"
           [currentUserId]="currentUserId"
           [shelf]="true"
@@ -207,7 +207,7 @@
       </div>
       <app-scroll-strip label="Reader favorites">
         <app-book-cover-list
-          [books]="popularBooks"
+          [books]="popularBooks()"
           [user]="user"
           [currentUserId]="currentUserId"
           [shelf]="true"
@@ -218,129 +218,15 @@
     </section>
   }
 
-  <!-- "Filter" (app-filter-card, shared with My books): edits a draft that applies on
-       "Apply filters". Genre starts open, and so does any section with a choice set
-       (openSections, decided when the card opens). -->
+  <!-- "Filter": the panel (filter-panel/) edits a draft and hands it back on "Apply filters" -->
   @if (filtersOpen) {
-    <div class="filter-backdrop" (click)="closeFilters()">
-      <aside
-        app-filter-card
-        id="library-filters"
-        class="library-filters"
-        titleId="filter-title"
-        actionLabel="Apply filters"
-        (reset)="resetDraftFilters()"
-        (closed)="closeFilters()"
-        (action)="applyFilters()"
-        (click)="$event.stopPropagation()"
-      >
-        <details app-filter-section label="Genre" [choice]="genreSummary" [isSet]="draft.genre !== allGenres" [startOpen]="openSections.genre">
-          <!-- One row that scrolls sideways, with round arrows as tall as the chips (swipe on phones) -->
-          <app-scroll-strip #filterGenreStrip class="nn-filter-panel__chips--row" label="Genres">
-            @for (genre of genreCards; track genre.value) {
-              <button
-                type="button"
-                class="nn-chip"
-                [class.is-active]="draft.genre === genre.value"
-                [attr.aria-pressed]="draft.genre === genre.value"
-                [attr.data-genre]="genre.value"
-                (click)="draft.genre = draft.genre === genre.value ? allGenres : genre.value"
-              >
-                {{ genre.label }}
-              </button>
-            }
-          </app-scroll-strip>
-        </details>
-
-        <details app-filter-section label="Format" [choice]="formatSummary" [isSet]="draft.format !== 'all'" [startOpen]="openSections.format">
-          <app-scroll-strip class="nn-filter-panel__chips--row" label="Format">
-            @for (format of formatFilters; track format.value) {
-              <button
-                type="button"
-                class="nn-chip"
-                [class.is-active]="draft.format === format.value"
-                [attr.aria-pressed]="draft.format === format.value"
-                (click)="draft.format = draft.format === format.value ? 'all' : format.value"
-              >
-                {{ format.label }}
-              </button>
-            }
-          </app-scroll-strip>
-        </details>
-
-        <details app-filter-section label="Minimum rating" [choice]="ratingSummary" [isSet]="draft.minimumRating !== 0" [startOpen]="openSections.rating">
-          <fieldset>
-            <legend class="visually-hidden">Minimum rating</legend>
-            <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">
-              @for (rating of ratingFilters; track rating) {
-                <label>
-                  <input type="radio" name="minimumRating" [value]="rating" [(ngModel)]="draft.minimumRating" />
-                  <span>{{ ratingLabel(rating) }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
-        </details>
-
-        <!-- Visitors only see the shared library, so they get no choice here -->
-        @if (user) {
-          <details app-filter-section label="Library" [choice]="librarySummary" [isSet]="draft.library !== 'all'" [startOpen]="openSections.library">
-            <fieldset>
-              <legend class="visually-hidden">Library</legend>
-              <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">
-                @for (filter of libraryFilters; track filter.value) {
-                  <label>
-                    <input
-                      type="radio"
-                      name="library"
-                      [value]="filter.value"
-                      [ngModel]="draft.library"
-                      (ngModelChange)="setDraftLibrary($event)"
-                    />
-                    <span>{{ filter.label }}</span>
-                  </label>
-                }
-              </div>
-              <!-- Friends' books: pick one friend (?owner=), or none for all of them -->
-              @if (draft.library === 'friends') {
-                @if (friendOptions.length) {
-                  <app-scroll-strip class="nn-filter-panel__chips--row nn-filter-panel__sub" label="Friends">
-                    @for (friend of friendOptions; track friend.name) {
-                      <button
-                        type="button"
-                        class="nn-chip"
-                        [class.is-active]="draft.owner === friend.name"
-                        [attr.aria-pressed]="draft.owner === friend.name"
-                        (click)="toggleDraftOwner(friend.name)"
-                      >
-                        <img class="nn-chip__picture" [src]="friend.picture" alt="" />
-                        {{ friend.name }}
-                      </button>
-                    }
-                  </app-scroll-strip>
-                } @else {
-                  <p class="nn-muted nn-filter-panel__sub">No friends share books with you yet.</p>
-                }
-              }
-            </fieldset>
-          </details>
-        }
-
-        <details app-filter-section label="Availability" [choice]="statusSummary" [isSet]="draft.status !== 'all'" [startOpen]="openSections.status">
-          <fieldset>
-            <legend class="visually-hidden">Availability</legend>
-            <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">
-              @for (filter of statusFilters; track filter.value) {
-                <label>
-                  <input type="radio" name="availability" [value]="filter.value" [(ngModel)]="draft.status" />
-                  <span>{{ filter.value === 'all' ? 'Any availability' : filter.label }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
-        </details>
-      </aside>
-    </div>
+    <app-library-filter-panel
+      [filters]="query()"
+      [friends]="friendOptions()"
+      [signedIn]="!!user"
+      (applied)="applyFilters($event)"
+      (closed)="closeFilters()"
+    />
   }
 
   <app-book-popup [book]="selectedBook" [user]="user" (closed)="closeBook()" (changed)="getAllBooks()" />
