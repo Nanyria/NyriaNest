@@ -1,0 +1,165 @@
+// The Library page's logic (#162), kept free of Angular as on My books, the Reading list,
+// Loans and Requests: the filters' choices, which books match them, the sorts and the shelves.
+// The page keeps the chosen filters itself (some in the URL, some only on the page).
+import { LibraryBook } from '../Models/interfaces';
+import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
+import { matchesText } from './list-query';
+import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from './sort-options';
+
+// ---------- The filters' choices ----------
+
+export type StatusFilter = 'all' | 'available' | 'reserved' | 'checkedOut';
+
+/** Whose books: mine, friends' (shared with me), or the shared library's (no owner) */
+export type LibraryFilter = 'all' | 'mine' | 'friends' | 'shared';
+
+export type BookFormatFilter = 'physical' | 'ebook' | 'audiobook' | 'all';
+
+/** Newest / oldest = added to the library (2026-12-03: the same words on every list);
+ *  publication has its own sort, "Publication year" (the newest published first) */
+export type LibrarySort = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular';
+
+export const LIBRARY_FILTERS: { value: LibraryFilter; label: string }[] = [
+  { value: 'all', label: 'All libraries' },
+  { value: 'mine', label: 'Mine' },
+  { value: 'friends', label: "Friends' books" },
+  { value: 'shared', label: 'Shared library' },
+];
+
+export const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'available', label: 'Available' },
+  { value: 'reserved', label: 'Reserved' },
+  { value: 'checkedOut', label: 'Checked out' },
+];
+
+export const FORMAT_FILTERS: { value: BookFormatFilter; label: string }[] = [
+  { value: 'physical', label: 'Physical book' },
+  { value: 'ebook', label: 'E-book' },
+  { value: 'audiobook', label: 'Audiobook' },
+];
+
+export const RATING_FILTERS = [0, 3, 4, 5];
+
+export const LIBRARY_SORT_OPTIONS: { value: LibrarySort; label: string }[] = [
+  SORT_TITLE,
+  SORT_AUTHOR,
+  SORT_NEWEST,
+  SORT_OLDEST,
+  { value: 'year', label: 'Publication year' },
+  { value: 'popular', label: 'Most reviewed' },
+];
+
+// ---------- Which books match ----------
+
+/** What the reader has chosen; owner = one friend's user name, only with Friends' books */
+export interface LibraryFilters {
+  q: string;
+  genre: GenreEnums;
+  status: StatusFilter;
+  library: LibraryFilter;
+  owner: string;
+  format: BookFormatFilter;
+  minimumRating: number;
+}
+
+export function matchesStatus(book: LibraryBook, status: StatusFilter): boolean {
+  switch (status) {
+    case 'available':
+      return isAvailable(book.bookStatus);
+    case 'reserved':
+      return book.bookStatus === BookStatusEnum.Reserved;
+    case 'checkedOut':
+      return isCheckedOut(book.bookStatus);
+    default:
+      return true;
+  }
+}
+
+export function matchesLibrary(book: LibraryBook, library: LibraryFilter, owner: string): boolean {
+  if (owner && (book.isMine || book.ownerName !== owner)) return false;
+  switch (library) {
+    case 'mine':
+      return book.isMine;
+    case 'friends':
+      return !book.isMine && !!book.ownerName;
+    case 'shared':
+      return !book.isMine && !book.ownerName;
+    default:
+      return true;
+  }
+}
+
+export function matchesFormat(book: LibraryBook, format: BookFormatFilter): boolean {
+  switch (format) {
+    case 'physical':
+      return isPhysical(book.bookType);
+    case 'ebook':
+      return book.bookType === BookTypeEnums.EBook;
+    case 'audiobook':
+      return book.bookType === BookTypeEnums.Audiobook;
+    default:
+      return true;
+  }
+}
+
+const matchesMinimumRating = (book: LibraryBook, minimumRating: number) =>
+  !minimumRating || (book.averageRating ?? 0) >= minimumRating;
+
+// ---------- Sorting ----------
+
+export const byRecentlyAdded = (a: LibraryBook, b: LibraryBook) =>
+  (Date.parse(b.dateAdded) || 0) - (Date.parse(a.dateAdded) || 0);
+const byPublicationYear = (a: LibraryBook, b: LibraryBook) =>
+  (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0);
+export const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.reviewCount;
+
+function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => number {
+  switch (sort) {
+    case 'author':
+      return (a, b) => byText(a.author ?? '', b.author ?? '');
+    case 'newest':
+      return byRecentlyAdded;
+    case 'oldest':
+      return (a, b) => byRecentlyAdded(b, a);
+    case 'year':
+      return byPublicationYear;
+    case 'popular':
+      return byMostReviewed;
+    default:
+      return (a, b) => byText(a.title ?? '', b.title ?? '');
+  }
+}
+
+/** Search (title, author, genre), the filters, then sorted */
+export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort: LibrarySort): LibraryBook[] {
+  return books
+    .filter(
+      (book) =>
+        (f.genre === GenreEnums.All || book.genre === f.genre) &&
+        matchesStatus(book, f.status) &&
+        matchesLibrary(book, f.library, f.owner) &&
+        matchesFormat(book, f.format) &&
+        matchesMinimumRating(book, f.minimumRating) &&
+        matchesText(f.q, book.title, book.author, GenreDisplayNames[book.genre]),
+    )
+    .sort(compareBy(sort));
+}
+
+// ---------- The browse view's shelves, and the friends to choose from ----------
+
+export const newArrivals = (books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
+
+export const mostReviewed = (books: LibraryBook[]) => [...books].sort(byMostReviewed).slice(0, 12);
+
+/** The friends whose books are in the library (shared with me), A → Z, with their picture */
+export function libraryFriends(books: LibraryBook[]): { name: string; picture: string }[] {
+  const friends = new Map<string, string>();
+  for (const b of books) {
+    if (!b.isMine && b.ownerName && !friends.has(b.ownerName)) {
+      friends.set(b.ownerName, b.ownerProfilePictureUrl || DEFAULT_PROFILE_PICTURE);
+    }
+  }
+  return [...friends].map(([name, picture]) => ({ name, picture })).sort((a, b) => byText(a.name, b.name));
+}

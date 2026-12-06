@@ -15,35 +15,34 @@ import { LibraryService } from '../../../Services/library.services';
 import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
 import { ReadingListService } from '../../../Services/reading-list.service';
-import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
+import { GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from '../../../Helpers/sort-options';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
 import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
-import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
+import { readChoice } from '../../../Helpers/list-query';
+import {
+  BookFormatFilter,
+  FORMAT_FILTERS,
+  LIBRARY_FILTERS,
+  LIBRARY_SORT_OPTIONS,
+  LibraryFilter,
+  LibrarySort,
+  RATING_FILTERS,
+  STATUS_FILTERS,
+  StatusFilter,
+  libraryFriends,
+  mostReviewed,
+  newArrivals,
+  shownLibraryBooks,
+} from '../../../Helpers/library';
 import {
   GENRE_CARD_STYLES,
   GenreCardStyle,
 } from '../../../Helpers/genre-styles/genre-cards';
-
-type StatusFilter = 'all' | 'available' | 'reserved' | 'checkedOut';
-// Whose books: mine, friends' (shared with me), or the shared library's (no owner)
-type LibraryFilter = 'all' | 'mine' | 'friends' | 'shared';
-const LIBRARY_FILTER_VALUES: LibraryFilter[] = ['all', 'mine', 'friends', 'shared'];
-// Newest / oldest = added to the library (2026-12-03: the same words on every list);
-// publication has its own sort, "Publication year" (the newest published first)
-type SortOption = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular';
-type BookFormatFilter = 'physical' | 'ebook' | 'audiobook' | 'all';
-
-const byRecentlyAdded = (a: LibraryBook, b: LibraryBook) =>
-  (Date.parse(b.dateAdded) || 0) - (Date.parse(a.dateAdded) || 0);
-const byPublicationYear = (a: LibraryBook, b: LibraryBook) =>
-  (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0);
-const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.reviewCount;
 
 @Component({
   selector: 'app-library',
@@ -80,7 +79,7 @@ export class LibraryComponent implements AfterViewInit {
   selectedOwner = '';
   selectedBookFormat: BookFormatFilter = 'all';
   selectedMinimumRating = 0;
-  sortBy: SortOption = 'title';
+  sortBy: LibrarySort = 'title';
   viewMode: 'grid' | 'list' = 'grid';
   showAll = false; // "See all" pressed: list every book even without filters
   genresExpanded = false;
@@ -99,32 +98,11 @@ export class LibraryComponent implements AfterViewInit {
   // with a choice set), then left to the reader, so a click never folds one away
   openSections = { genre: true, format: false, rating: false, library: false, status: false };
 
-  libraryFilters: { value: LibraryFilter; label: string }[] = [
-    { value: 'all', label: 'All libraries' },
-    { value: 'mine', label: 'Mine' },
-    { value: 'friends', label: "Friends' books" },
-    { value: 'shared', label: 'Shared library' },
-  ];
-  statusFilters: { value: StatusFilter; label: string }[] = [
-    { value: 'all', label: 'All' },
-    { value: 'available', label: 'Available' },
-    { value: 'reserved', label: 'Reserved' },
-    { value: 'checkedOut', label: 'Checked out' },
-  ];
-  formatFilters: { value: BookFormatFilter; label: string }[] = [
-    { value: 'physical', label: 'Physical book' },
-    { value: 'ebook', label: 'E-book' },
-    { value: 'audiobook', label: 'Audiobook' },
-  ];
-  ratingFilters = [0, 3, 4, 5];
-  sortOptions: { value: SortOption; label: string }[] = [
-    SORT_TITLE,
-    SORT_AUTHOR,
-    SORT_NEWEST,
-    SORT_OLDEST,
-    { value: 'year', label: 'Publication year' },
-    { value: 'popular', label: 'Most reviewed' },
-  ];
+  readonly libraryFilters = LIBRARY_FILTERS;
+  readonly statusFilters = STATUS_FILTERS;
+  readonly formatFilters = FORMAT_FILTERS;
+  readonly ratingFilters = RATING_FILTERS;
+  readonly sortOptions = LIBRARY_SORT_OPTIONS;
   // One illustrated card per genre ("All" is the header link, not a card)
   genreCards = realGenres.map((g) => ({
     value: g,
@@ -174,8 +152,7 @@ export class LibraryComponent implements AfterViewInit {
         this.showAll = params.get('view') === 'all';
         // Whose books (?library=mine|friends|shared, ?owner=<user name>), so a reload
         // or a link (Friends' Browse) keeps them
-        const library = params.get('library') as LibraryFilter;
-        this.selectedLibrary = LIBRARY_FILTER_VALUES.includes(library) ? library : 'all';
+        this.selectedLibrary = readChoice(params, 'library', ['mine', 'friends', 'shared'], 'all');
         this.selectedOwner = params.get('owner')?.trim() ?? '';
         if (this.selectedOwner) this.selectedLibrary = 'friends';
         // The topbar's Filters button on other pages links here with
@@ -217,68 +194,28 @@ export class LibraryComponent implements AfterViewInit {
   }
 
   get visibleBooks(): LibraryBook[] {
-    const term = this.searchTerm.trim().toLowerCase();
-    const filtered = this.books.filter(
-      (book) =>
-        (this.selectedGenre === GenreEnums.All ||
-          book.genre === this.selectedGenre) &&
-        this.matchesStatus(book) &&
-        this.matchesLibrary(book) &&
-        this.matchesFormat(book) &&
-        this.matchesMinimumRating(book) &&
-        (!term ||
-          book.title?.toLowerCase().includes(term) ||
-          book.author?.toLowerCase().includes(term) ||
-          GenreDisplayNames[book.genre]?.toLowerCase().includes(term)),
-    );
-    return filtered.sort((a, b) => {
-      switch (this.sortBy) {
-        case 'author':
-          return byText(a.author ?? '', b.author ?? '');
-        case 'newest':
-          return byRecentlyAdded(a, b);
-        case 'oldest':
-          return byRecentlyAdded(b, a);
-        case 'year':
-          return byPublicationYear(a, b);
-        case 'popular':
-          return byMostReviewed(a, b);
-        default:
-          return byText(a.title ?? '', b.title ?? '');
-      }
-    });
-  }
-
-  private matchesFormat(book: LibraryBook): boolean {
-    switch (this.selectedBookFormat) {
-      case 'physical':
-        return (
-          book.bookType === BookTypeEnums.Paperback ||
-          book.bookType === BookTypeEnums.Hardcover
-        );
-      case 'ebook':
-        return book.bookType === BookTypeEnums.EBook;
-      case 'audiobook':
-        return book.bookType === BookTypeEnums.Audiobook;
-      default:
-        return true;
-    }
-  }
-
-  private matchesMinimumRating(book: LibraryBook): boolean {
-    return (
-      !this.selectedMinimumRating ||
-      (book.averageRating ?? 0) >= this.selectedMinimumRating
+    return shownLibraryBooks(
+      this.books,
+      {
+        q: this.searchTerm,
+        genre: this.selectedGenre,
+        status: this.selectedStatus,
+        library: this.selectedLibrary,
+        owner: this.selectedOwner,
+        format: this.selectedBookFormat,
+        minimumRating: this.selectedMinimumRating,
+      },
+      this.sortBy,
     );
   }
 
   // ---------- Browse view: shelves of books ----------
   get newArrivalBooks(): LibraryBook[] {
-    return [...this.books].sort(byRecentlyAdded).slice(0, 12);
+    return newArrivals(this.books);
   }
 
   get popularBooks(): LibraryBook[] {
-    return [...this.books].sort(byMostReviewed).slice(0, 12);
+    return mostReviewed(this.books);
   }
 
   // Any search, filter or "see all" swaps the shelves for the full results list
@@ -350,7 +287,7 @@ export class LibraryComponent implements AfterViewInit {
   }
 
   // "See all" on a shelf lists every book in that shelf's order
-  seeAll(sort: SortOption) {
+  seeAll(sort: LibrarySort) {
     this.sortBy = sort;
     this.showAll = true;
     this.updateQueryParams();
@@ -360,15 +297,7 @@ export class LibraryComponent implements AfterViewInit {
   // ---------- Filter panel ----------
   /** The friends whose books are in the library (shared with me), A → Z, with their picture */
   get friendOptions(): { name: string; picture: string }[] {
-    const friends = new Map<string, string>();
-    for (const b of this.books) {
-      if (!b.isMine && b.ownerName && !friends.has(b.ownerName)) {
-        friends.set(b.ownerName, b.ownerProfilePictureUrl || DEFAULT_PROFILE_PICTURE);
-      }
-    }
-    return [...friends]
-      .map(([name, picture]) => ({ name, picture }))
-      .sort((a, b) => byText(a.name, b.name));
+    return libraryFriends(this.books);
   }
 
   // What a closed section says is chosen
@@ -461,41 +390,6 @@ export class LibraryComponent implements AfterViewInit {
   onEscape() {
     if (this.filtersOpen) {
       this.closeFilters();
-    }
-  }
-
-  private matchesLibrary(book: LibraryBook): boolean {
-    if (this.selectedOwner && (book.isMine || book.ownerName !== this.selectedOwner)) {
-      return false;
-    }
-    switch (this.selectedLibrary) {
-      case 'mine':
-        return book.isMine;
-      case 'friends':
-        return !book.isMine && !!book.ownerName;
-      case 'shared':
-        return !book.isMine && !book.ownerName;
-      default:
-        return true;
-    }
-  }
-
-  private matchesStatus(book: LibraryBook): boolean {
-    switch (this.selectedStatus) {
-      case 'available':
-        return (
-          book.bookStatus === BookStatusEnum.Available ||
-          book.bookStatus === BookStatusEnum.Returned
-        );
-      case 'reserved':
-        return book.bookStatus === BookStatusEnum.Reserved;
-      case 'checkedOut':
-        return (
-          book.bookStatus === BookStatusEnum.CheckedOut ||
-          book.bookStatus === BookStatusEnum.Overdue
-        );
-      default:
-        return true;
     }
   }
 
