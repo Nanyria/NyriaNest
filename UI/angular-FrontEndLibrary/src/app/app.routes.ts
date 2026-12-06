@@ -11,6 +11,7 @@ import { MyOwnedBooksComponent } from './components/Users/my-owned-books/my-owne
 import { AdminPageComponent } from './components/admin/admin-page/admin-page.component';
 import { ManageBooksComponent } from './components/admin/manage-books/manage-books.component';
 import { ManageUsersComponent } from './components/admin/manage-users/manage-users.component';
+import { UserDetailsComponent } from './components/admin/user-details/user-details.component';
 import { AuthGuard } from './Services/auth.guard';
 import { unsavedChangesGuard } from './Services/unsaved-changes.guard';
 import { StartPageComponent } from './components/start-page/start-page.component';
@@ -95,6 +96,7 @@ export const routes: Routes = [
         children: [
           { path: 'manage-books', component: ManageBooksComponent },
           { path: 'manage-users', component: ManageUsersComponent },
+          { path: 'users/:id', component: UserDetailsComponent }, // a user's details (#63)
         ]
       },
     ]

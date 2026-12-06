@@ -1,0 +1,230 @@
+<!-- Same header pattern as Manage users: compass, breadcrumb, title, centred divider -->
+<header class="nn-page-header">
+  <div class="nn-page-header__heading">
+    <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
+      Admin / <a routerLink="/admin/manage-users">Users</a>
+    </nav>
+    <h1 class="nn-page-header__title">
+      <span class="nn-page-header__compass" aria-hidden="true"></span>{{ name() || 'User details' }}
+    </h1>
+  </div>
+  <span class="nn-page-header__divider" aria-hidden="true"></span>
+  <a class="nn-btn nn-btn--outline nn-page-header__action" routerLink="/admin/manage-users">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i> All users
+  </a>
+</header>
+
+@if (actionError(); as message) {
+  <p class="nn-alert" role="alert">
+    <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
+  </p>
+}
+
+@switch (state().kind) {
+  @case ('loading') {
+    <p class="nn-page-state" aria-busy="true">Loading the user…</p>
+  }
+  @case ('not-found') {
+    <div class="nn-page-state">
+      <p>This user doesn't exist any more.</p>
+      <a class="nn-btn nn-btn--outline" routerLink="/admin/manage-users">Back to all users</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="nn-page-state">
+      <p>Couldn't load the user.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @let u = user()!;
+
+    <!-- Profile -->
+    <section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="profile-h">
+      <div class="nn-section-head">
+        <h2 id="profile-h" class="nn-section-title">
+          <i class="bi bi-person" aria-hidden="true"></i>Profile
+          <span class="nn-section-title__rule" aria-hidden="true"></span>
+        </h2>
+      </div>
+      <div class="ud-profile">
+        <dl class="ud-facts">
+          <div><dt>Name</dt><dd>{{ name() }}</dd></div>
+          <div><dt>Username</dt><dd>{{ u.userName }}</dd></div>
+          <div><dt>Email</dt><dd>{{ u.email }}</dd></div>
+          <div>
+            <dt>Role</dt>
+            <dd>
+              <span class="nn-tag"><i class="bi" [class]="'bi-' + roleIcon(u.role)" aria-hidden="true"></i> {{ roleLabel(u.role) }}</span>
+            </dd>
+          </div>
+        </dl>
+        <div class="ud-profile__actions">
+          <button
+            type="button"
+            class="nn-btn nn-btn--outline"
+            [disabled]="!mayEdit(u)"
+            [title]="mayEdit(u) ? '' : notAllowed()"
+            (click)="editing.set(true)"
+          >
+            <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+          </button>
+          <button
+            type="button"
+            class="nn-btn nn-btn--danger"
+            [disabled]="!mayDelete(u)"
+            [title]="mayDelete(u) ? '' : notAllowed()"
+            (click)="delete(u)"
+          >
+            <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loans: what the user has now -->
+    <section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="loans-h">
+      <div class="nn-section-head">
+        <h2 id="loans-h" class="nn-section-title">
+          <i class="bi bi-book" aria-hidden="true"></i>Loans
+          <span class="nn-section-title__rule" aria-hidden="true"></span>
+        </h2>
+      </div>
+      @if (u.checkedOutBooks.length === 0) {
+        <p class="nn-page-state">No loans.</p>
+      } @else {
+        <div class="nn-table-wrap">
+          <table class="nn-table">
+            <thead>
+              <tr>
+                <th scope="col">Book</th>
+                <th scope="col">Borrowed</th>
+                <th scope="col">Due</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of u.checkedOutBooks; track l.id) {
+                <tr class="nn-table__row">
+                  <td>
+                    <div class="nn-table__book">
+                      <img class="nn-cover nn-table__cover" [src]="l.book.coverImagePath || fallbackCover" alt="" />
+                      <div>
+                        <div class="nn-table__title">{{ l.book.title }}</div>
+                        <div class="nn-table__author">{{ l.book.author }}</div>
+                        <span class="nn-tag" [title]="l.ownerUserName ? 'Owner' : 'Shared library'">
+                          <i class="bi" [class]="l.ownerUserName ? 'bi-person' : 'bi-collection'" aria-hidden="true"></i>
+                          @if (l.ownerUserName) {
+                            <span class="visually-hidden">Owner:</span>
+                          }
+                          {{ owner(l) }}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ formatDay(l.checkOutDate) }}</td>
+                  <td class="nn-table__cell-status">
+                    @if (isOverdue(l)) {
+                      <span class="nn-tag nn-tag--overdue">Overdue</span>
+                      <div class="nn-table__detail is-overdue">was due {{ formatDay(l.returnDate) }}</div>
+                    } @else {
+                      {{ formatDay(l.returnDate) }}
+                    }
+                    @if (l.reportedReturnedDate) {
+                      <div class="nn-table__detail">Reported returned {{ formatDay(l.reportedReturnedDate) }}</div>
+                    }
+                    @if (l.requestedDueDate) {
+                      <div class="nn-table__detail">Asks to keep it until {{ formatDay(l.requestedDueDate) }}</div>
+                    }
+                  </td>
+                  <td class="nn-table__cell-actions">
+                    <div class="nn-table__actions">
+                      <button
+                        #menuButton
+                        type="button"
+                        class="nn-btn nn-btn--outline nn-btn--icon"
+                        [attr.popovertarget]="'ud-loan-' + l.id"
+                        [attr.aria-label]="'More actions for ' + l.book.title"
+                      >
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                      </button>
+                      <div class="nn-menu nn-panel" popover [id]="'ud-loan-' + l.id" [nnMenu]="menuButton">
+                        <button type="button" (click)="returnBook(l)">
+                          <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
+                          {{ l.reportedReturnedDate ? 'Confirm return' : 'Return' }}
+                        </button>
+                        <button type="button" (click)="changeDueDate(l)">
+                          <i class="bi bi-calendar-event" aria-hidden="true"></i> Change due date
+                        </button>
+                        @if (l.requestedDueDate) {
+                          <button type="button" (click)="approveExtension(l)">
+                            <i class="bi bi-calendar-check" aria-hidden="true"></i> Approve extension
+                          </button>
+                          <button type="button" class="is-danger" (click)="declineExtension(l)">
+                            <i class="bi bi-calendar-x" aria-hidden="true"></i> Decline extension
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Reservations: view only, there's no admin cancel -->
+    <section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="reservations-h">
+      <div class="nn-section-head">
+        <h2 id="reservations-h" class="nn-section-title">
+          <i class="bi bi-bookmark" aria-hidden="true"></i>Reservations
+          <span class="nn-section-title__rule" aria-hidden="true"></span>
+        </h2>
+      </div>
+      @if (u.reservedBooks.length === 0) {
+        <p class="nn-page-state">No reservations.</p>
+      } @else {
+        <div class="nn-table-wrap">
+          <table class="nn-table">
+            <thead>
+              <tr>
+                <th scope="col">Book</th>
+                <th scope="col">Reserved</th>
+                <th scope="col">Place in queue</th>
+                <th scope="col">Expected</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of u.reservedBooks; track r.id) {
+                <tr class="nn-table__row">
+                  <td>
+                    <div class="nn-table__book">
+                      <img class="nn-cover nn-table__cover" [src]="r.book.coverImagePath || fallbackCover" alt="" />
+                      <div>
+                        <div class="nn-table__title">{{ r.book.title }}</div>
+                        <div class="nn-table__author">{{ r.book.author }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ formatDay(r.reservationDate) }}</td>
+                  <td>{{ r.queuePosition }}</td>
+                  <td>{{ expected(r) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (editing()) {
+      <app-edit-user-dialog [user]="u" [caller]="caller" (closed)="onEditClosed($event)" />
+    }
+  }
+}
+
+@if (pending(); as p) {
+  <app-reason-dialog [options]="p.options" (closed)="onReasonDialogClosed($event)" />
+}

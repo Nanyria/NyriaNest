@@ -1,0 +1,44 @@
+/* Spacing matches Manage users */
+:host {
+  --nn-page-gap: var(--nn-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-page-gap);
+}
+
+.nn-page-header__breadcrumb a {
+  color: inherit;
+}
+
+/* Profile: the facts in a grid, Edit and Delete beside them */
+.ud-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nn-space-3);
+}
+
+.ud-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--nn-space-3);
+  flex: 1 1 32rem;
+  margin: 0;
+}
+
+.ud-facts dt {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  font-weight: normal;
+}
+
+.ud-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ud-profile__actions {
+  display: flex;
+  gap: var(--nn-space-2);
+}

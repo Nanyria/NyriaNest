@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { UserDto } from '../Models/interfaces';
+import { AdminUserDetails, ApiResponse, UserDto } from '../Models/interfaces';
 
 @Injectable({
   providedIn: 'root',
@@ -19,6 +19,11 @@ private apiUrl = 'api/User'; // Base URL for the User API
   // Get user by ID (admin only)
   getUserById(userId: string): Observable<{ isSuccess: boolean; result: UserDto }> {
     return this.http.get<{ isSuccess: boolean; result: UserDto }>(`${this.apiUrl}/${userId}`);
+  }
+
+  // The same answer, typed for the user details page (#63): profile, loans and reservations
+  getUserDetails(userId: string): Observable<ApiResponse<AdminUserDetails>> {
+    return this.http.get<ApiResponse<AdminUserDetails>>(`${this.apiUrl}/${userId}`);
   }
 
   // The logged-in user's own profile, for every role (the user comes from the token)

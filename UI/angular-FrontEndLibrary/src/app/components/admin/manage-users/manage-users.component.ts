@@ -9,7 +9,7 @@ import { AuthService } from '../../../Services/auth.service';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
-import { EditUserDialogComponent } from '../edit-user-dialog/edit-user-dialog.component';
+import { EditUserDialogComponent, EditableUser } from '../edit-user-dialog/edit-user-dialog.component';
 import { matchesText, readChoice, readNumber } from '../../../Helpers/list-query';
 import {
   AdminCaller,
@@ -142,7 +142,7 @@ export class ManageUsersComponent {
     this.editing.set(u);
   }
 
-  onEditClosed(saved: UserDto | null) {
+  onEditClosed(saved: EditableUser | null) {
     this.editing.set(null);
     if (!saved) return;
     this.toast.success(`${saved.userName} is updated.`);

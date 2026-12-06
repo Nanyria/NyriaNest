@@ -264,6 +264,44 @@ export interface UserDto {
     adminRole?: boolean;
     isSuperAdmin: boolean;
 }
+
+// The user details page (#63): GET api/User/{userId}, as the API sends it. Dates are
+// API strings ("2026-11-21T00:00:00"); the reading list is private and comes back empty.
+export interface UserLoan {
+  id: number;
+  bookId: number;
+  book: SlimBookDto;
+  checkOutDate: string;
+  returnDate: string; // the due date
+  ownerUserName?: string | null; // null: a shared-library book
+  reportedReturnedDate?: string | null; // the borrower says it's back
+  requestedDueDate?: string | null; // an extension the borrower asked for
+}
+
+export interface UserReservation {
+  id: number;
+  bookId: number;
+  book: SlimBookDto;
+  reservationDate: string;
+  availabilityDate?: string | null;
+  ownerUserName?: string | null;
+  queuePosition: number;
+  expectedBackDate?: string | null;
+}
+
+export interface AdminUserDetails {
+  userId: string;
+  userName: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  bio?: string | null;
+  profilePictureUrl?: string | null;
+  checkedOutBooks: UserLoan[];
+  reservedBooks: UserReservation[];
+}
+
 export interface UpdateUserDto{
   firstName?: string;
   lastName?: string;

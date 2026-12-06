@@ -98,6 +98,25 @@ export class BookService {
     });
   }
 
+  // An admin putting right a loan on someone's book (#83, #133, #149), from the user details
+  // page (#63). Each takes a reason, which goes to the owner and the borrower. Dates are "yyyy-MM-dd".
+  adminReturn(bookId: number, reason: string, returnedOn?: string): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/return`, { reason, returnedOn: returnedOn ?? null });
+  }
+
+  adminChangeDueDate(bookId: number, dueDate: string, reason: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/due-date`, { dueDate, reason });
+  }
+
+  // dueDate left out: the date the borrower asked for
+  adminApproveExtension(bookId: number, reason: string, dueDate?: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/extension/approve`, { dueDate: dueDate ?? null, reason });
+  }
+
+  adminDeclineExtension(bookId: number, reason: string): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${bookId}/extension/decline`, { reason });
+  }
+
   // reason: required when the book is someone else's.
   // confirmLent: delete a book marked as lent to a name anyway (the loan goes too).
   deleteBook(bookID: string, options: { reason?: string; confirmLent?: boolean } = {}): Observable<any> {

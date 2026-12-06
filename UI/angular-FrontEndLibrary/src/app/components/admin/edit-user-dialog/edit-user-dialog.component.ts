@@ -5,6 +5,9 @@ import { UserDto } from '../../../Models/interfaces';
 import { UserService } from '../../../Services/user.service';
 import { AdminCaller, ROLE_OPTIONS, canChangeRole, canSetPassword } from '../../../Helpers/user-admin-rules';
 
+/** What the dialog edits: the profile part of a user, from the list or the details page */
+export type EditableUser = Pick<UserDto, 'userId' | 'userName' | 'firstName' | 'lastName' | 'email' | 'role'>;
+
 // Editing a user as an admin (#63), from Manage users and the user details page.
 // The role rules (#48) disable what the admin may not change; the API still has the last
 // word, and its reason shows in the dialog, which stays open. Closes with the saved user,
@@ -17,7 +20,7 @@ import { AdminCaller, ROLE_OPTIONS, canChangeRole, canSetPassword } from '../../
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class EditUserDialogComponent extends ModalDialog<UserDto | null> implements OnInit {
+export class EditUserDialogComponent extends ModalDialog<EditableUser | null> implements OnInit {
   private userService = inject(UserService);
 
   protected override readonly dismissed = null;
@@ -25,9 +28,9 @@ export class EditUserDialogComponent extends ModalDialog<UserDto | null> impleme
     return this.saving();
   }
 
-  readonly user = input.required<UserDto>();
+  readonly user = input.required<EditableUser>();
   readonly caller = input.required<AdminCaller>();
-  readonly closed = output<UserDto | null>();
+  readonly closed = output<EditableUser | null>();
 
   readonly roles = ROLE_OPTIONS;
   readonly saving = signal(false);
@@ -82,7 +85,7 @@ export class EditUserDialogComponent extends ModalDialog<UserDto | null> impleme
 
     this.saving.set(true);
     this.userService.updateUserAsAdmin(this.user().userId, body).subscribe({
-      next: () => this.close({ ...this.user(), ...body, role: body.role ?? this.user().role } as UserDto),
+      next: () => this.close({ ...this.user(), ...body, role: body.role ?? this.user().role } as EditableUser),
       error: (err) => {
         this.saving.set(false);
         this.error.set(err?.error?.errorMessages?.[0] ?? "The changes couldn't be saved.");
