@@ -66,6 +66,11 @@ function linkForType(type: NotificationType): NotificationLink | null {
     case NotificationType.ReturnConfirmed:
       return { route: '/my/loans', queryParams: { view: 'history' }, label: 'Open loan history' };
 
+    // The author: an admin removed their review or its rating, with a reason (#50). The message
+    // says it all, and there's no page of one's own reviews to open.
+    case NotificationType.ReviewRemovedByAdmin:
+      return null;
+
     default:
       return null;
   }
