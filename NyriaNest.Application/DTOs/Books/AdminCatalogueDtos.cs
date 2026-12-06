@@ -9,6 +9,7 @@ namespace NyriaNest.Application.DTOs.Books
         public string? Q { get; set; }              // matches title or author
         public GenreEnums? Genre { get; set; }
         public BookTypeEnums? BookType { get; set; }
+        public string? OwnerId { get; set; }        // only this user's own books (#63)
 
         // Worked out from loans, reservations and the admin status, not read from the
         // stored BookStatus (Overdue, for example, comes from the due date). Available is
