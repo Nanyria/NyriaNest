@@ -1459,6 +1459,7 @@ dialog.nn-panel--framed {
      <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li>
    Extras:
    - nn-stat--waiting: an amber icon, something waits for me (a request to answer)
+   - nn-stat--wordy: no number, the label fills both rows (History)
    - a bar under the number, e.g. used of a limit:
      <span class="nn-stat__bar" aria-hidden="true"><span class="nn-stat__bar-fill" [style.width.%]="…"></span></span>
    - nn-stats__end on an li: takes only its width (the round add button); nn-stats--wrap
@@ -1568,6 +1569,14 @@ button.nn-stat[aria-pressed='true'] {
   min-width: 0;
   font-size: 0.9rem;
   color: var(--nn-ink);
+}
+
+/* A counter with no number (History, the Reading list's Soon cards): the word fills
+   both rows, centred beside the icon, bold where the number would be */
+.nn-stat--wordy .nn-stat__label {
+  grid-row: 1 / span 2;
+  font-weight: 600;
+  color: var(--nn-ink-strong);
 }
 
 .nn-stat__label-short {

@@ -15,11 +15,6 @@ button.rl-stat--soon:hover {
   background-color: var(--nn-field);
 }
 
-/* No number yet: the word fills both rows, centred beside the icon */
-.rl-stat--soon .nn-stat__label {
-  grid-row: 1 / span 2;
-}
-
 /* As Owned books' "Soon" on its Reading column */
 .rl-soon {
   margin-left: 4px;

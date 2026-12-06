@@ -17,13 +17,6 @@
   color: var(--nn-accent);
 }
 
-/* History has no number (it opens the list): the word fills both rows, centred beside the icon */
-.ml-stat--history .nn-stat__label {
-  grid-row: 1 / span 2;
-  font-weight: 600;
-  color: var(--nn-ink-strong);
-}
-
 /* Loading, empty and error messages: the theme's nn-page-state */
 
 /* ---------- Table ---------- */

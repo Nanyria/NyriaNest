@@ -41,14 +41,6 @@
   gap: var(--nn-space-2);
 }
 
-/* ---------- The cards: the theme's nn-stats, four as on Loans ---------- */
-/* History has no number (it opens the list): the word fills both rows, centred beside the icon */
-.mr-stat--history .nn-stat__label {
-  grid-row: 1 / span 2;
-  font-weight: 600;
-  color: var(--nn-ink-strong);
-}
-
 /* ---------- Phones: the book, friend, status, waiting since and the buttons, one under another ---------- */
 @media (max-width: 640px) {
   .mr-cell-status,
