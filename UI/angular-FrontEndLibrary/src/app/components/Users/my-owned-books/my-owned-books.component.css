@@ -17,12 +17,6 @@
   flex: 1 1 auto;
 }
 
-/* Returns wait for my answer: amber (the theme's waiting colour) */
-.ob-stat--waiting .nn-stat__icon {
-  background-color: var(--nn-waiting);
-  color: var(--nn-waiting-ink);
-}
-
 .ob-add {
   white-space: nowrap;
 }

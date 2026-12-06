@@ -1,0 +1,104 @@
+<!-- Same card as the confirm dialog (its CSS is shared), with a search for people -->
+<dialog
+  #dialog
+  class="confirm nn-panel--framed add-friend"
+  aria-labelledby="add-friend-title"
+  (close)="onNativeClose()"
+  (click)="onClick($event)"
+>
+  <div class="confirm__body">
+    <span class="confirm__seal" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
+    <h2 id="add-friend-title" class="confirm__title">Add a friend</h2>
+    <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
+
+    <div class="nn-field add-friend__field">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input
+        #searchInput
+        class="nn-input"
+        type="search"
+        placeholder="User name…"
+        aria-label="Search for people by user name"
+        autocomplete="off"
+        autofocus
+        [formControl]="search"
+      />
+    </div>
+
+    @let results = searchResults;
+    <div class="add-friend__status" aria-live="polite">
+      @switch (searchState) {
+        @case ('idle') {
+          <p class="add-friend__hint">Type at least {{ minSearchLength }} letters of a user name.</p>
+        }
+        @case ('loading') {
+          <p class="add-friend__hint">Searching…</p>
+        }
+        @case ('error') {
+          <p class="add-friend__hint add-friend__hint--error">Couldn't search for new people right now. Please try again.</p>
+        }
+        @case ('ready') {
+          @if (results.length === 0) {
+            <p class="add-friend__hint">No one found with a user name starting with "{{ searchTerm }}".</p>
+          } @else {
+            <p class="visually-hidden">{{ results.length }} {{ results.length === 1 ? 'person' : 'people' }} found.</p>
+          }
+        }
+      }
+    </div>
+
+    @if (results.length > 0) {
+      <ul class="add-friend__results" aria-label="Search results">
+        @for (row of results; track row.key) {
+          <li class="add-friend__result">
+            <img
+              class="add-friend__avatar"
+              [src]="row.picture || defaultPicture"
+              (error)="onAvatarError($event)"
+              alt=""
+            />
+            <span class="add-friend__name">{{ row.userName }}</span>
+            <span class="add-friend__action">
+              @switch (row.kind) {
+                @case ('friend') {
+                  <span class="add-friend__state add-friend__state--friend">
+                    <i class="bi bi-check-lg" aria-hidden="true"></i>Friends
+                  </span>
+                }
+                @case ('sent') {
+                  <span class="add-friend__state">Request sent</span>
+                }
+                @case ('received') {
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--primary add-friend__btn"
+                    [disabled]="busyRequest === row.friendship!.id"
+                    [attr.aria-label]="'Accept friend request from ' + row.userName"
+                    (click)="accept(row.friendship!)"
+                  >
+                    Accept
+                  </button>
+                }
+                @case ('stranger') {
+                  <button
+                    type="button"
+                    class="nn-btn nn-btn--primary add-friend__btn"
+                    [disabled]="busyAdd === row.key"
+                    [attr.aria-label]="'Send friend request to ' + row.userName"
+                    (click)="addFriend(row)"
+                  >
+                    <i class="bi bi-person-plus" aria-hidden="true"></i> Add
+                  </button>
+                }
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="confirm__actions">
+      <button type="button" class="nn-btn nn-btn--outline" (click)="close()">Done</button>
+    </div>
+  </div>
+</dialog>

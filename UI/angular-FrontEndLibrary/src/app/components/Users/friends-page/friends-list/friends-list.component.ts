@@ -12,6 +12,8 @@ import { MenuDirective } from '../../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../../layout/filter-bar/filter-bar.component';
 import { SORT_NAME, SORT_NAME_DESC, SORT_NEWEST, SORT_OLDEST } from '../../../../Helpers/sort-options';
 import { FriendsStore, onAvatarError } from '../friends.store';
+import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
+import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
 
 /** The cards above the list (?show=): who shares with me, and who I share my e-books or physical books with */
 type FriendShow = 'shares-with-me' | 'my-ebooks' | 'my-physical';
@@ -31,7 +33,7 @@ const SHOW_LABELS: Record<FriendShow, string> = {
   templateUrl: './friends-list.component.html',
   styleUrls: ['./friends-list.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, MenuDirective, FilterBarComponent],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, MenuDirective, FilterBarComponent, AddFriendDialogComponent, AddButtonComponent],
 })
 export class FriendsListComponent {
   private store = inject(FriendsStore);
@@ -42,6 +44,9 @@ export class FriendsListComponent {
   private toast = inject(ToastService);
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
   readonly onAvatarError = onAvatarError;
+
+  // The Add friend card's dialog (the search for people) is open
+  adding = false;
 
   get overview(): FriendsOverview | null {
     return this.store.overview();

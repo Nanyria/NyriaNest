@@ -7,61 +7,66 @@
     <span class="nn-section-title__rule" aria-hidden="true"></span>
   </h2>
 
-  @if (o.friends.length > 0) {
-    <!-- Four cards, each filtering the list (?show=); again = all friends. The two
-         "Sharing my …" cards are also my sharing limits (ADR 0005): used of the limit, with
-         a bar. On phones, two per row with short labels; screen readers get the full ones. -->
-    @let c = counts();
-    @let on = show();
-    <ul class="friends__limits" aria-label="Your friends at a glance">
-      <li>
-        <button type="button" class="friends__limit nn-panel" [attr.aria-pressed]="on === null" (click)="setShow(null)">
-          <span class="friends__limit-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-          <span class="friends__limit-label">All friends</span>
-          <span class="friends__limit-count">{{ c.all }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="friends__limit nn-panel" [attr.aria-pressed]="on === 'shares-with-me'" (click)="setShow('shares-with-me')">
-          <span class="friends__limit-icon" aria-hidden="true"><i class="bi bi-arrow-down-circle"></i></span>
-          <span class="friends__limit-label">Shares with me</span>
-          <span class="friends__limit-count">{{ c.sharesWithMe }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="friends__limit nn-panel" [attr.aria-pressed]="on === 'my-ebooks'" (click)="setShow('my-ebooks')">
-          <span class="friends__limit-icon" aria-hidden="true"><i class="bi bi-tablet"></i></span>
-          <span class="friends__limit-label">
-            <span class="friends__limit-label-full">Sharing my e-books</span>
-            <span class="friends__limit-label-short" aria-hidden="true">E-books</span>
-          </span>
-          <span class="friends__limit-count">
-            <span aria-hidden="true">{{ o.ebooksUsed }} / {{ o.ebooksLimit }}</span>
-            <span class="visually-hidden">{{ o.ebooksUsed }} of the limit of {{ o.ebooksLimit }} friends</span>
-          </span>
-          <span class="friends__bar" aria-hidden="true">
-            <span class="friends__bar-fill" [style.width.%]="barPercent(o.ebooksUsed, o.ebooksLimit)"></span>
-          </span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="friends__limit nn-panel" [attr.aria-pressed]="on === 'my-physical'" (click)="setShow('my-physical')">
-          <span class="friends__limit-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
-          <span class="friends__limit-label">
-            <span class="friends__limit-label-full">Sharing my physical books</span>
-            <span class="friends__limit-label-short" aria-hidden="true">Physical</span>
-          </span>
-          <span class="friends__limit-count">
-            <span aria-hidden="true">{{ o.physicalLibraryUsed }} / {{ o.physicalLibraryLimit }}</span>
-            <span class="visually-hidden">{{ o.physicalLibraryUsed }} of the limit of {{ o.physicalLibraryLimit }} friends</span>
-          </span>
-          <span class="friends__bar" aria-hidden="true">
-            <span class="friends__bar-fill" [style.width.%]="barPercent(o.physicalLibraryUsed, o.physicalLibraryLimit)"></span>
-          </span>
-        </button>
-      </li>
-    </ul>
+  <!-- Four cards, each filtering the list (?show=); again = all friends. The two
+       "Sharing my …" cards are also my sharing limits (ADR 0005): used of the limit, with
+       a bar. On phones, two per row with short labels; screen readers get the full ones.
+       Then Add friend, which opens the search for people. Shown also without friends,
+       when Add friend is needed most. -->
+  @let c = counts();
+  @let on = show();
+  <ul class="nn-stats nn-stats--wrap" aria-label="Your friends at a glance">
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="on === null" (click)="setShow(null)">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+        <span class="nn-stat__label">All friends</span>
+        <span class="nn-stat__number">{{ c.all }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'shares-with-me'" (click)="setShow('shares-with-me')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-arrow-down-circle"></i></span>
+        <span class="nn-stat__label">Shares with me</span>
+        <span class="nn-stat__number">{{ c.sharesWithMe }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-ebooks'" (click)="setShow('my-ebooks')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-tablet"></i></span>
+        <span class="nn-stat__label">
+          <span class="nn-stat__label-full">Sharing my e-books</span>
+          <span class="nn-stat__label-short" aria-hidden="true">E-books</span>
+        </span>
+        <span class="nn-stat__number">
+          <span aria-hidden="true">{{ o.ebooksUsed }} / {{ o.ebooksLimit }}</span>
+          <span class="visually-hidden">{{ o.ebooksUsed }} of the limit of {{ o.ebooksLimit }} friends</span>
+        </span>
+        <span class="nn-stat__bar" aria-hidden="true">
+          <span class="nn-stat__bar-fill" [style.width.%]="barPercent(o.ebooksUsed, o.ebooksLimit)"></span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-physical'" (click)="setShow('my-physical')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+        <span class="nn-stat__label">
+          <span class="nn-stat__label-full">Sharing my physical books</span>
+          <span class="nn-stat__label-short" aria-hidden="true">Physical</span>
+        </span>
+        <span class="nn-stat__number">
+          <span aria-hidden="true">{{ o.physicalLibraryUsed }} / {{ o.physicalLibraryLimit }}</span>
+          <span class="visually-hidden">{{ o.physicalLibraryUsed }} of the limit of {{ o.physicalLibraryLimit }} friends</span>
+        </span>
+        <span class="nn-stat__bar" aria-hidden="true">
+          <span class="nn-stat__bar-fill" [style.width.%]="barPercent(o.physicalLibraryUsed, o.physicalLibraryLimit)"></span>
+        </span>
+      </button>
+    </li>
+    <li class="nn-stats__end">
+      <app-add-button label="Add friend" icon="/assets/images/friend-page/decorations/add-friend.svg" popup="dialog" (click)="adding = true" />
+    </li>
+  </ul>
 
+  @if (o.friends.length > 0) {
     <!-- Search, sort and the Filter card (They share with me), shared with My books and
          Manage books; in the URL (?q=, ?sort=, ?theyShare=) -->
     <app-filter-bar
@@ -248,3 +253,7 @@
     </span>
   </span>
 </ng-template>
+
+@if (adding) {
+  <app-add-friend-dialog (closed)="adding = false" />
+}

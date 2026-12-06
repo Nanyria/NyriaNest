@@ -42,12 +42,6 @@
 }
 
 /* ---------- The cards: the theme's nn-stats, four as on Loans ---------- */
-/* Received waits for my answer: amber (the theme's waiting colour), as Owned books' Returns */
-.mr-stat--waiting .nn-stat__icon {
-  background-color: var(--nn-waiting);
-  color: var(--nn-waiting-ink);
-}
-
 /* History has no number (it opens the list): the word fills both rows, centred beside the icon */
 .mr-stat--history .nn-stat__label {
   grid-row: 1 / span 2;

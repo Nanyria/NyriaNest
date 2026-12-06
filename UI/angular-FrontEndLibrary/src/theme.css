@@ -1419,31 +1419,70 @@ dialog.nn-panel--framed {
 }
 
 /* ---------- Counters ----------
-   The row of numbers at the top of a list (the My books pages, Manage books). One
-   equal column per counter; icon on the left, number above its label:
+   The row of numbers at the top of a list (the My books pages, Manage books, Friends).
+   One equal column per counter; icon on the left, label above its number (the markup
+   order doesn't matter, the grid places them):
    <ul class="nn-stats" aria-label="…">
      <li class="nn-stat nn-stat--lead"><i class="bi … nn-stat__icon" aria-hidden="true"></i>
        <span class="nn-stat__number">12</span> <span class="nn-stat__label">Owned books</span></li>
    A counter that filters the list is a button inside the li, pressed while its
    filter is on (Loans: Due soon, Overdue):
-     <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li> */
+     <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li>
+   Extras:
+   - nn-stat--waiting: an amber icon, something waits for me (a request to answer)
+   - a bar under the number, e.g. used of a limit:
+     <span class="nn-stat__bar" aria-hidden="true"><span class="nn-stat__bar-fill" [style.width.%]="…"></span></span>
+   - nn-stats__end on an li: takes only its width (the round add button); nn-stats--wrap
+     on the ul: two per row below 992px
+   - a short label on phones: nn-stat__label-full + nn-stat__label-short inside the
+     label (aria-hidden on the short one); screen readers get the full one */
 .nn-stats {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: flex;
   gap: var(--nn-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The counters share the width equally */
+.nn-stats > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* An item at the end that takes only what it needs (e.g. the round add button) */
+.nn-stats > .nn-stats__end {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+/* Many or long counters (Friends): two per row below 992px, the end item on its own row */
+@media (max-width: 991px) {
+  .nn-stats--wrap {
+    flex-wrap: wrap;
+  }
+
+  .nn-stats--wrap > * {
+    flex-basis: calc(50% - var(--nn-space-3) / 2);
+  }
+
+  .nn-stats--wrap > .nn-stats__end {
+    flex-basis: 100%;
+  }
+}
+
 .nn-stat {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'icon label'
+    'icon number';
+  column-gap: var(--nn-space-3);
+  row-gap: 2px;
   align-items: center;
-  padding: 14px 18px;
+  align-content: center;
+  padding: 12px 16px;
   border: 1px solid var(--nn-border);
   border-radius: var(--nn-radius-sm);
   background-color: var(--nn-field);
@@ -1474,44 +1513,79 @@ button.nn-stat[aria-pressed='true'] {
 }
 
 .nn-stat__icon {
-  grid-row: 1 / span 2;
+  grid-area: icon;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background-color: var(--nn-surface-sunken);
   color: var(--nn-gold-ink);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .nn-stat--lead .nn-stat__icon {
   background-color: var(--nn-field);
 }
 
+/* Something waits for me: amber, the theme's waiting colour */
+.nn-stat--waiting .nn-stat__icon {
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
+}
+
+.nn-stat__label {
+  grid-area: label;
+  min-width: 0;
+  font-size: 0.9rem;
+  color: var(--nn-ink);
+}
+
+.nn-stat__label-short {
+  display: none;
+}
+
 .nn-stat__number {
+  grid-area: number;
   font-family: var(--nn-font-display);
-  font-size: 1.6rem;
+  font-size: 1.2rem;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.15;
+  white-space: nowrap;
   color: var(--nn-ink-strong);
   /* The display font's old-style figures make 1 and 0 look like "I" and "O" */
   font-variant-numeric: lining-nums;
 }
 
-.nn-stat__label {
-  font-size: 0.9rem;
-  color: var(--nn-ink);
+/* The bar: its own row under the icon and the text */
+.nn-stat__bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  margin-top: var(--nn-space-2);
+  border-radius: var(--nn-radius-pill);
+  background-color: color-mix(in srgb, var(--nn-gold-soft) 55%, transparent);
+  overflow: hidden;
 }
 
-/* Phones: three narrow counters still fit side by side: number over label, no icon */
+.nn-stat__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--nn-primary);
+}
+
+/* Phones: three narrow counters still fit side by side: label over number, no icon */
 @media (max-width: 640px) {
   .nn-stats {
     gap: var(--nn-space-2);
   }
 
   .nn-stat {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'label'
+      'number';
     padding: 10px 12px;
   }
 
@@ -1520,11 +1594,28 @@ button.nn-stat[aria-pressed='true'] {
   }
 
   .nn-stat__number {
-    font-size: 1.35rem;
+    font-size: 1.1rem;
   }
 
   .nn-stat__label {
     font-size: 0.8rem;
+  }
+
+  .nn-stat__label-short {
+    display: inline;
+  }
+
+  /* Hidden on screen, still read out (same as Bootstrap's .visually-hidden) */
+  .nn-stat__label-full {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
 }
 

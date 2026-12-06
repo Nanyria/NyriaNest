@@ -16,7 +16,7 @@
     <button
       type="button"
       class="nn-stat"
-      [class.mr-stat--waiting]="!!c?.received"
+      [class.nn-stat--waiting]="!!c?.received"
       [attr.aria-pressed]="view() === 'received'"
       (click)="showView('received')"
     >

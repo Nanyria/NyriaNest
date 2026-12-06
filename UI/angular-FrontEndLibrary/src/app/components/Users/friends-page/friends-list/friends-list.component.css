@@ -12,108 +12,6 @@ section {
   gap: 12px;
 }
 
-/* ---------- The four cards above the list: All friends, Shares with me, and the two
-   "Sharing my …" cards (my sharing limits, with a bar). Each is a button that filters,
-   pressed like the theme's counters (button.nn-stat). ---------- */
-.friends__limits {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--nn-space-3);
-}
-
-/* Icon on the left, label over the number; the bar (limit cards) underneath */
-.friends__limit {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'icon label'
-    'icon count'
-    'bar  bar';
-  align-items: center;
-  align-content: center;
-  column-gap: var(--nn-space-3);
-  row-gap: 2px;
-  width: 100%;
-  height: 100%;
-  padding: var(--nn-space-3);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-
-.friends__limit:hover {
-  background-color: var(--nn-surface-hover);
-}
-
-.friends__limit[aria-pressed='true'] {
-  border-color: var(--nn-primary);
-  box-shadow: inset 0 0 0 1px var(--nn-primary);
-}
-
-/* The icon in a soft gold circle */
-.friends__limit-icon {
-  grid-area: icon;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background-color: color-mix(in srgb, var(--nn-gold-soft) 45%, transparent);
-  color: var(--nn-gold-ink);
-  font-size: 1rem;
-}
-
-.friends__limit-label {
-  grid-area: label;
-  min-width: 0;
-  font-size: 0.9rem;
-  color: var(--nn-ink-muted);
-}
-
-/* "Physical" instead of "Sharing my physical books": phones only */
-.friends__limit-label-short {
-  display: none;
-}
-
-.friends__limit-count {
-  grid-area: count;
-  font-family: var(--nn-font-display);
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  color: var(--nn-ink-strong);
-}
-
-.friends__bar {
-  grid-area: bar;
-  display: block;
-  height: 6px;
-  margin-top: var(--nn-space-2);
-  border-radius: var(--nn-radius-pill);
-  background-color: color-mix(in srgb, var(--nn-gold-soft) 55%, transparent);
-  overflow: hidden;
-}
-
-.friends__bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background-color: var(--nn-primary);
-}
-
-/* Two per row once four don't fit */
-@media (max-width: 991px) {
-  .friends__limits {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .friends__empty {
   margin: 0;
   color: var(--nn-ink-muted);
@@ -455,24 +353,6 @@ label.friends__row-label {
 
 /* ---------- Phones ---------- */
 @media (max-width: 640px) {
-  /* The cards: short labels ("E-books", "Physical"); screen readers get the full ones */
-  .friends__limit-label-short {
-    display: inline;
-  }
-
-  /* Hidden on screen, still read out (same as Bootstrap's .visually-hidden) */
-  .friends__limit-label-full {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    padding: 0 !important;
-    margin: -1px !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    white-space: nowrap !important;
-    border: 0 !important;
-  }
-
   .friends__card {
     padding: var(--nn-space-3) var(--nn-space-3) var(--nn-space-4); /* clear of the round arrow */
   }

@@ -1,21 +1,48 @@
-<!-- Requests: received ones first (they need an answer), then the ones I sent; all of them,
-     two per row like the friend cards -->
+<!-- The theme's counters (nn-stats), as on the Friends tab and My books: All, Received (amber while any
+     wait for my answer) and Sent filter the requests (?view=); a pressed card again = All.
+     Beside them the round Add friend button, which opens the search for people. Then the requests, two per row like
+     the friend cards: received first, then the ones I sent. -->
 <section aria-labelledby="requests-h">
-  @let requests = requestRows;
-  <div class="nn-section-head">
-    <h2 id="requests-h" class="nn-section-title">
-      <i class="bi bi-person-plus" aria-hidden="true"></i>Friend requests
-      @if (requests.length > 0) {
-        <span class="nn-section-title__count">({{ requests.length }})</span>
-      }
-      <span class="nn-section-title__rule" aria-hidden="true"></span>
-    </h2>
-  </div>
-  @if (requests.length === 0) {
-    <p class="friends__empty">No friend requests right now. Use the search above to find people.</p>
+  @let shown = shownRows;
+  @let c = counts();
+  @let v = view();
+  <h2 id="requests-h" class="nn-section-title">
+    <i class="bi bi-person-plus" aria-hidden="true"></i>Friend requests
+    <span class="nn-section-title__rule" aria-hidden="true"></span>
+  </h2>
+
+  <ul class="nn-stats" aria-label="Your friend requests at a glance">
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="v === null" (click)="showView(null)">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+        <span class="nn-stat__label">All requests</span>
+        <span class="nn-stat__number">{{ c.all }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [class.nn-stat--waiting]="c.received > 0" [attr.aria-pressed]="v === 'received'" (click)="showView('received')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-envelope-paper"></i></span>
+        <span class="nn-stat__label">Received</span>
+        <span class="nn-stat__number">{{ c.received }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="v === 'sent'" (click)="showView('sent')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-send"></i></span>
+        <span class="nn-stat__label">Sent</span>
+        <span class="nn-stat__number">{{ c.sent }}</span>
+      </button>
+    </li>
+    <li class="nn-stats__end">
+      <app-add-button label="Add friend" icon="/assets/images/friend-page/decorations/add-friend.svg" popup="dialog" (click)="adding = true" />
+    </li>
+  </ul>
+
+  @if (shown.length === 0) {
+    <p class="friends__empty">{{ emptyMessage }}</p>
   } @else {
     <ul class="friends__requests">
-      @for (row of requests; track row.item.id) {
+      @for (row of shown; track row.item.id) {
         @let request = row.item;
         @if (row.received) {
           <li class="friends__request friends__request--received">
@@ -68,3 +95,7 @@
     </ul>
   }
 </section>
+
+@if (adding) {
+  <app-add-friend-dialog (closed)="adding = false" />
+}

@@ -1,5 +1,6 @@
-/* The Requests tab, inside the Friends card: the theme's section title, then the requests,
-   two per row like the friend cards */
+/* The Requests tab, inside the Friends card: the theme's section title, the theme's
+   counters (nn-stats, as on the Friends tab), then the requests, two per row like the
+   friend cards */
 section {
   display: flex;
   flex-direction: column;
