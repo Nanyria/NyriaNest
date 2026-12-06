@@ -3,8 +3,9 @@
 // options, filtering and sorting.
 import { ParamMap } from '@angular/router';
 import { FavoriteItem, LibraryBook } from '../Models/interfaces';
-import { BookStatusEnum, BookTypeEnums, GenreEnums, isPhysical } from './Enums/enum';
+import { BookTypeEnums, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { SHARED_LIBRARY_OWNER } from './my-loans';
+import { byText, sortBooks } from './sort-options';
 
 /** A book on the list: the Library's book (owner, status, my requests) and when I bookmarked it */
 export type ReadingListBook = LibraryBook & { addedToListAt: string };
@@ -38,8 +39,8 @@ export function lendingStatus(b: LibraryBook): LendingStatus | null {
   if (b.isMine || !b.ownerName || !isPhysical(b.bookType)) return null;
   if (b.isCheckedOutByMe) return 'have';
   if (b.myRequestId != null || b.isReservedByMe) return 'requested';
-  if (b.bookStatus === BookStatusEnum.CheckedOut || b.bookStatus === BookStatusEnum.Overdue) return 'lent';
-  if (b.bookStatus === BookStatusEnum.Available || b.bookStatus === BookStatusEnum.Returned) return 'ready';
+  if (isCheckedOut(b.bookStatus)) return 'lent';
+  if (isAvailable(b.bookStatus)) return 'ready';
   return null;
 }
 
@@ -53,8 +54,6 @@ export function ownerKey(b: LibraryBook): string {
   if (b.isMine) return MINE;
   return b.ownerName ?? SHARED_LIBRARY_OWNER;
 }
-
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 /** Only the owners on the list: Mine, friends A → Z, then Shared library */
 export function ownerOptions(books: LibraryBook[]): { value: string; label: string }[] {
@@ -116,7 +115,5 @@ export function shownReadingList(books: ReadingListBook[], q: ReadingListQuery):
       (q.owner === undefined || ownerKey(b) === q.owner) &&
       (q.status === undefined || lendingStatus(b) === q.status),
   );
-  if (q.sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
-  if (q.sort === 'author') return [...rows].sort((a, b) => byText(a.author, b.author) || byText(a.title, b.title));
-  return q.sort === 'oldest' ? [...rows].reverse() : rows;
+  return sortBooks(rows, q.sort);
 }

@@ -20,7 +20,7 @@ import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-l
 import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from '../../../Helpers/sort-options';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
 import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
@@ -234,7 +234,7 @@ export class LibraryComponent implements AfterViewInit {
     return filtered.sort((a, b) => {
       switch (this.sortBy) {
         case 'author':
-          return (a.author ?? '').localeCompare(b.author ?? '');
+          return byText(a.author ?? '', b.author ?? '');
         case 'newest':
           return byRecentlyAdded(a, b);
         case 'oldest':
@@ -244,7 +244,7 @@ export class LibraryComponent implements AfterViewInit {
         case 'popular':
           return byMostReviewed(a, b);
         default:
-          return (a.title ?? '').localeCompare(b.title ?? '');
+          return byText(a.title ?? '', b.title ?? '');
       }
     });
   }
@@ -368,7 +368,7 @@ export class LibraryComponent implements AfterViewInit {
     }
     return [...friends]
       .map(([name, picture]) => ({ name, picture }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+      .sort((a, b) => byText(a.name, b.name));
   }
 
   // What a closed section says is chosen

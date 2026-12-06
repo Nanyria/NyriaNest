@@ -10,7 +10,7 @@ import { BorrowRequestsService } from '../../../Services/borrow-requests.service
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
-import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
+import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText, sortBooks } from '../../../Helpers/sort-options';
 import { isExtensionToAnswer, isLentOut, isReturnToConfirm } from '../../../Helpers/owned-books';
 import {
   BookStatusDisplayNames,
@@ -94,8 +94,6 @@ function readQuery(p: ParamMap): ShelfQuery {
     page: Math.max(1, Math.floor(num('page') ?? 1) || 1),
   };
 }
-
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 // The books on the user's own shelf, and who has borrowed them (#83).
 // Laid out like Manage books.
@@ -228,10 +226,7 @@ export class MyOwnedBooksComponent {
         (q.status === undefined || this.shelfStatus(b) === q.status) &&
         (q.show !== 'returns' || this.hasReportedReturn(b)),
     );
-    if (q.sort === 'title') return [...rows].sort((a, b) => byText(a.title, b.title));
-    if (q.sort === 'author') return [...rows].sort((a, b) => byText(a.author, b.author) || byText(a.title, b.title));
-    if (q.sort === 'oldest') return [...rows].reverse();
-    return rows;
+    return sortBooks(rows, q.sort);
   });
 
   readonly pageSize = PAGE_SIZE;

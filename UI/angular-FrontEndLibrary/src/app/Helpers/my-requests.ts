@@ -4,6 +4,7 @@ import { ParamMap } from '@angular/router';
 import { BorrowRequest, MyBook, MyReservation } from '../Models/interfaces';
 import { BorrowRequestStatus } from './Enums/enum';
 import { SHARED_LIBRARY_OWNER } from './my-loans';
+import { byText } from './sort-options';
 
 // ---------- Current: what I've asked for (sent) and what friends ask me (received, #153) ----------
 
@@ -201,7 +202,6 @@ function readSort(value: string | null, fallback: RequestSort): RequestSort {
 /** The Friend / Owner filter's value: the user name, or "Shared library" (as on Loans) */
 const whoKey = (name: string | null) => name ?? SHARED_LIBRARY_OWNER;
 
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 /** Only the names in the list: friends A → Z, then Shared library */
 function whoOptions(names: (string | null)[]): { value: string; label: string }[] {

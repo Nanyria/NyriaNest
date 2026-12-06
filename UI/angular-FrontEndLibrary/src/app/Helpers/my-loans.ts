@@ -4,6 +4,7 @@
 import { ParamMap } from '@angular/router';
 import { MyLoan, PastLoan } from '../Models/interfaces';
 import { dateOnly, todayIso } from './loan-dates';
+import { byText } from './sort-options';
 
 /** I reported the book returned; waiting for the owner to confirm (#85). The owner's
  *  side of it is isReturnToConfirm in owned-books.ts. */
@@ -86,7 +87,6 @@ export function ownerKey(loan: Owned): string {
   return loan.ownerUserName ?? SHARED_LIBRARY_OWNER;
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 /** Only the owners in the list: friends A → Z, then Shared library */
 export function ownerOptions(loans: Owned[]): { value: string; label: string }[] {

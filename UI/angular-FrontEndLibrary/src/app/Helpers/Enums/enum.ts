@@ -84,6 +84,16 @@ export function isPhysical(bookType: BookTypeEnums): boolean {
     return bookType === BookTypeEnums.Paperback || bookType === BookTypeEnums.Hardcover;
 }
 
+/** Free to borrow: on the shelf, or given back */
+export function isAvailable(status: BookStatusEnum): boolean {
+    return status === BookStatusEnum.Available || status === BookStatusEnum.Returned;
+}
+
+/** Lent out right now, overdue included */
+export function isCheckedOut(status: BookStatusEnum): boolean {
+    return status === BookStatusEnum.CheckedOut || status === BookStatusEnum.Overdue;
+}
+
 export enum LanguageEnums {
     Undefined,
     Swedish,
