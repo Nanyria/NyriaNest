@@ -433,7 +433,12 @@ namespace NyriaNest.Application.Loans
 
             _notifications.NotifyExtensionDeclined(borrowerId, book, answeredBy, DateOnly.FromDateTime(loan.ReturnDate));
             if (someoneElses)
+            {
+                // #50: an admin's decline is in the book's history, as an approval is (the owner's own isn't)
+                AddHistory(book, actorId, BookStatusEnum.CheckedOut,
+                    $"Extension asked by {borrower} declined" + ByAnAdmin(someoneElses, reason), DateTime.UtcNow);
                 _notifications.NotifyOwnerOfAdminExtensionDecline(book, borrower, reason!.Trim());
+            }
             return await SaveAsync(book, "kept its due date");
         }
 

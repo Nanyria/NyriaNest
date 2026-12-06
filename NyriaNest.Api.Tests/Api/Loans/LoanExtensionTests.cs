@@ -271,6 +271,24 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
     }
 
+    [Fact]
+    public async Task Admin_Declines_IsRecordedInTheHistory_WithTheAdminAndTheReason()
+    {
+        // #50: every admin action on someone's book is in its history, as an approval already is
+        var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
+        var (_, ownerUser) = await factory.LoginAsAsync();
+        var (friend, friendUser) = await factory.LoginAsAsync();
+        var bookId = await AddLentBookAsync(ownerUser.Id, friendUser.Id);
+        await AskAsync(friend, bookId, new { dueDate = Today.AddDays(24) });
+
+        await AdminDeclineAsync(admin, bookId, new { reason = "The owner asked on the phone" });
+
+        var history = (await factory.HistoryOf(bookId)).Single();
+        history.UserId.Should().Be(adminUser.Id);
+        history.BookStatus.Should().Be(BookStatusEnum.CheckedOut);
+        history.Notes.Should().Contain("declined").And.Contain("The owner asked on the phone");
+    }
+
     // ---- The request ends with the loan ----
 
     [Fact]
