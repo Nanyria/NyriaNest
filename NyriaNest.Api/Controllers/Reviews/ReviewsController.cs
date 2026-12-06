@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using NyriaNest.Api.Auth;
 using NyriaNest.Application.DTOs.Reviews;
 using NyriaNest.Application.Reviews;
+using NyriaNest.Domain.Constants;
 
 namespace NyriaNest.Api.Controllers.Reviews
 {
     // Reviews and ratings: a book's reviews, open to everyone, and the logged-in user's own,
     // taken from the token – never from the URL or the body. Admins removing other users'
-    // reviews is a separate thing (#50). Each action carries its full route, so the URLs stayed
+    // reviews have their own admin routes at the end (#50). Each action carries its full route, so the URLs stayed
     // the same when the two controllers became one (#158).
     [Authorize]
     [ApiController]
@@ -72,6 +73,24 @@ namespace NyriaNest.Api.Controllers.Reviews
         public async Task<IActionResult> DeleteRating([FromRoute] int reviewId)
         {
             var response = await _reviews.RemoveRatingAsync(User.GetUserId(), reviewId);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        // Moderation (#50): an admin removes anyone's review, or only its rating, with a reason the
+        // author is told. Beside the other admin book endpoints in api/Book.
+        [HttpDelete("api/Book/reviews/{reviewId:int}")]
+        [Authorize(Roles = Roles.SuperAdmin + "," + Roles.Admin)]
+        public async Task<IActionResult> RemoveReviewAsAdmin([FromRoute] int reviewId, [FromBody] AdminRemoveReviewDto body)
+        {
+            var response = await _reviews.RemoveReviewAsAdminAsync(reviewId, body.Reason);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpDelete("api/Book/reviews/{reviewId:int}/rating")]
+        [Authorize(Roles = Roles.SuperAdmin + "," + Roles.Admin)]
+        public async Task<IActionResult> RemoveRatingAsAdmin([FromRoute] int reviewId, [FromBody] AdminRemoveReviewDto body)
+        {
+            var response = await _reviews.RemoveRatingAsAdminAsync(reviewId, body.Reason);
             return StatusCode((int)response.StatusCode, response);
         }
     }

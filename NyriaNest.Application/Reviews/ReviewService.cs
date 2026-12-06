@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Reviews;
 using NyriaNest.Application.Interfaces;
+using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Entities;
 using System.Net;
 
@@ -12,14 +13,19 @@ namespace NyriaNest.Application.Reviews
     {
         Task<APIResponse<List<BookReviewDto>>> GetBookReviewsAsync(int bookId, string? userId);
         Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId);
+        // #50: any user's reviews for admins, newest first; none is an empty list
+        Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId);
         Task<APIResponse<CreateReviewItemDto>> CreateReviewAsync(CreateReviewItemDto reviewItemDto);
-        // userId = who is asking. Only the review's author may change or delete it,
-        // except isModerator: true lets any review or rating be deleted. Only admin
-        // endpoints pass it (#50); ReviewsController never does.
+        // userId = who is asking. Only the review's author may change or delete it.
         Task<APIResponse<ReviewItemDto>> EditReviewAsync(string userId, int reviewId, ReviewItemDto reviewItemDto);
-        Task<APIResponse<ReviewItemDto>> RemoveReviewItemAsync(string userId, int reviewId, bool isModerator = false);
+        Task<APIResponse<ReviewItemDto>> RemoveReviewItemAsync(string userId, int reviewId);
         Task<APIResponse<RatingItemDto>> EditRatingAsync(string userId, int reviewId, RatingItemDto ratingItemDto);
-        Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string userId, int reviewId, bool isModerator = false);
+        Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string userId, int reviewId);
+
+        // Moderation (#50): an admin removes anyone's review, or only its rating, with a reason
+        // the author is told. Admins remove; they don't edit other people's reviews.
+        Task<APIResponse<ReviewItemDto>> RemoveReviewAsAdminAsync(int reviewId, string? reason);
+        Task<APIResponse<RatingItemDto>> RemoveRatingAsAdminAsync(int reviewId, string? reason);
     }
 
     /// <summary>
@@ -33,13 +39,16 @@ namespace NyriaNest.Application.Reviews
         private readonly IBookRepo _bookRepo;
         private readonly IAppDbContext _dbContext;
         private readonly IMapper _mapper;
+        private readonly INotificationService _notifications;
 
-        public ReviewService(IUserRepo userRepo, IBookRepo bookRepo, IAppDbContext dbContext, IMapper mapper)
+        public ReviewService(IUserRepo userRepo, IBookRepo bookRepo, IAppDbContext dbContext, IMapper mapper,
+            INotificationService notifications)
         {
             _userRepo = userRepo;
             _bookRepo = bookRepo;
             _dbContext = dbContext;
             _mapper = mapper;
+            _notifications = notifications;
         }
 
         // userId null = a visitor
@@ -68,7 +77,15 @@ namespace NyriaNest.Application.Reviews
             return response;
         }
 
-        public async Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId)
+        public Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId) =>
+            GetUserReviewsAsync(userId, forAdmin: false);
+
+        public Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId) =>
+            GetUserReviewsAsync(userId, forAdmin: true);
+
+        // forAdmin (#50, the user details page): newest first, and no reviews is an empty list,
+        // so 404 only means the user doesn't exist. The user's own list keeps its old answers.
+        private async Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId, bool forAdmin)
         {
             var response = new APIResponse<List<ReviewItemDto>>
             {
@@ -84,12 +101,14 @@ namespace NyriaNest.Application.Reviews
             }
             // Read straight from the reviews: the user as loaded above doesn't include them,
             // so this list always looked empty (#117)
-            var reviews = await _dbContext.ReviewItems
+            var query = _dbContext.ReviewItems
                 .Include(r => r.Book)
                 .Include(r => r.RatingItem)
-                .Where(r => r.UserId == userId)
-                .ToListAsync();
-            if (!reviews.Any())
+                .Where(r => r.UserId == userId);
+            if (forAdmin)
+                query = query.OrderByDescending(r => r.CreatedAt);
+            var reviews = await query.ToListAsync();
+            if (!reviews.Any() && !forAdmin)
             {
                 response.ErrorMessages.Add("No reviews found for this user.");
                 response.StatusCode = HttpStatusCode.NotFound;
@@ -179,8 +198,33 @@ namespace NyriaNest.Application.Reviews
             }
             return response;
         }
-        public async Task<APIResponse<ReviewItemDto>> RemoveReviewItemAsync(string userId, int reviewId, bool isModerator = false)
+        public Task<APIResponse<ReviewItemDto>> RemoveReviewItemAsync(string userId, int reviewId) =>
+            RemoveReviewAsync(userId, reviewId, moderatorReason: null);
+
+        public async Task<APIResponse<ReviewItemDto>> RemoveReviewAsAdminAsync(int reviewId, string? reason)
         {
+            var why = reason?.Trim();
+            return string.IsNullOrEmpty(why)
+                ? ReasonMissing<ReviewItemDto>()
+                : await RemoveReviewAsync(userId: null, reviewId, why);
+        }
+
+        public Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string userId, int reviewId) =>
+            RemoveRatingAsync(userId, reviewId, moderatorReason: null);
+
+        public async Task<APIResponse<RatingItemDto>> RemoveRatingAsAdminAsync(int reviewId, string? reason)
+        {
+            var why = reason?.Trim();
+            return string.IsNullOrEmpty(why)
+                ? ReasonMissing<RatingItemDto>()
+                : await RemoveRatingAsync(userId: null, reviewId, why);
+        }
+
+        // moderatorReason null = the author removes their own (userId must be theirs);
+        // otherwise an admin removes it and the author is told why
+        private async Task<APIResponse<ReviewItemDto>> RemoveReviewAsync(string? userId, int reviewId, string? moderatorReason)
+        {
+            var isModerator = moderatorReason != null;
             var response = new APIResponse<ReviewItemDto>
             {
                 IsSuccess = false,
@@ -202,7 +246,11 @@ namespace NyriaNest.Application.Reviews
 
                 // Remove from Book's Reviews
                 if (reviewToDelete.Book != null)
+                {
                     reviewToDelete.Book.Reviews.Remove(reviewToDelete);
+                    if (moderatorReason != null)
+                        _notifications.NotifyReviewRemovedByAdmin(reviewToDelete.UserId, reviewToDelete.Book, onlyTheRating: false, moderatorReason);
+                }
 
                 // Remove from DbContext
                 _dbContext.ReviewItems.Remove(reviewToDelete);
@@ -267,8 +315,10 @@ namespace NyriaNest.Application.Reviews
             response.Result = resultDto;
             return response;
         }
-        public async Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string userId, int reviewId, bool isModerator = false)
+        // moderatorReason as in RemoveReviewAsync
+        private async Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string? userId, int reviewId, string? moderatorReason)
         {
+            var isModerator = moderatorReason != null;
             var response = new APIResponse<RatingItemDto>
             {
                 IsSuccess = false,
@@ -297,11 +347,20 @@ namespace NyriaNest.Application.Reviews
 
             // Set the navigation property to null
             review.RatingItem = null;
+            if (moderatorReason != null)
+                _notifications.NotifyReviewRemovedByAdmin(review.UserId, review.Book, onlyTheRating: true, moderatorReason);
 
             await _dbContext.SaveChangesAsync();
 
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK; // no Result: the rating is deleted
+            return response;
+        }
+
+        private static APIResponse<T> ReasonMissing<T>()
+        {
+            var response = new APIResponse<T> { IsSuccess = false, StatusCode = HttpStatusCode.BadRequest };
+            response.ErrorMessages.Add("Give a reason: the author is told why.");
             return response;
         }
 
