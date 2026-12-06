@@ -18,7 +18,7 @@
           <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
         </button>
         @if (sortOpen()) {
-          <div class="fb__sort-menu nn-panel" role="menu" [id]="sortMenuId" aria-label="Sort">
+          <div class="fb__sort-menu nn-menu nn-panel" role="menu" [id]="sortMenuId" aria-label="Sort">
             @for (o of sortOptions(); track o.value) {
               <button
                 type="button"

@@ -1,4 +1,4 @@
-<form class="add-book nn-compact" [formGroup]="addBookForm" (ngSubmit)="onSubmit()" novalidate>
+<form class="nn-page add-book nn-compact" [formGroup]="addBookForm" (ngSubmit)="onSubmit()" novalidate>
   <!-- Decoration only: books art behind the top right of the Format card,
        leaves peeking out behind the panels -->
   <span class="add-book__art" aria-hidden="true"></span>
@@ -7,15 +7,14 @@
   <span class="add-book__decor add-book__decor--right" aria-hidden="true"></span>
 
   <!-- Compass lines up with the left edge of the cards; the divider is centred on the page -->
-  <header class="nn-admin-header">
-    <span class="nn-admin-header__compass" aria-hidden="true"></span>
-    <div class="nn-admin-header__heading">
-      <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">
+  <header class="nn-page-header">
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
         <a [routerLink]="backLink">{{ area === 'my' ? 'My books / My owned books' : 'Admin / Books' }}</a> / {{ isEdit ? 'Edit book' : 'Add book' }}
       </nav>
-      <h1 class="nn-admin-header__title">{{ heading }}</h1>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>{{ heading }}</h1>
     </div>
-    <span class="nn-admin-header__divider" aria-hidden="true"></span>
+    <span class="nn-page-header__divider" aria-hidden="true"></span>
   </header>
 
   <!-- Edit mode loads the book first -->
@@ -32,7 +31,7 @@
          the shared library has e-books, and an existing book keeps its format. -->
     <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__format" [class.add-book__panel--invalid]="showFormatError" aria-labelledby="format-label">
       <div class="add-book__format-head">
-        <h2 id="format-label" class="add-book__format-title">
+        <h2 id="format-label" class="nn-section-title add-book__format-title">
           <i class="bi bi-layers" aria-hidden="true"></i><span>{{ showFormatChoice ? 'Format' : 'Type' }}<span class="nn-required" aria-hidden="true">*</span></span>
         </h2>
         <p class="add-book__help">{{ formatHelp }}</p>
@@ -78,7 +77,7 @@
       </div>
 
       @if (showFormatError) {
-        <span class="add-book__error">Choose a format and type.</span>
+        <span class="nn-field-error">Choose a format and type.</span>
       }
 
       <!-- Edit mode: only e-books keep their EPUB file -->
@@ -99,31 +98,31 @@
         </h2>
 
         <div class="add-book__row">
-          <div class="add-book__field add-book__field--title">
+          <div class="nn-form-field add-book__field add-book__field--title">
             <label class="nn-field-label" for="title">Title<span class="nn-required" aria-hidden="true">*</span></label>
             <input id="title" class="nn-input" formControlName="title" placeholder="Enter book title" maxlength="100" required />
             @if (showError('title')) {
-              <span class="add-book__error">Title is required.</span>
+              <span class="nn-field-error">Title is required.</span>
             }
           </div>
-          <div class="add-book__field add-book__field--author">
+          <div class="nn-form-field add-book__field add-book__field--author">
             <label class="nn-field-label" for="author">Author<span class="nn-required" aria-hidden="true">*</span></label>
             <input id="author" class="nn-input" formControlName="author" placeholder="Enter author name" maxlength="75" required />
             @if (showError('author')) {
-              <span class="add-book__error">Author is required.</span>
+              <span class="nn-field-error">Author is required.</span>
             }
           </div>
         </div>
 
         <div class="add-book__row">
-          <div class="add-book__field add-book__field--year">
+          <div class="nn-form-field add-book__field add-book__field--year">
             <label class="nn-field-label" for="publicationYear">Publication year<span class="nn-required" aria-hidden="true">*</span></label>
             <input id="publicationYear" class="nn-input" formControlName="publicationYear" placeholder="YYYY" inputmode="numeric" maxlength="4" required />
             @if (showError('publicationYear')) {
-              <span class="add-book__error">Enter a four-digit year.</span>
+              <span class="nn-field-error">Enter a four-digit year.</span>
             }
           </div>
-          <div class="add-book__field add-book__field--select">
+          <div class="nn-form-field add-book__field add-book__field--select">
             <label class="nn-field-label" for="genre">Genre<span class="nn-required" aria-hidden="true">*</span></label>
             <select id="genre" class="nn-select nn-select--plain add-book__select" formControlName="genre" required>
               <option [ngValue]="null" disabled>Select genre</option>
@@ -132,10 +131,10 @@
               }
             </select>
             @if (showError('genre')) {
-              <span class="add-book__error">Choose a genre.</span>
+              <span class="nn-field-error">Choose a genre.</span>
             }
           </div>
-          <div class="add-book__field add-book__field--select">
+          <div class="nn-form-field add-book__field add-book__field--select">
             <label class="nn-field-label" for="language">Language<span class="nn-required" aria-hidden="true">*</span></label>
             <select id="language" class="nn-select nn-select--plain add-book__select" formControlName="language" required>
               @for (language of languageOptions; track language) {
@@ -143,12 +142,12 @@
               }
             </select>
             @if (showError('language')) {
-              <span class="add-book__error">Choose a language.</span>
+              <span class="nn-field-error">Choose a language.</span>
             }
           </div>
         </div>
 
-        <div class="add-book__field add-book__field--grow">
+        <div class="nn-form-field add-book__field add-book__field--grow">
           <label class="nn-field-label" for="bookDescription">Description</label>
           <textarea id="bookDescription" class="nn-input add-book__textarea" formControlName="bookDescription" rows="4" placeholder="Write a description of the book…"></textarea>
         </div>
@@ -162,7 +161,7 @@
           <span class="nn-section-title__rule" aria-hidden="true"></span>
         </h2>
 
-        <div class="add-book__field">
+        <div class="nn-form-field add-book__field">
           <span class="nn-field-label">Cover image <span class="add-book__optional">· optional</span></span>
           <div class="add-book__cover-row">
             <!-- A picked picture, otherwise the pasted URL -->
@@ -217,14 +216,14 @@
             </span>
           }
           @if (coverError) {
-            <span class="add-book__error" role="alert">{{ coverError }}</span>
+            <span class="nn-field-error" role="alert">{{ coverError }}</span>
           } @else if (!coverFile && coverUrl && coverPreviewFailed) {
-            <span class="add-book__error">The image could not be loaded. Check the URL.</span>
+            <span class="nn-field-error">The image could not be loaded. Check the URL.</span>
           }
         </div>
 
         @if (isEbook) {
-          <div class="add-book__field">
+          <div class="nn-form-field add-book__field">
             <!-- Required for new e-books only; an edited book can be saved without one -->
             <span class="nn-field-label">EPUB file@if (!isEdit) {<span class="nn-required" aria-hidden="true">*</span>}</span>
 
@@ -307,7 +306,7 @@
                 <input type="file" accept=".epub" class="add-book__file-input" aria-label="EPUB file" (change)="onEpubSelected($event)" />
               </label>
               @if (showError('epubFile')) {
-                <span class="add-book__error">Add an EPUB file.</span>
+                <span class="nn-field-error">Add an EPUB file.</span>
               }
             }
 
@@ -334,7 +333,7 @@
           This book belongs to {{ ownerName ?? 'someone else' }}. They're told what you changed and why.
         </p>
         <div class="add-book__row">
-          <div class="add-book__field add-book__field--select">
+          <div class="nn-form-field add-book__field add-book__field--select">
             <label class="nn-field-label" for="reasonPreset">Reason<span class="nn-required" aria-hidden="true">*</span></label>
             <select id="reasonPreset" class="nn-select nn-select--plain add-book__select" formControlName="reasonPreset" required>
               <option value="" disabled>Pick a reason</option>
@@ -344,15 +343,15 @@
               <option [value]="otherReason">{{ otherReason }}</option>
             </select>
             @if (showError('reasonPreset') || (submitAttempted && addBookForm.get('reasonPreset')!.invalid)) {
-              <span class="add-book__error">Pick a reason.</span>
+              <span class="nn-field-error">Pick a reason.</span>
             }
           </div>
           @if (isOtherReason) {
-            <div class="add-book__field add-book__field--grow">
+            <div class="nn-form-field add-book__field add-book__field--grow">
               <label class="nn-field-label" for="reasonOther">Your reason<span class="nn-required" aria-hidden="true">*</span></label>
               <input id="reasonOther" class="nn-input" formControlName="reasonOther" [maxlength]="reasonMaxLength" required />
               @if (showError('reasonOther') || (submitAttempted && addBookForm.get('reasonOther')!.invalid)) {
-                <span class="add-book__error">Write a reason.</span>
+                <span class="nn-field-error">Write a reason.</span>
               }
             </div>
           }
@@ -361,7 +360,7 @@
     }
 
     @if (serverErrors.length) {
-      <div class="add-book__banner" role="alert">
+      <div class="nn-alert add-book__banner" role="alert">
         <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
         <span>
           <strong>{{ bannerTitle }}</strong>

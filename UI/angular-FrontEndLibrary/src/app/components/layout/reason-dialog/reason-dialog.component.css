@@ -9,9 +9,6 @@
 }
 
 .reason__field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   margin: 0;
 }
 
@@ -32,17 +29,3 @@
   color: var(--nn-accent);
 }
 
-/* Same look as the alert on Manage books */
-.reason__alert {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  width: 100%;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid #d99a93;
-  border-radius: var(--nn-radius-sm);
-  background-color: #f8e4e1;
-  color: var(--nn-accent);
-  text-align: left;
-}

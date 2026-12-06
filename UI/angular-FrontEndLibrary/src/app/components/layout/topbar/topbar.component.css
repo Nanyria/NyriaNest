@@ -105,7 +105,7 @@ button.topbar__link:hover {
 .topbar__user-toggle.is-active,
 .topbar__user-toggle.is-active:hover {
   background-color: var(--nn-primary);
-  border-color: #1c2e21;
+  border-color: var(--nn-primary-deep);
   box-shadow: inset 0 0 0 2px var(--nn-primary), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
   color: var(--nn-on-primary);
 }
@@ -126,7 +126,7 @@ button.topbar__link:hover {
   width: 7px;
   height: 7px;
   background-color: var(--nn-gold);
-  border: 1px solid #1c2e21;
+  border: 1px solid var(--nn-primary-deep);
   transform: translateY(-50%) rotate(45deg);
 }
 
@@ -659,7 +659,7 @@ button.topbar__link:hover {
   .topbar.is-scrolled::before {
     background-color: color-mix(in srgb, var(--nn-page) 62%, transparent);
     backdrop-filter: blur(12px) saturate(1.2);
-    box-shadow: 0 1px 10px rgba(42, 22, 14, 0.1);
+    box-shadow: 0 1px 10px color-mix(in srgb, var(--nn-ink-strong) 10%, transparent);
   }
 }
 

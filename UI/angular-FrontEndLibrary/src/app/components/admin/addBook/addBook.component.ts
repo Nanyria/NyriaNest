@@ -26,6 +26,8 @@ import {
   LanguageDisplayNames,
   BookTypeEnums,
   BookTypeDisplayNames,
+  languageValues,
+  realGenres,
 } from '../../../Helpers/Enums/enum';
 
 type BookFormat = 'physical' | 'digital';
@@ -122,13 +124,8 @@ export class AddBookComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   readonly BookTypeEnums = BookTypeEnums;
   readonly GenreDisplayNames = GenreDisplayNames;
   readonly LanguageDisplayNames = LanguageDisplayNames;
-  // "None" and "All" are filter values, not real genres
-  readonly genreOptions = (
-    Object.values(GenreEnums).filter((v) => typeof v === 'number') as GenreEnums[]
-  ).filter((g) => g !== GenreEnums.None && g !== GenreEnums.All);
-  readonly languageOptions = (
-    Object.values(LanguageEnums).filter((v) => typeof v === 'number') as LanguageEnums[]
-  ).filter((l) => l !== LanguageEnums.Undefined);
+  readonly genreOptions = realGenres;
+  readonly languageOptions = languageValues.filter((l) => l !== LanguageEnums.Undefined);
 
   isSaving = false;
   submitAttempted = false;

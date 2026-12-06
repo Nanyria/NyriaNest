@@ -1,20 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  HostListener,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
+import { BehaviorSubject, Observable, combineLatest, forkJoin, of } from 'rxjs';
 import {
   catchError,
-  debounceTime,
-  distinctUntilChanged,
   map,
   startWith,
   switchMap,
@@ -24,6 +19,8 @@ import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { AuthService } from '../../../Services/auth.service';
 import { PagerComponent } from '../../layout/pager/pager.component';
+import { MenuDirective } from '../../layout/menu/menu.directive';
+import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import {
   AdminBook,
@@ -39,8 +36,9 @@ import {
   GenreDisplayNames,
   GenreEnums,
   LanguageDisplayNames,
+  bookTypeValues,
+  genreValues,
 } from '../../../Helpers/Enums/enum';
-import { BookTypeOptions, GenreOptions } from '../../../Helpers/Helper';
 
 type ViewState =
   | { kind: 'loading' }
@@ -70,7 +68,7 @@ function readQuery(p: ParamMap): CatalogueQuery {
   templateUrl: './manage-books.component.html',
   styleUrls: ['./manage-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterLink, PagerComponent, ReasonDialogComponent],
+  imports: [RouterLink, PagerComponent, ReasonDialogComponent, MenuDirective, FilterBarComponent],
   host: { class: 'nn-compact' }, // the theme's tighter, lighter fields, like Add book
 })
 export class ManageBooksComponent {
@@ -82,9 +80,6 @@ export class ManageBooksComponent {
   private myId = inject(AuthService).getUserId();
   private refresh$ = new BehaviorSubject<void>(undefined);
 
-  // "All" means no filter, which the empty option already covers
-  readonly genreValues = GenreOptions.values.filter((g) => g !== GenreEnums.All);
-  readonly bookTypeValues = BookTypeOptions.values;
   readonly genreNames = GenreDisplayNames;
   readonly bookTypeNames = BookTypeDisplayNames;
   readonly languageNames = LanguageDisplayNames;
@@ -117,6 +112,38 @@ export class ManageBooksComponent {
     return s.kind === 'ready' ? s.data : null;
   });
 
+  // The counters, and the 12 in the filter bar's "3 of 12 books". The API only counts
+  // what a query matches, so ask for a one-book page per counter, with no other filter;
+  // again after an action (refresh$), not when the filters change. null: not known.
+  readonly counts = toSignal(
+    this.refresh$.pipe(
+      switchMap(() => {
+        const count = (bookType?: BookTypeEnums) =>
+          this.bookService.getCatalogue({ sort: 'titleAsc', page: 1, pageSize: 1, bookType }).pipe(
+            map((res) => (res.isSuccess ? res.result.totalCount : null)),
+            catchError(() => of(null)),
+          );
+        return forkJoin({ all: count(), ebooks: count(BookTypeEnums.EBook) });
+      }),
+    ),
+    { initialValue: { all: null, ebooks: null } },
+  );
+
+  readonly EBook = BookTypeEnums.EBook;
+
+  // All books / E-books: the Filter card's Format, so its chip shows too; pressing
+  // the counter that's on again shows all. (Physical books is a placeholder until the
+  // API can filter on several formats.)
+  showFormat(bookType: BookTypeEnums | null) {
+    const on = bookType !== null && this.query().bookType === bookType;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { bookType: on ? null : bookType, page: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   readonly hasFilters = computed(() => {
     const q = this.query();
     return !!(q.q || q.genre !== undefined || q.bookType !== undefined || q.status);
@@ -125,23 +152,50 @@ export class ManageBooksComponent {
   // Shown above the list when an action (mark lost, delete, …) fails
   readonly actionError = signal<string | null>(null);
 
-  readonly search = new FormControl(this.query().q ?? '', { nonNullable: true });
+  // Sort in the filter bar (which also has the search). The values are the backend's
+  // CatalogueSort names (anything else gets a 400); titleAsc is the default, left out of the URL.
+  readonly sortOptions: FilterOption[] = [
+    { value: 'titleAsc', label: 'Title A → Z' },
+    { value: 'titleDesc', label: 'Title Z → A' },
+    { value: 'authorAsc', label: 'Author A → Z' },
+    { value: 'yearDesc', label: 'Newest first' },
+    { value: 'yearAsc', label: 'Oldest first' },
+  ];
 
-  constructor() {
-    // Wait for a pause in typing before searching
-    this.search.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((q) => this.setFilter({ q: q.trim() || null }));
-  }
-
-  /** Updates the URL. null removes a param. Any filter change goes back to page 1. */
-  setFilter(patch: Record<string, string | number | boolean | null>) {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { ...patch, page: null },
-      queryParamsHandling: 'merge',
-    });
-  }
+  // The Filter card. Every value is listed (the API filters, so the page can't know
+  // which ones the books have); "All" is the card's "Any genre", not a genre.
+  // Status values are BookStatusEnum names, which the API matches in any case.
+  readonly filterDefs: FilterDef[] = [
+    {
+      key: 'genre',
+      label: 'Genre',
+      allLabel: 'Any genre',
+      options: genreValues
+        .filter((g) => g !== GenreEnums.All)
+        .map((g) => ({ value: String(g), label: GenreDisplayNames[g] })),
+    },
+    {
+      key: 'bookType',
+      label: 'Format',
+      allLabel: 'Any format',
+      options: bookTypeValues.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      allLabel: 'Any status',
+      kind: 'choices',
+      options: [
+        { value: 'available', label: 'Available' },
+        { value: 'checkedOut', label: 'Lent out' },
+        { value: 'overdue', label: 'Overdue' },
+        { value: 'ready', label: 'Ready (e-book)' },
+        { value: 'noFile', label: 'No file (e-book)' },
+        { value: 'lost', label: 'Lost' },
+        { value: 'removed', label: 'Removed' },
+      ],
+    },
+  ];
 
   goToPage(page: number) {
     this.router.navigate([], {
@@ -151,8 +205,8 @@ export class ManageBooksComponent {
     });
   }
 
+  // The filter bar keeps its search box in step with ?q=
   clearAll() {
-    this.search.setValue('', { emitEvent: false });
     this.router.navigate([], { relativeTo: this.route, queryParams: {} });
   }
 
@@ -225,31 +279,6 @@ export class ManageBooksComponent {
   ownerTag(b: AdminBook): { text: string; icon: string; shared: boolean } {
     if (!b.ownerId) return { text: 'Shared', icon: 'collection', shared: true };
     return { text: b.ownerName ?? 'Unknown owner', icon: 'person', shared: false };
-  }
-
-  // The ⋯ menu is a popover: it opens in the browser's top layer, so the
-  // table's scroll area can't clip it or make the page scroll. Place it under
-  // its button, or above it when the button is near the bottom of the window.
-  placeMenu(event: Event, button: HTMLElement) {
-    if ((event as ToggleEvent).newState !== 'open') return;
-    const menu = event.target as HTMLElement;
-    const r = button.getBoundingClientRect();
-    const openUp = r.bottom > window.innerHeight - 180;
-    menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
-    menu.style.top = openUp ? 'auto' : `${r.bottom + 4}px`;
-    menu.style.bottom = openUp ? `${window.innerHeight - r.top + 4}px` : 'auto';
-  }
-
-  // Close once an action is picked
-  closeMenu(event: Event) {
-    (event.currentTarget as HTMLElement).hidePopover();
-  }
-
-  // The menu is fixed to the window, so it would drift away from its button
-  @HostListener('window:scroll')
-  @HostListener('window:resize')
-  closeOpenMenus() {
-    document.querySelectorAll<HTMLElement>('.mb-menu__list:popover-open').forEach((m) => m.hidePopover());
   }
 
   markLost(b: AdminBook) {

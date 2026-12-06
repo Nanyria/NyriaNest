@@ -1,6 +1,9 @@
-.cards-row {
-  display: flex;
-  gap: 16px;
-  justify-content: center;
-  align-items: flex-start;
+.home__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--nn-space-4);
+}
+
+.home__panels .nn-section-title {
+  margin-bottom: var(--nn-space-2);
 }

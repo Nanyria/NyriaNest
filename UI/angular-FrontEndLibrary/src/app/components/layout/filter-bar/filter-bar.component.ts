@@ -34,7 +34,9 @@ export interface OutsideChip {
 
 let nextId = 0;
 
-// The search and filters above a list (#85 10c), shared by the My books pages.
+// The search and filters above a list (#85 10c), shared by the My books pages and
+// Manage books. The page only reads the URL: My books filters its rows in the browser,
+// Manage books sends the query to the API, which filters and pages.
 // Sort (an icon with a menu) and search are always in view; the other filters open
 // in a "Filter" card (app-filter-card, shared with the Library) under the Filters icon in
 // the search field, with a count. Whatever is on shows as chips (× removes one) even

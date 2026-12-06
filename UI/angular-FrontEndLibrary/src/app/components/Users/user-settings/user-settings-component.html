@@ -1,29 +1,16 @@
-<div class="settings">
-  <!-- Same header as Library and Add book: compass, breadcrumb, title, centred divider -->
-  <header class="nn-admin-header">
-    <span class="nn-admin-header__compass" aria-hidden="true"></span>
-    <div class="nn-admin-header__heading">
-      <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">
+<div class="nn-page settings">
+  <!-- Same header as Library and Add book (compass, breadcrumb, title), with Profile and
+       Security as tabs on its row, standing on the card, as on My books (nn-page-header--tabs).
+       The tabs are hidden on phones, which show both on one page. -->
+  <header class="nn-page-header nn-page-header--tabs">
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
         <a routerLink="/home">Home</a> / Settings
       </nav>
-      <h1 class="nn-admin-header__title">Settings</h1>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Settings</h1>
     </div>
-    <span class="nn-admin-header__divider" aria-hidden="true"></span>
-
-    <!-- Links between the two Settings pages, on the right of the header.
-         Hidden on phones, which show both on one page. -->
-    <nav class="settings__sections" aria-label="Settings pages">
-      @for (section of sections; track section.id) {
-        <a
-          class="settings__section-link"
-          [routerLink]="['/settings', section.id]"
-          [class.is-active]="activeSection === section.id"
-          [attr.aria-current]="activeSection === section.id ? 'page' : null"
-        >
-          <i class="bi" [class]="'bi-' + section.icon" aria-hidden="true"></i>{{ section.label }}
-        </a>
-      }
-    </nav>
+    <span class="nn-page-header__ornament" aria-hidden="true"></span>
+    <app-page-tabs class="nn-page-header__tabs settings__tabs" label="Settings pages" [tabs]="tabs" />
   </header>
 
   @switch (loadState) {
@@ -81,7 +68,7 @@
                 </button>
 
                 @if (pictureMenuOpen) {
-                  <div id="picture-menu" class="settings__picture-menu" role="dialog" aria-labelledby="picture-menu-title">
+                  <div id="picture-menu" class="settings__picture-menu nn-pointer" role="dialog" aria-labelledby="picture-menu-title">
                     <p id="picture-menu-title" class="settings__picture-menu-title">Choose a picture</p>
                     <div class="settings__picture-options">
                       @for (pic of profilePictures; track pic.url) {
@@ -108,29 +95,29 @@
 
             <div class="settings__fields">
               <!-- Read-only: usernames can't be changed -->
-              <div class="settings__field settings__username">
+              <div class="nn-form-field settings__field settings__username">
                 <span class="nn-field-label">Username</span>
                 <span class="settings__username-value">{{ userName }}</span>
               </div>
 
               <div class="settings__row">
-                <div class="settings__field">
+                <div class="nn-form-field settings__field">
                   <label class="nn-field-label" for="firstName">First name<span class="nn-required" aria-hidden="true">*</span></label>
                   <input id="firstName" class="nn-input" formControlName="firstName" autocomplete="given-name" (blur)="leftField(profileForm.controls.firstName, $event)" required />
                   @if (showError('profile', profileForm.controls.firstName)) {
-                    <span class="settings__error">First name is required.</span>
+                    <span class="nn-field-error">First name is required.</span>
                   }
                 </div>
-                <div class="settings__field">
+                <div class="nn-form-field settings__field">
                   <label class="nn-field-label" for="lastName">Last name<span class="nn-required" aria-hidden="true">*</span></label>
                   <input id="lastName" class="nn-input" formControlName="lastName" autocomplete="family-name" (blur)="leftField(profileForm.controls.lastName, $event)" required />
                   @if (showError('profile', profileForm.controls.lastName)) {
-                    <span class="settings__error">Last name is required.</span>
+                    <span class="nn-field-error">Last name is required.</span>
                   }
                 </div>
               </div>
 
-              <div class="settings__field">
+              <div class="nn-form-field settings__field">
                 <div class="settings__label-row">
                   <label class="nn-field-label" for="bio">Bio</label>
                   <span
@@ -150,14 +137,14 @@
                   placeholder="Tell other readers a little about yourself…"
                 ></textarea>
                 @if (profileForm.controls.bio.hasError('maxlength')) {
-                  <span class="settings__error">The bio can be at most {{ bioMaxLength }} characters.</span>
+                  <span class="nn-field-error">The bio can be at most {{ bioMaxLength }} characters.</span>
                 }
               </div>
             </div>
           </div>
 
           @for (message of apiErrors.profile; track message) {
-            <p class="settings__api-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
+            <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
           }
           <div class="settings__actions">
             @if (profileForm.dirty) {
@@ -204,30 +191,30 @@
             </div>
             @if (openRow === 'email') {
               <form id="email-form" class="settings__row-form" [formGroup]="emailForm" (ngSubmit)="saveEmail()" novalidate>
-                <div class="settings__field">
+                <div class="nn-form-field settings__field">
                   <label class="nn-field-label" for="newEmail">New email address</label>
                   <input id="newEmail" class="nn-input" type="email" formControlName="email" autocomplete="email" (blur)="leftField(emailForm.controls.email, $event)" required />
                   @if (showError('email', emailForm.controls.email)) {
-                    <span class="settings__error">
+                    <span class="nn-field-error">
                       {{ emailForm.controls.email.hasError('required') ? 'Enter your new email address.' : 'Enter a valid email address.' }}
                     </span>
                   } @else if (submitted.email && emailUnchanged) {
-                    <span class="settings__error">That's already your email address.</span>
+                    <span class="nn-field-error">That's already your email address.</span>
                   }
                 </div>
-                <div class="settings__field">
+                <div class="nn-form-field settings__field">
                   <div class="settings__label-row">
                     <label class="nn-field-label" for="emailCurrentPassword">Current password</label>
                     <ng-container *ngTemplateOutlet="forgotPassword"></ng-container>
                   </div>
                   <input id="emailCurrentPassword" class="nn-input" type="password" formControlName="currentPassword" autocomplete="current-password" (blur)="leftField(emailForm.controls.currentPassword, $event)" required />
                   @if (showError('email', emailForm.controls.currentPassword)) {
-                    <span class="settings__error">Enter your current password to change your email.</span>
+                    <span class="nn-field-error">Enter your current password to change your email.</span>
                   }
                 </div>
 
                 @for (message of apiErrors.email; track message) {
-                  <p class="settings__api-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
+                  <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
                 }
                 <div class="settings__actions">
                   <button type="button" class="nn-btn nn-btn--ghost" (click)="closeRow('email')">Cancel</button>
@@ -255,17 +242,17 @@
             </div>
             @if (openRow === 'password') {
               <form id="password-form" class="settings__row-form" [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
-                <div class="settings__field">
+                <div class="nn-form-field settings__field">
                   <div class="settings__label-row">
                     <label class="nn-field-label" for="currentPassword">Current password</label>
                     <ng-container *ngTemplateOutlet="forgotPassword"></ng-container>
                   </div>
                   <input id="currentPassword" class="nn-input" type="password" formControlName="currentPassword" autocomplete="current-password" (blur)="leftField(passwordForm.controls.currentPassword, $event)" required />
                   @if (showError('password', passwordForm.controls.currentPassword)) {
-                    <span class="settings__error">Enter your current password.</span>
+                    <span class="nn-field-error">Enter your current password.</span>
                   }
                 </div>
-                <div class="settings__field">
+                <div class="nn-form-field settings__field">
                   <label class="nn-field-label" for="newPassword">New password</label>
                   <!-- The rules pop up under the field while typing, and tick off as they're met.
                        Screen readers hear them through aria-describedby, also while they're hidden. -->
@@ -281,8 +268,8 @@
                       (focus)="newPasswordFocused = true"
                       (blur)="newPasswordFocused = false; leftField(passwordForm.controls.newPassword, $event)"
                     />
-                    <div id="password-rules" class="settings__rules" [class.is-open]="newPasswordFocused">
-                      <p class="settings__rules-title">Your password needs</p>
+                    <div id="password-rules" class="nn-rules nn-pointer" [class.is-open]="newPasswordFocused">
+                      <p class="nn-rules__title">Your password needs</p>
                       <ul>
                         @for (rule of passwordRules; track rule.label) {
                           <li [class.is-met]="rule.test(newPassword)">
@@ -293,23 +280,23 @@
                     </div>
                   </div>
                   @if (showError('password', passwordForm.controls.newPassword)) {
-                    <span class="settings__error">
+                    <span class="nn-field-error">
                       {{ newPassword ? 'Your password still needs: ' + missingPasswordRules + '.' : 'Enter a new password.' }}
                     </span>
                   }
                 </div>
-                <div class="settings__field">
+                <div class="nn-form-field settings__field">
                   <label class="nn-field-label" for="confirmPassword">Confirm new password</label>
                   <input id="confirmPassword" class="nn-input" type="password" formControlName="confirmPassword" autocomplete="new-password" (blur)="leftField(passwordForm.controls.confirmPassword, $event)" required />
                   @if (passwordForm.hasError('mismatch') && (hasLeft(passwordForm.controls.confirmPassword) || submitted.password)) {
-                    <span class="settings__error">The passwords don't match.</span>
+                    <span class="nn-field-error">The passwords don't match.</span>
                   } @else if (showError('password', passwordForm.controls.confirmPassword)) {
-                    <span class="settings__error">Enter the new password again.</span>
+                    <span class="nn-field-error">Enter the new password again.</span>
                   }
                 </div>
 
                 @for (message of apiErrors.password; track message) {
-                  <p class="settings__api-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
+                  <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
                 }
                 <div class="settings__actions">
                   <button type="button" class="nn-btn nn-btn--ghost" (click)="closeRow('password')">Cancel</button>
@@ -325,7 +312,7 @@
         <!-- "Forgot password?" next to both current-password fields: to the reset page,
              with the user's email filled in -->
         <ng-template #forgotPassword>
-          <a class="settings__forgot" routerLink="/forgot-password" [queryParams]="{ email: currentEmail }">Forgot password?</a>
+          <a class="nn-text-link settings__forgot" routerLink="/forgot-password" [queryParams]="{ email: currentEmail }">Forgot password?</a>
         </ng-template>
 
         <!-- ===== Delete account: not built yet (#90) ===== -->

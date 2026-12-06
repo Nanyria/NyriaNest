@@ -1,0 +1,10 @@
+<!-- The name shows as a small tooltip above the button, on hover and keyboard focus -->
+<button
+  type="button"
+  class="add-btn"
+  [attr.aria-haspopup]="popup()"
+  [attr.aria-label]="label()"
+  [attr.data-tip]="label()"
+>
+  <img class="add-btn__icon" [src]="icon()" alt="" />
+</button>

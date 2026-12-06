@@ -30,20 +30,16 @@
   gap: var(--nn-space-3);
 }
 
-.auth-form__hint,
-.auth-form__error {
+.auth-form__hint {
   display: flex;
   align-items: flex-start;
   gap: var(--nn-space-2);
   font-size: 0.95rem;
-}
-
-.auth-form__hint {
   color: var(--nn-ink-muted);
 }
 
-.auth-form__error,
-.auth-form__hint.auth-form__error {
+/* The password hint turns into the error (the theme's nn-form-error) after a try */
+.auth-form__hint.nn-form-error {
   color: var(--nn-accent);
 }
 

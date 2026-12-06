@@ -1,19 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnInit,
-  afterNextRender,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MyLoan } from '../../../Models/interfaces';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { addDays, dateOnly, formatDay } from '../../../Helpers/loan-dates';
+import { ModalDialog } from '../../layout/modal-dialog/modal-dialog';
 
 // "yyyy-MM-dd" strings compare correctly as text
 const after = (min: () => string) => (c: AbstractControl): ValidationErrors | null =>
@@ -32,9 +30,13 @@ const after = (min: () => string) => (c: AbstractControl): ValidationErrors | nu
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class ExtendLoanDialogComponent implements OnInit {
+export class ExtendLoanDialogComponent extends ModalDialog<string | null> implements OnInit {
+  protected override readonly dismissed = null;
+  protected override busy(): boolean {
+    return this.saving();
+  }
+
   private userActions = inject(UserActionsService);
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly loan = input.required<MyLoan>();
   readonly closed = output<string | null>();
@@ -48,10 +50,6 @@ export class ExtendLoanDialogComponent implements OnInit {
   readonly dueDate = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   // Bound with [formGroup] so (ngSubmit) fires and the browser's own submit is stopped
   readonly form = new FormGroup({ dueDate: this.dueDate });
-
-  constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
-  }
 
   ngOnInit(): void {
     // The earlier requested day, or two weeks after the current due date
@@ -100,26 +98,5 @@ export class ExtendLoanDialogComponent implements OnInit {
         this.error.set(err?.error?.errorMessages?.[0] ?? "Couldn't send the request. Try again.");
       },
     });
-  }
-
-  // Tells the page once, however the dialog was closed (button, Esc, backdrop)
-  private finished = false;
-
-  close(requested: string | null): void {
-    if (this.finished) return;
-    this.finished = true;
-    const dialog = this.dialog().nativeElement;
-    if (dialog.open) dialog.close();
-    this.closed.emit(requested);
-  }
-
-  // Esc closes the native dialog by itself, before any button is pressed
-  onNativeClose(): void {
-    this.close(null);
-  }
-
-  // The content fills the dialog, so a click on the dialog itself is the backdrop
-  onClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement && !this.saving()) this.close(null);
   }
 }

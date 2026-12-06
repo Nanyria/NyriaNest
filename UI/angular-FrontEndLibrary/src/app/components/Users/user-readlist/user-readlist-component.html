@@ -15,7 +15,7 @@
     { label: 'Read', icon: 'bi-check2-circle' }
   ]; track card.label) {
     <li>
-      <button type="button" class="nn-stat rl-stat--soon" disabled [attr.aria-label]="card.label + ', coming soon'">
+      <button type="button" class="nn-stat nn-stat--wordy rl-stat--soon" disabled [attr.aria-label]="card.label + ', coming soon'">
         <i class="bi nn-stat__icon" [class]="card.icon" aria-hidden="true"></i>
         <span class="nn-stat__label">{{ card.label }} <span class="rl-soon" aria-hidden="true">Soon</span></span>
       </button>

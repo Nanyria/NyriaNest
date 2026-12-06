@@ -1,0 +1,23 @@
+<!-- On phones only the icons show; the words stay for screen readers. -->
+<nav class="tabs" [attr.aria-label]="label()">
+  @for (tab of tabs(); track tab.route) {
+    <a
+      class="tabs__tab"
+      [routerLink]="tab.route"
+      routerLinkActive="is-current"
+      [routerLinkActiveOptions]="{ exact: !!tab.exact }"
+      ariaCurrentWhenActive="page"
+    >
+      <i class="bi {{ tab.icon }}" aria-hidden="true"></i>
+      <span class="tabs__label">{{ tab.label }}</span>
+      @if (tab.count; as n) {
+        <!-- What waits for my answer is amber, like the pages' counters -->
+        @if (tab.waiting) {
+          <span class="tabs__count tabs__count--waiting" [attr.aria-label]="'(' + n + ' to answer)'">{{ n }}</span>
+        } @else {
+          <span class="tabs__count" [attr.aria-label]="'(' + n + ')'">{{ n }}</span>
+        }
+      }
+    </a>
+  }
+</nav>

@@ -18,7 +18,7 @@
     }
 
     <div class="reason__fields">
-      <label class="reason__field">
+      <label class="nn-form-field reason__field">
         <span class="nn-field-label">Reason (the owner sees it)</span>
         <select
           class="nn-select nn-select--plain"
@@ -38,7 +38,7 @@
       </label>
 
       @if (isOther()) {
-        <label class="reason__field">
+        <label class="nn-form-field reason__field">
           <span class="nn-field-label">Your reason</span>
           <textarea
             class="nn-input"
@@ -55,7 +55,7 @@
     </div>
 
     @if (error(); as message) {
-      <p class="reason__alert" role="alert">
+      <p class="nn-alert" role="alert">
         <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
       </p>
     }

@@ -14,7 +14,7 @@
 }
 
 .book-dialog::backdrop {
-  background-color: rgba(42, 22, 14, 0.4);
+  background-color: var(--nn-backdrop);
   backdrop-filter: blur(2px);
 }
 
@@ -43,7 +43,7 @@
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  box-shadow: 3px 5px 12px rgba(42, 22, 14, 0.35);
+  box-shadow: var(--nn-cover-shadow);
 }
 
 .book-dialog__details {
@@ -106,32 +106,6 @@
   color: var(--nn-accent);
 }
 
-/* The label as a small tooltip above the button, on hover and keyboard focus */
-.book-dialog__action::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  z-index: 2;
-  padding: 3px 10px;
-  border-radius: var(--nn-radius-pill);
-  background-color: var(--nn-ink-strong);
-  color: var(--nn-surface);
-  font-family: var(--nn-font-body);
-  font-size: 0.85rem;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 2px);
-  transition: opacity 0.12s, transform 0.12s;
-}
-
-.book-dialog__action:hover::after,
-.book-dialog__action:focus-visible::after {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
 /* ---------- Status ---------- */
 .book-dialog__status {
   display: flex;
@@ -142,8 +116,8 @@
   background-color: var(--nn-surface);
 }
 
-.book-dialog__status.is-ok strong { color: #2e5d3f; }
-.book-dialog__status.is-out strong { color: #8a3b22; }
+.book-dialog__status.is-ok strong { color: var(--nn-green-ink); }
+.book-dialog__status.is-out strong { color: var(--nn-rust-ink); }
 .book-dialog__status.is-muted strong { color: var(--nn-ink-muted); }
 
 .book-dialog__status span {

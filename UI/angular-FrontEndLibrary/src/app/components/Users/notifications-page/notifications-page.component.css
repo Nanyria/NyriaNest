@@ -1,58 +1,4 @@
-.notifications {
-  max-width: 760px;
-  margin: 0 auto;
-  padding-top: var(--nn-space-2);
-}
-
-/* ---------- Header: icon, title, and Mark all as read on the right ---------- */
-.notifications__header {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: var(--nn-space-4);
-  margin-bottom: var(--nn-space-5);
-}
-
-.notifications__icon {
-  margin-top: 4px;
-  font-size: 2rem;
-  line-height: 1;
-  color: var(--nn-gold);
-}
-
-.notifications__heading {
-  flex: 1;
-  min-width: 0;
-}
-
-.notifications__title {
-  margin: 0;
-  font-family: var(--nn-font-display);
-  font-size: 2.2rem;
-  font-weight: 600;
-  line-height: 1.1;
-  color: var(--nn-ink-strong);
-}
-
-.notifications__subtitle {
-  margin: var(--nn-space-1) 0 0;
-  font-size: 1.05rem;
-  color: var(--nn-ink-muted);
-}
-
-.notifications__mark-all {
-  align-self: center;
-}
-
-/* ---------- Loading, error and empty ---------- */
-.notifications__state {
-  padding: var(--nn-space-5) 0;
-  color: var(--nn-ink-muted);
-}
-
-.notifications__state p {
-  margin: 0 0 var(--nn-space-3);
-}
+/* Loading, error and empty messages: the theme's nn-page-state */
 
 /* ---------- The list ---------- */
 .notifications__list {
@@ -126,10 +72,6 @@
 
 /* Phones: Mark as read goes under the message */
 @media (max-width: 640px) {
-  .notifications__title {
-    font-size: 1.8rem;
-  }
-
   .notifications__item {
     flex-direction: column;
     align-items: flex-start;

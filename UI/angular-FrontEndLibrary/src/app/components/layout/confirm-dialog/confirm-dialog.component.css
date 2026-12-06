@@ -14,7 +14,7 @@
 }
 
 .confirm::backdrop {
-  background-color: rgba(42, 22, 14, 0.4);
+  background-color: var(--nn-backdrop);
   backdrop-filter: blur(2px);
 }
 

@@ -1,4 +1,4 @@
-/* Same table, tags and ⋯ menu as Manage books (ob- = owned books) */
+/* Same table and tags as Manage books (ob- = owned books) */
 :host {
   display: flex;
   flex-direction: column;
@@ -17,26 +17,8 @@
   flex: 1 1 auto;
 }
 
-/* Returns wait for my answer: amber (the theme's waiting colour) */
-.ob-stat--waiting .nn-stat__icon {
-  background-color: var(--nn-waiting);
-  color: var(--nn-waiting-ink);
-}
-
 .ob-add {
   white-space: nowrap;
-}
-
-.ob-alert {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid #d99a93;
-  border-radius: var(--nn-radius-sm);
-  background-color: #f8e4e1;
-  color: var(--nn-accent);
 }
 
 /* Loading, empty and error messages: the theme's nn-page-state */
@@ -45,68 +27,6 @@
 
 /* ---------- Table ---------- */
 /* The table, book cell and phone cards are the theme's nn-table */
-
-.ob-detail {
-  font-size: 0.85rem;
-  color: var(--nn-ink-muted);
-  margin-top: 3px;
-}
-
-.ob-detail.is-overdue {
-  color: var(--nn-accent);
-}
-
-.ob-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
-/* ---------- ⋯ menu ---------- */
-/* A popover in the top layer; placeMenu() sets top/bottom and right.
-   inset and margin undo the browser's default centring of popovers. */
-.ob-menu__list {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  flex-direction: column;
-  min-width: 190px;
-  padding: 6px;
-}
-
-/* display only while open, or it would override the popover's hidden state */
-.ob-menu__list:popover-open {
-  display: flex;
-}
-
-/* Edit is a link (it opens a page), the rest are buttons; they look the same */
-.ob-menu__list button,
-.ob-menu__list a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: var(--nn-radius-sm);
-  background: none;
-  color: var(--nn-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ob-menu__list a {
-  text-decoration: none;
-}
-
-.ob-menu__list button:hover,
-.ob-menu__list a:hover {
-  background-color: var(--nn-surface-hover);
-}
-
-.ob-menu__list .is-danger {
-  color: var(--nn-accent);
-}
 
 /* ---------- History under a row ---------- */
 .ob-history-row td {
@@ -198,14 +118,6 @@
   /* A dash says nothing on a card */
   .nn-table td.ob-col-reading {
     display: none;
-  }
-
-  .ob-cell-status { grid-column: 1; grid-row: 2; }
-
-  .ob-cell-actions {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: center;
   }
 
   .ob-history-row {

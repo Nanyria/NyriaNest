@@ -1,31 +1,29 @@
 /* Add book form: two columns on wide screens, one column on narrow ones.
    Sized to fit a laptop screen without scrolling. */
 
-/* The negative margins cancel the shell's padding, so the edge leaves are
-   clipped at the edge of the main area rather than inside its padding */
+/* The sides reach the main area's edges like every page (nn-page in theme.css); the
+   bottom also reaches over the shell's padding, so the edge leaves are clipped there
+   rather than inside it. Tight below: on a laptop every pixel decides whether the
+   page scrolls. */
 :host {
-  display: block;
-  margin: calc(-1 * var(--nn-space-5)) calc(-1 * var(--nn-space-6)) calc(-1 * var(--nn-space-6));
-  /* Tight above and below: on a laptop every pixel decides whether the page scrolls */
-  padding: var(--nn-space-4) var(--nn-space-6) var(--nn-space-1);
+  margin-bottom: calc(-1 * var(--nn-space-6));
+  padding-bottom: var(--nn-space-1);
   overflow: clip; /* the leaves must never make the page wider or taller */
 }
 
 @media (max-width: 991px) {
   :host {
-    margin: calc(-1 * var(--nn-space-4));
-    padding: var(--nn-space-4);
+    margin-bottom: calc(-1 * var(--nn-space-4));
+    padding-bottom: var(--nn-space-4);
   }
 }
 
 .add-book {
+  --nn-page-gap: var(--nn-space-3);
   position: relative;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: var(--nn-space-2) var(--nn-space-4) 0;
   display: flex;
   flex-direction: column;
-  gap: var(--nn-space-3);
+  gap: var(--nn-page-gap);
 }
 
 /* Everything in the form sits above the decoration */
@@ -104,7 +102,7 @@
 }
 
 /* The header (compass, breadcrumb, title, divider) uses the theme's
-   nn-admin-header, shared with Manage Books */
+   nn-page-header, shared with Manage Books */
 
 .add-book__help {
   margin: 0;
@@ -113,20 +111,9 @@
 }
 
 /* ---------- Panels ---------- */
-.add-book__panel {
-  padding: var(--nn-frame-pad); /* clears the frame (nn-panel--framed) */
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 /* Section titles use the theme's nn-section-title */
 
 /* ---------- Format ---------- */
-.add-book__format {
-  gap: var(--nn-space-2);
-}
-
 .add-book__format-head {
   display: flex;
   flex-wrap: wrap;
@@ -134,19 +121,8 @@
   gap: 2px var(--nn-space-3);
 }
 
-.add-book__format-title {
-  font-size: 1.2rem;
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-}
-
-.add-book__format-title > .bi {
-  color: var(--nn-gold-ink);
-  font-size: 1.1rem;
-}
-
-/* Matches the field labels, where the asterisk sits right after the word */
+/* A plain nn-section-title (no rule: the help text follows it). The asterisk matches
+   the field labels, where it sits right after the word */
 .add-book__format-title .nn-required {
   font-size: 1rem;
 }
@@ -244,13 +220,6 @@
   gap: 10px var(--nn-space-3);
 }
 
-.add-book__field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .add-book__field--title {
   flex: 3 1 240px;
 }
@@ -290,15 +259,10 @@
   line-height: 1.45;
 }
 
-.add-book__error {
-  color: var(--nn-accent);
-  font-size: 0.9rem;
-}
-
 /* After a save attempt with no format chosen: the gold frame turns red.
    (The EPUB drop area's version is with the drop styles.) */
 .add-book__panel--invalid {
-  --nn-frame-color: #c4655d;
+  --nn-frame-color: var(--nn-danger-frame);
 }
 
 /* ---------- Cover ----------
@@ -400,18 +364,18 @@
 .add-book__drop--active {
   border-style: solid;
   border-color: var(--nn-primary);
-  background-color: #e6ece3;
+  background-color: var(--nn-success-bg-strong);
 }
 
 /* No EPUB for a new e-book, after a save attempt. After :focus-within so it
    stays red when the save jumps here; the ring still shows the focus. */
 .add-book__drop--invalid:not(.add-book__drop--active) {
-  border-color: #d99a93;
-  background-color: #fbf1ee;
+  border-color: var(--nn-alert-border);
+  background-color: var(--nn-danger-bg-light);
 }
 
 .add-book__drop--invalid:not(.add-book__drop--active):focus-within {
-  box-shadow: 0 0 0 3px rgba(142, 31, 28, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nn-accent) 18%, transparent);
 }
 
 .add-book__drop-text {
@@ -504,9 +468,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nn-space-2) var(--nn-space-3);
-  border: 1px solid #b9cbb5;
+  border: 1px solid var(--nn-success-border);
   border-radius: var(--nn-radius);
-  background-color: #eef3ec;
+  background-color: var(--nn-success-bg);
 }
 
 .add-book__file > .bi {
@@ -576,8 +540,8 @@
 }
 
 .add-book__file--error {
-  border-color: #e2b2a9;
-  background-color: #fbedea;
+  border-color: var(--nn-danger-border);
+  background-color: var(--nn-danger-bg);
 }
 
 .add-book__file--error > .bi,
@@ -620,17 +584,7 @@
   color: var(--nn-ink-muted);
 }
 
-.add-book__banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border: 1px solid #e2b2a9;
-  border-radius: var(--nn-radius-sm);
-  background-color: #fbedea;
-  color: var(--nn-accent);
-}
-
+/* The save error: the theme's nn-alert */
 .add-book__banner strong {
   margin-right: 4px;
 }

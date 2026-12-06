@@ -1,6 +1,10 @@
 <div class="nn-filter-panel__body nn-filter-panel__body--fixed-ends">
   <header class="nn-filter-panel__heading">
-    <h2 [id]="titleId()">Filter</h2>
+    <!-- The theme's section title, as on the page's panels; its rule runs up to Reset -->
+    <h2 class="nn-section-title" [id]="titleId()">
+      <i class="bi bi-sliders" aria-hidden="true"></i>Filter
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+    </h2>
     <button type="button" class="nn-link nn-filter-panel__reset" (click)="reset.emit()">Reset</button>
     <button type="button" class="nn-filter-panel__close" aria-label="Close filters" (click)="closed.emit()">
       <i class="bi bi-x-lg" aria-hidden="true"></i>

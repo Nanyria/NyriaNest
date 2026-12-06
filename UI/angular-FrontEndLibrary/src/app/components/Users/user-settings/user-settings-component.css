@@ -1,19 +1,14 @@
-/* Header, page links and cards share one width, so the header starts where the cards do */
+/* Header, page tabs and cards share one width, so the header starts where the cards do */
 .settings {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--nn-space-2) var(--nn-space-4) var(--nn-space-5);
+  padding-bottom: var(--nn-space-5);
+  --nn-page-gap: var(--nn-space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--nn-space-4);
+  gap: var(--nn-page-gap);
 }
 
 .settings__state {
-  padding: var(--nn-frame-pad);
-  display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: var(--nn-space-3);
 }
 
 .settings__state p {
@@ -25,73 +20,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--nn-space-4);
-}
-
-/* ---------- Links between the Profile and Security pages ---------- */
-
-/* On the right of the header row, opposite the title, with the divider between them.
-   Styled like the topbar's links (topbar.component.css, .topbar__link), so the current
-   page is highlighted the same way: green, an inner gold line, gold diamonds on the ends. */
-.settings__sections {
-  margin-left: auto;
-  display: flex;
-  gap: var(--nn-space-2);
-  padding-inline: 4px; /* room for the diamonds, so they end where the card does */
-}
-
-.settings__section-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 7px 14px;
-  border: 1px solid transparent; /* same size as the framed current link */
-  border-radius: var(--nn-radius-sm);
-  color: var(--nn-ink);
-  font-family: var(--nn-font-body);
-  font-size: 1.12rem;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.15s, color 0.15s;
-}
-
-.settings__section-link:hover {
-  background-color: var(--nn-surface-sunken);
-  color: var(--nn-ink-strong);
-}
-
-.settings__section-link.is-active,
-.settings__section-link.is-active:hover {
-  background-color: var(--nn-primary);
-  border-color: #1c2e21;
-  box-shadow: inset 0 0 0 2px var(--nn-primary), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
-  color: var(--nn-on-primary);
-}
-
-.settings__section-link.is-active:hover {
-  background-color: var(--nn-primary-hover);
-  box-shadow: inset 0 0 0 2px var(--nn-primary-hover), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
-}
-
-.settings__section-link.is-active::before,
-.settings__section-link.is-active::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  background-color: var(--nn-gold);
-  border: 1px solid #1c2e21;
-  transform: translateY(-50%) rotate(45deg);
-}
-
-.settings__section-link.is-active::before {
-  left: -4px;
-}
-
-.settings__section-link.is-active::after {
-  right: -4px;
 }
 
 /* Wider screens: one page at a time. (Phones show every section, see the end.) */
@@ -112,10 +40,6 @@
 }
 
 .settings__card {
-  padding: var(--nn-frame-pad);
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-3);
   min-width: 0;
 }
 
@@ -127,7 +51,9 @@
   align-items: flex-start;
 }
 
+/* The picture column is also the anchor for the menu */
 .settings__picture-col {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -142,11 +68,6 @@
   object-fit: cover;
   border: 3px solid var(--nn-gold);
   background-color: var(--nn-surface);
-}
-
-/* The picture column is the anchor for the menu */
-.settings__picture-col {
-  position: relative;
 }
 
 .settings__avatar-wrap {
@@ -216,18 +137,9 @@
   box-shadow: var(--nn-shadow-raised);
 }
 
-/* Small pointer up to the picture */
-.settings__picture-menu::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: calc(50% - 5px);
-  width: 10px;
-  height: 10px;
-  background-color: var(--nn-surface);
-  border-left: 1px solid var(--nn-gold-soft);
-  border-top: 1px solid var(--nn-gold-soft);
-  transform: rotate(45deg);
+/* The theme's nn-pointer, in the middle: up to the picture */
+.settings__picture-menu {
+  --nn-pointer-left: calc(50% - 5px);
 }
 
 .settings__picture-menu-title {
@@ -311,13 +223,6 @@
   flex: 1 1 180px;
 }
 
-.settings__field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 /* Above the names: who you are, read-only (plain text, not a field) */
 .settings__username-value {
   padding: 2px 0;
@@ -338,93 +243,24 @@
   line-height: 1.45;
 }
 
-.settings__error {
-  color: var(--nn-accent);
-  font-size: 0.9rem;
-}
-
-.settings__api-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 0;
-  color: var(--nn-accent);
-}
-
-/* Password rules: a small card that pops up under the field while typing,
-   floating over what's below so nothing jumps. Each rule ticks off when it's met. */
+/* The password rules card (nn-rules in theme.css) floats from here.
+   Settings adds a pointer (nn-pointer), a small gap between rules and a fade as they tick off. */
 .settings__password-wrap {
   position: relative;
 }
 
-.settings__rules {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 5;
-  min-width: 240px;
-  padding: 10px 14px;
-  background-color: var(--nn-surface);
-  border: 1px solid var(--nn-gold-soft);
-  border-radius: var(--nn-radius);
-  box-shadow: var(--nn-shadow-raised);
-  font-size: 0.9rem;
-  color: var(--nn-ink-muted);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
-}
-
-/* Small pointer up to the field */
-.settings__rules::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 20px;
-  width: 10px;
-  height: 10px;
-  background-color: var(--nn-surface);
-  border-left: 1px solid var(--nn-gold-soft);
-  border-top: 1px solid var(--nn-gold-soft);
-  transform: rotate(45deg);
-}
-
-.settings__rules.is-open {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-
-.settings__rules-title {
-  margin: 0 0 4px;
-  font-weight: 600;
-  color: var(--nn-ink);
-}
-
-.settings__rules ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.settings__password-wrap .nn-rules ul {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.settings__rules li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.settings__password-wrap .nn-rules li {
   transition: color 0.15s;
 }
 
-.settings__rules li.is-met {
-  color: var(--nn-primary);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .settings__rules,
-  .settings__rules li {
+  .settings__password-wrap .nn-rules li {
     transition: none;
   }
 }
@@ -435,7 +271,6 @@
   align-items: flex-start; /* Cancel lines up with Save, not with the note under it */
   flex-wrap: wrap;
   gap: var(--nn-space-2);
-  margin-top: var(--nn-space-1);
 }
 
 /* Bio label with its character counter on the right */
@@ -457,18 +292,10 @@
   font-weight: 600;
 }
 
-/* Why Save is grey: shown in place of Cancel while nothing has changed */
-/* "Forgot password?" on the right of the current-password label, a link like the
-   login page's */
+/* "Forgot password?" on the right of the current-password label: the theme's
+   nn-text-link, a little smaller */
 .settings__forgot {
   font-size: 0.85rem;
-  color: var(--nn-gold-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.settings__forgot:hover {
-  color: var(--nn-ink-strong);
 }
 
 /* Save profile, with a note under it while nothing has changed */
@@ -544,9 +371,10 @@
   box-shadow: none;
 }
 
+/* The panel titles' size; the warning colour sets it apart */
 .settings__danger-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--nn-section-title-size);
   color: var(--nn-accent);
 }
 
@@ -582,8 +410,8 @@
     padding-inline: 0;
   }
 
-  /* Phones just scroll: the panels follow each other closely enough */
-  .settings__sections {
+  /* Both sections on one page: no tabs */
+  .settings__tabs {
     display: none;
   }
 

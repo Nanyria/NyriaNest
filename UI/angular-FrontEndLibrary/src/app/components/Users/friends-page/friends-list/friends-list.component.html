@@ -1,0 +1,259 @@
+@let o = overview!;
+
+<section class="nn-stack nn-stack--tight" aria-labelledby="friends-h">
+  @let shown = shownFriends();
+  <h2 id="friends-h" class="nn-section-title">
+    <i class="bi bi-people" aria-hidden="true"></i>Your friends
+    <span class="nn-section-title__rule" aria-hidden="true"></span>
+  </h2>
+
+  <!-- Four cards, each filtering the list (?show=); again = all friends. The two
+       "Sharing my …" cards are also my sharing limits (ADR 0005): used of the limit, with
+       a bar. On phones, two per row with short labels; screen readers get the full ones.
+       Then Add friend, which opens the search for people. Shown also without friends,
+       when Add friend is needed most. -->
+  @let c = counts();
+  @let on = show();
+  <ul class="nn-stats nn-stats--wrap" aria-label="Your friends at a glance">
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="on === null" (click)="setShow(null)">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+        <span class="nn-stat__label">All friends</span>
+        <span class="nn-stat__number">{{ c.all }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'shares-with-me'" (click)="setShow('shares-with-me')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-arrow-down-circle"></i></span>
+        <span class="nn-stat__label">Shares with me</span>
+        <span class="nn-stat__number">{{ c.sharesWithMe }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-ebooks'" (click)="setShow('my-ebooks')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-tablet"></i></span>
+        <span class="nn-stat__label">
+          <span class="nn-stat__label-full">Sharing my e-books</span>
+          <span class="nn-stat__label-short" aria-hidden="true">E-books</span>
+        </span>
+        <span class="nn-stat__number">
+          <span aria-hidden="true">{{ o.ebooksUsed }} / {{ o.ebooksLimit }}</span>
+          <span class="visually-hidden">{{ o.ebooksUsed }} of the limit of {{ o.ebooksLimit }} friends</span>
+        </span>
+        <span class="nn-stat__bar" aria-hidden="true">
+          <span class="nn-stat__bar-fill" [style.width.%]="barPercent(o.ebooksUsed, o.ebooksLimit)"></span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-physical'" (click)="setShow('my-physical')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+        <span class="nn-stat__label">
+          <span class="nn-stat__label-full">Sharing my physical books</span>
+          <span class="nn-stat__label-short" aria-hidden="true">Physical</span>
+        </span>
+        <span class="nn-stat__number">
+          <span aria-hidden="true">{{ o.physicalLibraryUsed }} / {{ o.physicalLibraryLimit }}</span>
+          <span class="visually-hidden">{{ o.physicalLibraryUsed }} of the limit of {{ o.physicalLibraryLimit }} friends</span>
+        </span>
+        <span class="nn-stat__bar" aria-hidden="true">
+          <span class="nn-stat__bar-fill" [style.width.%]="barPercent(o.physicalLibraryUsed, o.physicalLibraryLimit)"></span>
+        </span>
+      </button>
+    </li>
+    <li class="nn-stats__end">
+      <app-add-button label="Add friend" icon="/assets/images/friend-page/decorations/add-friend.svg" popup="dialog" (click)="adding = true" />
+    </li>
+  </ul>
+
+  @if (o.friends.length > 0) {
+    <!-- Search, sort and the Filter card (They share with me), shared with My books and
+         Manage books; in the URL (?q=, ?sort=, ?theyShare=) -->
+    <app-filter-bar
+      [sortOptions]="sortOptions"
+      [filters]="filterDefs"
+      defaultSort="name"
+      searchPlaceholder="User name…"
+      [resultCount]="shown.length"
+      [totalCount]="o.friends.length"
+      [resultNoun]="resultNoun"
+      [outsideChips]="outsideChips()"
+    />
+  }
+
+  @if (o.friends.length === 0) {
+    <p class="friends__empty">No friends yet. Find someone by their user name to send a friend request.</p>
+  } @else if (shown.length === 0) {
+    <p class="friends__empty">{{ noMatchMessage }}</p>
+  } @else {
+    <ul class="friends__list">
+      @for (friend of shown; track friend.id) {
+        <li class="friends__card">
+          <div class="friends__who">
+            <img
+              class="nn-avatar friends__avatar--large"
+              [src]="friend.friendProfilePictureUrl || defaultPicture"
+              (error)="onAvatarError($event)"
+              alt=""
+            />
+            <div class="friends__who-text">
+              <span class="friends__name">{{ friend.friendUserName }}</span>
+              @if (friend.acceptedAt) {
+                <span class="friends__since">Friends since {{ friend.acceptedAt | date: 'mediumDate' }}</span>
+              }
+            </div>
+            <!-- What's shared at a glance: first what I share (green ↑ badge), then what they share (gold ↓ badge);
+                 an icon is filled when on. Each icon has its sentence as tooltip and for screen readers. -->
+            <div class="friends__glance">
+              <div class="friends__glance-row">
+                <ng-container *ngTemplateOutlet="shareIcon; context: { on: friend.iSharePhysicalLibrary, icon: 'bi-book', dir: 'up', label: shareLabel(friend, 'mine', 'physical') }"></ng-container>
+                <ng-container *ngTemplateOutlet="shareIcon; context: { on: friend.iShareEbooks, icon: 'bi-tablet', dir: 'up', label: shareLabel(friend, 'mine', 'ebooks') }"></ng-container>
+              </div>
+              <div class="friends__glance-row">
+                <ng-container *ngTemplateOutlet="shareIcon; context: { on: friend.friendSharesPhysicalLibrary, icon: 'bi-book', dir: 'down', label: shareLabel(friend, 'theirs', 'physical') }"></ng-container>
+                <ng-container *ngTemplateOutlet="shareIcon; context: { on: friend.friendSharesEbooks, icon: 'bi-tablet', dir: 'down', label: shareLabel(friend, 'theirs', 'ebooks') }"></ng-container>
+              </div>
+            </div>
+            <button
+              #menuButton
+              type="button"
+              class="nn-btn nn-btn--outline nn-btn--icon friends__menu-button"
+              [attr.popovertarget]="'friend-menu-' + friend.id"
+              [attr.aria-label]="'Actions for ' + friend.friendUserName"
+            >
+              <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+            </button>
+            <!-- Popover, like My owned books: closes on Esc or a click outside -->
+            <div
+              class="nn-menu nn-panel"
+              popover
+              [id]="'friend-menu-' + friend.id"
+              [nnMenu]="menuButton"
+              [nnMenuRoom]="120"
+            >
+              <button type="button" class="is-danger" (click)="remove(friend)">
+                <i class="bi bi-person-dash" aria-hidden="true"></i> Remove friend
+              </button>
+            </div>
+          </div>
+
+          @if (isOpen(friend)) {
+            <div class="friends__open" [id]="'friend-sharing-' + friend.id">
+              <div class="friends__boxes">
+                <!-- My own two settings for this friend: first, like the ↗ icons on the card -->
+                <div class="friends__box">
+                  <h3 class="friends__box-title">
+                    You share
+                    <span class="friends__box-rule" aria-hidden="true"></span>
+                  </h3>
+                  <div class="friends__row">
+                    <i class="bi bi-book friends__row-icon" aria-hidden="true"></i>
+                    <label class="friends__row-label" [for]="'share-library-' + friend.id">Your physical books</label>
+                    <div class="form-check form-switch friends__switch">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        [id]="'share-library-' + friend.id"
+                        [checked]="friend.iSharePhysicalLibrary"
+                        [disabled]="isBusy(friend, 'physical-library')"
+                        (change)="setSharing(friend, 'physical-library', $any($event.target))"
+                      />
+                    </div>
+                  </div>
+                  <div class="friends__row">
+                    <i class="bi bi-tablet friends__row-icon" aria-hidden="true"></i>
+                    <label class="friends__row-label" [for]="'share-ebooks-' + friend.id">Your e-books</label>
+                    <div class="form-check form-switch friends__switch">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        [id]="'share-ebooks-' + friend.id"
+                        [checked]="friend.iShareEbooks"
+                        [disabled]="isBusy(friend, 'ebooks')"
+                        (change)="setSharing(friend, 'ebooks', $any($event.target))"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- What the friend shares with me: read only, only they can change it; second, like the ↙ icons -->
+                <div class="friends__box">
+                  <h3 class="friends__box-title">
+                    {{ friend.friendUserName }} shares
+                    <span class="friends__box-rule" aria-hidden="true"></span>
+                  </h3>
+                  <div class="friends__row">
+                    <i class="bi bi-book friends__row-icon" aria-hidden="true"></i>
+                    <span class="friends__row-label">Physical books</span>
+                    <!-- Their books in the Library: Friends' books with this friend chosen (?owner=) -->
+                    @if (friend.friendSharesPhysicalLibrary) {
+                      <a
+                        class="nn-link friends__browse"
+                        routerLink="/library"
+                        [queryParams]="{ owner: friend.friendUserName }"
+                        [attr.aria-label]="'Browse ' + friend.friendUserName + '\'s books in the Library'"
+                      >
+                        Browse <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                      </a>
+                    }
+                    <ng-container *ngTemplateOutlet="mark; context: { on: friend.friendSharesPhysicalLibrary }"></ng-container>
+                  </div>
+                  <div class="friends__row">
+                    <i class="bi bi-tablet friends__row-icon" aria-hidden="true"></i>
+                    <span class="friends__row-label">E-books</span>
+                    <ng-container *ngTemplateOutlet="mark; context: { on: friend.friendSharesEbooks }"></ng-container>
+                  </div>
+                </div>
+              </div>
+
+              @if (errorFor(friend); as message) {
+                <p class="nn-alert friends__error" role="alert">
+                  <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                  {{ message }}
+                </p>
+              }
+            </div>
+          }
+
+          <!-- Round arrow in the middle of the card's bottom: opens the switches -->
+          <button
+            type="button"
+            class="friends__toggle"
+            [attr.aria-expanded]="isOpen(friend)"
+            [attr.aria-controls]="'friend-sharing-' + friend.id"
+            [attr.aria-label]="'Sharing with ' + friend.friendUserName"
+            [title]="isOpen(friend) ? 'Hide sharing settings' : 'Show sharing settings'"
+            (click)="toggleCard(friend)"
+          >
+            <i class="bi bi-chevron-down friends__toggle-icon" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- ✓ in a green circle when the friend shares it, ✗ in a grey one when not -->
+<ng-template #mark let-on="on">
+  <span class="friends__mark" [class.is-on]="on">
+    <i class="bi" [class.bi-check-lg]="on" [class.bi-x-lg]="!on" aria-hidden="true"></i>
+    <span class="visually-hidden">{{ on ? 'shared with you' : 'not shared' }}</span>
+  </span>
+</ng-template>
+
+<!-- One icon on a card's top right: filled green when on, outline when off; the corner badge
+     shows the direction (green ↑ = I share it, gold ↓ = they share it) -->
+<ng-template #shareIcon let-on="on" let-icon="icon" let-dir="dir" let-label="label">
+  <span class="friends__glance-icon" [class.is-on]="on" role="img" [attr.aria-label]="label" [title]="label">
+    <i class="bi" [class]="on ? icon + '-fill' : icon" aria-hidden="true"></i>
+    <span class="friends__glance-badge" [class.friends__glance-badge--theirs]="dir === 'down'" aria-hidden="true">
+      <i class="bi" [class.bi-arrow-up]="dir === 'up'" [class.bi-arrow-down]="dir === 'down'"></i>
+    </span>
+  </span>
+</ng-template>
+
+@if (adding) {
+  <app-add-friend-dialog (closed)="adding = false" />
+}

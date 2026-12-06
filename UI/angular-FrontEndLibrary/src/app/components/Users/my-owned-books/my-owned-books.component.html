@@ -46,7 +46,7 @@
       <button
         type="button"
         class="nn-stat"
-        [class.ob-stat--waiting]="c.returns > 0"
+        [class.nn-stat--waiting]="c.returns > 0"
         [attr.aria-pressed]="show === 'returns'"
         (click)="showReturns()"
       >
@@ -63,7 +63,7 @@
 }
 
 @if (actionError(); as message) {
-  <p class="ob-alert" role="alert">
+  <p class="nn-alert" role="alert">
     <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
   </p>
 }
@@ -79,7 +79,7 @@
 } @else {
     @let books = s.books;
     @if (s.requests === null) {
-      <p class="ob-alert" role="alert">
+      <p class="nn-alert" role="alert">
         <i class="bi bi-exclamation-circle" aria-hidden="true"></i> Couldn't load your friends' requests.
         <button type="button" class="nn-link-button" (click)="retry()">Try again</button>
       </p>
@@ -123,7 +123,7 @@
                 <td class="ob-answer-book"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
                 <td class="ob-answer-user">
                   <div class="ob-answer-user__name">{{ b.lentTo }}</div>
-                  <div class="ob-detail">says it was returned on {{ formatDay(b.reportedReturnedDate) }}</div>
+                  <div class="nn-table__detail">says it was returned on {{ formatDay(b.reportedReturnedDate) }}</div>
                 </td>
                 <td class="ob-answer-actions">
                   <button type="button" class="nn-btn nn-btn--primary" [attr.aria-label]="'Confirm ' + b.title + ' is back'" (click)="openLoanDialog(b, 'return')">
@@ -161,21 +161,21 @@
             @for (b of pageBooks(); track b.bookId) {
               <tr class="nn-table__row" [class.has-history]="isHistoryOpen(b)">
                 <td><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
-                <td class="ob-cell-status">
+                <td class="nn-table__cell-status">
                   <span class="nn-tag" [class]="statusClass(b)">{{ statusLabel(b) }}</span>
                   @if (loanDetail(b); as detail) {
-                    <div class="ob-detail" [class.is-overdue]="isOverdue(b)">{{ detail }}</div>
+                    <div class="nn-table__detail" [class.is-overdue]="isOverdue(b)">{{ detail }}</div>
                   }
                   <!-- Waiting for an answer: requests on the Requests page (#153), returns in the Returns view -->
                   @if (isRequested(b)) {
                     @let n = requestsFor(b).length;
-                    <div class="ob-detail">
+                    <div class="nn-table__detail">
                       {{ n }} {{ n === 1 ? 'friend' : 'friends' }} asking ·
                       <a class="ob-answer-link" routerLink="/my/requests" [queryParams]="{ view: 'received' }"
                         [attr.aria-label]="'Answer the requests for ' + b.title">Answer</a>
                     </div>
                   } @else if (hasReportedReturn(b)) {
-                    <div class="ob-detail">
+                    <div class="nn-table__detail">
                       {{ b.lentTo }}, {{ formatDay(b.reportedReturnedDate) }} ·
                       <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'returns', page: null }" queryParamsHandling="merge"
                         [attr.aria-label]="'Confirm that ' + b.title + ' is back'">Confirm</a>
@@ -183,7 +183,7 @@
                   }
                   <!-- #149: the friend who has it requests more time -->
                   @if (hasExtensionRequest(b)) {
-                    <div class="ob-detail">
+                    <div class="nn-table__detail">
                       {{ b.lentTo }} requests an extension until {{ formatDay(b.requestedDueDate) }} ·
                       <a class="ob-answer-link" routerLink="/my/requests" [queryParams]="{ view: 'received' }"
                         [attr.aria-label]="'Answer ' + b.lentTo + '\'s extension request for ' + b.title">Answer</a>
@@ -191,12 +191,12 @@
                   }
                   <!-- #153: the friends in the queue for it, first in the queue first -->
                   @if (b.waitingFriends.length) {
-                    <div class="ob-detail">Waiting: {{ b.waitingFriends.join(', ') }}</div>
+                    <div class="nn-table__detail">Waiting: {{ b.waitingFriends.join(', ') }}</div>
                   }
                 </td>
                 <td class="ob-col-reading"><span class="nn-muted" aria-label="Not available yet">—</span></td>
-                <td class="ob-cell-actions">
-                  <div class="ob-actions">
+                <td class="nn-table__cell-actions">
+                  <div class="nn-table__actions">
                     <button
                       #menuButton
                       type="button"
@@ -208,11 +208,10 @@
                     </button>
                     <!-- Popover: closes on Esc or a click outside -->
                     <div
-                      class="ob-menu__list nn-panel"
+                      class="nn-menu nn-panel"
                       popover
                       [id]="'ob-menu-' + b.bookId"
-                      (beforetoggle)="placeMenu($event, menuButton)"
-                      (click)="closeMenu($event)"
+                      [nnMenu]="menuButton"
                     >
                       <!-- A book an admin took down: only its history and deleting it -->
                       @if (!isWithdrawn(b)) {

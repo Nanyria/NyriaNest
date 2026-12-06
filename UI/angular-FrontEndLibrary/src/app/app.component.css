@@ -23,7 +23,7 @@
 
 .nn-shell__main {
   min-width: 0;
-  padding: var(--nn-space-5) var(--nn-space-6) var(--nn-space-6);
+  padding: 0 var(--nn-space-6) var(--nn-space-6);
 }
 
 @media (max-width: 991px) {
@@ -44,7 +44,7 @@
 
   /* Room at the end of the page so the bar never covers content */
   .nn-shell__main {
-    padding: var(--nn-space-4) var(--nn-space-4) calc(var(--nn-space-4) + var(--bottom-nav-total));
+    padding: 0 var(--nn-space-4) calc(var(--nn-space-4) + var(--bottom-nav-total));
   }
 }
 

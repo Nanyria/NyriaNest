@@ -5,7 +5,6 @@ import { HomePageComponent } from './components/home/home-page/home-page.compone
 import { UserPageComponent } from './components/Users/user-page/user-page.component';
 import { UserSettingsComponent } from './components/Users/user-settings/user-settings-component';
 import { MyRequestsComponent } from './components/Users/my-requests/my-requests.component';
-// import { UserMessagesComponent } from './components/Users/user-messages/user-messages.component';
 import { UserReadlistComponent } from './components/Users/user-readlist/user-readlist-component';
 import { MyLoansComponent } from './components/Users/my-loans/my-loans.component';
 import { MyOwnedBooksComponent } from './components/Users/my-owned-books/my-owned-books.component';
@@ -18,8 +17,10 @@ import { StartPageComponent } from './components/start-page/start-page.component
 import { MorePageComponent } from './components/more-page/more-page.component';
 import { NotificationsPageComponent } from './components/Users/notifications-page/notifications-page.component';
 import { FriendsPageComponent } from './components/Users/friends-page/friends-page.component';
+import { FriendsListComponent } from './components/Users/friends-page/friends-list/friends-list.component';
+import { FriendRequestsComponent } from './components/Users/friends-page/friend-requests/friend-requests.component';
 export const routes: Routes = [
-  { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // Add canActivate here
+  { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // logged in: the guard sends you to /home
   // Resetting a forgotten password (#51), in the start page's card. Open to everyone:
   // they're for people who can't log in (and Settings links to the first one).
   { path: 'forgot-password', component: StartPageComponent, data: { mode: 'forgot' } },
@@ -34,8 +35,16 @@ export const routes: Routes = [
       { path: 'more', component: MorePageComponent },
       // Every notification, read and unread; the topbar's bell links here (#91)
       { path: 'notifications', component: NotificationsPageComponent },
-      // Friends, friend requests and the sharing settings per friend (#84)
-      { path: 'friends', component: FriendsPageComponent },
+      // Friends, friend requests and the sharing settings per friend (#84). The frame
+      // (header, search, tabs) stays put; the tabs are its children.
+      {
+        path: 'friends',
+        component: FriendsPageComponent,
+        children: [
+          { path: '', component: FriendsListComponent },
+          { path: 'requests', component: FriendRequestsComponent },
+        ],
+      },
       // The add/edit book page. Where it's opened from decides where the book goes
       // (data.area, #83): 'my' = the user's own books, 'admin' = Manage books, where
       // adding puts an e-book in the shared library. Kept outside the 'my' and 'admin'

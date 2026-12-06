@@ -1,34 +1,26 @@
-<div class="home-container">
-  <div class="row">
-    <div class="left-bar"></div>
-    <div class="page-container">
-      <div class="info-container">
-        <div class="home-header">
-          <h1>Välkommen till din bokhylla</h1>
-          <p>Utforska, recensera och hitta din nästa favoritbok!</p>
-        </div>
-        <div class="home-content">
-          <div class="cards-row">
-            <app-card
-              title="Rekommendation"
-              content="This is the content of the first card."
-            >
-            </app-card>
-
-            <app-card
-              title="Senaste recensionerna"
-              content="This is the content of the second card."
-            >
-            </app-card>
-
-            <app-card
-              title="Hitta nästa bok"
-              content="This is the content of the third card."
-            >
-            </app-card>
-          </div>
-        </div>
-      </div>
+<div class="nn-page">
+  <!-- Same header as the other pages; the breadcrumb is just Home, so the title lines up with theirs -->
+  <header class="nn-page-header">
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">Home</nav>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Welcome to your bookshelf</h1>
     </div>
-    <div class="right-bar"></div>
+    <span class="nn-page-header__divider" aria-hidden="true"></span>
+  </header>
+
+  <!-- Placeholders until Home gets its own content -->
+  <div class="home__panels">
+    <section class="nn-panel nn-panel--titled" aria-labelledby="home-recommendation">
+      <h2 id="home-recommendation" class="nn-section-title">Recommendation</h2>
+      <p class="nn-muted">A book picked for you will show here.</p>
+    </section>
+    <section class="nn-panel nn-panel--titled" aria-labelledby="home-reviews">
+      <h2 id="home-reviews" class="nn-section-title">Latest reviews</h2>
+      <p class="nn-muted">The newest reviews will show here.</p>
+    </section>
+    <section class="nn-panel nn-panel--titled" aria-labelledby="home-next-book">
+      <h2 id="home-next-book" class="nn-section-title">Find your next book</h2>
+      <p class="nn-muted">Ideas for what to read next will show here.</p>
+    </section>
+  </div>
 </div>

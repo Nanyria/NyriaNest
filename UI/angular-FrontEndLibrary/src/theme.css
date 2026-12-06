@@ -1,6 +1,5 @@
 /* theme.css — NyriaNest parchment design system.
-   New UI builds on these tokens and nn-* classes. The old variables in
-   styles.css stay until every page has been migrated. */
+   The app's one global stylesheet: tokens, global element rules and nn-* classes. */
 
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
@@ -10,6 +9,7 @@
   --nn-surface: #faf3e5;
   --nn-surface-sunken: #efe2c9;
   --nn-surface-hover: #f6ebd6;
+  --nn-white: #fff; /* to mix lighter tints, e.g. color-mix(in srgb, var(--nn-surface), var(--nn-white) 30%) */
   --nn-field: #fffcf6; /* compact form fields: lighter than the panels so they stand out */
 
   /* Text */
@@ -21,9 +21,12 @@
   /* Brand */
   --nn-primary: #2f4a37;
   --nn-primary-hover: #233929;
+  --nn-primary-deep: #1c2e21; /* the topbar's active item's edge */
   --nn-on-primary: #f7eedb;
   --nn-accent: #8e1f1c;
   --nn-accent-hover: #741816;
+  --nn-alert-border: #d99a93; /* nn-alert: the red box */
+  --nn-alert-bg: #f8e4e1;
   --nn-gold: #b38a52;
   --nn-gold-soft: #d8c097;
   --nn-gold-ink: #8a6634; /* gold dark enough for text on parchment */
@@ -32,6 +35,38 @@
   --nn-waiting: #e9b44c;
   --nn-waiting-ink: #3d2604;
   --nn-star: #b0611c;
+
+  /* Status colours: background, border and text of the book status tags (nn-tag--…),
+     also used by counters and texts that match them */
+  --nn-green-bg: #e3ecd9; /* available */
+  --nn-green-border: #b9c9ad;
+  --nn-green-ink: #2e5d3f;
+  --nn-rust-bg: #f5e0d6; /* checked out */
+  --nn-rust-border: #e2bba8;
+  --nn-rust-ink: #8a3b22;
+  --nn-red-bg: #f3d4d0; /* overdue; border --nn-alert-border, text --nn-accent */
+  --nn-amber-bg: #f6e8c6; /* requested, due soon */
+  --nn-amber-border: #e2c98f;
+  --nn-amber-ink: #6e4b0c;
+  --nn-stone-bg: #ebe2d5; /* lost or removed */
+  --nn-stone-border: #d3c4ae;
+  --nn-stone-ink: #5a4a3d;
+  /* A form's states (Add book): what's wrong in red, what's fine in green */
+  --nn-danger-bg: #fbedea;
+  --nn-danger-bg-light: #fbf1ee;
+  --nn-danger-border: #e2b2a9;
+  --nn-danger-frame: #c4655d; /* a framed card's edge when it's invalid */
+  --nn-success-bg: #eef3ec;
+  --nn-success-bg-strong: #e6ece3; /* a drop area while a file is over it */
+  --nn-success-border: #b9cbb5;
+  /* Whose book it is (Manage books): blue for an owner, plum for the shared
+     library, so neither is mistaken for a status */
+  --nn-owner-bg: #dfe7f0;
+  --nn-owner-border: #b4c4d6;
+  --nn-owner-ink: #2f4a66;
+  --nn-library-bg: #ebe1f0;
+  --nn-library-border: #cbb6d8;
+  --nn-library-ink: #5a3d72;
   /* Ornamental borders: the card frames and the nav bars. A panel can set its
      own (an invalid form card turns red). */
   --nn-frame-color: var(--nn-gold);
@@ -48,10 +83,21 @@
   --nn-radius-pill: 999px;
   --nn-shadow: 0 1px 2px rgba(59, 38, 25, 0.08), 0 4px 14px rgba(59, 38, 25, 0.06);
   --nn-shadow-raised: 0 2px 4px rgba(59, 38, 25, 0.10), 0 10px 24px rgba(59, 38, 25, 0.10);
+  /* Darker shadows in the strongest ink: a book cover, raised on hover, and a small
+     badge on a cover. For other strengths, mix --nn-ink-strong with transparent. */
+  --nn-cover-shadow: 3px 5px 12px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  --nn-cover-shadow-raised: 4px 8px 18px color-mix(in srgb, var(--nn-ink-strong) 40%, transparent);
+  --nn-badge-shadow: 0 1px 3px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  /* Behind an open dialog */
+  --nn-backdrop: color-mix(in srgb, var(--nn-ink-strong) 40%, transparent);
+  /* The round knob of the scroll bars (scroll-area, scroll-strip) */
+  --nn-knob: radial-gradient(circle at 35% 30%, #f6e3b5, #e2c48a);
 
   /* Type */
   --nn-font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
   --nn-font-body: 'EB Garamond', Georgia, serif;
+  --nn-section-title-size: 1.25rem; /* panel titles (nn-section-title) */
+  --nn-section-icon-size: 1.35rem; /* the icon in front of a panel title */
 
   /* Spacing */
   --nn-space-1: 4px;
@@ -62,9 +108,45 @@
   --nn-space-6: 32px;
 }
 
+/* ---------- Global ----------
+   Rules for plain elements, outside .nn-theme */
+
+/* No default paragraph spacing (Bootstrap adds a bottom margin); pages space their own text */
+p {
+  margin: 0;
+  padding: 0;
+}
+
+/* The app fills the window as a flex column */
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+body, html {
+  height: 100%;
+  min-height: 100%;
+}
+
+/* Lets badges and other absolutely placed parts sit inside a button */
+button {
+  position: relative;
+}
+
+/* Wrapper for the logged-out pages (app.component.html) */
+.app-body {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  padding: 0;
+}
+
 /* ---------- Scope ----------
-   Wrap migrated layouts in .nn-theme so the new base type and colors
-   don't leak into pages that still use the old dark styles. */
+   The app shell and the start page wrap everything in .nn-theme: the base
+   colours, type and spacing below hang off it. */
 .nn-theme {
   background-color: var(--nn-page);
   color: var(--nn-ink);
@@ -73,21 +155,14 @@
   line-height: 1.5;
 }
 
-/* The old styles.css pads the body and paints it dark; undo that while a
-   migrated page is on screen */
+/* The page colour reaches past the app, e.g. when the page bounces on scroll */
 body:has(.nn-theme) {
-  padding: 0;
   background-color: var(--nn-page);
 }
 
-/* body is a flex column in styles.css; let app-root shrink to the viewport */
+/* body is a flex column (Global above); let app-root shrink to the viewport */
 body:has(.nn-theme) > app-root {
   min-width: 0;
-}
-
-/* styles.css sets Eagle Lake on every <header>; migrated pages use the theme fonts */
-.nn-theme header {
-  font-family: inherit;
 }
 
 .nn-theme h1,
@@ -110,18 +185,6 @@ body:has(.nn-theme) > app-root {
 .nn-theme :focus-visible {
   outline: none;
   box-shadow: var(--nn-focus);
-}
-
-/* ---------- Page title ---------- */
-.nn-page-title {
-  font-size: clamp(2.25rem, 4vw, 3.25rem);
-  font-weight: 700;
-}
-
-.nn-page-subtitle {
-  color: var(--nn-ink);
-  font-size: 1.15rem;
-  margin-top: var(--nn-space-2);
 }
 
 .nn-eyebrow {
@@ -158,7 +221,7 @@ body:has(.nn-theme) > app-root {
    In star.svg (112 x 47) the star's middle is at y 19.6.
    The corner stars' insides are coloured by the cornerDeco-fill-* files, which
    sit in the same spots in the background; their colour is set in the files.
-   Panels set padding: var(--nn-frame-pad) so content clears the frame.
+   The padding (--nn-frame-pad) keeps the content clear of the frame.
    Add nn-panel--titled when a title runs along the top: then only the bottom
    line gets a star, so it doesn't collide with the title's rule. */
 .nn-panel--framed {
@@ -169,13 +232,19 @@ body:has(.nn-theme) > app-root {
   --nn-frame-inset-y: 0px;
   /* Small enough that the bottom star clears the outer line (about 2px) */
   --nn-frame-star: calc(var(--nn-frame-corner) * 0.8);
-  --nn-frame-pad: 20px 32px 26px;
+  --nn-frame-pad-x: 32px; /* also for things placed against the sides, e.g. scroll arrows */
+  --nn-frame-pad: 20px var(--nn-frame-pad-x) 26px;
   --nn-frame-line-y: calc(var(--nn-frame-inset-y) + var(--nn-frame-corner) * 0.1995);
   --nn-frame-gap-top: calc(var(--nn-frame-star) / 2 + 2px);
   --nn-frame-gap-bottom: calc(var(--nn-frame-star) / 2 + 2px);
   --nn-frame-top-star: url('/assets/images/cards/star.svg');
   --nn-frame-top-star-fill: url('/assets/images/cards/star-fill.svg');
   position: relative;
+  padding: var(--nn-frame-pad);
+  /* The content in a column, with the same space between its parts on every page */
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
   /* No border: the outer line is drawn with the corners in ::after */
   border: none;
   border-radius: calc(var(--nn-frame-corner) * 0.28);
@@ -192,6 +261,22 @@ body:has(.nn-theme) > app-root {
     linear-gradient(rgba(250, 242, 226, 0.8), rgba(250, 242, 226, 0.8)),
     url('/assets/images/webpage-images/backgrounds/paper%20background.png') center / cover,
     var(--nn-surface);
+}
+
+/* Dialogs (confirm, book popup) use the frame but keep their own layout, and a closed
+   one must stay hidden: the column's display would beat the browser's display: none */
+dialog.nn-panel--framed {
+  display: revert;
+  /* The browser's place for an open dialog: over the page, where you are. The
+     framed panel's position: relative put it at the top of the page instead, and
+     opening it scrolled the page up to it. Fixed still anchors the corners. */
+  position: fixed;
+}
+
+/* router-outlet stays empty (the page is placed after it), so it mustn't count as a
+   part of the column and add a gap */
+.nn-panel--framed > router-outlet {
+  display: none;
 }
 
 .nn-panel--titled {
@@ -284,41 +369,14 @@ body:has(.nn-theme) > app-root {
 @media (max-width: 640px) {
   .nn-panel--framed {
     --nn-frame-corner: 28px;
-    --nn-frame-pad: 16px 20px 20px;
+    --nn-frame-pad-x: 20px;
+    --nn-frame-pad: 16px var(--nn-frame-pad-x) 20px;
   }
 }
 
 .nn-panel--flush {
   padding: 0;
   overflow: hidden;
-}
-
-/* ---------- Section header (icon, title, subtitle, action link) ---------- */
-.nn-section-header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nn-space-3);
-  margin-bottom: var(--nn-space-4);
-}
-
-.nn-section-header__icon {
-  color: var(--nn-gold);
-  font-size: 1.6rem;
-  line-height: 1;
-}
-
-.nn-section-header__title {
-  font-size: 1.5rem;
-}
-
-.nn-section-header__subtitle {
-  color: var(--nn-ink-muted);
-  margin-top: 2px;
-}
-
-.nn-section-header__action {
-  margin-left: auto;
-  white-space: nowrap;
 }
 
 /* ---------- Links ---------- */
@@ -350,6 +408,17 @@ body:has(.nn-theme) > app-root {
 
 .nn-link-button:hover {
   color: var(--nn-primary-hover);
+}
+
+/* A small side link in a form, gold and underlined ("Forgot password?") */
+.nn-text-link {
+  color: var(--nn-gold-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nn-text-link:hover {
+  color: var(--nn-ink-strong);
 }
 
 /* ---------- Buttons ---------- */
@@ -532,13 +601,22 @@ body:has(.nn-theme) > app-root {
 }
 
 /* Book status colours, e.g. <span class="nn-tag nn-tag--reserved"> */
-.nn-tag--available   { background-color: #e3ecd9; border-color: #b9c9ad; color: #2e5d3f; }
-.nn-tag--checked-out { background-color: #f5e0d6; border-color: #e2bba8; color: #8a3b22; }
-.nn-tag--overdue     { background-color: #f3d4d0; border-color: #d99a93; color: var(--nn-accent); }
-.nn-tag--reserved    { background-color: #f6e8c6; border-color: #e2c98f; color: #6e4b0c; }
-.nn-tag--withdrawn   { background-color: #ebe2d5; border-color: #d3c4ae; color: #5a4a3d; } /* Lost or Removed */
+.nn-tag--available   { background-color: var(--nn-green-bg); border-color: var(--nn-green-border); color: var(--nn-green-ink); }
+.nn-tag--checked-out { background-color: var(--nn-rust-bg); border-color: var(--nn-rust-border); color: var(--nn-rust-ink); }
+.nn-tag--overdue     { background-color: var(--nn-red-bg); border-color: var(--nn-alert-border); color: var(--nn-accent); }
+.nn-tag--reserved    { background-color: var(--nn-amber-bg); border-color: var(--nn-amber-border); color: var(--nn-amber-ink); }
+.nn-tag--withdrawn   { background-color: var(--nn-stone-bg); border-color: var(--nn-stone-border); color: var(--nn-stone-ink); } /* Lost or Removed */
 
 /* ---------- Form fields ---------- */
+/* A label with its field (and any hint) under it, 2px apart:
+   <div class="nn-form-field"><label>…</label><input class="nn-input"></div> */
+.nn-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .nn-input {
   width: 100%;
   padding: 10px 14px;
@@ -823,40 +901,6 @@ body:has(.nn-theme) > app-root {
     var(--nn-page);
 }
 
-/* ---------- Page header ----------
-   Title with a flourish, subtitle underneath and an optional sketch on the right:
-   <header class="nn-page-header">…<span class="nn-page-header__art"></span></header> */
-.nn-page-header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-  min-height: 100px;
-  padding-right: 240px; /* keeps the text clear of the art */
-}
-
-.nn-page-header__art {
-  position: absolute;
-  right: 0;
-  bottom: -12px;
-  width: 260px;
-  height: 130px;
-  background: url('/assets/images/login-page/castle-sketch.png') no-repeat right bottom / contain;
-  opacity: 0.6;
-  pointer-events: none;
-  mask-image: linear-gradient(to right, transparent, #000 45%);
-}
-
-/* Small gold flourish after a page title */
-.nn-title-flourish {
-  display: inline-block;
-  width: 96px;
-  height: 28px;
-  margin-left: var(--nn-space-3);
-  vertical-align: middle;
-  background: url('/assets/images/login-page/divider-small.png') no-repeat center / contain;
-}
-
 /* Wide gold rule with a compass rose, between page sections */
 .nn-ornate-divider {
   display: block;
@@ -864,20 +908,6 @@ body:has(.nn-theme) > app-root {
   aspect-ratio: 790 / 66;
   margin: var(--nn-space-2) auto var(--nn-space-4);
   background: url('/assets/images/login-page/divider-1.png') no-repeat center / contain;
-}
-
-@media (max-width: 899px) {
-  .nn-page-header {
-    padding-right: 0;
-  }
-
-  .nn-page-header__art {
-    display: none;
-  }
-
-  .nn-title-flourish {
-    width: 64px;
-  }
 }
 
 /* ---------- Placeholder marker ----------
@@ -888,57 +918,123 @@ body:has(.nn-theme) > app-root {
   position: relative;
 }
 
-/* ---------- Admin page header ----------
-   Compass, breadcrumb and title on the left, a gold divider centred on the page:
-   <header class="nn-admin-header">
-     <span class="nn-admin-header__compass" aria-hidden="true"></span>
-     <div class="nn-admin-header__heading">
-       <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">…</nav>
-       <h1 class="nn-admin-header__title">…</h1>
+/* ---------- Page ----------
+   Every routed page reaches over the shell's side padding and adds it back inside,
+   so page decoration is clipped at the edge of the main area instead of making the
+   page scroll sideways. Fixed things (popups, menus, Friends' bookshelves) aren't
+   clipped. Keep in step with .nn-shell__main's padding in app.component.css. */
+.nn-shell__main > * {
+  display: block;
+  margin-inline: calc(-1 * var(--nn-space-6));
+  padding-inline: var(--nn-space-6);
+  overflow-x: clip;
+}
+
+@media (max-width: 991px) {
+  .nn-shell__main > * {
+    margin-inline: calc(-1 * var(--nn-space-4));
+    padding-inline: var(--nn-space-4);
+  }
+}
+
+/* The wrapper of every logged-in page: centred, as wide as the others, with the same
+   space above the header. nn-page--narrow is for pages that are one list of rows. */
+.nn-page {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--nn-space-2) var(--nn-space-4) 0;
+}
+
+.nn-page--narrow {
+  max-width: calc(760px + 2 * var(--nn-space-4));
+}
+
+/* ---------- Page header ----------
+   Breadcrumb and title on the left with the compass beside the title, a gold divider
+   centred on the page:
+   <header class="nn-page-header">
+     <div class="nn-page-header__heading">
+       <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">…</nav>
+       <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>…</h1>
      </div>
-     <span class="nn-admin-header__divider" aria-hidden="true"></span>
+     <span class="nn-page-header__divider" aria-hidden="true"></span>
    </header> */
-.nn-admin-header {
+/* 16px to what follows. A page that is a flex column with a gap sets --nn-page-gap to
+   that gap, so the header still ends up 16px above the next element. */
+.nn-page-header {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--nn-space-3);
+  margin-bottom: calc(var(--nn-space-4) - var(--nn-page-gap, 0px));
 }
 
-.nn-admin-header__heading {
+/* The left padding is the compass's room */
+.nn-page-header__heading {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding-left: calc(46px + var(--nn-space-3));
 }
 
-.nn-admin-header__compass {
-  flex: 0 0 auto;
+/* Centred on the title line and out of the flow, so it adds no height */
+.nn-page-header__compass {
+  position: absolute;
+  right: 100%;
+  top: 50%;
   width: 46px;
   aspect-ratio: 1;
+  margin-right: var(--nn-space-3);
+  transform: translateY(-50%);
   background: url('/assets/images/web-icons-1/compass-star.png') no-repeat center / contain;
 }
 
-.nn-admin-header__breadcrumb {
+.nn-page-header__breadcrumb {
   font-size: 0.7rem;
 }
 
-.nn-admin-header__breadcrumb a {
+.nn-page-header__breadcrumb a {
   color: inherit;
   text-decoration: none;
 }
 
-.nn-admin-header__breadcrumb a:hover {
+.nn-page-header__breadcrumb a:hover {
   text-decoration: underline;
 }
 
-.nn-admin-header__title {
+.nn-page-header__title {
+  position: relative; /* the compass is placed against the title */
   font-size: 1.6rem;
   margin: 0;
 }
 
+
+/* Something to the right of the title: a button (Add e-book, Mark all as read) or a
+   search field (Friends). On phones it gets its own row instead of squeezing the title. */
+.nn-page-header__action {
+  margin-left: auto;
+}
+
+/* A button's label stays on one line */
+.nn-btn.nn-page-header__action {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .nn-page-header {
+    flex-wrap: wrap;
+  }
+
+  .nn-page-header__action {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
 /* The small ornament in the middle, with lines fading out on both sides.
    The gap between the two lines leaves room for the ornament. */
-.nn-admin-header__divider {
+.nn-page-header__divider {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -952,22 +1048,81 @@ body:has(.nn-theme) > app-root {
   pointer-events: none;
 }
 
-.nn-admin-header__divider::before,
-.nn-admin-header__divider::after {
+.nn-page-header__divider::before,
+.nn-page-header__divider::after {
   content: '';
   flex: 1 1 auto;
   height: 1px;
   background: linear-gradient(to right, transparent, var(--nn-gold));
 }
 
-.nn-admin-header__divider::after {
+.nn-page-header__divider::after {
   background: linear-gradient(to left, transparent, var(--nn-gold));
 }
 
 /* The divider would run into the title on narrower screens */
 @media (max-width: 1099px) {
-  .nn-admin-header__divider {
+  .nn-page-header__divider {
     display: none;
+  }
+}
+
+/* ---------- Page header with tabs ----------
+   A section whose pages are tabs on its card (My books, Settings): the tabs (layout/page-tabs)
+   share the header's row, standing on the card's top edge, with the divider's small ornament
+   in the middle instead of the divider:
+   <header class="nn-page-header nn-page-header--tabs"> …heading…
+     <span class="nn-page-header__ornament" aria-hidden="true"></span>
+     <app-page-tabs class="nn-page-header__tabs" … /></header>
+   The title block ends 16px above the card like on every page; the tabs reach down over
+   that gap. Below 1300px the tabs are only icons, so they still fit beside the title. */
+.nn-page-header--tabs {
+  align-items: flex-end;
+}
+
+/* The middle of the Library's divider (its small ornament, no lines), centred on the
+   page (over the card's top star), level with the tabs' middle */
+.nn-page-header__ornament {
+  position: absolute;
+  left: 50%;
+  bottom: calc(9px - var(--nn-space-4)); /* the tabs reach 16px below the header */
+  width: 76px;
+  height: 24px;
+  transform: translateX(-50%);
+  background: url('/assets/images/login-page/divider-small.png') no-repeat center / contain;
+  pointer-events: none;
+}
+
+/* At the card's right end, a little in from its rounded corner; above the card, so the
+   tabs' bottom edge sits on its outer line */
+.nn-page-header__tabs {
+  display: flex;
+  justify-content: flex-end;
+  margin-left: auto;
+  min-width: 0;
+  padding-right: 12px;
+  margin-bottom: calc(-1 * var(--nn-space-4)); /* over the header's gap, onto the card */
+  position: relative;
+  z-index: 1;
+}
+
+/* Narrow: the ornament would touch the title (measured: below about 750px) */
+@media (max-width: 759px) {
+  .nn-page-header__ornament {
+    display: none;
+  }
+}
+
+/* Phones: no room beside the title: the tabs go under it, sharing the card's width with
+   the same small margin on both sides */
+@media (max-width: 640px) {
+  .nn-page-header--tabs {
+    flex-wrap: wrap;
+  }
+
+  .nn-page-header__tabs {
+    flex-basis: 100%;
+    padding-left: 12px;
   }
 }
 
@@ -976,7 +1131,7 @@ body:has(.nn-theme) > app-root {
    <h2 class="nn-section-title"><i class="bi bi-book" aria-hidden="true"></i>Book details
      <span class="nn-section-title__rule" aria-hidden="true"></span></h2> */
 .nn-section-title {
-  font-size: 1.25rem;
+  font-size: var(--nn-section-title-size);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -985,7 +1140,7 @@ body:has(.nn-theme) > app-root {
 
 .nn-section-title > .bi {
   color: var(--nn-gold-ink);
-  font-size: 1.35rem;
+  font-size: var(--nn-section-icon-size);
 }
 
 .nn-section-title__rule {
@@ -994,6 +1149,13 @@ body:has(.nn-theme) > app-root {
   height: 1px;
   margin-left: 14px;
   background-color: var(--nn-gold-soft);
+}
+
+/* A count after the title, e.g. "Books (123)" */
+.nn-section-title__count {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--nn-ink-muted);
 }
 
 .nn-section-title__rule::before {
@@ -1006,6 +1168,42 @@ body:has(.nn-theme) > app-root {
   border: 1px solid var(--nn-gold);
   background-color: var(--nn-gold-soft);
   transform: translateY(-50%) rotate(45deg);
+}
+
+/* ---------- Section head ----------
+   A section title with something on its right: a link, a sort control, a pager.
+   The title takes the free space, so its rule runs up to the action; on phones the
+   rule makes way, and an action that doesn't fit goes to its own row.
+   <div class="nn-section-head">
+     <h2 class="nn-section-title"><i class="bi bi-journals" aria-hidden="true"></i>Books
+       <span class="nn-section-title__count">(123)</span>
+       <span class="nn-section-title__rule" aria-hidden="true"></span></h2>
+     <div class="nn-section-head__action">…</div>
+   </div> */
+.nn-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nn-space-3) var(--nn-space-4);
+}
+
+.nn-section-head > .nn-section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nn-section-head__action {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .nn-section-head .nn-section-title__rule {
+    display: none;
+  }
 }
 
 /* ---------- Nav bar frame ----------
@@ -1121,6 +1319,218 @@ body:has(.nn-theme) > app-root {
   }
 }
 
+/* ---------- Messages ----------
+   nn-alert: a red box for something that went wrong, e.g. the API's answer to an action:
+     <p class="nn-alert" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> …</p>
+   nn-form-error: a form's message, with its icon (log in, register, settings)
+   nn-field-error: a short line under one field */
+.nn-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--nn-alert-border);
+  border-radius: var(--nn-radius-sm);
+  background-color: var(--nn-alert-bg);
+  color: var(--nn-accent);
+  text-align: left;
+}
+
+.nn-form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nn-space-2);
+  margin: 0;
+  color: var(--nn-accent);
+}
+
+/* Starts in line with the text inside the field above it (nn-input: 1px border + 14px) */
+.nn-field-error {
+  padding-left: 15px;
+  color: var(--nn-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* ---------- Password rules ----------
+   A small card under a new-password field while typing, floating over what's below
+   so nothing jumps. Each rule ticks off (is-met) when it's met. The field's wrapper
+   needs position: relative. Used by Reset password and Settings. */
+.nn-rules {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  min-width: 240px;
+  padding: 10px 14px;
+  background-color: var(--nn-surface);
+  border: 1px solid var(--nn-gold-soft);
+  border-radius: var(--nn-radius);
+  box-shadow: var(--nn-shadow-raised);
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+}
+
+.nn-rules.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.nn-rules__title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--nn-ink);
+}
+
+.nn-rules ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nn-rules li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nn-rules li.is-met {
+  color: var(--nn-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nn-rules {
+    transition: none;
+  }
+}
+
+/* ---------- Menu ----------
+   A short list of actions or choices on a panel: <div class="nn-menu nn-panel">.
+   The ⋯ / ⋮ menus on rows and cards are popovers (add popover and [nnMenu],
+   see layout/menu/menu.directive.ts); Sort in the filter bar places its own.
+   Links and buttons in it look the same. */
+.nn-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+}
+
+/* In the top layer; nnMenu sets top/bottom and right. inset and margin undo the
+   browser's default centring. Hidden while closed, which display: flex would undo. */
+.nn-menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+}
+
+.nn-menu[popover]:not(:popover-open) {
+  display: none;
+}
+
+.nn-menu button,
+.nn-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--nn-radius-sm);
+  background: none;
+  color: var(--nn-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nn-menu a {
+  text-decoration: none;
+}
+
+.nn-menu a:hover,
+.nn-menu button:hover:not(:disabled) {
+  background-color: var(--nn-surface-hover);
+}
+
+.nn-menu button:disabled {
+  color: var(--nn-ink-faint);
+  cursor: not-allowed;
+}
+
+.nn-menu .is-danger:not(:disabled) {
+  color: var(--nn-accent);
+}
+
+/* ---------- Tooltip ----------
+   Any element with data-tip shows that text in a small pill above it, on hover
+   and keyboard focus. The element needs position: relative. Used by the round
+   add button and the book dialog's icon buttons. */
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: var(--nn-radius-pill);
+  background-color: var(--nn-ink-strong);
+  color: var(--nn-surface);
+  font-family: var(--nn-font-body);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 2px);
+  transition: opacity 0.12s, transform 0.12s;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Pointer ----------
+   A small arrow on the top edge of a floating card, pointing up at what opened it
+   (Settings' picture menu and password rules). The card must be positioned; set
+   --nn-pointer-left to move the arrow (default 20px from the left). */
+.nn-pointer::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--nn-pointer-left, 20px);
+  width: 10px;
+  height: 10px;
+  background-color: var(--nn-surface);
+  border-left: 1px solid var(--nn-gold-soft);
+  border-top: 1px solid var(--nn-gold-soft);
+  transform: rotate(45deg);
+}
+
+/* ---------- Avatar ----------
+   A person's round picture: <img class="nn-avatar" [src]="…" alt="">.
+   48px; nn-avatar--small is 32px. A page can set its own size or border. */
+.nn-avatar {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--nn-border-strong);
+}
+
+.nn-avatar--small {
+  width: 32px;
+  height: 32px;
+}
+
 /* ---------- Page state ----------
    A list page's loading, empty and error message, with its button under it:
    <p class="nn-page-state" aria-busy="true">Loading your books…</p>
@@ -1139,31 +1549,71 @@ body:has(.nn-theme) > app-root {
 }
 
 /* ---------- Counters ----------
-   The row of numbers at the top of a My books page (Owned books, Loans). One
-   equal column per counter; icon on the left, number above its label:
+   The row of numbers at the top of a list (the My books pages, Manage books, Friends).
+   One equal column per counter; icon on the left, label above its number (the markup
+   order doesn't matter, the grid places them):
    <ul class="nn-stats" aria-label="…">
      <li class="nn-stat nn-stat--lead"><i class="bi … nn-stat__icon" aria-hidden="true"></i>
        <span class="nn-stat__number">12</span> <span class="nn-stat__label">Owned books</span></li>
    A counter that filters the list is a button inside the li, pressed while its
    filter is on (Loans: Due soon, Overdue):
-     <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li> */
+     <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li>
+   Extras:
+   - nn-stat--waiting: an amber icon, something waits for me (a request to answer)
+   - nn-stat--wordy: no number, the label fills both rows (History)
+   - a bar under the number, e.g. used of a limit:
+     <span class="nn-stat__bar" aria-hidden="true"><span class="nn-stat__bar-fill" [style.width.%]="…"></span></span>
+   - nn-stats__end on an li: takes only its width (the round add button); nn-stats--wrap
+     on the ul: two per row below 992px
+   - a short label on phones: nn-stat__label-full + nn-stat__label-short inside the
+     label (aria-hidden on the short one); screen readers get the full one */
 .nn-stats {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: flex;
   gap: var(--nn-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The counters share the width equally */
+.nn-stats > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* An item at the end that takes only what it needs (e.g. the round add button) */
+.nn-stats > .nn-stats__end {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+/* Many or long counters (Friends): two per row below 992px, the end item on its own row */
+@media (max-width: 991px) {
+  .nn-stats--wrap {
+    flex-wrap: wrap;
+  }
+
+  .nn-stats--wrap > * {
+    flex-basis: calc(50% - var(--nn-space-3) / 2);
+  }
+
+  .nn-stats--wrap > .nn-stats__end {
+    flex-basis: 100%;
+  }
+}
+
 .nn-stat {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'icon label'
+    'icon number';
+  column-gap: var(--nn-space-3);
+  row-gap: 2px;
   align-items: center;
-  padding: 14px 18px;
+  align-content: center;
+  padding: 12px 16px;
   border: 1px solid var(--nn-border);
   border-radius: var(--nn-radius-sm);
   background-color: var(--nn-field);
@@ -1194,44 +1644,87 @@ button.nn-stat[aria-pressed='true'] {
 }
 
 .nn-stat__icon {
-  grid-row: 1 / span 2;
+  grid-area: icon;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background-color: var(--nn-surface-sunken);
   color: var(--nn-gold-ink);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .nn-stat--lead .nn-stat__icon {
   background-color: var(--nn-field);
 }
 
-.nn-stat__number {
-  font-family: var(--nn-font-display);
-  font-size: 1.6rem;
+/* Something waits for me: amber, the theme's waiting colour */
+.nn-stat--waiting .nn-stat__icon {
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
+}
+
+.nn-stat__label {
+  grid-area: label;
+  min-width: 0;
+  font-size: 0.9rem;
+  color: var(--nn-ink);
+}
+
+/* A counter with no number (History, the Reading list's Soon cards): the word fills
+   both rows, centred beside the icon, bold where the number would be */
+.nn-stat--wordy .nn-stat__label {
+  grid-row: 1 / span 2;
   font-weight: 600;
-  line-height: 1.1;
+  color: var(--nn-ink-strong);
+}
+
+.nn-stat__label-short {
+  display: none;
+}
+
+.nn-stat__number {
+  grid-area: number;
+  font-family: var(--nn-font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
   color: var(--nn-ink-strong);
   /* The display font's old-style figures make 1 and 0 look like "I" and "O" */
   font-variant-numeric: lining-nums;
 }
 
-.nn-stat__label {
-  font-size: 0.9rem;
-  color: var(--nn-ink);
+/* The bar: its own row under the icon and the text */
+.nn-stat__bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  margin-top: var(--nn-space-2);
+  border-radius: var(--nn-radius-pill);
+  background-color: color-mix(in srgb, var(--nn-gold-soft) 55%, transparent);
+  overflow: hidden;
 }
 
-/* Phones: three narrow counters still fit side by side: number over label, no icon */
+.nn-stat__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--nn-primary);
+}
+
+/* Phones: three narrow counters still fit side by side: label over number, no icon */
 @media (max-width: 640px) {
   .nn-stats {
     gap: var(--nn-space-2);
   }
 
   .nn-stat {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'label'
+      'number';
     padding: 10px 12px;
   }
 
@@ -1240,11 +1733,28 @@ button.nn-stat[aria-pressed='true'] {
   }
 
   .nn-stat__number {
-    font-size: 1.35rem;
+    font-size: 1.1rem;
   }
 
   .nn-stat__label {
     font-size: 0.8rem;
+  }
+
+  .nn-stat__label-short {
+    display: inline;
+  }
+
+  /* Hidden on screen, still read out (same as Bootstrap's .visually-hidden) */
+  .nn-stat__label-full {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
 }
 
@@ -1256,7 +1766,7 @@ button.nn-stat[aria-pressed='true'] {
      <p class="nn-dialog__context">Lent to Anna since 1 Nov 2026.</p>
      <label class="nn-dialog__field"><span class="nn-field-label">Returned on</span> <input class="nn-input" …>
        <span class="nn-dialog__hint is-error">Pick a day between …</span></label></div>
-   <p class="nn-dialog__alert" role="alert"><i class="bi bi-exclamation-circle"></i> The API's message</p> */
+   <p class="nn-alert" role="alert"><i class="bi bi-exclamation-circle"></i> The API's message</p> */
 .nn-dialog__fields {
   display: flex;
   flex-direction: column;
@@ -1289,21 +1799,6 @@ button.nn-stat[aria-pressed='true'] {
   color: var(--nn-accent);
 }
 
-/* Same look as the alert on Manage books */
-.nn-dialog__alert {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  width: 100%;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid #d99a93;
-  border-radius: var(--nn-radius-sm);
-  background-color: #f8e4e1;
-  color: var(--nn-accent);
-  text-align: left;
-}
-
 /* ---------- Filter panel ----------
    The framed card of filters: the Library's "Refine your search" and the My books
    pages' "Filter" (#85 10c). Only its look: each page places it (position, width).
@@ -1326,6 +1821,7 @@ button.nn-stat[aria-pressed='true'] {
      <div class="nn-divider">…</div>
      <button class="nn-btn nn-btn--primary nn-btn--block nn-filter-panel__apply">…</button></div></aside> */
 .nn-filter-panel {
+  padding: 0; /* the body has the frame padding (nn-filter-panel__body) */
   display: flex;
   flex-direction: column;
   color: var(--nn-ink);
@@ -1373,9 +1869,9 @@ button.nn-stat[aria-pressed='true'] {
   padding: 0 var(--nn-space-2);
 }
 
+/* The title is nn-section-title; it fills the row so its rule reaches Reset */
 .nn-filter-panel__heading h2 {
   flex: 1;
-  font-size: 1.65rem;
 }
 
 .nn-filter-panel__reset {
@@ -1476,7 +1972,7 @@ button.nn-stat[aria-pressed='true'] {
 }
 
 .nn-filter-panel__label {
-  font: 600 1.25rem var(--nn-font-display);
+  font: 600 1.05rem var(--nn-font-display);
   color: var(--nn-ink-strong);
 }
 
@@ -1547,8 +2043,12 @@ button.nn-stat[aria-pressed='true'] {
      <div class="nn-table-wrap"><table class="nn-table"> … <tr class="nn-table__row">
      <td><div class="nn-table__book"><img class="nn-cover nn-table__cover"> <div>
        <div class="nn-table__title"> <div class="nn-table__author"> …
+   In other cells: nn-table__detail (grey line under the text) and
+   nn-table__actions (the row's buttons, at the right).
    On phones each nn-table__row becomes a small card: two columns, the first cell
-   (the book) across the top. Each page places its other cells itself. */
+   (the book) across the top. Each page places its other cells itself, or puts
+   nn-table__cell-status and nn-table__cell-actions on two cells: status under the
+   book, buttons beside it. */
 
 /* position: relative keeps absolutely positioned children (e.g. the
    visually-hidden "Actions" header) inside the scroll area; without it they
@@ -1599,6 +2099,57 @@ button.nn-stat[aria-pressed='true'] {
   color: var(--nn-ink);
 }
 
+/* A small grey line under a cell's main text (a status's date, a due date);
+   is-overdue makes it red */
+.nn-table__detail {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+  margin-top: 3px;
+}
+
+.nn-table__detail.is-overdue {
+  color: var(--nn-accent);
+}
+
+/* A row's buttons, side by side at the right */
+.nn-table__actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Optional: the row's actions as buttons on wide screens and in a ⋮ menu on phones
+   (My loans, My requests). The page renders the same actions in both:
+     <div class="nn-table__buttons">…nn-btn buttons…</div>
+     <div class="nn-table__menu"><button ⋮> <div class="nn-menu nn-panel" popover>…</div></div> */
+.nn-table__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--nn-space-2);
+}
+
+.nn-table__buttons .nn-btn {
+  white-space: nowrap;
+}
+
+.nn-table__menu {
+  display: none;
+  justify-content: flex-end;
+}
+
+/* Optional: a small cell such as an owner or a date; on phones it gets its own
+   grey line. nn-table__cell-date also keeps a date on one line. */
+.nn-table__cell-date {
+  white-space: nowrap;
+}
+
+/* The column header says it on wide screens; on a phone the line needs the word
+   ("Due 3 Dec"): <span class="nn-table__label">Due </span> */
+.nn-table__label {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .nn-table,
   .nn-table tbody,
@@ -1631,6 +2182,71 @@ button.nn-stat[aria-pressed='true'] {
   .nn-table__row td:first-child {
     grid-column: 1 / -1;
   }
+
+  /* Optional: the status cell under the book on the left, the buttons beside it on
+     the right (Manage books, My owned books) */
+  .nn-table__cell-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .nn-table__cell-actions {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  /* No actions on this row: no empty gap in the card */
+  .nn-table__cell-actions:empty {
+    display: none;
+  }
+
+  .nn-table__buttons {
+    display: none;
+  }
+
+  .nn-table__menu {
+    display: flex;
+  }
+
+  /* With owner and date lines (My loans, My requests): the buttons on the card's
+     last line, at the right, instead of beside the status */
+  .nn-table__cell-actions--last {
+    grid-row: auto;
+    align-self: end;
+  }
+
+  /* The button is taller than a line: the cell itself takes no height, and the
+     button grows upward from the last line's bottom into the empty right column,
+     so it doesn't stretch the last line or reach below it */
+  .nn-table td.nn-table__cell-actions--last:not(:empty) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 0;
+  }
+
+  .nn-table__cell-actions--last > * {
+    flex-shrink: 0;
+  }
+
+  /* Owners and dates: each on its own grey line under the status, in the left
+     column, so an nn-table__cell-actions--last can sit beside the last one */
+  .nn-table__cell-meta,
+  .nn-table__cell-date {
+    grid-column: 1;
+    font-size: 0.85rem;
+    color: var(--nn-ink-muted);
+  }
+
+  .nn-table__label {
+    display: inline;
+  }
+
+  /* A cell the card doesn't need, e.g. a friend the status line already names */
+  .nn-table td.nn-table__wide-only {
+    display: none;
+  }
 }
 
 /* ---------- Utilities ---------- */
@@ -1642,6 +2258,11 @@ button.nn-stat[aria-pressed='true'] {
   display: flex;
   flex-direction: column;
   gap: var(--nn-space-4);
+}
+
+/* 12px, like the parts of a framed panel (the Friends tabs' sections) */
+.nn-stack--tight {
+  gap: var(--nn-space-3);
 }
 
 .nn-row {

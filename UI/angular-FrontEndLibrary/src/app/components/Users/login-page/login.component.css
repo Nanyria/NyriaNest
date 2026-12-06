@@ -24,16 +24,6 @@
   font-size: 0.95rem;
 }
 
-.auth-form__forgot {
-  color: var(--nn-gold-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.auth-form__forgot:hover {
-  color: var(--nn-ink-strong);
-}
-
 /* Why the app logged the user out: information, not an error */
 .auth-form__notice {
   display: flex;
@@ -52,9 +42,3 @@
   margin-top: 2px;
 }
 
-.auth-form__error {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  color: var(--nn-accent);
-}

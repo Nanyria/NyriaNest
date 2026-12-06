@@ -10,8 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { BookReview, LibraryBook } from '../../../Models/interfaces';
-import { BookTypeEnums, LanguageDisplayNames, LanguageEnums } from '../../../Helpers/Enums/enum';
-import { BookTypeOptions, GenreOptions } from '../../../Helpers/Helper';
+import { BookTypeDisplayNames, BookTypeEnums, GenreDisplayNames, LanguageDisplayNames, LanguageEnums } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { formatMoment } from '../../../Helpers/loan-dates';
 
@@ -61,8 +60,8 @@ export class BookDetailsDialogComponent {
     const b = this.book();
     if (!b) return [];
     return [
-      GenreOptions.displayNames[b.genre],
-      BookTypeOptions.displayNames[b.bookType],
+      GenreDisplayNames[b.genre],
+      BookTypeDisplayNames[b.bookType],
       b.publicationYear ? String(b.publicationYear) : '',
       b.language !== LanguageEnums.Undefined ? LanguageDisplayNames[b.language] : '',
     ].filter(Boolean);

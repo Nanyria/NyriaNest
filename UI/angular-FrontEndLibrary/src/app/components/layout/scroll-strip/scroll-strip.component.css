@@ -53,7 +53,7 @@
   justify-content: center;
   border: 1px solid var(--nn-gold);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f6e3b5, #e2c48a);
+  background: var(--nn-knob);
   box-shadow: var(--nn-shadow);
   color: var(--nn-ink-strong);
   font-size: var(--strip-arrow-font, 1.1rem);

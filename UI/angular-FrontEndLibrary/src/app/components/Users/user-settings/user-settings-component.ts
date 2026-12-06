@@ -29,6 +29,7 @@ import { HasUnsavedChanges } from '../../../Services/unsaved-changes.guard';
 import { PASSWORD_RULES, passwordRulesValidator } from '../../../Helpers/password-rules';
 import { PictureError, prepareProfilePicture } from '../../../Helpers/profile-picture';
 import { DEFAULT_PROFILE_PICTURE, PROFILE_PICTURES } from '../../../Helpers/profile-pictures';
+import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type Card = 'profile' | 'email' | 'password';
@@ -59,17 +60,18 @@ const DEFAULT_PICTURE = DEFAULT_PROFILE_PICTURE;
   templateUrl: './user-settings-component.html',
   styleUrls: ['./user-settings-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, RouterModule, NgTemplateOutlet, PageTabsComponent],
 })
 export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
   readonly passwordRules = PASSWORD_RULES;
   readonly bioMaxLength = BIO_MAX_LENGTH;
 
-  // Two pages on wider screens, /settings/profile and /settings/security, with links
-  // between them under the header. Phones show both on one page. Delete account is on Security.
-  readonly sections: { id: SectionId; label: string; icon: string }[] = [
-    { id: 'profile', label: 'Profile', icon: 'person' },
-    { id: 'security', label: 'Security', icon: 'shield-lock' },
+  // Two pages on wider screens, /settings/profile and /settings/security, as tabs (the
+  // shared page tabs) on the card's top edge. Phones show both on one page. Delete account
+  // is on Security.
+  readonly tabs: PageTab[] = [
+    { label: 'Profile', icon: 'bi-person', route: '/settings/profile' },
+    { label: 'Security', icon: 'bi-shield-lock', route: '/settings/security' },
   ];
   activeSection: SectionId = 'profile';
   private readonly destroyRef = inject(DestroyRef);

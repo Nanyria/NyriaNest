@@ -49,11 +49,11 @@
   </div>
 
   <div class="auth-form__options">
-    <a class="auth-form__forgot" routerLink="/forgot-password">Forgot password?</a>
+    <a class="nn-text-link" routerLink="/forgot-password">Forgot password?</a>
   </div>
 
   @if (errorMessage) {
-    <p class="auth-form__error" role="alert">
+    <p class="nn-form-error" role="alert">
       <i class="bi bi-exclamation-circle"></i>{{ errorMessage }}
     </p>
   }

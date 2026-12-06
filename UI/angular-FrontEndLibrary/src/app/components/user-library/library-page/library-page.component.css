@@ -1,38 +1,7 @@
-/* Reaches over the shell's side padding (and adds it back inside), so page
-   decoration is clipped at the edge of the main area instead of making the page
-   scroll sideways, as on the admin pages. The filter panel and the book popup
-   are fixed to the window, so the clipping doesn't reach them. */
-:host {
-  display: block;
-  margin-inline: calc(-1 * var(--nn-space-6));
-  padding-inline: var(--nn-space-6);
-  overflow-x: clip;
-}
-
-@media (max-width: 991px) {
-  :host {
-    margin-inline: calc(-1 * var(--nn-space-4));
-    padding-inline: var(--nn-space-4);
-  }
-}
-
-/* Same width and side padding as Add book and Manage books, so the cards line up */
-.library {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: var(--nn-space-2) var(--nn-space-4) 0;
-}
-
-.library__header {
-  margin-bottom: var(--nn-space-3);
-}
-
 /* ---------- Sections: the theme's framed panels (nn-panel--framed) ---------- */
 .library__section {
-  --panel-padding: 32px; /* clears the frame corners */
   /* Scroll arrows centred on the panel's side edges */
-  --strip-arrow-offset: calc(-1 * var(--panel-padding) - 21px);
-  padding: 22px var(--panel-padding) 26px;
+  --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x) - 21px);
 }
 
 .library__section + .library__section {
@@ -44,59 +13,25 @@
   position: relative;
 }
 
-/* Icon, title, rule and action on one line; the subtitle under the title.
-   The title block is flattened (display: contents) so its title and subtitle
-   take part in the grid. */
-.library__section .nn-section-header {
-  display: grid;
-  grid-template-columns: auto auto 1fr auto;
-  align-items: center;
-  gap: 0 var(--nn-space-3); /* no gap between the title and subtitle rows */
-  margin-bottom: var(--nn-space-3);
-}
 
-.library__section .nn-section-header > div {
-  display: contents;
-}
-
-/* Overhangs its row, so the row is only as tall as the title and the
-   subtitle sits right under it */
-.library__section .nn-section-header > .library__section-icon {
-  margin-block: -6px;
-}
-
+/* The theme's section icon colour, as on Manage books. Larger than the theme's icon
+   size for now: the genres' compass (an SVG of thin lines, no font size of its own)
+   needs the room, and the four sections keep one size. They overhang their row, so
+   the title's row doesn't grow. */
 .library__section-icon {
+  --library-icon-size: calc(var(--nn-section-icon-size) * 1.6);
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  color: var(--nn-gold);
-  font-size: 1.8rem;
+  width: var(--library-icon-size);
+  height: var(--library-icon-size);
+  margin-block: -6px;
+  color: var(--nn-gold-ink);
+  font-size: var(--library-icon-size);
   text-align: center;
-  line-height: 40px;
+  line-height: 1;
 }
 
-.library__section .nn-section-header__title {
-  margin: 0;
-  font-size: clamp(1.3rem, 1.8vw, 1.5rem);
-  line-height: 1.2;
-}
-
-.library__section .nn-section-header__subtitle {
-  grid-row: 2;
-  grid-column: 2 / -1;
-  font-size: 0.95rem;
-}
-
-/* The theme's title rule (gold diamond and line, as on Manage books), running
-   from the title to the action link */
-.library__rule {
-  align-self: center;
-  min-width: 24px;
-  margin-right: var(--nn-space-2);
-}
-
+/* "View all" and the like: a link-styled button */
 .library__action {
-  margin-left: auto;
   padding: 0;
   border: none;
   background: none;
@@ -167,7 +102,7 @@
   height: 100%;
   max-width: 84px;
   object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgba(42, 22, 14, 0.2));
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--nn-ink-strong) 20%, transparent));
 }
 
 .genre-card__label {
@@ -187,7 +122,6 @@
   align-items: center;
   gap: var(--nn-space-3);
   padding-bottom: var(--nn-space-4);
-  margin-bottom: var(--nn-space-4);
   border-bottom: 1px solid var(--nn-border);
 }
 
@@ -235,36 +169,6 @@
 }
 
 @media (max-width: 600px) {
-  .library__section {
-    --panel-padding: 20px;
-    padding-top: 18px;
-    padding-bottom: 22px;
-  }
-
-  .library__section-icon {
-    width: 34px;
-    height: 34px;
-    font-size: 1.5rem;
-    line-height: 34px;
-  }
-
-  .library__section .nn-section-header > .library__section-icon {
-    margin-block: -4px;
-  }
-
-  /* No room for the rule on phones: the action takes the free space and sits at the end */
-  .library__section .nn-section-header {
-    grid-template-columns: auto 1fr auto;
-  }
-
-  .library__rule {
-    display: none;
-  }
-
-  .library__section .nn-section-header__subtitle {
-    font-size: 0.9rem;
-  }
-
   .genre-card {
     width: 100px;
     height: 112px;

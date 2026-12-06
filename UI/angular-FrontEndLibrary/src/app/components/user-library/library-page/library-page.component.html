@@ -1,14 +1,13 @@
-<div class="library">
+<div class="nn-page">
   <!-- Same header as Add book and Manage books: compass, breadcrumb, title, centred divider -->
-  <header class="nn-admin-header library__header">
-    <span class="nn-admin-header__compass" aria-hidden="true"></span>
-    <div class="nn-admin-header__heading">
-      <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">
+  <header class="nn-page-header">
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
         <a routerLink="/home">Home</a> / Library
       </nav>
-      <h1 class="nn-admin-header__title">Library</h1>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Library</h1>
     </div>
-    <span class="nn-admin-header__divider" aria-hidden="true"></span>
+    <span class="nn-page-header__divider" aria-hidden="true"></span>
   </header>
 
   <ng-template #genreCard let-genre>
@@ -35,29 +34,26 @@
 
   <!-- Illustrated genre cards; the row scrolls sideways or expands to a grid -->
   <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="genres-title">
-    <header class="nn-section-header">
-      <svg class="library__section-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
+    <div class="nn-section-head">
+      <h2 id="genres-title" class="nn-section-title"><svg class="library__section-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
         <circle cx="32" cy="32" r="18" stroke-width="1" />
         <circle cx="32" cy="32" r="13" stroke-width="0.6" opacity="0.6" />
         <path d="M32 2 L36 28 L62 32 L36 36 L32 62 L28 36 L2 32 L28 28 Z" stroke-width="1.2" />
         <path d="M32 14 L34 30 L50 32 L34 34 L32 50 L30 34 L14 32 L30 30 Z" fill="currentColor" stroke="none" opacity="0.35" />
         <circle cx="32" cy="32" r="2.5" fill="currentColor" stroke="none" />
-      </svg>
-      <div>
-        <h2 id="genres-title" class="nn-section-header__title">Explore genres</h2>
-        <p class="nn-section-header__subtitle">Find your next adventure by genre.</p>
-      </div>
-      <span class="nn-section-title__rule library__rule" aria-hidden="true"></span>
+      </svg>Explore genres
+        <span class="nn-section-title__rule" aria-hidden="true"></span>
+      </h2>
       <button
         type="button"
-        class="nn-link library__action"
+        class="nn-link nn-section-head__action library__action"
         [attr.aria-expanded]="genresExpanded"
         (click)="genresExpanded = !genresExpanded"
       >
         {{ genresExpanded ? 'Show less' : 'View all' }}
         <i class="bi" [class.bi-arrow-right]="!genresExpanded" [class.bi-arrow-up]="genresExpanded"></i>
       </button>
-    </header>
+    </div>
 
     @if (genresExpanded) {
       <div class="genre-grid" role="group" aria-label="Filter by genre">
@@ -77,22 +73,19 @@
   @if (isResultsMode) {
     <!-- Results: every book matching the search and filters -->
     <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="results-title">
-      <header class="nn-section-header">
-        <i class="bi bi-search nn-section-header__icon library__section-icon"></i>
-        <div>
-          <h2 id="results-title" class="nn-section-header__title">{{ resultsTitle }}</h2>
+      <div class="nn-section-head">
+        <h2 id="results-title" class="nn-section-title">
+          <i class="bi bi-search library__section-icon" aria-hidden="true"></i>{{ resultsTitle }}
           @if (!loading) {
-            <p class="nn-section-header__subtitle">
-              {{ visibleBooks.length }} {{ visibleBooks.length === 1 ? 'book' : 'books' }}
-            </p>
+            <span class="nn-section-title__count">({{ visibleBooks.length }})</span>
           }
-        </div>
-        <span class="nn-section-title__rule library__rule" aria-hidden="true"></span>
-        <button type="button" class="nn-link library__action" (click)="clearFilters()">
+          <span class="nn-section-title__rule" aria-hidden="true"></span>
+        </h2>
+        <button type="button" class="nn-link nn-section-head__action library__action" (click)="clearFilters()">
           <i class="bi bi-arrow-left"></i>
           {{ activeFilters.length ? 'Clear filters' : 'Back to browse' }}
         </button>
-      </header>
+      </div>
 
       <div class="library__toolbar">
         <div class="library__active-filters">
@@ -181,17 +174,15 @@
   } @else {
     <!-- Browse: shelves that scroll sideways -->
     <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="arrivals-title">
-      <header class="nn-section-header">
-        <i class="bi bi-book-half nn-section-header__icon library__section-icon"></i>
-        <div>
-          <h2 id="arrivals-title" class="nn-section-header__title">New arrivals</h2>
-          <p class="nn-section-header__subtitle">Recently added to the library.</p>
-        </div>
-        <span class="nn-section-title__rule library__rule" aria-hidden="true"></span>
-        <button type="button" class="nn-link library__action" (click)="seeAll('newest')">
+      <div class="nn-section-head">
+        <h2 id="arrivals-title" class="nn-section-title">
+          <i class="bi bi-book-half library__section-icon" aria-hidden="true"></i>New arrivals
+          <span class="nn-section-title__rule" aria-hidden="true"></span>
+        </h2>
+        <button type="button" class="nn-link nn-section-head__action library__action" (click)="seeAll('newest')">
           See all <i class="bi bi-arrow-right"></i>
         </button>
-      </header>
+      </div>
       <app-scroll-strip label="New arrivals">
         <app-book-cover-list
           [books]="newArrivalBooks"
@@ -205,17 +196,15 @@
     </section>
 
     <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="popular-title">
-      <header class="nn-section-header">
-        <i class="bi bi-stars nn-section-header__icon library__section-icon"></i>
-        <div>
-          <h2 id="popular-title" class="nn-section-header__title">Reader favorites</h2>
-          <p class="nn-section-header__subtitle">Titles with the most reviews from readers.</p>
-        </div>
-        <span class="nn-section-title__rule library__rule" aria-hidden="true"></span>
-        <button type="button" class="nn-link library__action" (click)="seeAll('popular')">
+      <div class="nn-section-head">
+        <h2 id="popular-title" class="nn-section-title">
+          <i class="bi bi-stars library__section-icon" aria-hidden="true"></i>Reader favorites
+          <span class="nn-section-title__rule" aria-hidden="true"></span>
+        </h2>
+        <button type="button" class="nn-link nn-section-head__action library__action" (click)="seeAll('popular')">
           See all <i class="bi bi-arrow-right"></i>
         </button>
-      </header>
+      </div>
       <app-scroll-strip label="Reader favorites">
         <app-book-cover-list
           [books]="popularBooks"

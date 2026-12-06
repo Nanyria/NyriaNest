@@ -29,7 +29,7 @@
     </li>
     <!-- No number: it opens the list, it doesn't count anything that needs attention -->
     <li>
-      <button type="button" class="nn-stat ml-stat--history" [attr.aria-pressed]="inHistory" (click)="showHistory()">
+      <button type="button" class="nn-stat nn-stat--wordy" [attr.aria-pressed]="inHistory" (click)="showHistory()">
         <i class="bi bi-clock-history nn-stat__icon" aria-hidden="true"></i>
         <span class="nn-stat__label">History</span>
       </button>
@@ -89,14 +89,14 @@
                     </div>
                   </div>
                 </td>
-                <td class="ml-cell-owner">
-                  <span class="ml-date-label">Owner </span>{{ l.ownerUserName ?? 'Shared library' }}
+                <td class="nn-table__cell-meta">
+                  <span class="nn-table__label">Owner </span>{{ l.ownerUserName ?? 'Shared library' }}
                 </td>
-                <td class="ml-cell-date">
-                  <span class="ml-date-label">Lent </span>{{ formatMoment(l.lentOn) }}
+                <td class="nn-table__cell-date">
+                  <span class="nn-table__label">Lent </span>{{ formatMoment(l.lentOn) }}
                 </td>
-                <td class="ml-cell-date">
-                  <span class="ml-date-label">Returned </span>{{ formatMoment(l.returnedOn) }}
+                <td class="nn-table__cell-date">
+                  <span class="nn-table__label">Returned </span>{{ formatMoment(l.returnedOn) }}
                 </td>
               </tr>
             }
@@ -165,14 +165,14 @@
                   </div>
                 </div>
               </td>
-              <td class="ml-cell-status">
+              <td class="nn-table__cell-status">
                 <span class="nn-tag" [class]="t.cls">{{ t.text }}</span>
                 @if (detail(l); as d) {
-                  <div class="ml-detail">{{ d }}</div>
+                  <div class="nn-table__detail">{{ d }}</div>
                 }
                 <!-- An open extension request (#149): waiting for the owner -->
                 @if (l.requestedDueDate && canRequestExtension(l)) {
-                  <div class="ml-detail">
+                  <div class="nn-table__detail">
                     You requested an extension until {{ formatDay(l.requestedDueDate) }}
                     <button
                       type="button"
@@ -183,37 +183,33 @@
                   </div>
                 }
               </td>
-              <td class="ml-cell-date">
-                <span class="ml-date-label">Lent </span>{{ formatDay(l.checkOutDate) }}
+              <td class="nn-table__cell-date">
+                <span class="nn-table__label">Lent </span>{{ formatDay(l.checkOutDate) }}
               </td>
-              <td class="ml-cell-date">
-                <span class="ml-date-label">Due </span>{{ formatDay(l.returnDate) }}
+              <td class="nn-table__cell-date">
+                <span class="nn-table__label">Due </span>{{ formatDay(l.returnDate) }}
               </td>
               <!-- Only a physical book is handed back (the shared library's e-books aren't) -->
-              <td class="ml-cell-actions">
-                @if (canRequestExtension(l) && !l.requestedDueDate) {
-                  <button
-                    type="button"
-                    class="nn-btn nn-btn--outline"
-                    [attr.aria-label]="'Request extension: ' + l.book.title"
-                    (click)="extending.set(l)"
-                  >
-                    <i class="bi bi-calendar-plus" aria-hidden="true"></i> Request extension
-                  </button>
-                }
-                @if (isPhysical(l.book.bookType)) {
-                  <button
-                    type="button"
-                    class="nn-btn nn-btn--outline"
-                    [attr.aria-label]="(l.reportedReturnedDate ? 'Change the return date for ' : 'Report returned: ') + l.book.title"
-                    (click)="reporting.set(l)"
-                  >
-                    @if (l.reportedReturnedDate) {
-                      <i class="bi bi-calendar-event" aria-hidden="true"></i> Change date
-                    } @else {
-                      <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Report returned
-                    }
-                  </button>
+              <!-- Buttons on wide screens, the same actions in a ⋮ menu on phones -->
+              <td class="nn-table__cell-actions nn-table__cell-actions--last">
+                @if ((canRequestExtension(l) && !l.requestedDueDate) || isPhysical(l.book.bookType)) {
+                  <div class="nn-table__buttons">
+                    <ng-container *ngTemplateOutlet="loanActions; context: { $implicit: l, inMenu: false }" />
+                  </div>
+                  <div class="nn-table__menu">
+                    <button
+                      #menuButton
+                      type="button"
+                      class="nn-btn nn-btn--outline nn-btn--icon"
+                      [attr.popovertarget]="'ml-menu-' + l.id"
+                      [attr.aria-label]="'Actions for ' + l.book.title"
+                    >
+                      <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    </button>
+                    <div class="nn-menu nn-panel" popover [id]="'ml-menu-' + l.id" [nnMenu]="menuButton">
+                      <ng-container *ngTemplateOutlet="loanActions; context: { $implicit: l, inMenu: true }" />
+                    </div>
+                  </div>
                 }
               </td>
             </tr>
@@ -225,6 +221,34 @@
 }
 
 }
+
+<!-- A loan's actions, as nn-btn buttons in the row or as items in its ⋮ menu -->
+<ng-template #loanActions let-l let-inMenu="inMenu">
+  @if (canRequestExtension(l) && !l.requestedDueDate) {
+    <button
+      type="button"
+      [class]="inMenu ? '' : 'nn-btn nn-btn--outline'"
+      [attr.aria-label]="'Request extension: ' + l.book.title"
+      (click)="extending.set(l)"
+    >
+      <i class="bi bi-calendar-plus" aria-hidden="true"></i> Request extension
+    </button>
+  }
+  @if (isPhysical(l.book.bookType)) {
+    <button
+      type="button"
+      [class]="inMenu ? '' : 'nn-btn nn-btn--outline'"
+      [attr.aria-label]="(isWaitingForOwner(l) ? 'Change the return date for ' : 'Report returned: ') + l.book.title"
+      (click)="reporting.set(l)"
+    >
+      @if (isWaitingForOwner(l)) {
+        <i class="bi bi-calendar-event" aria-hidden="true"></i> Change date
+      } @else {
+        <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Report returned
+      }
+    </button>
+  }
+</ng-template>
 
 @if (reporting(); as loan) {
   <app-report-return-dialog [loan]="loan" (closed)="onReportClosed($event)" />

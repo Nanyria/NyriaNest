@@ -7,8 +7,7 @@ import {
 } from '@angular/core';
 
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
-import { BookStatusEnum } from '../../../Helpers/Enums/enum';
-import { BookStatusOptions, GenreOptions } from '../../../Helpers/Helper';
+import { BookStatusDisplayNames, BookStatusEnum, GenreDisplayNames } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 
 // A card's status: the words, the theme's nn-tag--… colour and a Bootstrap icon
@@ -36,7 +35,7 @@ export class BookCoverListComponent {
   @Output() bookRowClicked = new EventEmitter<LibraryBook>();
   @Output() readListToggled = new EventEmitter<LibraryBook>();
 
-  genreOptions = GenreOptions;
+  readonly genreNames = GenreDisplayNames;
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 
@@ -53,11 +52,11 @@ export class BookCoverListComponent {
     if (book.isMine && book.bookStatus === BookStatusEnum.CheckedOut) return LENT_OUT;
     switch (book.bookStatus) {
       case BookStatusEnum.Reserved:
-        return { text: BookStatusOptions.displayNames[book.bookStatus], cls: 'nn-tag--reserved', icon: 'bi-hourglass-split' };
+        return { text: BookStatusDisplayNames[book.bookStatus], cls: 'nn-tag--reserved', icon: 'bi-hourglass-split' };
       case BookStatusEnum.CheckedOut:
-        return { text: BookStatusOptions.displayNames[book.bookStatus], cls: 'nn-tag--checked-out', icon: 'bi-box-arrow-up-right' };
+        return { text: BookStatusDisplayNames[book.bookStatus], cls: 'nn-tag--checked-out', icon: 'bi-box-arrow-up-right' };
       case BookStatusEnum.Overdue:
-        return { text: BookStatusOptions.displayNames[book.bookStatus], cls: 'nn-tag--overdue', icon: 'bi-exclamation-lg' };
+        return { text: BookStatusDisplayNames[book.bookStatus], cls: 'nn-tag--overdue', icon: 'bi-exclamation-lg' };
       default:
         return null;
     }

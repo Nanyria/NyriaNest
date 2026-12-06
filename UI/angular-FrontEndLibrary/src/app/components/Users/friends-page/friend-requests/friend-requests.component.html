@@ -1,0 +1,101 @@
+<!-- The theme's counters (nn-stats), as on the Friends tab and My books: All, Received (amber while any
+     wait for my answer) and Sent filter the requests (?view=); a pressed card again = All.
+     Beside them the round Add friend button, which opens the search for people. Then the requests, two per row like
+     the friend cards: received first, then the ones I sent. -->
+<section class="nn-stack nn-stack--tight" aria-labelledby="requests-h">
+  @let shown = shownRows;
+  @let c = counts();
+  @let v = view();
+  <h2 id="requests-h" class="nn-section-title">
+    <i class="bi bi-person-plus" aria-hidden="true"></i>Friend requests
+    <span class="nn-section-title__rule" aria-hidden="true"></span>
+  </h2>
+
+  <ul class="nn-stats" aria-label="Your friend requests at a glance">
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="v === null" (click)="showView(null)">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+        <span class="nn-stat__label">All requests</span>
+        <span class="nn-stat__number">{{ c.all }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [class.nn-stat--waiting]="c.received > 0" [attr.aria-pressed]="v === 'received'" (click)="showView('received')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-envelope-paper"></i></span>
+        <span class="nn-stat__label">Received</span>
+        <span class="nn-stat__number">{{ c.received }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="v === 'sent'" (click)="showView('sent')">
+        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-send"></i></span>
+        <span class="nn-stat__label">Sent</span>
+        <span class="nn-stat__number">{{ c.sent }}</span>
+      </button>
+    </li>
+    <li class="nn-stats__end">
+      <app-add-button label="Add friend" icon="/assets/images/friend-page/decorations/add-friend.svg" popup="dialog" (click)="adding = true" />
+    </li>
+  </ul>
+
+  @if (shown.length === 0) {
+    <p class="friends__empty">{{ emptyMessage }}</p>
+  } @else {
+    <ul class="friends__requests">
+      @for (row of shown; track row.item.id) {
+        @let request = row.item;
+        @if (row.received) {
+          <li class="friends__request friends__request--received">
+            <img
+              class="nn-avatar nn-avatar--small"
+              [src]="request.friendProfilePictureUrl || defaultPicture"
+              (error)="onAvatarError($event)"
+              alt=""
+            />
+            <span class="friends__request-text">
+              <strong>{{ request.friendUserName }}</strong>&nbsp;<span class="friends__waiting">wants to be your friend · {{ request.requestedAt | date: 'mediumDate' }}</span>
+            </span>
+            <div class="friends__request-actions">
+              <button
+                type="button"
+                class="nn-btn nn-btn--outline friends__request-btn"
+                [disabled]="busyRequest === request.id"
+                (click)="decline(request)"
+              >
+                Decline
+              </button>
+              <button
+                type="button"
+                class="nn-btn nn-btn--primary friends__request-btn"
+                [disabled]="busyRequest === request.id"
+                (click)="accept(request)"
+              >
+                Accept
+              </button>
+            </div>
+          </li>
+        } @else {
+          <li class="friends__request friends__request--sent">
+            <i class="bi bi-send friends__sent-icon" aria-hidden="true"></i>
+            <span class="friends__request-text">
+              <!-- &nbsp;: Angular drops the plain space between the two tags -->
+              You asked <strong>{{ request.friendUserName }}</strong>&nbsp;<span class="friends__waiting">· waiting for an answer</span>
+            </span>
+            <button
+              type="button"
+              class="friends__link-button"
+              [disabled]="busyRequest === request.id"
+              (click)="cancel(request)"
+            >
+              Cancel request
+            </button>
+          </li>
+        }
+      }
+    </ul>
+  }
+</section>
+
+@if (adding) {
+  <app-add-friend-dialog (closed)="adding = false" />
+}

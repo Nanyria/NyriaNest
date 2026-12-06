@@ -1,10 +1,13 @@
-<section class="more">
-  <header class="more__header">
-    <i class="bi bi-three-dots more__icon" aria-hidden="true"></i>
-    <div>
-      <h1 class="more__title">More</h1>
-      <p class="more__subtitle">Settings, tools and more.</p>
+<section class="nn-page nn-page--narrow">
+  <!-- Same header as the other pages -->
+  <header class="nn-page-header">
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/home">Home</a> / More
+      </nav>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>More</h1>
     </div>
+    <span class="nn-page-header__divider" aria-hidden="true"></span>
   </header>
 
   <ng-template #row let-item>

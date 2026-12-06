@@ -19,7 +19,7 @@ export const isNavGroup = (entry: NavEntry): entry is NavGroup =>
   'items' in entry;
 
 // The My books pages: the topbar's My books menu, and the tab row and header on those
-// pages (my-books-tabs, UserPageComponent), so the names are written once
+// pages (UserPageComponent with layout/page-tabs), so the names are written once
 export const MY_BOOKS_NAV: NavGroup = {
   id: 'my-books',
   label: 'My books',

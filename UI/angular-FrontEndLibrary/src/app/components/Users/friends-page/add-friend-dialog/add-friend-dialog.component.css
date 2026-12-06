@@ -1,0 +1,89 @@
+/* The card itself comes from confirm-dialog.component.css; a little wider for the results */
+.confirm.add-friend {
+  width: min(520px, calc(100vw - 2 * var(--nn-space-4)));
+}
+
+.add-friend__field {
+  width: 100%;
+}
+
+.add-friend__field .nn-input {
+  background-color: var(--nn-field);
+}
+
+.add-friend__status {
+  width: 100%;
+  text-align: left;
+}
+
+.add-friend__hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+}
+
+.add-friend__hint--error {
+  color: var(--nn-accent);
+}
+
+/* The suggestions: a list under the field, scrolls if many match */
+.add-friend__results {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  max-height: 300px;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.add-friend__result {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  padding: var(--nn-space-2) var(--nn-space-3);
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius-sm);
+}
+
+.add-friend__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.add-friend__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+  overflow-wrap: anywhere;
+}
+
+/* Right side of a result: "Friends", "Request sent", or a button */
+.add-friend__action {
+  flex-shrink: 0;
+}
+
+.add-friend__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+}
+
+.add-friend__state--friend {
+  color: var(--nn-gold-ink);
+  font-weight: 600;
+}
+
+.add-friend__btn {
+  padding: 4px 14px;
+  font-size: 0.85rem;
+}

@@ -1,86 +1,81 @@
-<div class="admin-table-container">
-  <div class="table-header-wrapper">
-    <div class="row table-header-row">
-      <div class="table-header-s">Användarnamn</div>
-      <div class="table-header-s">Förnamn</div>
-      <div class="table-header-s">Efternamn</div>
-      <div class="table-header">E-post</div>
-      <div class="table-header">Roll</div>
-      <div class="table-header-s">Hantera</div>
-    </div>
+<!-- Same header pattern as Manage books: compass, breadcrumb, title, centred divider -->
+<header class="nn-page-header">
+  <div class="nn-page-header__heading">
+    <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">Admin / Users</nav>
+    <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Manage users</h1>
   </div>
-  <div class="table-scrollable-body">
-    @for (user of users; track user) {
-      <div class="row user-row">
-        <div class="col-2 table-cell-s">
+  <span class="nn-page-header__divider" aria-hidden="true"></span>
+</header>
+
+<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="users-h">
+  <h2 id="users-h" class="nn-section-title">
+    <i class="bi bi-people" aria-hidden="true"></i>Users
+    <span class="nn-section-title__rule" aria-hidden="true"></span>
+  </h2>
+
+  <div class="nn-table-wrap">
+    <table class="nn-table">
+      <thead>
+        <tr>
+          <th scope="col">Username</th>
+          <th scope="col">First name</th>
+          <th scope="col">Last name</th>
+          <th scope="col">Email</th>
+          <th scope="col">Role</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users; track user.userId) {
+          <!-- The row being edited shows fields; the others show text -->
           @if (editUser && editUser.userId === user.userId) {
-            <input [(ngModel)]="editUser.userName" />
+            <tr class="nn-table__row">
+              <td><input class="nn-input" [(ngModel)]="editUser.userName" aria-label="Username" /></td>
+              <td><input class="nn-input" [(ngModel)]="editUser.firstName" aria-label="First name" /></td>
+              <td><input class="nn-input" [(ngModel)]="editUser.lastName" aria-label="Last name" /></td>
+              <td><input class="nn-input" [(ngModel)]="editUser.email" aria-label="Email" /></td>
+              <td>
+                <select class="nn-select" [(ngModel)]="editUser.role" name="role-{{ user.userId }}" aria-label="Role">
+                  @for (role of roleOptions; track role.value) {
+                    <option [value]="role.value">{{ role.label }}</option>
+                  }
+                </select>
+              </td>
+              <td>
+                <div class="nn-table__actions">
+                  <button type="button" class="nn-btn nn-btn--primary nn-btn--icon" (click)="saveUser(editUser)" aria-label="Save changes">
+                    <i class="bi bi-floppy" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="nn-btn nn-btn--outline nn-btn--icon" (click)="cancelEdit()" aria-label="Cancel editing">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="nn-btn nn-btn--danger nn-btn--icon" (click)="deleteUser(user)" [attr.aria-label]="'Delete ' + user.userName">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            <tr class="nn-table__row">
+              <td class="nn-table__title">{{ user.userName }}</td>
+              <td>{{ user.firstName }}</td>
+              <td>{{ user.lastName }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ getRoleLabel(user.role) }}</td>
+              <td>
+                <div class="nn-table__actions">
+                  <button type="button" class="nn-btn nn-btn--outline nn-btn--icon" (click)="populateForm(user)" [attr.aria-label]="'Edit ' + user.userName">
+                    <i class="bi bi-pen" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="nn-btn nn-btn--danger nn-btn--icon" (click)="deleteUser(user)" [attr.aria-label]="'Delete ' + user.userName">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
           }
-          @if (!editUser || editUser.userId !== user.userId) {
-            <span>{{ user.userName }}</span>
-          }
-        </div>
-        <div class="col-2 table-cell-s">
-          @if (editUser && editUser.userId === user.userId) {
-            <input [(ngModel)]="editUser.firstName" />
-          }
-          @if (!editUser || editUser.userId !== user.userId) {
-            <span>{{ user.firstName }}</span>
-          }
-        </div>
-        <div class="col-2 table-cell-s">
-          @if (editUser && editUser.userId === user.userId) {
-            <input [(ngModel)]="editUser.lastName" />
-          }
-          @if (!editUser || editUser.userId !== user.userId) {
-            <span>{{ user.lastName }}</span>
-          }
-        </div>
-        <div class="col-2 table-cell">
-          @if (editUser && editUser.userId === user.userId) {
-            <input [(ngModel)]="editUser.email" />
-          }
-          @if (!editUser || editUser.userId !== user.userId) {
-            <span>{{ user.email }}</span>
-          }
-        </div>
-        <div class="col-2 table-cell">
-          @if (editUser && editUser.userId === user.userId) {
-            <select [(ngModel)]="editUser.role" name="role-{{ user.userId }}">
-              @for (role of roleOptions; track role) {
-                <option [value]="role.value">
-                  {{ role.label }}
-                </option>
-              }
-            </select>
-          }
-          @if (!editUser || editUser.userId !== user.userId) {
-            <span>
-              {{ getRoleLabel(user.role) }}
-            </span>
-          }
-        </div>
-        <div class="table-cell-s">
-          @if (!editUser || editUser.userId !== user.userId) {
-            <button class="btn-edit" (click)="populateForm(user)">
-              <i class="bi bi-pen"></i>
-            </button>
-          }
-          @if (editUser && editUser.userId === user.userId) {
-            <button class="btn-save" (click)="saveUser(editUser)">
-              <i class="bi bi-floppy"></i>
-            </button>
-          }
-          @if (editUser && editUser.userId === user.userId) {
-            <button class="btn-cancel" (click)="cancelEdit()">
-              <i class="bi bi-x-circle"></i>
-            </button>
-          }
-          <button class="btn-delete" (click)="deleteUser(user)">
-            <i class="bi bi-trash"></i>
-          </button>
-        </div>
-      </div>
-    }
+        }
+      </tbody>
+    </table>
   </div>
-</div>
+</section>

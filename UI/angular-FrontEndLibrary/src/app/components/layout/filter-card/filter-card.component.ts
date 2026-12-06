@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ScrollAreaComponent } from '../scroll-area/scroll-area.component';
 
-// The "Filter" card, written once for the Library and the My books pages (#85 10i):
+// The "Filter" card, written once for the Library, the My books pages and Manage books (#85 10i):
 // the cards' gold frame, the heading with Reset and ×, the sections in between (the
 // page's own, usually app-filter-section) scrolling with no scrollbar, and the button
 // at the bottom. The heading and the button stay put. The look is the theme's

@@ -35,21 +35,15 @@ export class ManageUsersComponent implements OnInit {
   }
 
   getAllUsers() {
-    this.userService.getAllUsers().subscribe(
-      (response: { isSuccess: boolean; result: UserDto[] }) => {
-        console.log('Users fetched:', response);
-        if (response.isSuccess && Array.isArray(response.result)) {
-          this.users = response.result;
-          console.log('Users array:', this.users);
-        } else {
-          this.users = [];
-        }
+    this.userService.getAllUsers().subscribe({
+      next: (response: { isSuccess: boolean; result: UserDto[] }) => {
+        this.users = response.isSuccess && Array.isArray(response.result) ? response.result : [];
       },
-      (error) => {
+      error: (error) => {
         console.error('Error fetching users', error);
         this.users = [];
       },
-    );
+    });
   }
   getRoleLabel(roleValue: string): string {
     const found = this.roleOptions.find((r) => r.value === roleValue);

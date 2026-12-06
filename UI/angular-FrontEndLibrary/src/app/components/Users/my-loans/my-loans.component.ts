@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
@@ -7,6 +8,7 @@ import { MyLoan, PastLoan } from '../../../Models/interfaces';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { ToastService } from '../../../Services/toast.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { ReportReturnDialogComponent } from './report-return-dialog.component';
 import { ExtendLoanDialogComponent } from './extend-loan-dialog.component';
@@ -20,6 +22,7 @@ import {
   LoansView,
   shownPastLoans,
   daysLeft,
+  isWaitingForOwner,
   loanCounts,
   loanState,
   ownerOptions,
@@ -64,7 +67,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   templateUrl: './my-loans.component.html',
   styleUrls: ['./my-loans.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent],
+  imports: [RouterLink, NgTemplateOutlet, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent, MenuDirective],
   host: { class: 'nn-compact' },
 })
 export class MyLoansComponent {
@@ -79,6 +82,7 @@ export class MyLoansComponent {
   readonly formatDay = formatDay;
   readonly formatMoment = formatMoment; // History's dates are moments (when lent, when confirmed)
   readonly isPhysical = isPhysical;
+  readonly isWaitingForOwner = isWaitingForOwner;
   readonly sortOptions = SORT_OPTIONS;
   readonly defaultSort = DEFAULT_SORT;
 
@@ -211,7 +215,7 @@ export class MyLoansComponent {
   // ---------- Request extension (a friend's book; the owner approves or declines, #149) ----------
   /** A friend's book I haven't reported returned: I can still ask for more time */
   canRequestExtension(loan: MyLoan): boolean {
-    return !!loan.ownerUserName && !loan.reportedReturnedDate;
+    return !!loan.ownerUserName && !isWaitingForOwner(loan);
   }
 
   // Sent: say so and reload the list (the row now shows the requested day)

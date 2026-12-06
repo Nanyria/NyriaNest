@@ -100,7 +100,7 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  background-color: rgba(42, 22, 14, 0.35);
+  background-color: color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
 }
 
 .bottom-nav__sheet {
@@ -111,13 +111,12 @@
   z-index: 1;
   max-height: calc(100vh - var(--bottom-nav-top) - var(--nn-space-6));
   overflow-y: auto;
-  padding: var(--nn-frame-pad);
   box-shadow: var(--nn-shadow-raised);
   animation: bottom-nav-sheet-in 180ms ease-out;
 }
 
 .bottom-nav__sheet-title {
-  margin: 0 0 var(--nn-space-2);
+  margin: 0;
   font-family: var(--nn-font-display);
   font-size: 1.3rem;
   font-weight: 600;

@@ -1,20 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnInit,
-  afterNextRender,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { MyBook } from '../../../Models/interfaces';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { addMonths, dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
+import { isReturnToConfirm } from '../../../Helpers/owned-books';
+import { ModalDialog } from '../modal-dialog/modal-dialog';
 
 // due-date (#133): move the due date of a book that is lent out
 // extension (#149): approve the friend's extension request, the due date starting at the requested day
@@ -34,13 +33,17 @@ const notBefore = (min: () => string) => (c: AbstractControl): ValidationErrors 
   standalone: true,
   templateUrl: './loan-dialog.component.html',
   // The card is the confirm dialog's; the fields are the theme's nn-dialog__ classes
-  styleUrls: ['../../layout/confirm-dialog/confirm-dialog.component.css'],
+  styleUrls: ['../confirm-dialog/confirm-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class LoanDialogComponent implements OnInit {
+export class LoanDialogComponent extends ModalDialog<boolean> implements OnInit {
+  protected override readonly dismissed = false;
+  protected override busy(): boolean {
+    return this.saving();
+  }
+
   private myBooks = inject(MyBooksService);
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly book = input.required<MyBook>();
   readonly mode = input.required<LoanDialogMode>();
@@ -83,7 +86,7 @@ export class LoanDialogComponent implements OnInit {
   });
 
   constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
+    super();
     // Both controls live and die with this component, so no unsubscribe is needed
     this.lentOn.valueChanges.subscribe((lentOn) => {
       if (!this.dueOn.dirty && lentOn) this.dueOn.setValue(addMonths(lentOn, 1));
@@ -143,7 +146,7 @@ export class LoanDialogComponent implements OnInit {
 
   /** Return mode for a book the friend has reported returned: the owner confirms */
   isConfirm(): boolean {
-    return this.mode() === 'return' && !!this.book().reportedReturnedDate;
+    return this.mode() === 'return' && isReturnToConfirm(this.book());
   }
 
   reportedText(): string {
@@ -199,26 +202,5 @@ export class LoanDialogComponent implements OnInit {
         );
       },
     });
-  }
-
-  // Tells the page once, however the dialog was closed (button, Esc, backdrop)
-  private finished = false;
-
-  close(saved: boolean): void {
-    if (this.finished) return;
-    this.finished = true;
-    const dialog = this.dialog().nativeElement;
-    if (dialog.open) dialog.close();
-    this.closed.emit(saved);
-  }
-
-  // Esc closes the native dialog by itself, before any button is pressed
-  onNativeClose(): void {
-    this.close(false);
-  }
-
-  // The content fills the dialog, so a click on the dialog itself is the backdrop
-  onClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement && !this.saving()) this.close(false);
   }
 }

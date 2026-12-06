@@ -1,9 +1,10 @@
 /* Spacing and panels match the Add book page */
 :host {
   position: relative;
+  --nn-page-gap: var(--nn-space-3);
   display: flex;
   flex-direction: column;
-  gap: var(--nn-space-3);
+  gap: var(--nn-page-gap);
 }
 
 /* Everything on the page sits above the decoration */
@@ -84,94 +85,6 @@
   }
 }
 
-/* ---------- Header (theme nn-admin-header) ---------- */
-.mb-add {
-  margin-left: auto; /* push the button to the right of the title */
-  white-space: nowrap;
-}
-
-/* Phones: the button gets its own row instead of squeezing the title */
-@media (max-width: 640px) {
-  .nn-admin-header {
-    flex-wrap: wrap;
-  }
-
-  .mb-add {
-    margin-left: 0;
-    width: 100%;
-  }
-}
-
-/* ---------- Panels ---------- */
-.mb-panel {
-  padding: var(--nn-frame-pad); /* clears the frame (nn-panel--framed) */
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* The lighter field colour, as on Add book and in the topbar search.
-   background-color only, so nn-select keeps its arrow image. */
-.mb-panel .nn-input,
-.mb-panel .nn-select {
-  background-color: var(--nn-field);
-}
-
-/* ---------- Find books ---------- */
-.mb-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px var(--nn-space-4);
-  align-items: flex-end;
-}
-
-.mb-filter {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 180px;
-  margin: 0;
-}
-
-.mb-clear {
-  align-self: flex-start;
-}
-
-/* ---------- Books ---------- */
-.mb-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-4);
-  flex-wrap: wrap;
-}
-
-/* Takes the free space, so its rule runs up to the sort control */
-.mb-toolbar__title {
-  flex: 1 1 240px;
-}
-
-.mb-count {
-  font-size: 1rem;
-}
-
-.mb-sort {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  margin: 0;
-}
-
-.mb-alert {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid #d99a93;
-  border-radius: var(--nn-radius-sm);
-  background-color: #f8e4e1;
-  color: var(--nn-accent);
-}
 
 /* Loading, empty and error messages: the theme's nn-page-state */
 
@@ -182,82 +95,15 @@
 .mb-owner {
   margin-top: 4px;
   padding: 1px 10px;
-  background-color: #dfe7f0;
-  border-color: #b4c4d6;
-  color: #2f4a66;
+  background-color: var(--nn-owner-bg);
+  border-color: var(--nn-owner-border);
+  color: var(--nn-owner-ink);
 }
 
 .mb-owner--shared {
-  background-color: #ebe1f0;
-  border-color: #cbb6d8;
-  color: #5a3d72;
-}
-
-.mb-detail {
-  font-size: 0.85rem;
-  color: var(--nn-ink-muted);
-  margin-top: 3px;
-}
-
-.mb-detail.is-overdue {
-  color: var(--nn-accent);
-}
-
-.mb-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
-/* ---------- ⋯ menu ---------- */
-/* A popover in the top layer; placeMenu() sets top/bottom and right.
-   inset and margin undo the browser's default centring of popovers. */
-.mb-menu__list {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  flex-direction: column;
-  min-width: 190px;
-  padding: 6px;
-}
-
-/* display only while open, or it would override the popover's hidden state */
-.mb-menu__list:popover-open {
-  display: flex;
-}
-
-/* Edit is a link (it opens a page), the rest are buttons; they look the same */
-.mb-menu__list button,
-.mb-menu__list a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: var(--nn-radius-sm);
-  background: none;
-  color: var(--nn-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.mb-menu__list a {
-  text-decoration: none;
-}
-
-.mb-menu__list a:hover,
-.mb-menu__list button:hover:not(:disabled) {
-  background-color: var(--nn-surface-hover);
-}
-
-.mb-menu__list button:disabled {
-  color: var(--nn-ink-faint);
-  cursor: not-allowed;
-}
-
-.mb-menu__list .is-danger:not(:disabled) {
-  color: var(--nn-accent);
+  background-color: var(--nn-library-bg);
+  border-color: var(--nn-library-border);
+  color: var(--nn-library-ink);
 }
 
 /* ---------- Narrower screens: fold genre/type into the book cell ---------- */
@@ -283,13 +129,5 @@
      book cell; beat the theme's display: block */
   .nn-table td.mb-col-meta {
     display: none;
-  }
-
-  .mb-cell-status { grid-column: 1; grid-row: 2; }
-
-  .mb-cell-actions {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: center;
   }
 }

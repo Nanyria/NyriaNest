@@ -5,104 +5,66 @@
 <span class="mb-decor mb-decor--right" aria-hidden="true"></span>
 
 <!-- Same header pattern as Add book: compass, breadcrumb, title, centred divider -->
-<header class="nn-admin-header">
-  <span class="nn-admin-header__compass" aria-hidden="true"></span>
-  <div class="nn-admin-header__heading">
-    <nav class="nn-eyebrow nn-admin-header__breadcrumb" aria-label="Breadcrumb">Admin / Books</nav>
-    <h1 class="nn-admin-header__title">Manage books</h1>
+<header class="nn-page-header">
+  <div class="nn-page-header__heading">
+    <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">Admin / Books</nav>
+    <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Manage books</h1>
   </div>
-  <span class="nn-admin-header__divider" aria-hidden="true"></span>
-  <a class="nn-btn nn-btn--primary mb-add" routerLink="/admin/manage-books/add">
+  <span class="nn-page-header__divider" aria-hidden="true"></span>
+  <a class="nn-btn nn-btn--primary nn-page-header__action" routerLink="/admin/manage-books/add">
     <i class="bi bi-plus-lg" aria-hidden="true"></i> Add e-book
   </a>
 </header>
 
-<!-- 1. Find books -->
-<section class="nn-panel nn-panel--framed nn-panel--titled mb-panel" aria-labelledby="find-h">
-  <h2 id="find-h" class="nn-section-title">
-    <i class="bi bi-search" aria-hidden="true"></i>Find books
-    <span class="nn-section-title__rule" aria-hidden="true"></span>
-  </h2>
-
-  <div class="nn-field">
-    <i class="bi bi-search" aria-hidden="true"></i>
-    <input
-      class="nn-input"
-      type="search"
-      [formControl]="search"
-      placeholder="Search by title or author…"
-      aria-label="Search by title or author"
-    />
-  </div>
-
-  <div class="mb-filters">
-    <label class="mb-filter">
-      <span class="nn-field-label">Genre</span>
-      <select class="nn-select nn-select--plain" (change)="setFilter({ genre: $any($event.target).value || null })">
-        <option value="" [selected]="query().genre === undefined">All genres</option>
-        @for (g of genreValues; track g) {
-          <option [value]="g" [selected]="query().genre === g">{{ genreNames[g] }}</option>
-        }
-      </select>
-    </label>
-
-    <label class="mb-filter">
-      <span class="nn-field-label">Book type</span>
-      <select class="nn-select nn-select--plain" (change)="setFilter({ bookType: $any($event.target).value || null })">
-        <option value="" [selected]="query().bookType === undefined">All formats</option>
-        @for (t of bookTypeValues; track t) {
-          <option [value]="t" [selected]="query().bookType === t">{{ bookTypeNames[t] }}</option>
-        }
-      </select>
-    </label>
-
-    <label class="mb-filter">
-      <span class="nn-field-label">Status</span>
-      <!-- Values are BookStatusEnum names; the API matches them in any case -->
-      <select class="nn-select nn-select--plain" (change)="setFilter({ status: $any($event.target).value || null })">
-        <option value="" [selected]="!query().status">All statuses</option>
-        <option value="available" [selected]="query().status === 'available'">Available</option>
-        <option value="checkedOut" [selected]="query().status === 'checkedOut'">Lent out</option>
-        <option value="overdue" [selected]="query().status === 'overdue'">Overdue</option>
-        <option value="ready" [selected]="query().status === 'ready'">Ready (e-book)</option>
-        <option value="noFile" [selected]="query().status === 'noFile'">No file (e-book)</option>
-        <option value="lost" [selected]="query().status === 'lost'">Lost</option>
-        <option value="removed" [selected]="query().status === 'removed'">Removed</option>
-      </select>
-    </label>
-  </div>
-
-  @if (hasFilters()) {
-    <button type="button" class="nn-link-button mb-clear" (click)="clearAll()">Clear all filters</button>
-  }
-</section>
-
-<!-- 2. Books -->
-<section class="nn-panel nn-panel--framed nn-panel--titled mb-panel" aria-labelledby="books-h">
-  <!-- The title's rule runs up to the sort control -->
-  <div class="mb-toolbar">
-    <h2 id="books-h" class="nn-section-title mb-toolbar__title">
+<!-- One card, as on My books: heading, filter bar, then the list -->
+<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="books-h">
+  <div class="nn-section-head">
+    <h2 id="books-h" class="nn-section-title">
       <i class="bi bi-journals" aria-hidden="true"></i>Books
-      @if (page(); as p) {
-        <span class="nn-muted mb-count">({{ p.totalCount }})</span>
-      }
       <span class="nn-section-title__rule" aria-hidden="true"></span>
     </h2>
-    <label class="mb-sort">
-      <span class="nn-field-label">Sort by</span>
-      <!-- Values are the backend's CatalogueSort names; anything else gets a 400 -->
-      <select class="nn-select nn-select--plain" (change)="setFilter({ sort: $any($event.target).value })">
-        <option value="titleAsc" [selected]="query().sort === 'titleAsc'">Title A → Z</option>
-        <option value="titleDesc" [selected]="query().sort === 'titleDesc'">Title Z → A</option>
-        <option value="authorAsc" [selected]="query().sort === 'authorAsc'">Author A → Z</option>
-        <option value="yearDesc" [selected]="query().sort === 'yearDesc'">Newest first</option>
-        <option value="yearAsc" [selected]="query().sort === 'yearAsc'">Oldest first</option>
-      </select>
-    </label>
   </div>
 
+  <!-- The counters, as on My books (the theme's nn-stats). All books and E-books filter
+       the list by format; again = all books. Physical books (Paperback + Hardcover) is a
+       placeholder: the API filters on one format only, so it needs backend work. -->
+  @let c = counts();
+  @let format = query().bookType;
+  <ul class="nn-stats" aria-label="The books at a glance">
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="format === undefined" (click)="showFormat(null)">
+        <i class="bi bi-book nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.all ?? '–' }}</span>
+        <span class="nn-stat__label">All books</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="format === EBook" (click)="showFormat(EBook)">
+        <i class="bi bi-tablet nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.ebooks ?? '–' }}</span>
+        <span class="nn-stat__label">E-books</span>
+      </button>
+    </li>
+    <li class="nn-stat nn-placeholder" title="Coming soon: needs the API to filter on several formats">
+      <i class="bi bi-journal-bookmark nn-stat__icon" aria-hidden="true"></i>
+      <span class="nn-stat__number">–</span>
+      <span class="nn-stat__label">Physical books</span>
+    </li>
+  </ul>
+
+  <!-- Sort, search and the Filter card, shared with My books; all in the URL
+       (?sort=, ?q=, ?genre=, ?bookType=, ?status=), so the API filters and pages -->
+  <app-filter-bar
+    [sortOptions]="sortOptions"
+    defaultSort="titleAsc"
+    [filters]="filterDefs"
+    [resultCount]="page()?.totalCount ?? null"
+    [totalCount]="counts().all"
+    searchPlaceholder="Search by title or author…"
+  />
+
   @if (actionError(); as message) {
-    <p class="mb-alert" role="alert">
+    <p class="nn-alert" role="alert">
       <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
     </p>
   }
@@ -178,7 +140,7 @@
                     {{ bookTypeNames[b.bookType] }}
                     <div class="nn-muted">{{ b.publicationYear }}</div>
                   </td>
-                  <td class="mb-cell-status">
+                  <td class="nn-table__cell-status">
                     <span class="nn-tag" [class]="statusClass(b)">
                       @if (displayStatus(b) === Status.NoFile) {
                         <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
@@ -186,11 +148,11 @@
                       {{ statusLabel(b) }}
                     </span>
                     @if (statusDetail(b); as detail) {
-                      <div class="mb-detail" [class.is-overdue]="displayStatus(b) === Status.Overdue">{{ detail }}</div>
+                      <div class="nn-table__detail" [class.is-overdue]="displayStatus(b) === Status.Overdue">{{ detail }}</div>
                     }
                   </td>
-                  <td class="mb-cell-actions">
-                    <div class="mb-actions">
+                  <td class="nn-table__cell-actions">
+                    <div class="nn-table__actions">
                       <button
                         #menuButton
                         type="button"
@@ -202,11 +164,10 @@
                       </button>
                       <!-- Popover: closes on Esc or a click outside -->
                       <div
-                        class="mb-menu__list nn-panel"
+                        class="nn-menu nn-panel"
                         popover
                         [id]="'mb-menu-' + b.bookId"
-                        (beforetoggle)="placeMenu($event, menuButton)"
-                        (click)="closeMenu($event)"
+                        [nnMenu]="menuButton"
                       >
                           <a [routerLink]="['/admin/manage-books', b.bookId, 'edit']">
                             <i class="bi bi-pencil" aria-hidden="true"></i> Edit

@@ -8,20 +8,13 @@
 /* ---------- Counters: the theme's nn-stats, as buttons that filter ---------- */
 /* Due soon and Overdue in the tags' colours, so the counter matches the rows it shows */
 .ml-stat--due-soon .nn-stat__icon {
-  background-color: #f6e8c6;
-  color: #6e4b0c;
+  background-color: var(--nn-amber-bg);
+  color: var(--nn-amber-ink);
 }
 
 .ml-stat--overdue .nn-stat__icon {
-  background-color: #f3d4d0;
+  background-color: var(--nn-red-bg);
   color: var(--nn-accent);
-}
-
-/* History has no number (it opens the list): the word fills both rows, centred beside the icon */
-.ml-stat--history .nn-stat__label {
-  grid-row: 1 / span 2;
-  font-weight: 600;
-  color: var(--nn-ink-strong);
 }
 
 /* Loading, empty and error messages: the theme's nn-page-state */
@@ -31,63 +24,4 @@
 
 .ml-owner {
   font-size: 0.85rem;
-}
-
-.ml-detail {
-  font-size: 0.85rem;
-  color: var(--nn-ink-muted);
-  margin-top: 3px;
-}
-
-.ml-cell-date {
-  white-space: nowrap;
-}
-
-/* The column header says it on wide screens; the card on a phone needs the word */
-.ml-date-label {
-  display: none;
-}
-
-.ml-cell-actions {
-  text-align: right;
-}
-
-.ml-cell-actions .nn-btn {
-  white-space: nowrap;
-}
-
-/* Request extension and Report returned side by side, wrapping when narrow (#149) */
-.ml-cell-actions .nn-btn + .nn-btn {
-  margin-left: 6px;
-  margin-top: 6px;
-}
-
-/* ---------- Phones: the book, then status, borrowed, due and the button one under another ---------- */
-@media (max-width: 640px) {
-  .ml-cell-status,
-  .ml-cell-owner,
-  .ml-cell-date,
-  .ml-cell-actions {
-    grid-column: 1 / -1;
-  }
-
-  /* History's Owner, as the dates: "Owner Anna" on its own line */
-  .ml-cell-owner,
-  .ml-cell-date {
-    font-size: 0.85rem;
-    color: var(--nn-ink-muted);
-  }
-
-  .ml-date-label {
-    display: inline;
-  }
-
-  .ml-cell-actions {
-    text-align: left;
-  }
-
-  /* No button (an e-book): no empty gap at the bottom of the card */
-  .ml-cell-actions:empty {
-    display: none;
-  }
 }

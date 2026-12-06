@@ -5,6 +5,10 @@ import { ParamMap } from '@angular/router';
 import { MyLoan, PastLoan } from '../Models/interfaces';
 import { dateOnly, todayIso } from './loan-dates';
 
+/** I reported the book returned; waiting for the owner to confirm (#85). The owner's
+ *  side of it is isReturnToConfirm in owned-books.ts. */
+export const isWaitingForOwner = (loan: MyLoan): boolean => !!loan.reportedReturnedDate;
+
 /** Due within this many days (today included) = "Due soon" */
 export const DUE_SOON_DAYS = 7;
 
@@ -58,7 +62,7 @@ export function daysLeft(loan: MyLoan, today = todayIso()): number {
 }
 
 export function loanState(loan: MyLoan, today = todayIso()): LoanState {
-  if (loan.reportedReturnedDate) return 'reported';
+  if (isWaitingForOwner(loan)) return 'reported';
   const left = daysLeft(loan, today);
   if (left < 0) return 'overdue';
   return left <= DUE_SOON_DAYS ? 'dueSoon' : 'active';
@@ -144,7 +148,7 @@ export function shownLoans(loans: MyLoan[], query: LoansQuery, today = todayIso(
   const newestFirst = query.sort === 'newest' ? -1 : 1;
   return [...rows].sort(
     (a, b) =>
-      Number(!!a.reportedReturnedDate) - Number(!!b.reportedReturnedDate) ||
+      Number(isWaitingForOwner(a)) - Number(isWaitingForOwner(b)) ||
       newestFirst * a.checkOutDate.localeCompare(b.checkOutDate) ||
       byText(a.book.title, b.book.title),
   );
