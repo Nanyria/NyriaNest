@@ -5,7 +5,7 @@
 import { ParamMap } from '@angular/router';
 import { LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
-import { matchesText, readChoice } from './list-query';
+import { matchesText, readChoice, readNumber } from './list-query';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from './sort-options';
 
@@ -68,26 +68,37 @@ export interface LibraryFilters {
 
 // ---------- The URL ----------
 
-/** The filters kept in the URL; format, rating, availability and sort live only on the page */
+/** The filters kept in the URL */
 export interface LibraryUrl {
   genre: GenreEnums;
   q: string;
   showAll: boolean;
   library: LibraryFilter;
   owner: string;
+  format: BookFormatFilter;
+  minimumRating: number;
+  status: StatusFilter;
+  sort: LibrarySort;
 }
 
 /** Genre by name, search and "See all" (/library?genre=Fantasy&q=dune&view=all), so the topbar
  *  search and links can point straight at a filtered view; whose books (?library=mine|friends|shared,
- *  ?owner=<user name>), so a reload or a link (Friends' Browse) keeps them. An owner means Friends' books. */
+ *  ?owner=<user name>), so a reload or a link (Friends' Browse) keeps them. An owner means Friends' books.
+ *  Format, rating, availability and sort (?format=ebook&rating=4&status=available&sort=year); a missing
+ *  or unknown value gives the default (any format, any rating, all, title). */
 export function readLibraryUrl(p: ParamMap): LibraryUrl {
   const owner = p.get('owner')?.trim() ?? '';
+  const rating = readNumber(p, 'rating') ?? 0;
   return {
     genre: GenreEnums[p.get('genre') as keyof typeof GenreEnums] ?? GenreEnums.All,
     q: p.get('q') ?? '',
     showAll: p.get('view') === 'all',
     library: owner ? 'friends' : readChoice(p, 'library', ['mine', 'friends', 'shared'], 'all'),
     owner,
+    format: readChoice(p, 'format', FORMAT_FILTERS.map((f) => f.value), 'all'),
+    minimumRating: RATING_FILTERS.includes(rating) ? rating : 0,
+    status: readChoice(p, 'status', STATUS_FILTERS.map((f) => f.value), 'all'),
+    sort: readChoice(p, 'sort', LIBRARY_SORT_OPTIONS.map((s) => s.value), 'title'),
   };
 }
 
