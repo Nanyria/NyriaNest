@@ -3,19 +3,10 @@ import {
   OnInit,
   ChangeDetectionStrategy,
   DestroyRef,
-  ElementRef,
   inject,
   HostListener,
-  ViewChild,
 } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
-import { NgTemplateOutlet } from '@angular/common';
+import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -26,32 +17,22 @@ import { UserService } from '../../../Services/user.service';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { ToastService } from '../../../Services/toast.service';
 import { HasUnsavedChanges } from '../../../Services/unsaved-changes.guard';
-import { PASSWORD_RULES, passwordRulesValidator } from '../../../Helpers/password-rules';
-import { PictureError, prepareProfilePicture } from '../../../Helpers/profile-picture';
-import { DEFAULT_PROFILE_PICTURE, PROFILE_PICTURES } from '../../../Helpers/profile-pictures';
+import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
+import {
+  AccountRow,
+  Card,
+  FIRST_FIELD,
+  LoadState,
+  SectionId,
+  buildEmailForm,
+  buildPasswordForm,
+  buildProfileForm,
+  isSameEmail,
+} from '../../../Helpers/user-settings';
 import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
-
-type LoadState = 'loading' | 'ready' | 'error';
-type Card = 'profile' | 'email' | 'password';
-type AccountRow = 'email' | 'password';
-type SectionId = 'profile' | 'security';
-
-// Where focus goes when a row's form opens
-const FIRST_FIELD: Record<AccountRow, string> = { email: 'newEmail', password: 'currentPassword' };
-
-// Same limit as the API (UserLimits.BioMaxLength)
-const BIO_MAX_LENGTH = 300;
-
-// Required, and not just spaces (the API rejects both)
-const notBlank = (control: AbstractControl): ValidationErrors | null =>
-  (control.value ?? '').trim() ? null : { required: true };
-
-const passwordsMatch = (group: AbstractControl): ValidationErrors | null => {
-  const { newPassword, confirmPassword } = group.value;
-  return confirmPassword && newPassword !== confirmPassword ? { mismatch: true } : null;
-};
-
-const DEFAULT_PICTURE = DEFAULT_PROFILE_PICTURE;
+import { SettingsProfileComponent } from './profile/settings-profile.component';
+import { SettingsAccountComponent } from './account/settings-account.component';
+import { SettingsDeleteComponent } from './delete/settings-delete.component';
 
 // The user's own account: profile, email and password, each saved on its own
 @Component({
@@ -60,11 +41,9 @@ const DEFAULT_PICTURE = DEFAULT_PROFILE_PICTURE;
   templateUrl: './user-settings-component.html',
   styleUrls: ['./user-settings-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule, NgTemplateOutlet, PageTabsComponent],
+  imports: [ReactiveFormsModule, RouterModule, PageTabsComponent, SettingsProfileComponent, SettingsAccountComponent, SettingsDeleteComponent],
 })
 export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
-  readonly passwordRules = PASSWORD_RULES;
-  readonly bioMaxLength = BIO_MAX_LENGTH;
 
   // Two pages on wider screens, /settings/profile and /settings/security, as tabs (the
   // shared page tabs) on the card's top edge. Phones show both on one page. Delete account
@@ -75,7 +54,6 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
   ];
   activeSection: SectionId = 'profile';
   private readonly destroyRef = inject(DestroyRef);
-  readonly profilePictures = PROFILE_PICTURES;
 
   loadState: LoadState = 'loading';
   userName = '';
@@ -83,32 +61,12 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
   // What the profile card goes back to on Cancel
   private savedProfile = { firstName: '', lastName: '', bio: '' };
 
-  // The picture is saved as soon as it's chosen, so it isn't part of the profile form
-  pictureUrl = DEFAULT_PICTURE;
-  pictureMenuOpen = false;
-  pictureSaving = false;
-  @ViewChild('pictureArea') private pictureArea?: ElementRef<HTMLElement>;
-  @ViewChild('pictureButton') private pictureButton?: ElementRef<HTMLButtonElement>;
+  // The picture (ProfilePictureComponent saves it as soon as it's chosen, outside the profile form)
+  pictureUrl = DEFAULT_PROFILE_PICTURE;
 
-  readonly profileForm = this.fb.nonNullable.group({
-    firstName: ['', notBlank],
-    lastName: ['', notBlank],
-    bio: ['', Validators.maxLength(BIO_MAX_LENGTH)],
-  });
-
-  readonly emailForm = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    currentPassword: ['', Validators.required],
-  });
-
-  readonly passwordForm = this.fb.nonNullable.group(
-    {
-      currentPassword: ['', Validators.required],
-      newPassword: ['', [Validators.required, passwordRulesValidator]],
-      confirmPassword: ['', Validators.required],
-    },
-    { validators: passwordsMatch },
-  );
+  readonly profileForm = buildProfileForm();
+  readonly emailForm = buildEmailForm();
+  readonly passwordForm = buildPasswordForm();
 
   // Per card: a save is running, a save was tried, and what the API said went wrong
   saving: Record<Card, boolean> = { profile: false, email: false, password: false };
@@ -116,7 +74,6 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
   apiErrors: Record<Card, string[]> = { profile: [], email: [], password: [] };
 
   constructor(
-    private fb: FormBuilder,
     private userService: UserService,
     private userActionsService: UserActionsService,
     private authService: AuthService,
@@ -164,7 +121,7 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
         const me = response.result;
         this.userName = me.userName;
         this.currentEmail = me.email;
-        this.pictureUrl = me.profilePictureUrl || DEFAULT_PICTURE;
+        this.pictureUrl = me.profilePictureUrl || DEFAULT_PROFILE_PICTURE;
         this.savedProfile = {
           firstName: me.firstName ?? '',
           lastName: me.lastName ?? '',
@@ -178,87 +135,10 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
-  // ---------- Profile picture: saved as soon as it's chosen ----------
+  // ---------- Profile picture: the child saves it; this keeps the topbar avatar in step ----------
 
-  togglePictureMenu(): void {
-    this.pictureMenuOpen = !this.pictureMenuOpen;
-    if (this.pictureMenuOpen) {
-      // Into the menu, on the first picture, once it's rendered
-      setTimeout(() =>
-        this.pictureArea?.nativeElement.querySelector<HTMLButtonElement>('.settings__picture')?.focus(),
-      );
-    }
-  }
-
-  closePictureMenu(returnFocus = false): void {
-    if (!this.pictureMenuOpen) return;
-    this.pictureMenuOpen = false;
-    if (returnFocus) this.pictureButton?.nativeElement.focus();
-  }
-
-  choosePreset(url: string): void {
-    this.closePictureMenu(true);
-    if (url === this.pictureUrl) return;
-
-    this.pictureSaving = true;
-    this.userActionsService.updateUser({ profilePictureUrl: url }).subscribe({
-      next: () => this.pictureSaved(url),
-      error: (err: HttpErrorResponse) => this.pictureFailed(err),
-    });
-  }
-
-  async onPictureFileChosen(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = ''; // so choosing the same file again still fires
-    this.closePictureMenu(true);
-    if (!file) return;
-
-    this.pictureSaving = true;
-    try {
-      const { blob, fileName } = await prepareProfilePicture(file);
-      this.userActionsService.uploadProfilePicture(blob, fileName).subscribe({
-        next: (response) => this.pictureSaved(response.result),
-        error: (err: HttpErrorResponse) => this.pictureFailed(err),
-      });
-    } catch (err) {
-      this.pictureSaving = false;
-      this.toast.error(
-        err instanceof PictureError ? err.message : "Your picture couldn't be uploaded. Please try again.",
-        'image',
-      );
-    }
-  }
-
-  // An uploaded picture that's gone (or a broken URL) shows the default instead
-  onPictureError(): void {
-    this.pictureUrl = DEFAULT_PICTURE;
-  }
-
-  private pictureSaved(url: string): void {
-    this.pictureSaving = false;
-    this.pictureUrl = url;
+  pictureSaved(url: string): void {
     this.updateCurrentUser({ profilePictureUrl: url });
-    this.toast.success('Profile picture updated', 'image');
-  }
-
-  private pictureFailed(err: HttpErrorResponse): void {
-    this.pictureSaving = false;
-    const messages: string[] = err?.error?.errorMessages ?? [];
-    this.toast.error(messages[0] ?? "Your picture couldn't be saved. Please try again.", 'image');
-  }
-
-  // Click outside the menu, or Escape, closes it
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (this.pictureMenuOpen && !this.pictureArea?.nativeElement.contains(event.target as Node)) {
-      this.closePictureMenu();
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.closePictureMenu(true);
   }
 
   // ---------- Profile: names and bio ----------
@@ -311,20 +191,13 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
     const form = row === 'email' ? this.emailForm : this.passwordForm;
     form.reset();
     this.forgetLeftFields(form);
-    if (row === 'password') this.newPasswordFocused = false;
   }
 
   // ---------- Email ----------
 
-  get emailUnchanged(): boolean {
-    return (
-      this.emailForm.controls.email.value.trim().toLowerCase() === this.currentEmail.toLowerCase()
-    );
-  }
-
   saveEmail(): void {
     this.submitted.email = true;
-    if (this.emailForm.invalid || this.emailUnchanged) return;
+    if (this.emailForm.invalid || isSameEmail(this.emailForm.controls.email.value, this.currentEmail)) return;
 
     const email = this.emailForm.controls.email.value.trim();
     const currentPassword = this.emailForm.controls.currentPassword.value;
@@ -337,20 +210,6 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
   }
 
   // ---------- Password ----------
-
-  newPasswordFocused = false;
-
-  get newPassword(): string {
-    return this.passwordForm.controls.newPassword.value;
-  }
-
-  // The rules pop up while typing; after leaving the field, the error names what's missing
-  get missingPasswordRules(): string {
-    return this.passwordRules
-      .filter((rule) => !rule.test(this.newPassword))
-      .map((rule) => rule.label.toLowerCase())
-      .join(', ');
-  }
 
   savePassword(): void {
     this.submitted.password = true;
@@ -378,15 +237,16 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
 
   // Mistakes (a wrong format, a mismatch) show once the user has moved on to another
   // field; "this is empty" only after a save attempt, so passing through doesn't nag
-  showError(card: Card, control: AbstractControl): boolean {
+  readonly showError = (card: Card, control: AbstractControl): boolean => {
     if (!control.invalid) return false;
     if (this.submitted[card]) return true;
     return this.leftFields.has(control) && !control.hasError('required');
-  }
+  };
 
-  hasLeft(control: AbstractControl): boolean {
-    return this.leftFields.has(control);
-  }
+  // The same rule for the Profile section, as a function it can call
+  readonly showProfileError = (control: AbstractControl): boolean => this.showError('profile', control);
+
+  readonly hasLeft = (control: AbstractControl): boolean => this.leftFields.has(control);
 
   private forgetLeftFields(form: { controls: Record<string, AbstractControl> }): void {
     Object.values(form.controls).forEach((c) => this.leftFields.delete(c));

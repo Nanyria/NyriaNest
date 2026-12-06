@@ -1,0 +1,43 @@
+/* Settings: the Delete account section, muted red, not framed in gold. Not built yet (#90). */
+
+/* The host is the section. (.nn-panel) keeps this ahead of the theme's panel border
+   and shadow whatever order the styles load in. */
+:host(.nn-panel) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  border-color: color-mix(in srgb, var(--nn-accent) 45%, transparent);
+  box-shadow: none;
+}
+
+/* The panel titles' size; the warning colour sets it apart */
+.settings__danger-title {
+  margin: 0;
+  font-size: var(--nn-section-title-size);
+  color: var(--nn-accent);
+}
+
+.settings__danger-text {
+  margin: 0;
+  color: var(--nn-ink-muted);
+}
+
+.settings__danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nn-space-3);
+  margin-top: var(--nn-space-1);
+}
+
+.settings__danger-btn {
+  color: var(--nn-accent);
+  border-color: var(--nn-accent);
+}
+
+.settings__soon {
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nn-ink-muted);
+}

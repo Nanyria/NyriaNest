@@ -2,6 +2,7 @@ import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn,
 import { EditBookDto, SlimBookDto } from '../Models/interfaces';
 import { OTHER_REASON, REASON_MAX_LENGTH } from '../components/layout/reason-dialog/reason-dialog.component';
 import { BookTypeEnums, GenreEnums, LanguageEnums } from './Enums/enum';
+import { notBlank } from './validators';
 
 // The Add book page's form rules: what the form holds, how a loaded book fills
 // it and how it becomes the DTO the API takes. The page itself is AddBookComponent.
@@ -133,7 +134,7 @@ export function buildBookForm(onlyFormat: BookFormat | null): BookForm {
     const other = form.controls.reasonOther;
     other.setValidators(
       preset === OTHER_REASON
-        ? [Validators.maxLength(REASON_MAX_LENGTH), (c) => (c.value?.trim() ? null : { required: true })]
+        ? [Validators.maxLength(REASON_MAX_LENGTH), notBlank]
         : Validators.maxLength(REASON_MAX_LENGTH),
     );
     other.updateValueAndValidity({ emitEvent: false });

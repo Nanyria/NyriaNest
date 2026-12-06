@@ -1,0 +1,47 @@
+<!-- The picture is saved as soon as it's chosen; the pencil opens the choices -->
+<div class="settings__avatar-wrap">
+  <img class="settings__avatar" [src]="url()" alt="Your profile picture" (error)="onPictureError()" />
+  @if (pictureSaving) {
+    <span class="settings__avatar-busy" role="status">
+      <span class="spinner-border" aria-hidden="true"></span>
+      <span class="visually-hidden">Saving your picture…</span>
+    </span>
+  }
+  <button
+    #pictureButton
+    type="button"
+    class="settings__avatar-edit"
+    aria-label="Change profile picture"
+    aria-haspopup="dialog"
+    aria-controls="picture-menu"
+    [attr.aria-expanded]="pictureMenuOpen"
+    [disabled]="pictureSaving"
+    (click)="togglePictureMenu()"
+  >
+    <i class="bi bi-pencil" aria-hidden="true"></i>
+  </button>
+
+  @if (pictureMenuOpen) {
+    <div id="picture-menu" class="settings__picture-menu nn-pointer" role="dialog" aria-labelledby="picture-menu-title">
+      <p id="picture-menu-title" class="settings__picture-menu-title">Choose a picture</p>
+      <div class="settings__picture-options">
+        @for (pic of profilePictures; track pic.url) {
+          <button
+            type="button"
+            class="settings__picture"
+            [class.is-selected]="url() === pic.url"
+            [attr.aria-pressed]="url() === pic.url"
+            (click)="choosePreset(pic.url)"
+          >
+            <img [src]="pic.url" [alt]="pic.label" />
+          </button>
+        }
+      </div>
+      <span class="settings__picture-menu-rule" aria-hidden="true"></span>
+      <button type="button" class="nn-btn nn-btn--outline settings__upload" (click)="fileInput.click()">
+        <i class="bi bi-upload" aria-hidden="true"></i>Upload your own
+      </button>
+    </div>
+  }
+</div>
+<input #fileInput type="file" accept="image/*" hidden (change)="onPictureFileChosen($event)" />

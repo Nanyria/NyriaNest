@@ -1,0 +1,28 @@
+/* Settings: shared by the section components (they can't see the page's styles) */
+
+/* Touch-friendly: every button on the page is at least 44px tall */
+.nn-btn {
+  min-height: 44px;
+}
+
+.settings__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start; /* Cancel lines up with Save, not with the note under it */
+  flex-wrap: wrap;
+  gap: var(--nn-space-2);
+}
+
+/* A label with something on its right: the bio counter, "Forgot password?" */
+.settings__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nn-space-2);
+}
+
+@media (max-width: 640px) {
+  .settings__actions > .nn-btn {
+    flex: 1 1 auto;
+  }
+}
