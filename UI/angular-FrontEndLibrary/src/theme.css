@@ -1401,6 +1401,35 @@ dialog.nn-panel--framed {
   color: var(--nn-accent);
 }
 
+/* ---------- Tooltip ----------
+   Any element with data-tip shows that text in a small pill above it, on hover
+   and keyboard focus. The element needs position: relative. Used by the round
+   add button and the book dialog's icon buttons. */
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: var(--nn-radius-pill);
+  background-color: var(--nn-ink-strong);
+  color: var(--nn-surface);
+  font-family: var(--nn-font-body);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 2px);
+  transition: opacity 0.12s, transform 0.12s;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 /* ---------- Page state ----------
    A list page's loading, empty and error message, with its button under it:
    <p class="nn-page-state" aria-busy="true">Loading your books…</p>

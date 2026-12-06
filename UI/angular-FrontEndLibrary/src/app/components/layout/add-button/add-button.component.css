@@ -38,29 +38,3 @@
   object-fit: contain;
   transform: translate(-50%, -50%);
 }
-
-/* The name as a small tooltip above the button, like the book dialog's buttons */
-.add-btn::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  z-index: 2;
-  padding: 3px 10px;
-  border-radius: var(--nn-radius-pill);
-  background-color: var(--nn-ink-strong);
-  color: var(--nn-surface);
-  font-family: var(--nn-font-body);
-  font-size: 0.85rem;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 2px);
-  transition: opacity 0.12s, transform 0.12s;
-}
-
-.add-btn:hover::after,
-.add-btn:focus-visible::after {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
