@@ -5,7 +5,9 @@ import {
   HostListener,
   ViewChild,
   ChangeDetectionStrategy,
+  computed,
   inject,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
@@ -67,9 +69,9 @@ export class LibraryComponent implements AfterViewInit {
   private destroyRef = inject(DestroyRef);
   user: ILoggedInUser | null = null;
   currentUserId: string = '';
-  books: LibraryBook[] = []; // Every book; the template shows visibleBooks
-  loading = true;
-  loadError = false;
+  readonly books = signal<LibraryBook[]>([]); // Every book; the template shows visibleBooks
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
 
   viewMode: 'grid' | 'list' = 'grid';
   genresExpanded = false;
@@ -160,47 +162,37 @@ export class LibraryComponent implements AfterViewInit {
   getAllBooks() {
     this.libraryService.getAllBooks().subscribe(
       (response: { isSuccess: boolean; result: LibraryBook[] }) => {
-        this.books =
-          response.isSuccess && Array.isArray(response.result)
-            ? response.result
-            : [];
-        this.loading = false;
-        this.loadError = false;
+        this.books.set(response.isSuccess && Array.isArray(response.result) ? response.result : []);
+        this.loading.set(false);
+        this.loadError.set(false);
         // The "…ByMe" flags come from the server, so an open popup takes the fresh copy
         if (this.selectedBook) {
-          const fresh = this.books.find((b) => b.bookId === this.selectedBook!.bookId);
+          const fresh = this.books().find((b) => b.bookId === this.selectedBook!.bookId);
           if (fresh) this.selectedBook = fresh;
         }
       },
       () => {
-        this.books = [];
-        this.loading = false;
-        this.loadError = true;
+        this.books.set([]);
+        this.loading.set(false);
+        this.loadError.set(true);
       },
     );
   }
 
-  get visibleBooks(): LibraryBook[] {
+  readonly visibleBooks = computed(() => {
     const q = this.query();
-    return shownLibraryBooks(this.books, q, q.sort);
-  }
+    return shownLibraryBooks(this.books(), q, q.sort);
+  });
 
   // ---------- Browse view: shelves of books ----------
-  get newArrivalBooks(): LibraryBook[] {
-    return newArrivals(this.books);
-  }
-
-  get popularBooks(): LibraryBook[] {
-    return mostReviewed(this.books);
-  }
+  readonly newArrivalBooks = computed(() => newArrivals(this.books()));
+  readonly popularBooks = computed(() => mostReviewed(this.books()));
 
   // Any search, filter or "see all" swaps the shelves for the full results list
-  get isResultsMode(): boolean {
-    return this.query().showAll || this.activeFilters.length > 0;
-  }
+  readonly isResultsMode = computed(() => this.query().showAll || this.activeFilters().length > 0);
 
   // The filters in effect, as removable chips above the results
-  get activeFilters(): { label: string; clear: () => void }[] {
+  readonly activeFilters = computed(() => {
     const q = this.query();
     const chips: { label: string; clear: () => void }[] = [];
     if (q.q.trim()) {
@@ -243,12 +235,12 @@ export class LibraryComponent implements AfterViewInit {
       });
     }
     return chips;
-  }
+  });
 
-  get resultsTitle(): string {
-    if (this.activeFilters.length === 0) return 'All books';
+  readonly resultsTitle = computed(() => {
+    if (this.activeFilters().length === 0) return 'All books';
     return this.query().q.trim() ? 'Search results' : 'Filtered books';
-  }
+  });
 
   // "See all" on a shelf lists every book in that shelf's order
   seeAll(sort: LibrarySort) {
@@ -262,9 +254,7 @@ export class LibraryComponent implements AfterViewInit {
 
   // ---------- Filter panel ----------
   /** The friends whose books are in the library (shared with me), A → Z, with their picture */
-  get friendOptions(): { name: string; picture: string }[] {
-    return libraryFriends(this.books);
-  }
+  readonly friendOptions = computed(() => libraryFriends(this.books()));
 
   // What a closed section says is chosen
   get genreSummary(): string {
@@ -400,8 +390,8 @@ export class LibraryComponent implements AfterViewInit {
   }
 
   retry() {
-    this.loading = true;
-    this.loadError = false;
+    this.loading.set(true);
+    this.loadError.set(false);
     this.getAllBooks();
   }
   closeBook() {

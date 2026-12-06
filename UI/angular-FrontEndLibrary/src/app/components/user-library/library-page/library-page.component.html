@@ -70,26 +70,26 @@
     }
   </section>
 
-  @if (isResultsMode) {
+  @if (isResultsMode()) {
     <!-- Results: every book matching the search and filters -->
     <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="results-title">
       <div class="nn-section-head">
         <h2 id="results-title" class="nn-section-title">
-          <i class="bi bi-search library__section-icon" aria-hidden="true"></i>{{ resultsTitle }}
-          @if (!loading) {
-            <span class="nn-section-title__count">({{ visibleBooks.length }})</span>
+          <i class="bi bi-search library__section-icon" aria-hidden="true"></i>{{ resultsTitle() }}
+          @if (!loading()) {
+            <span class="nn-section-title__count">({{ visibleBooks().length }})</span>
           }
           <span class="nn-section-title__rule" aria-hidden="true"></span>
         </h2>
         <button type="button" class="nn-link nn-section-head__action library__action" (click)="clearFilters()">
           <i class="bi bi-arrow-left"></i>
-          {{ activeFilters.length ? 'Clear filters' : 'Back to browse' }}
+          {{ activeFilters().length ? 'Clear filters' : 'Back to browse' }}
         </button>
       </div>
 
       <div class="library__toolbar">
         <div class="library__active-filters">
-          @for (filter of activeFilters; track filter.label) {
+          @for (filter of activeFilters(); track filter.label) {
             <button
               type="button"
               class="nn-chip is-active library__filter-chip"
@@ -133,14 +133,14 @@
         </div>
       </div>
 
-      @if (loading) {
+      @if (loading()) {
         <p class="library__message">Loading books …</p>
-      } @else if (loadError) {
+      } @else if (loadError()) {
         <div class="library__message" role="alert">
           <p><i class="bi bi-exclamation-circle"></i> The library couldn't be loaded.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
         </div>
-      } @else if (visibleBooks.length === 0) {
+      } @else if (visibleBooks().length === 0) {
         <div class="library__message">
           <p>No books match your filters.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">
@@ -149,7 +149,7 @@
         </div>
       } @else {
         <app-book-cover-list
-          [books]="visibleBooks"
+          [books]="visibleBooks()"
           [user]="user"
           [currentUserId]="currentUserId"
           [viewMode]="viewMode"
@@ -158,11 +158,11 @@
         ></app-book-cover-list>
       }
     </section>
-  } @else if (loading || loadError || books.length === 0) {
+  } @else if (loading() || loadError() || books().length === 0) {
     <section class="nn-panel nn-panel--framed library__section">
-      @if (loading) {
+      @if (loading()) {
         <p class="library__message">Loading books …</p>
-      } @else if (loadError) {
+      } @else if (loadError()) {
         <div class="library__message" role="alert">
           <p><i class="bi bi-exclamation-circle"></i> The library couldn't be loaded.</p>
           <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
@@ -185,7 +185,7 @@
       </div>
       <app-scroll-strip label="New arrivals">
         <app-book-cover-list
-          [books]="newArrivalBooks"
+          [books]="newArrivalBooks()"
           [user]="user"
           [currentUserId]="currentUserId"
           [shelf]="true"
@@ -207,7 +207,7 @@
       </div>
       <app-scroll-strip label="Reader favorites">
         <app-book-cover-list
-          [books]="popularBooks"
+          [books]="popularBooks()"
           [user]="user"
           [currentUserId]="currentUserId"
           [shelf]="true"
@@ -303,9 +303,9 @@
               </div>
               <!-- Friends' books: pick one friend (?owner=), or none for all of them -->
               @if (draft.library === 'friends') {
-                @if (friendOptions.length) {
+                @if (friendOptions().length) {
                   <app-scroll-strip class="nn-filter-panel__chips--row nn-filter-panel__sub" label="Friends">
-                    @for (friend of friendOptions; track friend.name) {
+                    @for (friend of friendOptions(); track friend.name) {
                       <button
                         type="button"
                         class="nn-chip"
