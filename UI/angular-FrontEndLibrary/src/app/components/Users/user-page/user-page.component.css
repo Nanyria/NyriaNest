@@ -1,65 +1,7 @@
 
-/* ---------- Header: picture, title, ornament, tabs on one row above the card ----------
-   The title block ends 16px above the card like on every page; the tabs reach down
-   over that gap and stand on the card's top edge */
-.user-header {
-  align-items: flex-end;
-}
+/* The header with the tabs on its row is the theme's nn-page-header--tabs */
 
 .user-logo {
   background-image: url('/assets/images/web-icons-1/icon-open-book.png');
 }
 
-/* The middle of the Library's divider (its small ornament, no lines), centred on the
-   page like the Library's (and over the card's top star), level with the tabs' middle.
-   The header is position: relative (nn-page-header). */
-.user-ornament {
-  position: absolute;
-  left: 50%;
-  bottom: calc(9px - var(--nn-space-4)); /* the tabs reach 16px below the header */
-  width: 76px;
-  height: 24px;
-  transform: translateX(-50%);
-  background: url('/assets/images/login-page/divider-small.png') no-repeat center / contain;
-  pointer-events: none;
-}
-
-/* At the card's right end, a little in from its rounded corner; above the card,
-   so the tabs' bottom edge sits on its outer line */
-.user-tabs {
-  display: flex;
-  justify-content: flex-end;
-  margin-left: auto;
-  min-width: 0;
-  padding-right: 12px;
-  margin-bottom: calc(-1 * var(--nn-space-4)); /* over the header's gap, onto the card */
-  position: relative;
-  z-index: 1;
-}
-
-/* Below 1300px the tabs are only icons (layout/page-tabs), so they still fit beside the
-   title and clear the ornament in the middle */
-
-/* Narrow: the ornament in the middle would touch the title (measured: below about 750px) */
-@media (max-width: 759px) {
-  .user-ornament {
-    display: none;
-  }
-}
-
-/* ---------- Phones: no room beside the title: the tabs go under it, sharing the card's
-   width with the same small margin on both sides; smaller picture and title ---------- */
-@media (max-width: 640px) {
-  .user-header {
-    flex-wrap: wrap;
-  }
-
-  .user-ornament {
-    display: none;
-  }
-
-  .user-tabs {
-    flex-basis: 100%;
-    padding-left: 12px;
-  }
-}

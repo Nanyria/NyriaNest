@@ -1,4 +1,4 @@
-/* Header, page links and cards share one width, so the header starts where the cards do */
+/* Header, page tabs and cards share one width, so the header starts where the cards do */
 .settings {
   padding-bottom: var(--nn-space-5);
   --nn-page-gap: var(--nn-space-4);
@@ -20,73 +20,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--nn-space-4);
-}
-
-/* ---------- Links between the Profile and Security pages ---------- */
-
-/* On the right of the header row, opposite the title, with the divider between them.
-   Styled like the topbar's links (topbar.component.css, .topbar__link), so the current
-   page is highlighted the same way: green, an inner gold line, gold diamonds on the ends. */
-.settings__sections {
-  margin-left: auto;
-  display: flex;
-  gap: var(--nn-space-2);
-  padding-inline: 4px; /* room for the diamonds, so they end where the card does */
-}
-
-.settings__section-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 7px 14px;
-  border: 1px solid transparent; /* same size as the framed current link */
-  border-radius: var(--nn-radius-sm);
-  color: var(--nn-ink);
-  font-family: var(--nn-font-body);
-  font-size: 1.12rem;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.15s, color 0.15s;
-}
-
-.settings__section-link:hover {
-  background-color: var(--nn-surface-sunken);
-  color: var(--nn-ink-strong);
-}
-
-.settings__section-link.is-active,
-.settings__section-link.is-active:hover {
-  background-color: var(--nn-primary);
-  border-color: #1c2e21;
-  box-shadow: inset 0 0 0 2px var(--nn-primary), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
-  color: var(--nn-on-primary);
-}
-
-.settings__section-link.is-active:hover {
-  background-color: var(--nn-primary-hover);
-  box-shadow: inset 0 0 0 2px var(--nn-primary-hover), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
-}
-
-.settings__section-link.is-active::before,
-.settings__section-link.is-active::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  background-color: var(--nn-gold);
-  border: 1px solid #1c2e21;
-  transform: translateY(-50%) rotate(45deg);
-}
-
-.settings__section-link.is-active::before {
-  left: -4px;
-}
-
-.settings__section-link.is-active::after {
-  right: -4px;
 }
 
 /* Wider screens: one page at a time. (Phones show every section, see the end.) */
@@ -520,7 +453,8 @@
   }
 
   /* Phones just scroll: the panels follow each other closely enough */
-  .settings__sections {
+  /* Both sections on one page: no tabs */
+  .settings__tabs {
     display: none;
   }
 

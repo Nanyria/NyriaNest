@@ -1000,6 +1000,65 @@ dialog.nn-panel--framed {
   }
 }
 
+/* ---------- Page header with tabs ----------
+   A section whose pages are tabs on its card (My books, Settings): the tabs (layout/page-tabs)
+   share the header's row, standing on the card's top edge, with the divider's small ornament
+   in the middle instead of the divider:
+   <header class="nn-page-header nn-page-header--tabs"> …heading…
+     <span class="nn-page-header__ornament" aria-hidden="true"></span>
+     <app-page-tabs class="nn-page-header__tabs" … /></header>
+   The title block ends 16px above the card like on every page; the tabs reach down over
+   that gap. Below 1300px the tabs are only icons, so they still fit beside the title. */
+.nn-page-header--tabs {
+  align-items: flex-end;
+}
+
+/* The middle of the Library's divider (its small ornament, no lines), centred on the
+   page (over the card's top star), level with the tabs' middle */
+.nn-page-header__ornament {
+  position: absolute;
+  left: 50%;
+  bottom: calc(9px - var(--nn-space-4)); /* the tabs reach 16px below the header */
+  width: 76px;
+  height: 24px;
+  transform: translateX(-50%);
+  background: url('/assets/images/login-page/divider-small.png') no-repeat center / contain;
+  pointer-events: none;
+}
+
+/* At the card's right end, a little in from its rounded corner; above the card, so the
+   tabs' bottom edge sits on its outer line */
+.nn-page-header__tabs {
+  display: flex;
+  justify-content: flex-end;
+  margin-left: auto;
+  min-width: 0;
+  padding-right: 12px;
+  margin-bottom: calc(-1 * var(--nn-space-4)); /* over the header's gap, onto the card */
+  position: relative;
+  z-index: 1;
+}
+
+/* Narrow: the ornament would touch the title (measured: below about 750px) */
+@media (max-width: 759px) {
+  .nn-page-header__ornament {
+    display: none;
+  }
+}
+
+/* Phones: no room beside the title: the tabs go under it, sharing the card's width with
+   the same small margin on both sides */
+@media (max-width: 640px) {
+  .nn-page-header--tabs {
+    flex-wrap: wrap;
+  }
+
+  .nn-page-header__tabs {
+    flex-basis: 100%;
+    padding-left: 12px;
+  }
+}
+
 /* ---------- Section title ----------
    Icon, title, then a gold diamond and a thin rule running to the edge:
    <h2 class="nn-section-title"><i class="bi bi-book" aria-hidden="true"></i>Book details
