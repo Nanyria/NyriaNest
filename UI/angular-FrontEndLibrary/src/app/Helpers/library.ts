@@ -1,9 +1,11 @@
-// The Library page's logic (#162), kept free of Angular as on My books, the Reading list,
-// Loans and Requests: the filters' choices, which books match them, the sorts and the shelves.
+// The Library page's logic (#162), kept free of Angular (apart from the ParamMap type) as on
+// My books, the Reading list, Loans and Requests: the filters' choices, reading the URL, which
+// books match them, the sorts and the shelves.
 // The page keeps the chosen filters itself (some in the URL, some only on the page).
+import { ParamMap } from '@angular/router';
 import { LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
-import { matchesText } from './list-query';
+import { matchesText, readChoice } from './list-query';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from './sort-options';
 
@@ -62,6 +64,31 @@ export interface LibraryFilters {
   owner: string;
   format: BookFormatFilter;
   minimumRating: number;
+}
+
+// ---------- The URL ----------
+
+/** The filters kept in the URL; format, rating, availability and sort live only on the page */
+export interface LibraryUrl {
+  genre: GenreEnums;
+  q: string;
+  showAll: boolean;
+  library: LibraryFilter;
+  owner: string;
+}
+
+/** Genre by name, search and "See all" (/library?genre=Fantasy&q=dune&view=all), so the topbar
+ *  search and links can point straight at a filtered view; whose books (?library=mine|friends|shared,
+ *  ?owner=<user name>), so a reload or a link (Friends' Browse) keeps them. An owner means Friends' books. */
+export function readLibraryUrl(p: ParamMap): LibraryUrl {
+  const owner = p.get('owner')?.trim() ?? '';
+  return {
+    genre: GenreEnums[p.get('genre') as keyof typeof GenreEnums] ?? GenreEnums.All,
+    q: p.get('q') ?? '',
+    showAll: p.get('view') === 'all',
+    library: owner ? 'friends' : readChoice(p, 'library', ['mine', 'friends', 'shared'], 'all'),
+    owner,
+  };
 }
 
 export function matchesStatus(book: LibraryBook, status: StatusFilter): boolean {

@@ -23,7 +23,6 @@ import { FormsModule } from '@angular/forms';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import { FilterCardComponent } from '../../layout/filter-card/filter-card.component';
 import { FilterSectionComponent } from '../../layout/filter-card/filter-section.component';
-import { readChoice } from '../../../Helpers/list-query';
 import {
   BookFormatFilter,
   FORMAT_FILTERS,
@@ -37,6 +36,7 @@ import {
   libraryFriends,
   mostReviewed,
   newArrivals,
+  readLibraryUrl,
   shownLibraryBooks,
 } from '../../../Helpers/library';
 import {
@@ -141,20 +141,16 @@ export class LibraryComponent implements AfterViewInit {
         this.currentUserId = user?.userId ?? '';
         this.isSuperAdmin = !!user?.isSuperAdmin; // <-- Set here, after user is loaded
       });
-    // Genre, search and "see all" live in the URL (/library?genre=Fantasy&q=dune)
-    // so the topbar search and links can point straight at a filtered view
+    // Genre, search, "see all" and whose books live in the URL (see readLibraryUrl)
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
-        const genre = GenreEnums[params.get('genre') as keyof typeof GenreEnums];
-        this.selectedGenre = genre ?? GenreEnums.All;
-        this.searchTerm = params.get('q') ?? '';
-        this.showAll = params.get('view') === 'all';
-        // Whose books (?library=mine|friends|shared, ?owner=<user name>), so a reload
-        // or a link (Friends' Browse) keeps them
-        this.selectedLibrary = readChoice(params, 'library', ['mine', 'friends', 'shared'], 'all');
-        this.selectedOwner = params.get('owner')?.trim() ?? '';
-        if (this.selectedOwner) this.selectedLibrary = 'friends';
+        const url = readLibraryUrl(params);
+        this.selectedGenre = url.genre;
+        this.searchTerm = url.q;
+        this.showAll = url.showAll;
+        this.selectedLibrary = url.library;
+        this.selectedOwner = url.owner;
         // The topbar's Filters button on other pages links here with
         // filters=open; open the panel and drop the flag from the URL
         if (params.get('filters') === 'open') {
