@@ -122,12 +122,13 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await factory.MessagesOf(favoriter.Id)).Should().BeEmpty();
     }
 
-    // The others are told what happened: removed, or (#134) marked as lost
+    // The others are told what happened: removed, or (#134) marked as lost.
+    // The owner's history says an admin did it (#93).
     [Theory]
-    [InlineData(BookStatusEnum.Removed, "removed", "was removed")]
-    [InlineData(BookStatusEnum.Lost, "lost", "was marked as lost")]
+    [InlineData(BookStatusEnum.Removed, "removed", "was removed", "Removed by an admin: Reported by the owner")]
+    [InlineData(BookStatusEnum.Lost, "lost", "was marked as lost", "Marked lost by an admin: Reported by the owner")]
     public async Task SomeoneElsesBook_WithNotes_TellsTheOwnerWhyOnce_TellsTheOthers_AndWritesHistory(BookStatusEnum status,
-        string word, string whatHappened)
+        string word, string whatHappened, string historyNote)
     {
         var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
@@ -148,7 +149,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await factory.MessagesOf(reserver.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so your request was cancelled.");
         (await factory.MessagesOf(favoriter.Id)).Should().Equal($"\"Alma's Hobbit\" {whatHappened}, so it was removed from your reading list.");
         (await factory.HistoryOf(bookId)).Should().Contain(h =>
-            h.UserId == me.Id && h.BookStatus == status && h.Notes!.Contains("Reported by the owner"));
+            h.UserId == me.Id && h.BookStatus == status && h.Notes == historyNote);
     }
 
     [Fact]
@@ -197,7 +198,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         ownerNotification.Message.Should().Be("An admin restored your book \"Found Again\". Reason: Removed by mistake");
         ownerNotification.Type.Should().Be(NotificationType.BookStatusChangedByAdmin);
         ownerNotification.BookId.Should().Be(bookId);
-        (await factory.HistoryOf(bookId)).Should().Contain(h => h.UserId == me.Id && h.Notes == "Restored by admin: Removed by mistake");
+        (await factory.HistoryOf(bookId)).Should().Contain(h => h.UserId == me.Id && h.Notes == "Restored by an admin: Removed by mistake");
     }
 
     // ---- Someone else's book lent to a name (#83 step 8e) ----
@@ -249,7 +250,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await factory.LoanOrNullOf(bookId)).Should().BeNull();
         (await factory.HistoryOf(bookId)).Should().ContainSingle(h => h.BookStatus == BookStatusEnum.Lost)
             .Which.Should().Match<StatusHistoryItem>(h =>
-                h.UserId == me.Id && h.Notes == "Lost while lent to Ruth (neighbour): Reported by the owner");
+                h.UserId == me.Id && h.Notes == "Marked lost by an admin while lent to Ruth (neighbour): Reported by the owner");
 
         // Found again by a restore: back on the shelf, not lent
         var restore = await RestoreAsync(admin, bookId, "It turned up");
@@ -277,7 +278,7 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await factory.MessagesOf(owner.Id)).Should().Equal(
             "An admin marked your book \"Lent to a friend\" as lost. Reason: Reported by the owner");
         (await factory.HistoryOf(bookId)).Should().Contain(h => h.BookStatus == BookStatusEnum.Lost
-            && h.Notes == $"Lost while lent to {friend.UserName}: Reported by the owner");
+            && h.Notes == $"Marked lost by an admin while lent to {friend.UserName}: Reported by the owner");
     }
 
     // Removed still waits for a friend's loan: taking a book down isn't a way to end one (#85)
