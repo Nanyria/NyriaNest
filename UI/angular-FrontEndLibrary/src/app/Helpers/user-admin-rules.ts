@@ -13,6 +13,9 @@ export const ROLE_OPTIONS = [
   { value: 'SuperAdmin', label: 'SuperAdmin', icon: 'shield-fill' },
 ] as const;
 
+/** The roles a new admin can get (#127): the form offers no plain User, though the API takes one */
+export const ADMIN_ROLE_OPTIONS = ROLE_OPTIONS.filter((r) => r.value !== 'User');
+
 export function roleLabel(role: string): string {
   return ROLE_OPTIONS.find((r) => r.value === role)?.label ?? role;
 }
@@ -44,6 +47,11 @@ export function canDeleteUser(caller: AdminCaller, target: { role: string }): bo
   if (target.role === 'SuperAdmin') return false;
   if (target.role === 'Admin') return caller.isSuperAdmin;
   return true;
+}
+
+/** Only a SuperAdmin creates admins (#127); Admins see the button disabled, for later. */
+export function canCreateAdmin(caller: AdminCaller): boolean {
+  return caller.isSuperAdmin;
 }
 
 /** Why an action is off, for the menu item's title. */

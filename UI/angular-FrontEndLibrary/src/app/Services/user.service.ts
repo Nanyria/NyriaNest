@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   AdminUserDetails,
   ApiResponse,
+  CreateAdminUserDto,
   PagedResult,
   UserActivityItem,
   UserActivityType,
@@ -53,9 +54,9 @@ private apiUrl = 'api/User'; // Base URL for the User API
 
 
 
-  // Create an admin user
-  createAdminUser(adminUser: any): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/create-admin`, adminUser);
+  // Create an admin user (SuperAdmin only); the answer is the new user, without the password
+  createAdminUser(adminUser: CreateAdminUserDto): Observable<ApiResponse<UserDto>> {
+    return this.http.post<ApiResponse<UserDto>>(`${this.apiUrl}/create-admin`, adminUser);
   }
 
   // Update a user as an admin

@@ -343,6 +343,10 @@ export interface CreateUserDto {
   email: string;
   password: string;
 }
+/** A SuperAdmin creating an admin (#127): the API's CreateAdminUserDto */
+export interface CreateAdminUserDto extends CreateUserDto {
+  role: string;
+}
 export interface ILoggedInUser {
   id?: string;
   userId: string;
