@@ -1,0 +1,52 @@
+// What the logged-in admin may do to a user (#48 finding 4, #63). The same rules as the
+// API's AdminMayNotUpdate / AdminMayNotDelete in UserAdminService: the page uses them to
+// disable what isn't allowed, and the API still refuses on its own.
+
+export interface AdminCaller {
+  userId: string | null;
+  isSuperAdmin: boolean;
+}
+
+export const ROLE_OPTIONS = [
+  { value: 'User', label: 'User', icon: 'person' },
+  { value: 'Admin', label: 'Admin', icon: 'shield' },
+  { value: 'SuperAdmin', label: 'SuperAdmin', icon: 'shield-fill' },
+] as const;
+
+export function roleLabel(role: string): string {
+  return ROLE_OPTIONS.find((r) => r.value === role)?.label ?? role;
+}
+
+export function roleIcon(role: string): string {
+  return ROLE_OPTIONS.find((r) => r.value === role)?.icon ?? 'person';
+}
+
+const isAdminRole = (role: string) => role === 'Admin' || role === 'SuperAdmin';
+
+/** A SuperAdmin edits anyone but another SuperAdmin; an Admin edits regular users only. */
+export function canEditUser(caller: AdminCaller, target: { userId: string; role: string }): boolean {
+  if (caller.isSuperAdmin) return target.role !== 'SuperAdmin' || target.userId === caller.userId;
+  return !isAdminRole(target.role);
+}
+
+/** Only a SuperAdmin changes roles, and never their own. */
+export function canChangeRole(caller: AdminCaller, target: { userId: string; role: string }): boolean {
+  return caller.isSuperAdmin && canEditUser(caller, target) && target.userId !== caller.userId;
+}
+
+/** Only a SuperAdmin sets another user's password. */
+export function canSetPassword(caller: AdminCaller, target: { userId: string; role: string }): boolean {
+  return caller.isSuperAdmin && canEditUser(caller, target);
+}
+
+/** Nobody deletes a SuperAdmin; only a SuperAdmin deletes an Admin. */
+export function canDeleteUser(caller: AdminCaller, target: { role: string }): boolean {
+  if (target.role === 'SuperAdmin') return false;
+  if (target.role === 'Admin') return caller.isSuperAdmin;
+  return true;
+}
+
+/** Why an action is off, for the menu item's title. */
+export function notAllowedReason(caller: AdminCaller): string {
+  return caller.isSuperAdmin ? "A SuperAdmin can't be changed here." : 'Only a SuperAdmin can change an admin.';
+}

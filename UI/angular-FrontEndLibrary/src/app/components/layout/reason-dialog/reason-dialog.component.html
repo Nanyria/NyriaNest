@@ -18,8 +18,26 @@
     }
 
     <div class="reason__fields">
+      @if (o.date; as d) {
+        <label class="nn-form-field reason__field">
+          <span class="nn-field-label">{{ d.label }}</span>
+          <input
+            class="nn-input"
+            type="date"
+            [formControl]="date"
+            [attr.min]="d.min ?? null"
+            [attr.aria-invalid]="submitted() && dateMissing()"
+          />
+          @if (submitted() && dateMissing()) {
+            <span class="reason__hint is-error">Pick a date.</span>
+          } @else if (d.hint) {
+            <span class="reason__hint">{{ d.hint }}</span>
+          }
+        </label>
+      }
+
       <label class="nn-form-field reason__field">
-        <span class="nn-field-label">Reason (the owner sees it)</span>
+        <span class="nn-field-label">{{ o.reasonLabel ?? 'Reason (the owner sees it)' }}</span>
         <select
           class="nn-select nn-select--plain"
           [formControl]="preset"

@@ -113,17 +113,19 @@
                         <div class="nn-table__title">{{ b.title }}</div>
                         <div class="nn-table__author">{{ b.author }}</div>
                         @let owner = ownerTag(b);
-                        <span
-                          class="nn-tag mb-owner"
-                          [class.mb-owner--shared]="owner.shared"
-                          [title]="owner.shared ? 'Shared library' : 'Owner'"
-                        >
-                          <i class="bi" [class]="'bi-' + owner.icon" aria-hidden="true"></i>
-                          @if (!owner.shared) {
+                        @if (owner.shared) {
+                          <span class="nn-tag mb-owner mb-owner--shared" title="Shared library">
+                            <i class="bi" [class]="'bi-' + owner.icon" aria-hidden="true"></i>
+                            {{ owner.text }}
+                          </span>
+                        } @else {
+                          <!-- The owner's details page (#63, from #135) -->
+                          <a class="nn-tag mb-owner mb-owner--link" [routerLink]="['/admin/users', b.ownerId]" title="Owner: open their details">
+                            <i class="bi" [class]="'bi-' + owner.icon" aria-hidden="true"></i>
                             <span class="visually-hidden">Owner:</span>
-                          }
-                          {{ owner.text }}
-                        </span>
+                            {{ owner.text }}
+                          </a>
+                        }
                         <!-- Shown instead of the meta columns on narrower screens -->
                         <div class="mb-meta-inline nn-muted">
                           {{ genreNames[b.genre] }} · {{ languageNames[b.language] }} ·

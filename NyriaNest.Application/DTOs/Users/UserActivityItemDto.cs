@@ -14,6 +14,8 @@ namespace NyriaNest.Application.DTOs.Users
         /// <summary>The book status of a history row (e.g. CheckedOut), or the status of a request (e.g. Declined).</summary>
         public string Status { get; set; } = "";
         public string? Notes { get; set; }
+        /// <summary>A request row's borrow request, for admin-cancel (#63); null on other rows.</summary>
+        public int? RequestId { get; set; }
     }
 
     /// <summary>The kinds of row in a user's timeline; the filter's words are their lower-case names.</summary>

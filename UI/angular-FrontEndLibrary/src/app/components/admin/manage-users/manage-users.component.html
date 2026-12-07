@@ -8,74 +8,127 @@
 </header>
 
 <section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="users-h">
-  <h2 id="users-h" class="nn-section-title">
-    <i class="bi bi-people" aria-hidden="true"></i>Users
-    <span class="nn-section-title__rule" aria-hidden="true"></span>
-  </h2>
-
-  <div class="nn-table-wrap">
-    <table class="nn-table">
-      <thead>
-        <tr>
-          <th scope="col">Username</th>
-          <th scope="col">First name</th>
-          <th scope="col">Last name</th>
-          <th scope="col">Email</th>
-          <th scope="col">Role</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (user of users; track user.userId) {
-          <!-- The row being edited shows fields; the others show text -->
-          @if (editUser && editUser.userId === user.userId) {
-            <tr class="nn-table__row">
-              <td><input class="nn-input" [(ngModel)]="editUser.userName" aria-label="Username" /></td>
-              <td><input class="nn-input" [(ngModel)]="editUser.firstName" aria-label="First name" /></td>
-              <td><input class="nn-input" [(ngModel)]="editUser.lastName" aria-label="Last name" /></td>
-              <td><input class="nn-input" [(ngModel)]="editUser.email" aria-label="Email" /></td>
-              <td>
-                <select class="nn-select" [(ngModel)]="editUser.role" name="role-{{ user.userId }}" aria-label="Role">
-                  @for (role of roleOptions; track role.value) {
-                    <option [value]="role.value">{{ role.label }}</option>
-                  }
-                </select>
-              </td>
-              <td>
-                <div class="nn-table__actions">
-                  <button type="button" class="nn-btn nn-btn--primary nn-btn--icon" (click)="saveUser(editUser)" aria-label="Save changes">
-                    <i class="bi bi-floppy" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="nn-btn nn-btn--outline nn-btn--icon" (click)="cancelEdit()" aria-label="Cancel editing">
-                    <i class="bi bi-x-circle" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="nn-btn nn-btn--danger nn-btn--icon" (click)="deleteUser(user)" [attr.aria-label]="'Delete ' + user.userName">
-                    <i class="bi bi-trash" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          } @else {
-            <tr class="nn-table__row">
-              <td class="nn-table__title">{{ user.userName }}</td>
-              <td>{{ user.firstName }}</td>
-              <td>{{ user.lastName }}</td>
-              <td>{{ user.email }}</td>
-              <td>{{ getRoleLabel(user.role) }}</td>
-              <td>
-                <div class="nn-table__actions">
-                  <button type="button" class="nn-btn nn-btn--outline nn-btn--icon" (click)="populateForm(user)" [attr.aria-label]="'Edit ' + user.userName">
-                    <i class="bi bi-pen" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="nn-btn nn-btn--danger nn-btn--icon" (click)="deleteUser(user)" [attr.aria-label]="'Delete ' + user.userName">
-                    <i class="bi bi-trash" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          }
-        }
-      </tbody>
-    </table>
+  <div class="nn-section-head">
+    <h2 id="users-h" class="nn-section-title">
+      <i class="bi bi-people" aria-hidden="true"></i>Users
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+    </h2>
   </div>
+
+  <!-- Search, role and sort in the URL (?q=, ?role=, ?sort=), as in Manage books -->
+  <app-filter-bar
+    [sortOptions]="sortOptions"
+    defaultSort="nameAsc"
+    [filters]="filterDefs"
+    [resultCount]="state().kind === 'ready' ? matching().length : null"
+    [totalCount]="allCount()"
+    [resultNoun]="['user', 'users']"
+    searchPlaceholder="Search by name, username or email…"
+  />
+
+  @if (actionError(); as message) {
+    <p class="nn-alert" role="alert">
+      <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
+    </p>
+  }
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <p class="nn-page-state" aria-busy="true">Loading users…</p>
+    }
+    @case ('error') {
+      <div class="nn-page-state">
+        <p>Couldn't load the users.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @let p = page();
+      @if (p.items.length === 0) {
+        <div class="nn-page-state">
+          <p>No users found.</p>
+          @if (hasFilters()) {
+            <button type="button" class="nn-btn nn-btn--outline" (click)="clearAll()">Clear filters</button>
+          }
+        </div>
+      } @else {
+        <div class="nn-table-wrap">
+          <table class="nn-table">
+            <thead>
+              <tr>
+                <th scope="col">User</th>
+                <th scope="col" class="mu-col-email">Email</th>
+                <th scope="col">Role</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of p.items; track u.userId) {
+                <tr class="nn-table__row">
+                  <td>
+                    <a class="nn-table__title mu-name" [routerLink]="['/admin/users', u.userId]">
+                      {{ fullName(u) || u.userName }}
+                    </a>
+                    <div class="nn-muted">{{ u.userName }}</div>
+                    <!-- Shown instead of the Email column on narrower screens -->
+                    <div class="mu-email-inline nn-muted">{{ u.email }}</div>
+                  </td>
+                  <td class="mu-col-email">{{ u.email }}</td>
+                  <td>
+                    <span class="nn-tag">
+                      <i class="bi" [class]="'bi-' + roleIcon(u.role)" aria-hidden="true"></i> {{ roleLabel(u.role) }}
+                    </span>
+                  </td>
+                  <td class="nn-table__cell-actions">
+                    <div class="nn-table__actions">
+                      <button
+                        #menuButton
+                        type="button"
+                        class="nn-btn nn-btn--outline nn-btn--icon"
+                        [attr.popovertarget]="'mu-menu-' + u.userId"
+                        [attr.aria-label]="'More actions for ' + u.userName"
+                      >
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                      </button>
+                      <!-- Popover: closes on Esc or a click outside. What the role rules
+                           don't allow is disabled, with the reason as its title -->
+                      <div class="nn-menu nn-panel" popover [id]="'mu-menu-' + u.userId" [nnMenu]="menuButton">
+                        <a [routerLink]="['/admin/users', u.userId]">
+                          <i class="bi bi-person-lines-fill" aria-hidden="true"></i> View details
+                        </a>
+                        <button type="button" [disabled]="!mayEdit(u)" [title]="mayEdit(u) ? '' : notAllowed()" (click)="edit(u)">
+                          <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="is-danger"
+                          [disabled]="!mayDelete(u)"
+                          [title]="mayDelete(u) ? '' : notAllowed()"
+                          (click)="delete(u)"
+                        >
+                          <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <app-pager
+          [page]="p.page"
+          [pageSize]="p.pageSize"
+          [totalCount]="p.totalCount"
+          [itemsOnPage]="p.items.length"
+          (pageChange)="goToPage($event)"
+        />
+      }
+    }
+  }
 </section>
+
+@if (editing(); as u) {
+  <app-edit-user-dialog [user]="u" [caller]="caller" (closed)="onEditClosed($event)" />
+}

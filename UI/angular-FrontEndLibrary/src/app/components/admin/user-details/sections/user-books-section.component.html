@@ -1,0 +1,66 @@
+<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="books-h">
+  <div class="nn-section-head">
+    <h2 id="books-h" class="nn-section-title">
+      <i class="bi bi-journals" aria-hidden="true"></i>Own books
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+    </h2>
+  </div>
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <p class="nn-page-state" aria-busy="true">Loading books…</p>
+    }
+    @case ('error') {
+      <div class="nn-page-state">
+        <p>Couldn't load the books.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @let p = data()!;
+      @if (p.items.length === 0) {
+        <p class="nn-page-state">No books of their own.</p>
+      } @else {
+        <div class="nn-table-wrap">
+          <table class="nn-table">
+            <thead>
+              <tr>
+                <th scope="col">Book</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of p.items; track b.bookId) {
+                @let s = status(b);
+                <tr class="nn-table__row">
+                  <td>
+                    <div class="nn-table__book">
+                      <img class="nn-cover nn-table__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
+                      <div>
+                        <div class="nn-table__title">{{ b.title }}</div>
+                        <div class="nn-table__author">{{ b.author }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="nn-table__cell-status">
+                    <span class="nn-tag" [class]="s.css">{{ s.label }}</span>
+                    @if (s.detail) {
+                      <div class="nn-table__detail" [class.is-overdue]="b.isOverdue">{{ s.detail }}</div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager
+          [page]="p.page"
+          [pageSize]="p.pageSize"
+          [totalCount]="p.totalCount"
+          [itemsOnPage]="p.items.length"
+          (pageChange)="load($event)"
+        />
+      }
+    }
+  }
+</section>

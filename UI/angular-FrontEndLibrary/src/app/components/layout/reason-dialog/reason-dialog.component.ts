@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   input,
   output,
   signal,
@@ -9,7 +10,10 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Observable } from 'rxjs';
 import { ModalDialog } from '../modal-dialog/modal-dialog';
 
-export type ReasonKind = 'edit' | 'delete' | 'removed' | 'lost' | 'restore';
+export type ReasonKind =
+  | 'edit' | 'delete' | 'removed' | 'lost' | 'restore'
+  | 'return' | 'due-date' | 'extension-approve' | 'extension-decline'
+  | 'cancel-request' | 'remove-review' | 'remove-rating';
 
 export const OTHER_REASON = 'Other';
 
@@ -21,20 +25,39 @@ export const REASON_PRESETS: Record<ReasonKind, string[]> = {
   removed: ['Inappropriate content', 'Not a real book / spam', 'Duplicate'],
   lost: ['Reported lost by the owner'],
   restore: ['Removed by mistake', 'The problem is fixed'],
+  // A user's loans, requests and reviews, from the user details page (#63)
+  'cancel-request': ['The request is no longer needed', 'Asked by the user'],
+  'remove-review': ['Inappropriate content', 'Spam', 'Spoilers'],
+  'remove-rating': ['Not a real rating / spam', 'Asked by the user'],
+  return: ['The owner asked for help', 'The book is back but was never marked'],
+  'due-date': ['Agreed with the owner and the borrower', 'Wrong date set'],
+  'extension-approve': ['The owner asked for help', 'The owner is away'],
+  'extension-decline': ['The owner asked for help', 'The owner is away'],
 };
 
 // Same limit as the API (BookEditRequest.Reason and the others)
 export const REASON_MAX_LENGTH = 200;
 
+/** An optional date beside the reason, e.g. a new due date (#63). Sent as "yyyy-MM-dd". */
+export interface ReasonDialogDate {
+  label: string;
+  initial?: string;
+  min?: string;
+  required?: boolean;
+  hint?: string;
+}
+
 export interface ReasonDialogOptions {
   kind: ReasonKind;
   title: string;
   message?: string;
+  reasonLabel?: string; // default: "Reason (the owner sees it)"
+  date?: ReasonDialogDate;
   confirmLabel: string;
   icon: string; // Bootstrap icon name without "bi-"
   danger?: boolean;
   // Runs with the chosen reason. The dialog stays open on failure and shows the API's message.
-  action: (reason: string) => Observable<unknown>;
+  action: (reason: string, date?: string) => Observable<unknown>;
   fallbackError: string;
 }
 
@@ -49,7 +72,7 @@ export interface ReasonDialogOptions {
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class ReasonDialogComponent extends ModalDialog<boolean> {
+export class ReasonDialogComponent extends ModalDialog<boolean> implements OnInit {
   protected override readonly dismissed = false;
   protected override busy(): boolean {
     return this.saving();
@@ -72,7 +95,16 @@ export class ReasonDialogComponent extends ModalDialog<boolean> {
   });
   // Bound with [formGroup] so (ngSubmit) fires and the browser's own submit
   // (which would reload the page) is stopped
-  readonly form = new FormGroup({ preset: this.preset, otherText: this.otherText });
+  readonly date = new FormControl('', { nonNullable: true });
+  readonly form = new FormGroup({ preset: this.preset, otherText: this.otherText, date: this.date });
+
+  ngOnInit(): void {
+    this.date.setValue(this.options().date?.initial ?? '');
+  }
+
+  dateMissing(): boolean {
+    return !!this.options().date?.required && !this.date.value;
+  }
 
   presets(): string[] {
     return REASON_PRESETS[this.options().kind];
@@ -90,11 +122,11 @@ export class ReasonDialogComponent extends ModalDialog<boolean> {
   save(): void {
     this.submitted.set(true);
     this.error.set(null);
-    if (this.preset.invalid || this.otherMissing() || this.otherText.invalid) return;
+    if (this.preset.invalid || this.otherMissing() || this.otherText.invalid || this.dateMissing()) return;
 
     const reason = this.isOther() ? this.otherText.value.trim() : this.preset.value;
     this.saving.set(true);
-    this.options().action(reason).subscribe({
+    this.options().action(reason, this.date.value || undefined).subscribe({
       next: () => this.close(true),
       error: (err) => {
         this.saving.set(false);

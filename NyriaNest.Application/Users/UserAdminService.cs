@@ -17,6 +17,7 @@ namespace NyriaNest.Application.Users
         Task<APIResponse<UserDto>> DeleteUserAsync(bool callerIsSuperAdmin, string userId);
         Task<APIResponse<UserDto>> UpdateUserAsAdminAsync(string callerId, bool callerIsSuperAdmin, string userId, UpdateUserAsAdminDto userToUpdate);
         Task<APIResponse<UserDto>> GetUserByIdAsync(string userId);
+        Task<APIResponse<UserDto>> GetUserForAdminAsync(string userId);
         Task<APIResponse<List<UserDto>>> GetAllUsersAsync();
         Task<APIResponse<UserDto>> CreateAdminUserAsync(CreateAdminUserDto createAdminUserDto);
         // #50: what the user did and the borrow requests they sent, newest first, one page at a time.
@@ -348,6 +349,16 @@ namespace NyriaNest.Application.Users
             }
             return response;
         }
+
+        // #63: what an admin sees of a user. The reading list is the user's private list, so it's
+        // left out here; the user's own profile (GetUserByIdAsync, via "me") keeps it.
+        public async Task<APIResponse<UserDto>> GetUserForAdminAsync(string userId)
+        {
+            var response = await GetUserByIdAsync(userId);
+            response.Result?.ReadList.Clear();
+            return response;
+        }
+
         // DTOs, never the Identity users themselves: those carry PasswordHash and SecurityStamp
         public async Task<APIResponse<List<UserDto>>> GetAllUsersAsync()
         {
@@ -427,6 +438,7 @@ namespace NyriaNest.Application.Users
                     BookTitle = h.Book.Title,
                     Status = (int)h.BookStatus,
                     Notes = h.Notes,
+                    RequestId = null,
                 });
             var requests = _dbContext.BorrowRequests
                 .Where(r => r.BorrowerId == userId)
@@ -438,6 +450,7 @@ namespace NyriaNest.Application.Users
                     BookTitle = r.Book.Title,
                     Status = (int)r.Status,
                     Notes = null,
+                    RequestId = r.Id,
                 });
             // Filtered before the merge, so each part stays a plain query
             var timeline = only switch
@@ -475,6 +488,7 @@ namespace NyriaNest.Application.Users
             public string BookTitle { get; init; } = "";
             public int Status { get; init; }
             public string? Notes { get; init; }
+            public int? RequestId { get; init; }
         }
 
         private static UserActivityItemDto ToActivityDto(ActivityRow row) => new()
@@ -487,6 +501,7 @@ namespace NyriaNest.Application.Users
                 ? ((BorrowRequestStatus)row.Status).ToString()
                 : ((BookStatusEnum)row.Status).ToString(),
             Notes = row.Notes,
+            RequestId = row.RequestId,
         };
 
     }

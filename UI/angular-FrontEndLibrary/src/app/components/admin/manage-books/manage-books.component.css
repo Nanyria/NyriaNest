@@ -106,6 +106,19 @@
   color: var(--nn-library-ink);
 }
 
+/* Someone's book: the tag opens the owner's details page (#63) */
+.mb-owner--link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+}
+
+.mb-owner--link:hover,
+.mb-owner--link:focus-visible {
+  text-decoration: underline;
+}
+
 /* ---------- Narrower screens: fold genre/type into the book cell ---------- */
 .mb-meta-inline {
   display: none;

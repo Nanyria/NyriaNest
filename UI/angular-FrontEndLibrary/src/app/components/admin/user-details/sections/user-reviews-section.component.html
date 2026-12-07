@@ -1,0 +1,72 @@
+<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="reviews-h">
+  <div class="nn-section-head">
+    <h2 id="reviews-h" class="nn-section-title">
+      <i class="bi bi-chat-square-text" aria-hidden="true"></i>Reviews and ratings
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+    </h2>
+  </div>
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <p class="nn-page-state" aria-busy="true">Loading reviews…</p>
+    }
+    @case ('error') {
+      <div class="nn-page-state">
+        <p>Couldn't load the reviews.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (reviews().length === 0) {
+        <p class="nn-page-state">No reviews yet.</p>
+      } @else {
+        <ul class="ud-reviews">
+          @for (r of reviews(); track r.id) {
+            <li class="ud-review">
+              <div class="ud-review__head">
+                <div>
+                  <div class="nn-table__title">{{ r.book.title }}</div>
+                  <div class="nn-muted">
+                    {{ formatMoment(r.createdAt) }}
+                    @if (r.ratingItem) {
+                      · <i class="bi bi-star-fill" aria-hidden="true"></i> {{ r.ratingItem.rating }}/10
+                    }
+                  </div>
+                </div>
+                <button
+                  #menuButton
+                  type="button"
+                  class="nn-btn nn-btn--outline nn-btn--icon"
+                  [attr.popovertarget]="'ud-review-' + r.id"
+                  [attr.aria-label]="'More actions for the review of ' + r.book.title"
+                >
+                  <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                </button>
+                <div class="nn-menu nn-panel" popover [id]="'ud-review-' + r.id" [nnMenu]="menuButton">
+                  @if (r.ratingItem && hasText(r)) {
+                    <button type="button" (click)="removeRating(r)">
+                      <i class="bi bi-star" aria-hidden="true"></i> Remove rating
+                    </button>
+                  }
+                  <button type="button" class="is-danger" (click)="removeReview(r)">
+                    <i class="bi bi-trash3" aria-hidden="true"></i> Remove review
+                  </button>
+                </div>
+              </div>
+              @if (r.reviewHeader) {
+                <p class="ud-review__header">{{ r.reviewHeader }}</p>
+              }
+              @if (r.reviewText) {
+                <p class="ud-review__text">{{ r.reviewText }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>
+
+@if (pending(); as p) {
+  <app-reason-dialog [options]="p.options" (closed)="onDialogClosed($event)" />
+}

@@ -1,0 +1,60 @@
+<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="history-h">
+  <div class="nn-section-head">
+    <h2 id="history-h" class="nn-section-title">
+      <i class="bi bi-clock-history" aria-hidden="true"></i>History
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+    </h2>
+  </div>
+
+  <div class="ud-filter" role="group" aria-label="Show">
+    @for (t of types; track t.label) {
+      <button type="button" class="nn-tag ud-filter__chip" [attr.aria-pressed]="type() === t.value" (click)="setType(t.value)">
+        {{ t.label }}
+      </button>
+    }
+  </div>
+
+  @if (rows().length === 0) {
+    @if (loading()) {
+      <p class="nn-page-state" aria-busy="true">Loading history…</p>
+    } @else if (error()) {
+      <div class="nn-page-state">
+        <p>Couldn't load the history.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="more()">Try again</button>
+      </div>
+    } @else {
+      <p class="nn-page-state">No history yet.</p>
+    }
+  } @else {
+    <ol class="ud-timeline">
+      @for (r of rows(); track $index) {
+        <li class="ud-timeline__row">
+          <i class="bi ud-timeline__icon" [class]="'bi-' + icon(r)" aria-hidden="true"></i>
+          <div>
+            <div>
+              <span class="nn-muted">{{ formatMoment(r.timestamp) }} ·</span>
+              {{ label(r) }} <em>{{ r.bookTitle }}</em>
+              @if (r.type === 'requests') {
+                <span class="nn-tag ud-timeline__status">{{ requestStatus(r) }}</span>
+              }
+            </div>
+            @if (r.notes) {
+              <div class="nn-table__detail">{{ r.notes }}</div>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+
+    @if (hasMore() || error()) {
+      <div #end class="ud-timeline__more">
+        @if (error()) {
+          <p class="nn-muted">Couldn't load more.</p>
+        }
+        <button type="button" class="nn-btn nn-btn--outline" [disabled]="loading()" (click)="more()">
+          {{ loading() ? 'Loading…' : error() ? 'Try again' : 'Load more' }}
+        </button>
+      </div>
+    }
+  }
+</section>

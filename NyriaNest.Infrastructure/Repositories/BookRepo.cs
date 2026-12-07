@@ -175,6 +175,7 @@ namespace NyriaNest.Infrastructure.Repositories
             }
             if (q.Genre.HasValue) books = books.Where(b => b.Genre == q.Genre.Value);
             if (q.BookType.HasValue) books = books.Where(b => b.BookType == q.BookType.Value);
+            if (!string.IsNullOrWhiteSpace(q.OwnerId)) books = books.Where(b => b.OwnerId == q.OwnerId);
 
             // Status is worked out from loans, reservations and the admin status,
             // the same way GetBookStatus does, rather than trusting the stored BookStatus

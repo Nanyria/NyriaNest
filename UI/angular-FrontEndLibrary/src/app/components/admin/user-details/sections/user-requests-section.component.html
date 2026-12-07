@@ -1,0 +1,56 @@
+<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="requests-h">
+  <div class="nn-section-head">
+    <h2 id="requests-h" class="nn-section-title">
+      <i class="bi bi-envelope" aria-hidden="true"></i>Open borrow requests
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+    </h2>
+  </div>
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <p class="nn-page-state" aria-busy="true">Loading requests…</p>
+    }
+    @case ('error') {
+      <div class="nn-page-state">
+        <p>Couldn't load the requests.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (open().length === 0) {
+        <p class="nn-page-state">No open requests. Finished ones are in the history.</p>
+      } @else {
+        <div class="nn-table-wrap">
+          <table class="nn-table">
+            <thead>
+              <tr>
+                <th scope="col">Book</th>
+                <th scope="col">Sent</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of open(); track r.requestId) {
+                <tr class="nn-table__row">
+                  <td class="nn-table__title">{{ r.bookTitle }}</td>
+                  <td>{{ formatMoment(r.timestamp) }}</td>
+                  <td class="nn-table__cell-actions">
+                    <div class="nn-table__actions">
+                      <button type="button" class="nn-btn nn-btn--outline" (click)="cancel(r)">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i> Cancel
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</section>
+
+@if (dialog(); as d) {
+  <app-reason-dialog [options]="d" (closed)="onDialogClosed($event)" />
+}

@@ -61,6 +61,25 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task Catalogue_FilteredByOwner_ListsOnlyThatUsersBooks_WithWhoHasThem()
+    {
+        // #63: the user details page lists the books a user owns, and what's lent out to whom
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var someoneElse = await factory.CreateUserAsync();
+        await factory.AddBookAsync(owner.Id, "A on the shelf");
+        await factory.AddLentBookAsync(owner.Id, borrowerName: "Kim", title: "B lent out");
+        await factory.AddBookAsync(someoneElse.Id, "Not theirs");
+        await factory.AddBookAsync(title: "Shared library book");
+
+        var page = await CatalogueAsync(admin, $"ownerId={owner.Id}");
+
+        Titles(page).Should().Equal("A on the shelf", "B lent out");
+        ((int)page["totalCount"]!).Should().Be(2);
+        ((string?)page["items"]![1]!["borrowerName"]).Should().Be("Kim");
+    }
+
+    [Fact]
     public async Task Catalogue_SortYearDesc_PutsTheNewestFirst()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);

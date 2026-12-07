@@ -58,7 +58,7 @@ namespace NyriaNest.Api.Controllers.Users
         [HttpGet("{userId}")]
         public async Task<IActionResult> GetUserById([FromRoute] string userId)
         {
-            var response = await _users.GetUserByIdAsync(userId);
+            var response = await _users.GetUserForAdminAsync(userId);
             return StatusCode((int)response.StatusCode, response);
         }
 

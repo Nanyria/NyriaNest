@@ -109,6 +109,21 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         body.Should().NotContainEquivalentOf("passwordHash").And.NotContainEquivalentOf("securityStamp");
     }
 
+    [Fact]
+    public async Task Me_IncludesMyReadingList()
+    {
+        // #63 hides the reading list from admins; my own profile still has it
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync();
+        await factory.AddFavoriteAsync(bookId, me.Id);
+
+        var response = await client.GetAsync("api/UserActions/me", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var readList = (await ResultOf(response)).GetProperty("readList");
+        readList.EnumerateArray().Select(r => r.GetProperty("bookId").GetInt32()).Should().Equal(bookId);
+    }
+
     // ---- Helpers ----
 
     private static string NewName() => $"new-{Guid.NewGuid():N}"[..12];
