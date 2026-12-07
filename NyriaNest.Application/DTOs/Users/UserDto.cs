@@ -1,6 +1,5 @@
 ﻿using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.DTOs.ReadingList;
-using NyriaNest.Application.DTOs.Reviews;
 using System.ComponentModel.DataAnnotations;
 
 namespace NyriaNest.Application.DTOs.Users
@@ -20,10 +19,8 @@ namespace NyriaNest.Application.DTOs.Users
         public required string Role { get; set; }
         public DateTime CreatedAt { get; set; } // when the account was made, UTC (#127)
         public List<ReadingListItemDto> ReadList { get; set; } = new List<ReadingListItemDto>();
-        public List<ReviewItemDto> Reviews { get; set; } = new List<ReviewItemDto>();
         public List<CheckedOutItemDto> CheckedOutBooks { get; set; } = new List<CheckedOutItemDto>();
         public List<ReservationItemDto> ReservedBooks { get; set; } = new List<ReservationItemDto>();
-        public List<StatusHistoryItemDto> UserHistory { get; set; } = new List<StatusHistoryItemDto>();
 
     }
 }
