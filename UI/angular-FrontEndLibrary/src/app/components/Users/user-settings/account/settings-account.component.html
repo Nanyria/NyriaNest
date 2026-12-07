@@ -8,138 +8,36 @@
   <div class="settings__account-row">
     <span class="settings__account-label">Email</span>
     <span class="settings__account-value">{{ currentEmail() }}</span>
-    <button
-      id="email-change"
-      type="button"
-      class="nn-btn nn-btn--outline settings__change"
-      aria-controls="email-form"
-      [attr.aria-expanded]="openRow() === 'email'"
-      (click)="toggled.emit('email')"
-    >
+    <button type="button" class="nn-btn nn-btn--outline settings__change" (click)="open.set('email')">
       Change<span class="visually-hidden"> email</span>
     </button>
   </div>
-  @if (openRow() === 'email') {
-    <form id="email-form" class="settings__row-form" [formGroup]="emailForm()" (ngSubmit)="saveEmail.emit()" novalidate>
-      <div class="nn-form-field settings__field">
-        <label class="nn-field-label" for="newEmail">New email address</label>
-        <input id="newEmail" class="nn-input" type="email" [formControl]="emailForm().controls.email" autocomplete="email" (blur)="fieldLeft.emit({ control: emailForm().controls.email, event: $event })" required />
-        @if (showError()('email', emailForm().controls.email)) {
-          <span class="nn-field-error">
-            {{ emailForm().controls.email.hasError('required') ? 'Enter your new email address.' : 'Enter a valid email address.' }}
-          </span>
-        } @else if (submitted().email && emailUnchanged()) {
-          <span class="nn-field-error">That's already your email address.</span>
-        }
-      </div>
-      <div class="nn-form-field settings__field">
-        <div class="settings__label-row">
-          <label class="nn-field-label" for="emailCurrentPassword">Current password</label>
-          <ng-container *ngTemplateOutlet="forgotPassword"></ng-container>
-        </div>
-        <input id="emailCurrentPassword" class="nn-input" type="password" [formControl]="emailForm().controls.currentPassword" autocomplete="current-password" (blur)="fieldLeft.emit({ control: emailForm().controls.currentPassword, event: $event })" required />
-        @if (showError()('email', emailForm().controls.currentPassword)) {
-          <span class="nn-field-error">Enter your current password to change your email.</span>
-        }
-      </div>
-
-      @for (message of apiErrors().email; track message) {
-        <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
-      }
-      <div class="settings__actions">
-        <button type="button" class="nn-btn nn-btn--ghost" (click)="closed.emit('email')">Cancel</button>
-        <button type="submit" class="nn-btn nn-btn--primary" [disabled]="saving().email">
-          <i class="bi bi-envelope-check" aria-hidden="true"></i>{{ saving().email ? 'Saving…' : 'Change email' }}
-        </button>
-      </div>
-    </form>
-  }
 
   <!-- Password -->
   <div class="settings__account-row">
     <span class="settings__account-label">Password</span>
     <span class="settings__account-value settings__account-value--secret" aria-hidden="true">••••••••</span>
-    <button
-      id="password-change"
-      type="button"
-      class="nn-btn nn-btn--outline settings__change"
-      aria-controls="password-form"
-      [attr.aria-expanded]="openRow() === 'password'"
-      (click)="toggled.emit('password')"
-    >
+    <button type="button" class="nn-btn nn-btn--outline settings__change" (click)="open.set('password')">
       Change<span class="visually-hidden"> password</span>
     </button>
   </div>
-  @if (openRow() === 'password') {
-    <form id="password-form" class="settings__row-form" [formGroup]="passwordForm()" (ngSubmit)="savePassword.emit()" novalidate>
-      <div class="nn-form-field settings__field">
-        <div class="settings__label-row">
-          <label class="nn-field-label" for="currentPassword">Current password</label>
-          <ng-container *ngTemplateOutlet="forgotPassword"></ng-container>
-        </div>
-        <input id="currentPassword" class="nn-input" type="password" [formControl]="passwordForm().controls.currentPassword" autocomplete="current-password" (blur)="fieldLeft.emit({ control: passwordForm().controls.currentPassword, event: $event })" required />
-        @if (showError()('password', passwordForm().controls.currentPassword)) {
-          <span class="nn-field-error">Enter your current password.</span>
-        }
-      </div>
-      <div class="nn-form-field settings__field">
-        <label class="nn-field-label" for="newPassword">New password</label>
-        <!-- The rules pop up under the field while typing, and tick off as they're met.
-             Screen readers hear them through aria-describedby, also while they're hidden. -->
-        <div class="settings__password-wrap">
-          <input
-            id="newPassword"
-            class="nn-input"
-            type="password"
-            [formControl]="passwordForm().controls.newPassword"
-            autocomplete="new-password"
-            aria-describedby="password-rules"
-            required
-            (focus)="newPasswordFocused = true"
-            (blur)="newPasswordFocused = false; fieldLeft.emit({ control: passwordForm().controls.newPassword, event: $event })"
-          />
-          <div id="password-rules" class="nn-rules nn-pointer" [class.is-open]="newPasswordFocused">
-            <p class="nn-rules__title">Your password needs</p>
-            <ul>
-              @for (rule of passwordRules; track rule.label) {
-                <li [class.is-met]="rule.test(newPassword)">
-                  <i class="bi" [class.bi-check-circle-fill]="rule.test(newPassword)" [class.bi-circle]="!rule.test(newPassword)" aria-hidden="true"></i>{{ rule.label }}
-                </li>
-              }
-            </ul>
-          </div>
-        </div>
-        @if (showError()('password', passwordForm().controls.newPassword)) {
-          <span class="nn-field-error">
-            {{ newPassword ? 'Your password still needs: ' + missingPasswordRules + '.' : 'Enter a new password.' }}
-          </span>
-        }
-      </div>
-      <div class="nn-form-field settings__field">
-        <label class="nn-field-label" for="confirmPassword">Confirm new password</label>
-        <input id="confirmPassword" class="nn-input" type="password" [formControl]="passwordForm().controls.confirmPassword" autocomplete="new-password" (blur)="fieldLeft.emit({ control: passwordForm().controls.confirmPassword, event: $event })" required />
-        @if (passwordForm().hasError('mismatch') && (hasLeft()(passwordForm().controls.confirmPassword) || submitted().password)) {
-          <span class="nn-field-error">The passwords don't match.</span>
-        } @else if (showError()('password', passwordForm().controls.confirmPassword)) {
-          <span class="nn-field-error">Enter the new password again.</span>
-        }
-      </div>
 
-      @for (message of apiErrors().password; track message) {
-        <p class="nn-form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
-      }
-      <div class="settings__actions">
-        <button type="button" class="nn-btn nn-btn--ghost" (click)="closed.emit('password')">Cancel</button>
-        <button type="submit" class="nn-btn nn-btn--primary" [disabled]="saving().password">
-          <i class="bi bi-shield-check" aria-hidden="true"></i>{{ saving().password ? 'Saving…' : 'Change password' }}
-        </button>
-      </div>
-    </form>
-  }
+  <!-- Delete account -->
+  <div class="settings__account-delete">
+    <button type="button" class="nn-btn nn-btn--danger" (click)="open.set('delete')">
+      <i class="bi bi-trash" aria-hidden="true"></i>Delete account
+    </button>
+  </div>
 </div>
 
-<!-- "Forgot password?" next to both current-password fields: to the reset page,
-     with the user's email filled in -->
-<ng-template #forgotPassword>
-  <a class="nn-text-link settings__forgot" routerLink="/forgot-password" [queryParams]="{ email: currentEmail() }">Forgot password?</a>
-</ng-template>
+@switch (open()) {
+  @case ('email') {
+    <app-change-email-dialog [currentEmail]="currentEmail()" (closed)="emailClosed($event)" />
+  }
+  @case ('password') {
+    <app-change-password-dialog [currentEmail]="currentEmail()" (closed)="passwordClosed($event)" />
+  }
+  @case ('delete') {
+    <app-delete-account-dialog (closed)="open.set(null)" />
+  }
+}

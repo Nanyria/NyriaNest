@@ -13,7 +13,7 @@
   gap: var(--nn-space-2);
 }
 
-/* A label with something on its right: the bio counter, "Forgot password?" */
+/* A label with something on its right: the bio counter */
 .settings__label-row {
   display: flex;
   align-items: baseline;

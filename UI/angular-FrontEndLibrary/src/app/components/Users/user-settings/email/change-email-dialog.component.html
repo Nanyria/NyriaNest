@@ -1,0 +1,64 @@
+<!-- The confirm dialog's card (its CSS is shared), as in the admin's edit dialog -->
+<dialog
+  #dialog
+  class="confirm nn-panel--framed nn-compact"
+  aria-labelledby="change-email-title"
+  (close)="onNativeClose()"
+  (click)="onClick($event)"
+>
+  <form class="confirm__body" novalidate [formGroup]="form" (ngSubmit)="save()">
+    <span class="confirm__seal" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+    <h2 id="change-email-title" class="confirm__title">Change email</h2>
+    <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
+
+    <div class="sd__fields">
+      <div class="nn-form-field sd__field">
+        <label class="nn-field-label" for="newEmail">New email address</label>
+        <input id="newEmail" class="nn-input" type="email" formControlName="email" autocomplete="email" autofocus [attr.aria-invalid]="invalid(form.controls.email)" />
+        @if (invalid(form.controls.email)) {
+          <span class="sd__hint">
+            {{ form.controls.email.hasError('required') ? 'Enter your new email address.' : 'Enter a valid email address.' }}
+          </span>
+        } @else if (submitted() && unchanged()) {
+          <span class="sd__hint">That's already your email address.</span>
+        }
+      </div>
+      <div class="nn-form-field sd__field">
+        <label class="nn-field-label" for="confirmEmail">Confirm new email address</label>
+        <input id="confirmEmail" class="nn-input" type="email" formControlName="confirmEmail" autocomplete="email" [attr.aria-invalid]="invalid(form.controls.confirmEmail) || (submitted() && form.hasError('mismatch'))" />
+        @if (invalid(form.controls.confirmEmail)) {
+          <span class="sd__hint">Enter the new email address again.</span>
+        } @else if (submitted() && form.hasError('mismatch')) {
+          <span class="sd__hint">The email addresses don't match.</span>
+        }
+      </div>
+      <!-- Browsers fill a saved login into the text field before a password field: this hidden
+           one takes it, so the username doesn't land in the email fields. The current password
+           has autocomplete off, so a saved password isn't filled in for the user (#90). -->
+      <input type="text" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" />
+      <div class="nn-form-field sd__field">
+        <div class="sd__label-row">
+          <label class="nn-field-label" for="emailCurrentPassword">Current password</label>
+          <a class="nn-text-link sd__forgot" routerLink="/forgot-password" [queryParams]="{ email: currentEmail() }">Forgot password?</a>
+        </div>
+        <input id="emailCurrentPassword" class="nn-input" type="password" formControlName="currentPassword" autocomplete="off" [attr.aria-invalid]="invalid(form.controls.currentPassword)" />
+        @if (invalid(form.controls.currentPassword)) {
+          <span class="sd__hint">Enter your current password to change your email.</span>
+        }
+      </div>
+    </div>
+
+    @for (message of errors(); track message) {
+      <p class="nn-alert" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
+      </p>
+    }
+
+    <div class="confirm__actions">
+      <button type="button" class="nn-btn nn-btn--outline" [disabled]="saving()" (click)="close(null)">Cancel</button>
+      <button type="submit" class="nn-btn nn-btn--primary nn-btn--ornate" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Change email' }}
+      </button>
+    </div>
+  </form>
+</dialog>

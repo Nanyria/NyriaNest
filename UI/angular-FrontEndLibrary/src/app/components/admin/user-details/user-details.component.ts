@@ -25,6 +25,7 @@ import {
   notAllowedReason,
   roleIcon,
   roleLabel,
+  deleteUserMessage,
 } from '../../../Helpers/user-admin-rules';
 import { FoldPanelComponent } from '../../layout/fold-panel/fold-panel.component';
 
@@ -152,12 +153,12 @@ export class UserDetailsComponent {
     this.reload();
   }
 
-  // Deleting can't be undone and removes the user's loans, reservations and reviews, so it asks first
+  // Deleting can't be undone (the account is anonymised, #90), so it asks first
   async delete(u: AdminUserDetails) {
     this.actionError.set(null);
     const confirmed = await this.confirmDialog.confirm({
       title: `Delete ${this.name()}?`,
-      message: `The account "${u.userName}" and its loans, reservations and reviews will be removed. This can't be undone.`,
+      message: deleteUserMessage(u.userName),
       confirmLabel: 'Delete user',
       cancelLabel: 'Keep user',
       danger: true,

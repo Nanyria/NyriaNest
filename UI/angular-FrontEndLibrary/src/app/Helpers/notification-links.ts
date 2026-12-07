@@ -44,6 +44,8 @@ function linkForType(type: NotificationType): NotificationLink | null {
     case NotificationType.BookEditedByAdmin:
     // The owner: a lent book is past its due date (#133)
     case NotificationType.LoanOverdue:
+    // The owner: the friend who had the book deleted their account, so the loan ended (#90)
+    case NotificationType.LoanEndedAccountDeleted:
       return { route: '/my/owned-books', label: 'Open Owned books' };
 
     // The friend: the owner lent them the book

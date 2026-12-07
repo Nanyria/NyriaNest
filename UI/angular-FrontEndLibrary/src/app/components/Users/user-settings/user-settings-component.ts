@@ -19,20 +19,13 @@ import { ToastService } from '../../../Services/toast.service';
 import { HasUnsavedChanges } from '../../../Services/unsaved-changes.guard';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import {
-  AccountRow,
-  Card,
-  FIRST_FIELD,
   LoadState,
   SectionId,
-  buildEmailForm,
-  buildPasswordForm,
   buildProfileForm,
-  isSameEmail,
 } from '../../../Helpers/user-settings';
 import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
 import { SettingsProfileComponent } from './profile/settings-profile.component';
 import { SettingsAccountComponent } from './account/settings-account.component';
-import { SettingsDeleteComponent } from './delete/settings-delete.component';
 
 // The user's own account: profile, email and password, each saved on its own
 @Component({
@@ -41,13 +34,13 @@ import { SettingsDeleteComponent } from './delete/settings-delete.component';
   templateUrl: './user-settings-component.html',
   styleUrls: ['./user-settings-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule, PageTabsComponent, SettingsProfileComponent, SettingsAccountComponent, SettingsDeleteComponent],
+  imports: [ReactiveFormsModule, RouterModule, PageTabsComponent, SettingsProfileComponent, SettingsAccountComponent],
 })
 export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
 
   // Two pages on wider screens, /settings/profile and /settings/security, as tabs (the
   // shared page tabs) on the card's top edge. Phones show both on one page. Delete account
-  // is on Security.
+  // is a row under Account & security.
   readonly tabs: PageTab[] = [
     { label: 'Profile', icon: 'bi-person', route: '/settings/profile' },
     { label: 'Security', icon: 'bi-shield-lock', route: '/settings/security' },
@@ -65,13 +58,11 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
   pictureUrl = DEFAULT_PROFILE_PICTURE;
 
   readonly profileForm = buildProfileForm();
-  readonly emailForm = buildEmailForm();
-  readonly passwordForm = buildPasswordForm();
 
-  // Per card: a save is running, a save was tried, and what the API said went wrong
-  saving: Record<Card, boolean> = { profile: false, email: false, password: false };
-  submitted: Record<Card, boolean> = { profile: false, email: false, password: false };
-  apiErrors: Record<Card, string[]> = { profile: [], email: [], password: [] };
+  // The profile card: a save is running, a save was tried, and what the API said went wrong
+  saving = false;
+  submitted = false;
+  apiErrors: string[] = [];
 
   constructor(
     private userService: UserService,
@@ -144,7 +135,7 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
   // ---------- Profile: names and bio ----------
 
   saveProfile(): void {
-    this.submitted.profile = true;
+    this.submitted = true;
     if (this.profileForm.invalid) return;
 
     const { firstName, lastName, bio } = this.profileForm.getRawValue();
@@ -153,7 +144,7 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
       lastName: lastName.trim(),
       bio: bio.trim(),
     };
-    this.save('profile', changes, () => {
+    this.save(changes, () => {
       this.savedProfile = changes;
       this.profileForm.reset(changes);
       this.forgetLeftFields(this.profileForm);
@@ -162,64 +153,18 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
-  // ---------- Account & security: closed rows, one form open at a time ----------
+  // ---------- Account & security: the dialogs save by themselves (#90) ----------
 
-  openRow: AccountRow | null = null;
-
-  toggleRow(row: AccountRow): void {
-    if (this.openRow === row) {
-      this.closeRow(row);
-      return;
-    }
-    // Opening one closes the other, without keeping what was typed there
-    if (this.openRow) this.clearRow(this.openRow);
-    this.openRow = row;
-    // Into the form, on its first field, once it's rendered
-    setTimeout(() => document.getElementById(FIRST_FIELD[row])?.focus());
+  // The Change email dialog saved it (#90)
+  emailChanged(email: string): void {
+    this.currentEmail = email;
+    this.updateCurrentUser({ email });
+    this.toast.success('Email updated', 'envelope-check');
   }
 
-  // Cancel, or after saving: close, clear, and put focus back on the row's Change button
-  closeRow(row: AccountRow): void {
-    this.clearRow(row);
-    this.openRow = null;
-    setTimeout(() => document.getElementById(`${row}-change`)?.focus());
-  }
-
-  private clearRow(row: AccountRow): void {
-    this.submitted[row] = false;
-    this.apiErrors[row] = [];
-    const form = row === 'email' ? this.emailForm : this.passwordForm;
-    form.reset();
-    this.forgetLeftFields(form);
-  }
-
-  // ---------- Email ----------
-
-  saveEmail(): void {
-    this.submitted.email = true;
-    if (this.emailForm.invalid || isSameEmail(this.emailForm.controls.email.value, this.currentEmail)) return;
-
-    const email = this.emailForm.controls.email.value.trim();
-    const currentPassword = this.emailForm.controls.currentPassword.value;
-    this.save('email', { email, currentPassword }, () => {
-      this.currentEmail = email;
-      this.updateCurrentUser({ email });
-      this.closeRow('email');
-      this.toast.success('Email updated', 'envelope-check');
-    });
-  }
-
-  // ---------- Password ----------
-
-  savePassword(): void {
-    this.submitted.password = true;
-    if (this.passwordForm.invalid) return;
-
-    const { currentPassword, newPassword } = this.passwordForm.getRawValue();
-    this.save('password', { password: newPassword, currentPassword }, () => {
-      this.closeRow('password');
-      this.toast.success('Password updated', 'shield-check');
-    });
+  // The Change password dialog saved it (#90)
+  passwordChanged(): void {
+    this.toast.success('Password updated', 'shield-check');
   }
 
   // ---------- Shared ----------
@@ -237,16 +182,11 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
 
   // Mistakes (a wrong format, a mismatch) show once the user has moved on to another
   // field; "this is empty" only after a save attempt, so passing through doesn't nag
-  readonly showError = (card: Card, control: AbstractControl): boolean => {
+  readonly showProfileError = (control: AbstractControl): boolean => {
     if (!control.invalid) return false;
-    if (this.submitted[card]) return true;
+    if (this.submitted) return true;
     return this.leftFields.has(control) && !control.hasError('required');
   };
-
-  // The same rule for the Profile section, as a function it can call
-  readonly showProfileError = (control: AbstractControl): boolean => this.showError('profile', control);
-
-  readonly hasLeft = (control: AbstractControl): boolean => this.leftFields.has(control);
 
   private forgetLeftFields(form: { controls: Record<string, AbstractControl> }): void {
     Object.values(form.controls).forEach((c) => this.leftFields.delete(c));
@@ -254,15 +194,15 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
 
   // Profile card's Cancel: back to what was last saved
   cancelProfile(): void {
-    this.submitted.profile = false;
-    this.apiErrors.profile = [];
+    this.submitted = false;
+    this.apiErrors = [];
     this.profileForm.reset(this.savedProfile);
     this.forgetLeftFields(this.profileForm);
   }
 
-  // A closed row has nothing typed in it (closing clears it)
+  // Only the profile card keeps typed changes; the dialogs are closed by leaving
   hasUnsavedChanges(): boolean {
-    return this.profileForm.dirty || this.emailForm.dirty || this.passwordForm.dirty;
+    return this.profileForm.dirty;
   }
 
   // Closing or reloading the tab; the browser shows its own "Leave site?" question
@@ -273,23 +213,20 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
     }
   }
 
-  private save(card: Card, payload: object, onSuccess: () => void): void {
-    this.saving[card] = true;
-    this.apiErrors[card] = [];
+  private save(payload: object, onSuccess: () => void): void {
+    this.saving = true;
+    this.apiErrors = [];
     this.userActionsService.updateUser(payload).subscribe({
-      next: (response) => {
-        this.saving[card] = false;
-        this.submitted[card] = false;
-        // A new password or email ends every session; the API sends this device a new token
-        const token: string | undefined = response?.result?.token;
-        if (token) this.authService.replaceToken(token);
+      next: () => {
+        this.saving = false;
+        this.submitted = false;
         onSuccess();
       },
-      // Show the API's reason, e.g. a wrong current password or an email that's taken
+      // Show the API's reason
       error: (err: HttpErrorResponse) => {
-        this.saving[card] = false;
+        this.saving = false;
         const messages: string[] = err?.error?.errorMessages ?? [];
-        this.apiErrors[card] = messages.length
+        this.apiErrors = messages.length
           ? messages
           : ["Your changes couldn't be saved. Please try again."];
       },

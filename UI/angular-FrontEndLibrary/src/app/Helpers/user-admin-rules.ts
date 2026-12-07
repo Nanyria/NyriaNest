@@ -49,6 +49,14 @@ export function canDeleteUser(caller: AdminCaller, target: { role: string }): bo
   return true;
 }
 
+/** The delete dialog's message: the account is anonymised, not removed (#90). */
+export function deleteUserMessage(userName: string): string {
+  return `The account "${userName}" will be anonymised: its login, email, name, bio and picture are removed, ` +
+    'and so are its books, friendships, open requests, reservations, notifications and reading list. ' +
+    'Its ratings and finished requests stay, shown as "Deleted user"; the text of its reviews is removed. ' +
+    "This can't be undone.";
+}
+
 /** Only a SuperAdmin creates admins (#127); Admins see the button disabled, for later. */
 export function canCreateAdmin(caller: AdminCaller): boolean {
   return caller.isSuperAdmin;
