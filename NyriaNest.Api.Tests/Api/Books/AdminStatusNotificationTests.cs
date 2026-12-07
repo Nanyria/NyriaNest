@@ -98,6 +98,30 @@ public class AdminStatusNotificationTests(ApiFactory factory) : IClassFixture<Ap
         (await factory.MessagesOf(favoriter.Id)).Should().ContainSingle("only the Removed message, nothing on restore");
     }
 
+    // #93: there's nothing to restore, so nothing is written and no one is told
+    [Theory]
+    [InlineData("someone else's")]
+    [InlineData("the admin's own")]
+    [InlineData("shared")]
+    public async Task Restore_ABookThatIsntRemovedOrLost_Returns400_WritesNoHistory_AndTellsNoOne(string whose)
+    {
+        var (admin, me) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var ownerId = whose switch { "someone else's" => owner.Id, "the admin's own" => me.Id, _ => null };
+        var bookId = await factory.AddBookAsync(ownerId, title: "Never Taken Down");
+
+        var response = await RestoreAsync(admin, bookId, "Removed by mistake");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("isn't removed or lost");
+        var book = await BookAsync(bookId);
+        book.AdminStatus.Should().BeNull();
+        book.BookStatus.Should().Be(BookStatusEnum.Available);
+        (await factory.HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.MessagesOf(owner.Id)).Should().BeEmpty();
+        (await factory.MessagesOf(me.Id)).Should().BeEmpty();
+    }
+
     // ---- Someone else's book: the owner rule ----
 
     [Theory]

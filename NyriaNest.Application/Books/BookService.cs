@@ -906,6 +906,10 @@ namespace NyriaNest.Application.Books
             var book = await _bookRepo.GetByIdAsync(bookId);
             if (book == null) { response.ErrorMessages.Add("Book not found."); return response; }
 
+            // Nothing to restore: no history row and no message to the owner (#93)
+            if (book.AdminStatus == null && book.BookStatus != BookStatusEnum.Lost)
+                return Failure<bool>(HttpStatusCode.BadRequest, "The book isn't removed or lost.");
+
             // Someone else's book: the notes are the reason, and the owner is told (#83)
             var someoneElses = IsSomeoneElses(book, adminUserId ?? "");
             if (someoneElses && string.IsNullOrWhiteSpace(notes))
