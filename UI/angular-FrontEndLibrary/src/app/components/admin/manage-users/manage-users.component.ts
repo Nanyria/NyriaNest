@@ -14,12 +14,20 @@ import { matchesText, readChoice, readNumber } from '../../../Helpers/list-query
 import {
   AdminCaller,
   ROLE_OPTIONS,
+  canCreateAdmin,
   canDeleteUser,
   canEditUser,
+  isAdminRole,
   notAllowedReason,
   roleIcon,
   roleLabel,
 } from '../../../Helpers/user-admin-rules';
+
+// The Role filter: one role, or Admins = Admin and SuperAdmin together (#127)
+const ADMINS = 'admins';
+const ROLE_FILTERS = [...ROLE_OPTIONS, { value: ADMINS, label: 'Admin or SuperAdmin' }];
+const hasRole = (u: UserDto, role: string | undefined) =>
+  !role || (role === ADMINS ? isAdminRole(u.role) : u.role === role);
 
 type ViewState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; users: UserDto[] };
 
@@ -51,13 +59,16 @@ export class ManageUsersComponent {
   readonly state = signal<ViewState>({ kind: 'loading' });
   readonly actionError = signal<string | null>(null);
   readonly editing = signal<UserDto | null>(null);
+  readonly creating = signal(false);
+  // Admins see the button too, disabled: a place for creating users later (#127)
+  readonly mayCreateAdmin = canCreateAdmin(this.caller);
 
   readonly sortOptions: FilterOption[] = [
     { value: 'nameAsc', label: 'Name A → Z' },
     { value: 'nameDesc', label: 'Name Z → A' },
   ];
   readonly filterDefs: FilterDef[] = [
-    { key: 'role', label: 'Role', allLabel: 'Any role', kind: 'choices', options: ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label })) },
+    { key: 'role', label: 'Role', allLabel: 'Any role', kind: 'choices', options: ROLE_FILTERS.map((r) => ({ value: r.value, label: r.label })) },
   ];
 
   private readonly params = toSignal(this.route.queryParamMap);
@@ -68,10 +79,10 @@ export class ManageUsersComponent {
     const p = this.params();
     if (s.kind !== 'ready' || !p) return [];
     const q = p.get('q');
-    const role = readChoice(p, 'role', ROLE_OPTIONS.map((r) => r.value));
+    const role = this.roleFilter();
     const sort = readChoice(p, 'sort', SORTS, 'nameAsc');
     const rows = s.users.filter(
-      (u) => (!role || u.role === role) && matchesText(q, u.userName, u.firstName, u.lastName, u.email, this.fullName(u)),
+      (u) => hasRole(u, role) && matchesText(q, u.userName, u.firstName, u.lastName, u.email, this.fullName(u)),
     );
     rows.sort((a, b) => this.sortName(a).localeCompare(this.sortName(b)));
     return sort === 'nameDesc' ? rows.reverse() : rows;
@@ -88,6 +99,35 @@ export class ManageUsersComponent {
     const s = this.state();
     return s.kind === 'ready' ? s.users.length : null;
   });
+
+  // ?role=, for the list and the counters (#127)
+  readonly roleFilter = computed(() => {
+    const p = this.params();
+    return p ? readChoice(p, 'role', ROLE_FILTERS.map((r) => r.value)) : undefined;
+  });
+
+  // The counters, as on Manage books: from the loaded list, so search doesn't change them
+  readonly counts = computed(() => {
+    const s = this.state();
+    if (s.kind !== 'ready') return { all: null, users: null, admins: null };
+    return {
+      all: s.users.length,
+      users: s.users.filter((u) => hasRole(u, 'User')).length,
+      admins: s.users.filter((u) => hasRole(u, ADMINS)).length,
+    };
+  });
+
+  // All users / Users / Admins: the Filter card's Role, so its chip shows too; pressing
+  // the counter that's on again shows all (as Manage books' format counters)
+  showRole(role: string | null) {
+    const on = role !== null && this.roleFilter() === role;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { role: on ? null : role, page: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   readonly hasFilters = computed(() => {
     const p = this.params();
@@ -146,6 +186,18 @@ export class ManageUsersComponent {
     this.editing.set(null);
     if (!saved) return;
     this.toast.success(`${saved.userName} is updated.`);
+    this.load();
+  }
+
+  create() {
+    this.actionError.set(null);
+    this.creating.set(true);
+  }
+
+  onCreateClosed(created: EditableUser | null) {
+    this.creating.set(false);
+    if (!created) return;
+    this.toast.success(`${created.userName} is created.`);
     this.load();
   }
 

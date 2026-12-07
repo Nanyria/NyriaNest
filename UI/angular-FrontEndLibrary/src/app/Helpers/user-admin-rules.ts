@@ -24,7 +24,7 @@ export function roleIcon(role: string): string {
   return ROLE_OPTIONS.find((r) => r.value === role)?.icon ?? 'person';
 }
 
-const isAdminRole = (role: string) => role === 'Admin' || role === 'SuperAdmin';
+export const isAdminRole = (role: string) => role === 'Admin' || role === 'SuperAdmin';
 
 /** A SuperAdmin edits anyone but another SuperAdmin; an Admin edits regular users only. */
 export function canEditUser(caller: AdminCaller, target: { userId: string; role: string }): boolean {
