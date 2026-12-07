@@ -1,7 +1,15 @@
-<h2 id="profile-title" class="nn-section-title">
-  <i class="bi bi-person" aria-hidden="true"></i>Profile
-  <span class="nn-section-title__rule" aria-hidden="true"></span>
-</h2>
+<div class="nn-section-head">
+  <h2 id="profile-title" class="nn-section-title">
+    <i class="bi bi-person" aria-hidden="true"></i>Profile
+    <span class="nn-section-title__rule" aria-hidden="true"></span>
+  </h2>
+  <!-- My own page (#144): what other members see -->
+  @if (userName()) {
+    <a class="nn-link nn-section-head__action" [routerLink]="['/users', userName()]">
+      View my profile <i class="bi bi-arrow-right" aria-hidden="true"></i>
+    </a>
+  }
+</div>
 
 <div class="settings__profile-body">
   <app-profile-picture [(url)]="pictureUrl" (saved)="pictureSaved.emit($event)" />

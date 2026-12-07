@@ -1,0 +1,169 @@
+<section class="nn-page member">
+  <!-- Only the breadcrumb, no title row: the top card names the person (its name is the page's h1) -->
+  <nav class="nn-eyebrow member__breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/home">Home</a> / <a routerLink="/friends">Friends</a> / {{ page()?.userName ?? userName() }}
+  </nav>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="nn-page-state" aria-busy="true">Loading…</p>
+    }
+    @case ('not-found') {
+      <div class="nn-page-state">
+        <p>There's no member named "{{ userName() }}".</p>
+        <a class="nn-btn nn-btn--outline" routerLink="/friends">Go to Friends</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="nn-page-state">
+        <p>Couldn't load this page.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @let p = page()!;
+      @let f = p.friend;
+
+      <!-- ---------- Who they are, and the friendship from my side ---------- -->
+      <div class="nn-panel member__hero">
+        <img
+          class="nn-avatar member__avatar"
+          [src]="p.profilePictureUrl || defaultPicture"
+          (error)="onAvatarError($event)"
+          alt=""
+        />
+
+        <div class="member__who">
+          <!-- Only friends get the name; everyone else sees the user name -->
+          @if (f) {
+            <h1 class="member__name">{{ f.firstName }} {{ f.lastName }}</h1>
+            <p class="member__handle">&#64;{{ p.userName }}</p>
+          } @else {
+            <h1 class="member__name">{{ p.userName }}</h1>
+          }
+          @if (p.bio) {
+            <p class="member__bio">{{ p.bio }}</p>
+          } @else {
+            <p class="member__bio nn-muted">No bio yet.</p>
+          }
+        </div>
+
+        <div class="member__status">
+          @if (p.isMe) {
+            <!-- My own page: what others see -->
+            <p class="member__note">This is how other members see you.</p>
+            <a class="nn-btn nn-btn--outline" routerLink="/settings/profile">
+              <i class="bi bi-gear" aria-hidden="true"></i> Edit in Settings
+            </a>
+          } @else if (p.status === Status.Accepted) {
+            <button
+              #friendsButton
+              type="button"
+              class="nn-btn nn-btn--primary"
+              popovertarget="member-friend-menu"
+              [attr.aria-label]="'Friends with ' + p.userName + ': actions'"
+            >
+              <i class="bi bi-check-lg" aria-hidden="true"></i> Friends <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <!-- Popover, like the ⋮ menu on the Friends page -->
+            <div class="nn-menu nn-panel" popover id="member-friend-menu" [nnMenu]="friendsButton" [nnMenuRoom]="80">
+              <button type="button" class="is-danger" [disabled]="busy()" (click)="remove()">
+                <i class="bi bi-person-dash" aria-hidden="true"></i> Remove friend
+              </button>
+            </div>
+            @if (f?.friendsSince) {
+              <p class="member__since">Friends since {{ f!.friendsSince | date: 'longDate' }}</p>
+            }
+            <!-- What I share with them at a glance; the switches live on the Friends page,
+                 where the link finds their card -->
+            @if (f) {
+              <div class="member__you-share">
+                <span class="member__you-share-label">You share:</span>
+                <ul class="member__you-share-list">
+                  <!-- An icon per kind (filled when on, like the Friends page's icons) and a small ✓ / ✗;
+                       the words are the tooltip and for screen readers -->
+                  @let physical = f.iSharePhysicalLibrary ? 'Physical books: shared' : 'Physical books: not shared';
+                  <li class="member__pill" [class.is-on]="f.iSharePhysicalLibrary" [title]="physical">
+                    <i class="bi" [class.bi-book-fill]="f.iSharePhysicalLibrary" [class.bi-book]="!f.iSharePhysicalLibrary" aria-hidden="true"></i>
+                    <i class="bi member__pill-mark" [class.bi-check-lg]="f.iSharePhysicalLibrary" [class.bi-x-lg]="!f.iSharePhysicalLibrary" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{ physical }}</span>
+                  </li>
+                  @let ebooks = f.iShareEbooks ? 'E-books: shared' : 'E-books: not shared';
+                  <li class="member__pill" [class.is-on]="f.iShareEbooks" [title]="ebooks">
+                    <i class="bi" [class.bi-tablet-fill]="f.iShareEbooks" [class.bi-tablet]="!f.iShareEbooks" aria-hidden="true"></i>
+                    <i class="bi member__pill-mark" [class.bi-check-lg]="f.iShareEbooks" [class.bi-x-lg]="!f.iShareEbooks" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{ ebooks }}</span>
+                  </li>
+                </ul>
+                <a class="nn-link member__you-share-link" routerLink="/friends" [queryParams]="{ q: p.userName }">
+                  <i class="bi bi-sliders" aria-hidden="true"></i> Sharing settings
+                </a>
+              </div>
+            }
+          } @else if (p.status === Status.Pending && p.sentByMe) {
+            <span class="nn-tag">Request sent</span>
+            <button type="button" class="nn-btn nn-btn--outline" [disabled]="busy()" (click)="cancel()">Cancel request</button>
+          } @else if (p.status === Status.Pending) {
+            <p class="member__note">{{ p.userName }} sent you a friend request.</p>
+            <div class="member__buttons">
+              <button type="button" class="nn-btn nn-btn--primary" [disabled]="busy()" (click)="accept()">Accept</button>
+              <button type="button" class="nn-btn nn-btn--outline" [disabled]="busy()" (click)="decline()">Decline</button>
+            </div>
+          } @else {
+            <button type="button" class="nn-btn nn-btn--primary" [disabled]="busy()" (click)="send()">
+              <i class="bi bi-person-plus" aria-hidden="true"></i> Send friend request
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- ---------- One card, two halves: Libraries and Recent reviews ---------- -->
+      <div class="nn-panel member__split">
+        <!-- Their books: how many (everyone), and what they share with me and their library (friends) -->
+        <section class="member__half" aria-labelledby="member-libraries-title">
+        <h2 id="member-libraries-title" class="nn-section-title"><i class="bi bi-journals" aria-hidden="true"></i>Libraries<span class="nn-section-title__rule" aria-hidden="true"></span></h2>
+        <div class="member__libraries">
+          <!-- Placeholder numbers: #176 fills them in, for everyone, when the owner chooses to show them -->
+          <dl class="member__counts">
+            <div class="member__count">
+              <i class="bi bi-book member__count-icon" aria-hidden="true"></i>
+              <div class="member__count-text">
+                <dt>Physical books</dt>
+                <dd class="member__count-number" title="Coming later">–</dd>
+                @if (f?.friendSharesPhysicalLibrary) {
+                  <dd class="member__shared"><i class="bi bi-check-lg" aria-hidden="true"></i> Shared with you</dd>
+                }
+              </div>
+            </div>
+            <div class="member__count">
+              <i class="bi bi-tablet member__count-icon" aria-hidden="true"></i>
+              <div class="member__count-text">
+                <dt>E-books</dt>
+                <dd class="member__count-number" title="Coming later">–</dd>
+                @if (f?.friendSharesEbooks) {
+                  <dd class="member__shared"><i class="bi bi-check-lg" aria-hidden="true"></i> Shared with you</dd>
+                }
+              </div>
+            </div>
+          </dl>
+
+          <!-- Their books in the Library (?owner=), under the counts, only when there's something to see -->
+          @if (f?.friendSharesPhysicalLibrary) {
+            <div class="member__library">
+              <a class="nn-btn nn-btn--primary" routerLink="/library" [queryParams]="{ owner: p.userName }">
+                <i class="bi bi-book" aria-hidden="true"></i> Go to {{ p.userName }}'s library
+              </a>
+            </div>
+          }
+        </div>
+        </section>
+
+        <!-- A place for reviews; none are shown yet (#144) -->
+        <section class="member__half" aria-labelledby="member-reviews-title">
+          <h2 id="member-reviews-title" class="nn-section-title"><i class="bi bi-star" aria-hidden="true"></i>Recent reviews<span class="nn-section-title__rule" aria-hidden="true"></span></h2>
+          <p class="nn-muted member__later">Coming later.</p>
+        </section>
+      </div>
+    }
+  }
+</section>

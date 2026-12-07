@@ -474,3 +474,26 @@ export interface UserSearchResult {
   userId: string;
   userName: string;
 }
+
+// A member's page at /users/:userName (#144), from my side. The server leaves out what I may
+// not see: friend is null unless we're friends, and the email is never there.
+export interface UserPage {
+  userName: string;
+  profilePictureUrl: string | null; // null = show the default picture
+  bio: string | null;
+  isMe: boolean;                    // my own page: what others see, so no name
+  friendshipId: number | null;      // the request or friendship to act on
+  status: FriendshipStatus | null;  // null = none (also after a decline)
+  sentByMe: boolean;                // a pending request I sent
+  friend: UserPageFriend | null;
+}
+
+export interface UserPageFriend {
+  firstName: string;
+  lastName: string;
+  friendsSince: string | null;
+  iSharePhysicalLibrary: boolean;
+  iShareEbooks: boolean;
+  friendSharesPhysicalLibrary: boolean;
+  friendSharesEbooks: boolean;
+}

@@ -57,7 +57,8 @@
               (error)="onAvatarError($event)"
               alt=""
             />
-            <span class="add-friend__name">{{ row.userName }}</span>
+            <!-- Their page (#144); leaving for it closes the dialog -->
+            <span class="add-friend__name"><a class="add-friend__link" [routerLink]="['/users', row.userName]">{{ row.userName }}</a></span>
             <span class="add-friend__action">
               @switch (row.kind) {
                 @case ('friend') {

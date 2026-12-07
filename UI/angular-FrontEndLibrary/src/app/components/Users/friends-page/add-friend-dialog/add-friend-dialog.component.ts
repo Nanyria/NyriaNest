@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { FriendsService } from '../../../../Services/friends.service';
@@ -38,7 +39,7 @@ interface SearchRow {
   templateUrl: './add-friend-dialog.component.html',
   styleUrls: ['../../../layout/confirm-dialog/confirm-dialog.component.css', './add-friend-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
 })
 export class AddFriendDialogComponent extends ModalDialog<void> {
   protected override readonly dismissed = undefined;

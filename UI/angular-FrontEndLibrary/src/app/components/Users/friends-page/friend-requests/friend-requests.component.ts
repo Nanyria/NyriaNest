@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { FriendshipItem } from '../../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
@@ -21,7 +21,7 @@ type RequestView = 'received' | 'sent';
   templateUrl: './friend-requests.component.html',
   styleUrls: ['./friend-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, AddFriendDialogComponent, AddButtonComponent],
+  imports: [DatePipe, RouterLink, AddFriendDialogComponent, AddButtonComponent],
 })
 export class FriendRequestsComponent {
   private store = inject(FriendsStore);

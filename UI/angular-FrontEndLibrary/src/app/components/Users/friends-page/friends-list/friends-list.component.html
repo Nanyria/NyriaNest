@@ -97,7 +97,8 @@
               alt=""
             />
             <div class="friends__who-text">
-              <span class="friends__name">{{ friend.friendUserName }}</span>
+              <!-- Their page (#144) -->
+              <a class="friends__name" [routerLink]="['/users', friend.friendUserName]">{{ friend.friendUserName }}</a>
               @if (friend.acceptedAt) {
                 <span class="friends__since">Friends since {{ friend.acceptedAt | date: 'mediumDate' }}</span>
               }

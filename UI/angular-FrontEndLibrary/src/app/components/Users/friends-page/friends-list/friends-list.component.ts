@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FriendActionsService } from '../../../../Services/friend-actions.service';
 import { FriendshipItem, FriendsOverview } from '../../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
@@ -32,7 +32,7 @@ const SHOW_LABELS: Record<FriendShow, string> = {
   templateUrl: './friends-list.component.html',
   styleUrls: ['./friends-list.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, MenuDirective, FilterBarComponent, AddFriendDialogComponent, AddButtonComponent, FriendSharingComponent],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, MenuDirective, FilterBarComponent, AddFriendDialogComponent, AddButtonComponent, FriendSharingComponent],
 })
 export class FriendsListComponent {
   private store = inject(FriendsStore);

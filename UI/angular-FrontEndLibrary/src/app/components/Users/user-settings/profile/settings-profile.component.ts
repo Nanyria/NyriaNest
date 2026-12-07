@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BIO_MAX_LENGTH, ProfileForm } from '../../../../Helpers/user-settings';
 import { ProfilePictureComponent } from '../profile-picture/profile-picture.component';
 
@@ -12,7 +13,7 @@ import { ProfilePictureComponent } from '../profile-picture/profile-picture.comp
   templateUrl: './settings-profile.component.html',
   styleUrls: ['../settings-shared.css', './settings-profile.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, ProfilePictureComponent],
+  imports: [ReactiveFormsModule, RouterLink, ProfilePictureComponent],
 })
 export class SettingsProfileComponent {
   readonly form = input.required<ProfileForm>();

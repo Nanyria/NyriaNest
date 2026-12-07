@@ -67,6 +67,16 @@
   overflow-wrap: anywhere;
 }
 
+/* The name links to their page (#144): looks the same until hovered */
+a.friends__name {
+  text-decoration: none;
+}
+
+a.friends__name:hover {
+  color: var(--nn-primary);
+  text-decoration: underline;
+}
+
 .friends__since {
   font-size: 0.95rem;
   color: var(--nn-ink-muted);

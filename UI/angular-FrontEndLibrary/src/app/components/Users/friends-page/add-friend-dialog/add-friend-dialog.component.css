@@ -65,6 +65,17 @@
   overflow-wrap: anywhere;
 }
 
+/* The user name links to their page (#144): looks the same until hovered */
+.add-friend__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.add-friend__link:hover {
+  color: var(--nn-primary);
+  text-decoration: underline;
+}
+
 /* Right side of a result: "Friends", "Request sent", or a button */
 .add-friend__action {
   flex-shrink: 0;
