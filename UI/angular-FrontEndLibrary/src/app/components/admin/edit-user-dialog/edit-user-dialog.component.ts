@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ModalDialog } from '../../layout/modal-dialog/modal-dialog';
-import { UserDto } from '../../../Models/interfaces';
+import { CreateAdminUserDto, UserDto } from '../../../Models/interfaces';
 import { UserService } from '../../../Services/user.service';
-import { AdminCaller, ROLE_OPTIONS, canChangeRole, canSetPassword } from '../../../Helpers/user-admin-rules';
+import { ADMIN_ROLE_OPTIONS, AdminCaller, ROLE_OPTIONS, canChangeRole, canSetPassword } from '../../../Helpers/user-admin-rules';
 
 /** What the dialog edits: the profile part of a user, from the list or the details page */
 export type EditableUser = Pick<UserDto, 'userId' | 'userName' | 'firstName' | 'lastName' | 'email' | 'role'>;
@@ -12,6 +12,8 @@ export type EditableUser = Pick<UserDto, 'userId' | 'userName' | 'firstName' | '
 // The role rules (#48) disable what the admin may not change; the API still has the last
 // word, and its reason shows in the dialog, which stays open. Closes with the saved user,
 // or null when cancelled.
+// Without a user it creates an admin instead (#127). Only a SuperAdmin gets there, so every
+// field is open, and it closes with the new user.
 @Component({
   selector: 'app-edit-user-dialog',
   standalone: true,
@@ -28,17 +30,24 @@ export class EditUserDialogComponent extends ModalDialog<EditableUser | null> im
     return this.saving();
   }
 
-  readonly user = input.required<EditableUser>();
+  readonly user = input<EditableUser | null>(null);
   readonly caller = input.required<AdminCaller>();
   readonly closed = output<EditableUser | null>();
 
-  readonly roles = ROLE_OPTIONS;
+  readonly isCreate = computed(() => !this.user());
+  readonly roles = computed(() => (this.isCreate() ? ADMIN_ROLE_OPTIONS : ROLE_OPTIONS));
   readonly saving = signal(false);
   readonly submitted = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly mayChangeRole = computed(() => canChangeRole(this.caller(), this.user()));
-  readonly maySetPassword = computed(() => canSetPassword(this.caller(), this.user()));
+  readonly mayChangeRole = computed(() => {
+    const u = this.user();
+    return !u || canChangeRole(this.caller(), u);
+  });
+  readonly maySetPassword = computed(() => {
+    const u = this.user();
+    return !u || canSetPassword(this.caller(), u);
+  });
 
   readonly form = new FormGroup({
     userName: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -51,6 +60,14 @@ export class EditUserDialogComponent extends ModalDialog<EditableUser | null> im
 
   ngOnInit(): void {
     const u = this.user();
+    if (!u) {
+      // The API requires these for a new admin; editing leaves them as they are
+      for (const name of ['firstName', 'lastName', 'password'] as const) {
+        this.form.controls[name].addValidators(Validators.required);
+      }
+      this.form.reset({ role: 'Admin' });
+      return;
+    }
     this.form.reset({
       userName: u.userName,
       firstName: u.firstName ?? '',
@@ -63,7 +80,7 @@ export class EditUserDialogComponent extends ModalDialog<EditableUser | null> im
     if (!this.maySetPassword()) this.form.controls.password.disable();
   }
 
-  invalid(name: 'userName' | 'email'): boolean {
+  invalid(name: 'userName' | 'firstName' | 'lastName' | 'email' | 'password'): boolean {
     return this.submitted() && this.form.controls[name].invalid;
   }
 
@@ -84,12 +101,24 @@ export class EditUserDialogComponent extends ModalDialog<EditableUser | null> im
     };
 
     this.saving.set(true);
-    this.userService.updateUserAsAdmin(this.user().userId, body).subscribe({
-      next: () => this.close({ ...this.user(), ...body, role: body.role ?? this.user().role } as EditableUser),
-      error: (err) => {
-        this.saving.set(false);
-        this.error.set(err?.error?.errorMessages?.[0] ?? "The changes couldn't be saved.");
-      },
+    const u = this.user();
+    if (!u) {
+      // Every field is required when creating, so a valid form has them all
+      const created = { ...body, password: v.password } as CreateAdminUserDto;
+      this.userService.createAdminUser(created).subscribe({
+        next: (res) => this.close(res.result),
+        error: (err) => this.fail(err, "The admin couldn't be created."),
+      });
+      return;
+    }
+    this.userService.updateUserAsAdmin(u.userId, body).subscribe({
+      next: () => this.close({ ...u, ...body, role: body.role ?? u.role } as EditableUser),
+      error: (err) => this.fail(err, "The changes couldn't be saved."),
     });
+  }
+
+  private fail(err: any, fallback: string): void {
+    this.saving.set(false);
+    this.error.set(err?.error?.errorMessages?.[0] ?? fallback);
   }
 }

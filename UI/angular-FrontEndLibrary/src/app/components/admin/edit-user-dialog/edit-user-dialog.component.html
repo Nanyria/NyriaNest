@@ -7,8 +7,8 @@
   (click)="onClick($event)"
 >
   <form class="confirm__body" novalidate [formGroup]="form" (ngSubmit)="save()">
-    <span class="confirm__seal" aria-hidden="true"><i class="bi bi-person-gear"></i></span>
-    <h2 id="edit-user-title" class="confirm__title">Edit {{ user().userName }}</h2>
+    <span class="confirm__seal" aria-hidden="true"><i class="bi" [class]="isCreate() ? 'bi-person-plus' : 'bi-person-gear'"></i></span>
+    <h2 id="edit-user-title" class="confirm__title">{{ isCreate() ? 'Create admin' : 'Edit ' + user()?.userName }}</h2>
     <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
 
     <div class="eu__fields">
@@ -23,11 +23,17 @@
       <div class="eu__row">
         <label class="nn-form-field eu__field">
           <span class="nn-field-label">First name</span>
-          <input class="nn-input" formControlName="firstName" autocomplete="off" />
+          <input class="nn-input" formControlName="firstName" autocomplete="off" [attr.aria-invalid]="invalid('firstName')" />
+          @if (invalid('firstName')) {
+            <span class="eu__hint is-error">Write a first name.</span>
+          }
         </label>
         <label class="nn-form-field eu__field">
           <span class="nn-field-label">Last name</span>
-          <input class="nn-input" formControlName="lastName" autocomplete="off" />
+          <input class="nn-input" formControlName="lastName" autocomplete="off" [attr.aria-invalid]="invalid('lastName')" />
+          @if (invalid('lastName')) {
+            <span class="eu__hint is-error">Write a last name.</span>
+          }
         </label>
       </div>
 
@@ -42,7 +48,7 @@
       <label class="nn-form-field eu__field">
         <span class="nn-field-label">Role</span>
         <select class="nn-select nn-select--plain" formControlName="role">
-          @for (r of roles; track r.value) {
+          @for (r of roles(); track r.value) {
             <option [value]="r.value">{{ r.label }}</option>
           }
         </select>
@@ -54,9 +60,13 @@
       </label>
 
       <label class="nn-form-field eu__field">
-        <span class="nn-field-label">New password</span>
+        <span class="nn-field-label">{{ isCreate() ? 'Password' : 'New password' }}</span>
         <input class="nn-input" type="password" formControlName="password" autocomplete="new-password"
-               [placeholder]="maySetPassword() ? 'Leave empty to keep it' : ''" />
+               [attr.aria-invalid]="invalid('password')"
+               [placeholder]="maySetPassword() && !isCreate() ? 'Leave empty to keep it' : ''" />
+        @if (invalid('password')) {
+          <span class="eu__hint is-error">Write a password.</span>
+        }
         @if (!maySetPassword()) {
           <span class="eu__hint">Only a SuperAdmin can set another user's password.</span>
         }
@@ -71,7 +81,7 @@
 
     <div class="confirm__actions">
       <button type="button" class="nn-btn nn-btn--outline" [disabled]="saving()" (click)="close(null)">Cancel</button>
-      <button type="submit" class="nn-btn nn-btn--primary nn-btn--ornate" [disabled]="saving()">Save changes</button>
+      <button type="submit" class="nn-btn nn-btn--primary nn-btn--ornate" [disabled]="saving()">{{ isCreate() ? 'Create' : 'Save changes' }}</button>
     </div>
   </form>
 </dialog>
