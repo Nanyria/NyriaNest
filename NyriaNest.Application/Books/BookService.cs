@@ -573,7 +573,8 @@ namespace NyriaNest.Application.Books
         private async Task MarkLostAsync(Book book, string actorId, string? notes, bool lostByFriend, bool returnedFirst,
             string? adminReason, bool byAdmin = false)
         {
-            var lostNote = "Lost";
+            // An admin on someone else's book says so: the owner reads this history (#93)
+            var lostNote = adminReason is null ? "Lost" : "Marked lost by an admin";
             if (book.CheckedOutBy is { } loan)
             {
                 var borrower = loan.BorrowerName
@@ -591,6 +592,8 @@ namespace NyriaNest.Application.Books
                             (await _userRepo.GetByIdAsync<User>(book.OwnerId!))?.UserName ?? "");
                     EndLoan(book, loan);
                 }
+                else if (adminReason is not null)
+                    lostNote += $" while lent to {borrower}";
                 else
                     lostNote = lostByFriend ? $"Lost by {borrower}" : $"Lost while lent to {borrower}";
             }
@@ -700,6 +703,8 @@ namespace NyriaNest.Application.Books
                             Timestamp = DateTime.UtcNow,
                             Notes = $"Edited by an admin: {reason!.Trim()}",
                         });
+                        // ...and the owner is told why, as for an admin's other changes (#93)
+                        _notifications.NotifyOwnerOfAdminEdit(existingBook, reason.Trim());
                     }
 
                     await _bookRepo.SaveAsync();
@@ -876,7 +881,9 @@ namespace NyriaNest.Application.Books
                 book.AdminStatusSetAt = DateTime.UtcNow;
                 book.AdminStatusNotes = notes;
                 _availability.GetBookStatus(book, status);
-                await AddHistoryByAsync(adminUserId, book, status, notes);
+                // On someone else's book the owner reads this history, so it says an admin did it (#93)
+                await AddHistoryByAsync(adminUserId, book, status,
+                    ownerReason is null ? notes : $"Removed by an admin: {ownerReason}");
 
                 // Readers are told what a delete would tell them, then their reservations and favorites go,
                 // all in the same save. A restore doesn't bring them back.
@@ -899,6 +906,10 @@ namespace NyriaNest.Application.Books
             var book = await _bookRepo.GetByIdAsync(bookId);
             if (book == null) { response.ErrorMessages.Add("Book not found."); return response; }
 
+            // Nothing to restore: no history row and no message to the owner (#93)
+            if (book.AdminStatus == null && book.BookStatus != BookStatusEnum.Lost)
+                return Failure<bool>(HttpStatusCode.BadRequest, "The book isn't removed or lost.");
+
             // Someone else's book: the notes are the reason, and the owner is told (#83)
             var someoneElses = IsSomeoneElses(book, adminUserId ?? "");
             if (someoneElses && string.IsNullOrWhiteSpace(notes))
@@ -915,7 +926,7 @@ namespace NyriaNest.Application.Books
             _availability.RecalculateBookStatus(book);
 
             await AddHistoryByAsync(adminUserId, book, book.BookStatus,
-                reason is null ? "Restored by admin" : $"Restored by admin: {reason}");
+                reason is null ? "Restored by an admin" : $"Restored by an admin: {reason}");
             if (someoneElses)
                 _notifications.NotifyOwnerOfAdminRestore(book, reason!);
             await _bookRepo.UpdateAsync(book);

@@ -75,5 +75,8 @@
 
         /// <summary>An admin removed the user's review, or only its rating, with a reason (#50).</summary>
         ReviewRemovedByAdmin = 20,
+
+        /// <summary>An admin edited the user's own book, with a reason (#93).</summary>
+        BookEditedByAdmin = 21,
     }
 }

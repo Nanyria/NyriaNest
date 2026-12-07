@@ -38,7 +38,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task AdminEdit_SomeoneElsesBook_WithAReason_Saves_AndRecordsItInTheHistory()
+    public async Task AdminEdit_SomeoneElsesBook_WithAReason_Saves_RecordsItInTheHistory_AndTellsTheOwnerWhy()
     {
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var owner = await factory.CreateUserAsync();
@@ -54,13 +54,19 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         history.Should().ContainSingle();
         history[0].UserId.Should().Be(adminUser.Id);
         history[0].BookStatus.Should().Be(BookStatusEnum.Available); // the book's current status
-        history[0].Notes.Should().Contain("Wrong or missing details");
+        history[0].Notes.Should().Be("Edited by an admin: Wrong or missing details");
+
+        // #93: the owner hears what an admin did in their library, and why
+        var ownerNotification = (await factory.NotificationsOf(owner.Id)).Should().ContainSingle().Subject;
+        ownerNotification.Type.Should().Be(NotificationType.BookEditedByAdmin);
+        ownerNotification.Message.Should().Be("An admin edited your book \"Fixed title\". Reason: Wrong or missing details");
+        ownerNotification.BookId.Should().Be(bookId);
     }
 
     [Fact]
-    public async Task AdminEdit_ASharedLibraryBook_NeedsNoReason_AndRecordsNothing()
+    public async Task AdminEdit_ASharedLibraryBook_NeedsNoReason_RecordsNothing_AndTellsNoOne()
     {
-        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var bookId = await factory.AddBookAsync(title: "Shared book");
 
         var response = await admin.PutAsJsonAsync($"api/Book/{bookId}", EditBody("Renamed shared book", reason: null, BookTypeEnums.EBook), Ct);
@@ -68,10 +74,11 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await BookAsync(bookId)).Title.Should().Be("Renamed shared book");
         (await factory.HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.NotificationsOf(adminUser.Id)).Should().BeEmpty();
     }
 
     [Fact]
-    public async Task AdminEdit_TheirOwnBook_NeedsNoReason_AndRecordsNothing()
+    public async Task AdminEdit_TheirOwnBook_NeedsNoReason_RecordsNothing_AndTellsNoOne()
     {
         // By actor, not role: an admin who owns the book is just its owner
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
@@ -81,6 +88,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.HistoryOf(bookId)).Should().BeEmpty();
+        (await factory.NotificationsOf(adminUser.Id)).Should().BeEmpty();
     }
 
     // ---- Delete ----

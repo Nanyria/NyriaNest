@@ -43,6 +43,9 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the owner that an admin restored their book, and why (#83). Doesn't save.</summary>
         void NotifyOwnerOfAdminRestore(Book book, string reason);
 
+        /// <summary>Tells the owner that an admin edited their book, and why (#93). Doesn't save.</summary>
+        void NotifyOwnerOfAdminEdit(Book book, string reason);
+
         /// <summary>Tells someone they got a friend request (#84). Doesn't save.</summary>
         void NotifyFriendRequestReceived(string addresseeId, string requesterUserName);
 
@@ -186,6 +189,9 @@ namespace NyriaNest.Application.Notifications
 
         public void NotifyOwnerOfAdminRestore(Book book, string reason) =>
             NotifyOwner(book, $"An admin restored your book \"{book.Title}\". Reason: {reason}", NotificationType.BookStatusChangedByAdmin);
+
+        public void NotifyOwnerOfAdminEdit(Book book, string reason) =>
+            NotifyOwner(book, $"An admin edited your book \"{book.Title}\". Reason: {reason}", NotificationType.BookEditedByAdmin);
 
         /// <summary>One message to each person with a current interaction with the book, the owner excluded.</summary>
         private async Task NotifyOthersAsync(Book book, string whatHappened)
