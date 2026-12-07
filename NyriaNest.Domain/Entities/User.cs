@@ -19,6 +19,9 @@ namespace NyriaNest.Domain.Entities
         [Required]
         [MaxLength(50)]
         public required string Role { get; set; }
+        // When the account was made, in UTC (#127). Set here, so every way of creating
+        // a user gets it; accounts from before #127 have the date of its migration.
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public List<ReadingListItem> ReadingList { get; set; } = new List<ReadingListItem>();
         public List<ReviewItem> Reviews { get; set; } = new List<ReviewItem>();

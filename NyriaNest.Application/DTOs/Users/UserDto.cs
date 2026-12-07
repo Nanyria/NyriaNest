@@ -18,6 +18,7 @@ namespace NyriaNest.Application.DTOs.Users
         [MaxLength(500)]
         public string? Bio { get; set; }
         public required string Role { get; set; }
+        public DateTime CreatedAt { get; set; } // when the account was made, UTC (#127)
         public List<ReadingListItemDto> ReadList { get; set; } = new List<ReadingListItemDto>();
         public List<ReviewItemDto> Reviews { get; set; } = new List<ReviewItemDto>();
         public List<CheckedOutItemDto> CheckedOutBooks { get; set; } = new List<CheckedOutItemDto>();
