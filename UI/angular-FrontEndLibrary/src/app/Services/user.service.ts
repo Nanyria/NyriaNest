@@ -5,6 +5,7 @@ import {
   AdminUserDetails,
   ApiResponse,
   CreateAdminUserDto,
+  FriendsOverview,
   PagedResult,
   UserActivityItem,
   UserActivityType,
@@ -45,6 +46,11 @@ private apiUrl = 'api/User'; // Base URL for the User API
   // A user's reviews and ratings, newest first (#50)
   getUserReviews(userId: string): Observable<ApiResponse<UserReview[]>> {
     return this.http.get<ApiResponse<UserReview[]>>(`${this.apiUrl}/${userId}/reviews`);
+  }
+
+  // A user's friends, pending requests and sharing limits, read-only (#168)
+  getUserFriends(userId: string): Observable<ApiResponse<FriendsOverview>> {
+    return this.http.get<ApiResponse<FriendsOverview>>(`${this.apiUrl}/${userId}/friends`);
   }
 
   // The logged-in user's own profile, for every role (the user comes from the token)

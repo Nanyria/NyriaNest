@@ -47,49 +47,81 @@
           <span class="nn-section-title__rule" aria-hidden="true"></span>
         </h2>
       </div>
-      <div class="ud-profile">
-        <dl class="ud-facts">
-          <div><dt>Name</dt><dd>{{ name() }}</dd></div>
-          <div><dt>Username</dt><dd>{{ u.userName }}</dd></div>
-          <div><dt>Email</dt><dd>{{ u.email }}</dd></div>
-          <div>
-            <dt>Role</dt>
-            <dd>
-              <span class="nn-tag"><i class="bi" [class]="'bi-' + roleIcon(u.role)" aria-hidden="true"></i> {{ roleLabel(u.role) }}</span>
-            </dd>
-          </div>
-        </dl>
-        <div class="ud-profile__actions">
-          <button
-            type="button"
-            class="nn-btn nn-btn--outline"
-            [disabled]="!mayEdit(u)"
-            [title]="mayEdit(u) ? '' : notAllowed()"
-            (click)="editing.set(true)"
-          >
-            <i class="bi bi-pencil" aria-hidden="true"></i> Edit
-          </button>
-          <button
-            type="button"
-            class="nn-btn nn-btn--danger"
-            [disabled]="!mayDelete(u)"
-            [title]="mayDelete(u) ? '' : notAllowed()"
-            (click)="delete(u)"
-          >
-            <i class="bi bi-trash3" aria-hidden="true"></i> Delete
-          </button>
-        </div>
+      <div class="nn-table-wrap">
+        <table class="nn-table">
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col">Email</th>
+              <th scope="col">Role</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="nn-table__row">
+              <td>
+                <div class="nn-table__book">
+                  <img class="nn-avatar" [src]="u.profilePictureUrl || defaultPicture" alt="" />
+                  <div>
+                    <div class="nn-table__title">{{ name() }}</div>
+                    <div class="nn-muted">{{ u.userName }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ u.email }}</td>
+              <td>
+                <span class="nn-tag"><i class="bi" [class]="'bi-' + roleIcon(u.role)" aria-hidden="true"></i> {{ roleLabel(u.role) }}</span>
+              </td>
+              <!-- Buttons on wide screens, a ⋮ menu on phones (the theme's nn-table__buttons / __menu) -->
+              <td class="nn-table__cell-actions">
+                <div class="nn-table__buttons">
+                  <ng-container *ngTemplateOutlet="profileActions; context: { $implicit: u, inMenu: false }" />
+                </div>
+                <div class="nn-table__menu">
+                  <button
+                    #profileMenuButton
+                    type="button"
+                    class="nn-btn nn-btn--outline nn-btn--icon"
+                    popovertarget="ud-profile-menu"
+                    [attr.aria-label]="'Actions for ' + u.userName"
+                  >
+                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                  </button>
+                  <div class="nn-menu nn-panel" popover id="ud-profile-menu" [nnMenu]="profileMenuButton">
+                    <ng-container *ngTemplateOutlet="profileActions; context: { $implicit: u, inMenu: true }" />
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
+    <!-- Edit and Delete, as nn-btn buttons in the row or as items in the ⋮ menu -->
+    <ng-template #profileActions let-u let-inMenu="inMenu">
+      <button
+        type="button"
+        [class]="inMenu ? '' : 'nn-btn nn-btn--outline'"
+        [disabled]="!mayEdit(u)"
+        [title]="mayEdit(u) ? '' : notAllowed()"
+        (click)="editing.set(true)"
+      >
+        <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+      </button>
+      <button
+        type="button"
+        [class]="inMenu ? 'is-danger' : 'nn-btn nn-btn--danger'"
+        [disabled]="!mayDelete(u)"
+        [title]="mayDelete(u) ? '' : notAllowed()"
+        (click)="delete(u)"
+      >
+        <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+      </button>
+    </ng-template>
+
     <!-- Loans: what the user has now -->
-    <section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="loans-h">
-      <div class="nn-section-head">
-        <h2 id="loans-h" class="nn-section-title">
-          <i class="bi bi-book" aria-hidden="true"></i>Loans
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
-      </div>
+    <app-fold-panel heading="Loans" icon="book" [count]="u.checkedOutBooks.length">
       @if (u.checkedOutBooks.length === 0) {
         <p class="nn-page-state">No loans.</p>
       } @else {
@@ -173,16 +205,10 @@
           </table>
         </div>
       }
-    </section>
+    </app-fold-panel>
 
     <!-- Reservations: view only, there's no admin cancel -->
-    <section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="reservations-h">
-      <div class="nn-section-head">
-        <h2 id="reservations-h" class="nn-section-title">
-          <i class="bi bi-bookmark" aria-hidden="true"></i>Reservations
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
-      </div>
+    <app-fold-panel heading="Reservations" icon="bookmark" [count]="u.reservedBooks.length">
       @if (u.reservedBooks.length === 0) {
         <p class="nn-page-state">No reservations.</p>
       } @else {
@@ -217,12 +243,13 @@
           </table>
         </div>
       }
-    </section>
+    </app-fold-panel>
 
     <!-- Each loads its own part; "version" reloads them all after a change -->
     <app-user-requests-section [userId]="u.userId" [version]="version()" (changed)="onChanged()" />
     <app-user-books-section [userId]="u.userId" [version]="version()" />
     <app-user-reviews-section [userId]="u.userId" [version]="version()" (changed)="onChanged()" />
+    <app-user-friends-section [userId]="u.userId" [version]="version()" />
     <app-user-history-section [userId]="u.userId" [version]="version()" />
 
     @if (editing()) {

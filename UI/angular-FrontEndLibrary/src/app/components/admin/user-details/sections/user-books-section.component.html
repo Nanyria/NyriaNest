@@ -1,9 +1,9 @@
-<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="books-h">
-  <div class="nn-section-head">
-    <h2 id="books-h" class="nn-section-title">
-      <i class="bi bi-journals" aria-hidden="true"></i>Own books
-      <span class="nn-section-title__rule" aria-hidden="true"></span>
-    </h2>
+<app-fold-panel heading="Owned books" icon="journals" [count]="data()?.totalCount ?? null">
+  <!-- Editing, marking lost, removing: all in Manage books, filtered on this user -->
+  <div class="ud-section__actions">
+    <a class="nn-btn nn-btn--outline" routerLink="/admin/manage-books" [queryParams]="{ owner: userId() }">
+      <i class="bi bi-sliders" aria-hidden="true"></i> Manage
+    </a>
   </div>
 
   @switch (state().kind) {
@@ -63,4 +63,4 @@
       }
     }
   }
-</section>
+</app-fold-panel>

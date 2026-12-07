@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+/* The whole title row is the button; it looks like the plain section title */
+.fold__toggle {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold__toggle > .bi:first-child {
+  color: var(--nn-gold-ink);
+  font-size: var(--nn-section-icon-size);
+}
+
+.fold__chevron {
+  display: inline-block; /* an inline element doesn't turn */
+  color: var(--nn-gold-ink);
+  font-size: 1rem;
+  transition: transform 0.2s ease;
+}
+
+.fold__toggle[aria-expanded='true'] .fold__chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold__chevron {
+    transition: none;
+  }
+}
+
+/* The content keeps the panel's column and gaps */
+.fold__body:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+}

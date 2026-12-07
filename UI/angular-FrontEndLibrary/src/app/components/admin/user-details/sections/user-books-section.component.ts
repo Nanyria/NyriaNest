@@ -4,6 +4,8 @@ import { BookService } from '../../../../Services/book.services';
 import { PagerComponent } from '../../../layout/pager/pager.component';
 import { BookStatusEnum, BookTypeEnums } from '../../../../Helpers/Enums/enum';
 import { formatDay } from '../../../../Helpers/loan-dates';
+import { FoldPanelComponent } from '../../../layout/fold-panel/fold-panel.component';
+import { RouterLink } from '@angular/router';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: PagedResult<AdminBook> };
 
@@ -17,7 +19,7 @@ const PAGE_SIZE = 10;
   templateUrl: './user-books-section.component.html',
   styleUrls: ['./user-sections.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [PagerComponent],
+  imports: [FoldPanelComponent, PagerComponent, RouterLink],
   host: { class: 'ud-section' },
 })
 export class UserBooksSectionComponent {

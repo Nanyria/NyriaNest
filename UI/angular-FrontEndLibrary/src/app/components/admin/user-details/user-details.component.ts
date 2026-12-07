@@ -8,13 +8,16 @@ import { ConfirmService } from '../../../Services/confirm.service';
 import { ToastService } from '../../../Services/toast.service';
 import { AuthService } from '../../../Services/auth.service';
 import { MenuDirective } from '../../layout/menu/menu.directive';
+import { NgTemplateOutlet } from '@angular/common';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import { UserFormDialogComponent, EditableUser } from '../user-form-dialog/user-form-dialog.component';
 import { UserRequestsSectionComponent } from './sections/user-requests-section.component';
 import { UserBooksSectionComponent } from './sections/user-books-section.component';
 import { UserReviewsSectionComponent } from './sections/user-reviews-section.component';
+import { UserFriendsSectionComponent } from './sections/user-friends-section.component';
 import { UserHistorySectionComponent } from './sections/user-history-section.component';
 import { dateOnly, formatDay, todayIso } from '../../../Helpers/loan-dates';
+import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import {
   AdminCaller,
   canDeleteUser,
@@ -23,6 +26,7 @@ import {
   roleIcon,
   roleLabel,
 } from '../../../Helpers/user-admin-rules';
+import { FoldPanelComponent } from '../../layout/fold-panel/fold-panel.component';
 
 type ViewState =
   | { kind: 'loading' }
@@ -48,6 +52,8 @@ const REASON_LABEL = 'Reason (the owner and the borrower see it)';
   styleUrls: ['./user-details.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    FoldPanelComponent,
+    NgTemplateOutlet,
     RouterLink,
     MenuDirective,
     ReasonDialogComponent,
@@ -55,6 +61,7 @@ const REASON_LABEL = 'Reason (the owner and the borrower see it)';
     UserRequestsSectionComponent,
     UserBooksSectionComponent,
     UserReviewsSectionComponent,
+    UserFriendsSectionComponent,
     UserHistorySectionComponent,
   ],
   host: { class: 'nn-compact' },
@@ -70,6 +77,7 @@ export class UserDetailsComponent {
 
   readonly caller: AdminCaller = { userId: this.auth.getUserId(), isSuperAdmin: this.auth.isSuperAdminFromToken() };
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
+  readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 
   readonly state = signal<ViewState>({ kind: 'loading' });
   readonly actionError = signal<string | null>(null);

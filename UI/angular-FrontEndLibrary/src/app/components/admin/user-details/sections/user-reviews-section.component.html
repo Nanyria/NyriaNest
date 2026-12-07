@@ -1,10 +1,4 @@
-<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="reviews-h">
-  <div class="nn-section-head">
-    <h2 id="reviews-h" class="nn-section-title">
-      <i class="bi bi-chat-square-text" aria-hidden="true"></i>Reviews and ratings
-      <span class="nn-section-title__rule" aria-hidden="true"></span>
-    </h2>
-  </div>
+<app-fold-panel heading="Reviews and ratings" icon="chat-square-text" [count]="state().kind === 'ready' ? reviews().length : null">
 
   @switch (state().kind) {
     @case ('loading') {
@@ -65,7 +59,7 @@
       }
     }
   }
-</section>
+</app-fold-panel>
 
 @if (pending(); as p) {
   <app-reason-dialog [options]="p.options" (closed)="onDialogClosed($event)" />

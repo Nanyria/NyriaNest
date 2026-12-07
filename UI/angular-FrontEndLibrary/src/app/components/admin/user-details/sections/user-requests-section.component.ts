@@ -5,6 +5,7 @@ import { BorrowRequestsService } from '../../../../Services/borrow-requests.serv
 import { ToastService } from '../../../../Services/toast.service';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../../layout/reason-dialog/reason-dialog.component';
 import { formatMoment } from '../../../../Helpers/loan-dates';
+import { FoldPanelComponent } from '../../../layout/fold-panel/fold-panel.component';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; rows: UserActivityItem[] };
 
@@ -20,7 +21,7 @@ const NEWEST = 50;
   templateUrl: './user-requests-section.component.html',
   styleUrls: ['./user-sections.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReasonDialogComponent],
+  imports: [FoldPanelComponent, ReasonDialogComponent],
   host: { class: 'ud-section' },
 })
 export class UserRequestsSectionComponent {

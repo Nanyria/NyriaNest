@@ -21,7 +21,7 @@ import { ConfirmService } from '../../../Services/confirm.service';
 import { AuthService } from '../../../Services/auth.service';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { MenuDirective } from '../../layout/menu/menu.directive';
-import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
+import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import {
   AdminBook,
@@ -59,6 +59,7 @@ function readQuery(p: ParamMap): CatalogueQuery {
     sort: (p.get('sort') as CatalogueSort | null) ?? 'titleAsc',
     page: readNumber(p, 'page') ?? 1,
     pageSize: PAGE_SIZE,
+    ownerId: p.get('owner') ?? undefined, // from the user details page's Manage button (#168)
   };
 }
 
@@ -146,7 +147,14 @@ export class ManageBooksComponent {
 
   readonly hasFilters = computed(() => {
     const q = this.query();
-    return !!(q.q || q.genre !== undefined || q.bookType !== undefined || q.status);
+    return !!(q.q || q.genre !== undefined || q.bookType !== undefined || q.status || q.ownerId);
+  });
+
+  // ?owner= isn't in the Filter card, so it shows as a chip of its own (× takes it off).
+  // Every book on the page is that owner's, so the name comes from the first one.
+  readonly outsideChips = computed((): OutsideChip[] => {
+    if (!this.query().ownerId) return [];
+    return [{ key: 'owner', filter: 'Owner', label: this.page()?.items[0]?.ownerName ?? 'One user' }];
   });
 
   // Shown above the list when an action (mark lost, delete, …) fails
