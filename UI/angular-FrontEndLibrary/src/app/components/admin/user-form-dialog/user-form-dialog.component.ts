@@ -15,14 +15,14 @@ export type EditableUser = Pick<UserDto, 'userId' | 'userName' | 'firstName' | '
 // Without a user it creates an admin instead (#127). Only a SuperAdmin gets there, so every
 // field is open, and it closes with the new user.
 @Component({
-  selector: 'app-edit-user-dialog',
+  selector: 'app-user-form-dialog',
   standalone: true,
-  templateUrl: './edit-user-dialog.component.html',
-  styleUrls: ['../../layout/confirm-dialog/confirm-dialog.component.css', './edit-user-dialog.component.css'],
+  templateUrl: './user-form-dialog.component.html',
+  styleUrls: ['../../layout/confirm-dialog/confirm-dialog.component.css', './user-form-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule],
 })
-export class EditUserDialogComponent extends ModalDialog<EditableUser | null> implements OnInit {
+export class UserFormDialogComponent extends ModalDialog<EditableUser | null> implements OnInit {
   private userService = inject(UserService);
 
   protected override readonly dismissed = null;

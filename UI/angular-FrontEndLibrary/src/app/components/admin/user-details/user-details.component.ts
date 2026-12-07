@@ -9,7 +9,7 @@ import { ToastService } from '../../../Services/toast.service';
 import { AuthService } from '../../../Services/auth.service';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
-import { EditUserDialogComponent, EditableUser } from '../edit-user-dialog/edit-user-dialog.component';
+import { UserFormDialogComponent, EditableUser } from '../user-form-dialog/user-form-dialog.component';
 import { UserRequestsSectionComponent } from './sections/user-requests-section.component';
 import { UserBooksSectionComponent } from './sections/user-books-section.component';
 import { UserReviewsSectionComponent } from './sections/user-reviews-section.component';
@@ -51,7 +51,7 @@ const REASON_LABEL = 'Reason (the owner and the borrower see it)';
     RouterLink,
     MenuDirective,
     ReasonDialogComponent,
-    EditUserDialogComponent,
+    UserFormDialogComponent,
     UserRequestsSectionComponent,
     UserBooksSectionComponent,
     UserReviewsSectionComponent,

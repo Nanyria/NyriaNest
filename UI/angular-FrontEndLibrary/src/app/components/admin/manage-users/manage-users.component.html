@@ -130,5 +130,5 @@
 </section>
 
 @if (editing(); as u) {
-  <app-edit-user-dialog [user]="u" [caller]="caller" (closed)="onEditClosed($event)" />
+  <app-user-form-dialog [user]="u" [caller]="caller" (closed)="onEditClosed($event)" />
 }

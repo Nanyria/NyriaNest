@@ -9,7 +9,7 @@ import { AuthService } from '../../../Services/auth.service';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
-import { EditUserDialogComponent, EditableUser } from '../edit-user-dialog/edit-user-dialog.component';
+import { UserFormDialogComponent, EditableUser } from '../user-form-dialog/user-form-dialog.component';
 import { matchesText, readChoice, readNumber } from '../../../Helpers/list-query';
 import {
   AdminCaller,
@@ -35,7 +35,7 @@ const SORTS = ['nameAsc', 'nameDesc'] as const;
   templateUrl: './manage-users.component.html',
   styleUrls: ['./manage-users.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, PagerComponent, MenuDirective, FilterBarComponent, EditUserDialogComponent],
+  imports: [RouterLink, PagerComponent, MenuDirective, FilterBarComponent, UserFormDialogComponent],
   host: { class: 'nn-compact' },
 })
 export class ManageUsersComponent {

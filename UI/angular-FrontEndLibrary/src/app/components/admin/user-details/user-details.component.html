@@ -226,7 +226,7 @@
     <app-user-history-section [userId]="u.userId" [version]="version()" />
 
     @if (editing()) {
-      <app-edit-user-dialog [user]="u" [caller]="caller" (closed)="onEditClosed($event)" />
+      <app-user-form-dialog [user]="u" [caller]="caller" (closed)="onEditClosed($event)" />
     }
   }
 }
