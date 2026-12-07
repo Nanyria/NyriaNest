@@ -38,9 +38,10 @@ function linkForType(type: NotificationType): NotificationLink | null {
     // The owner: a friend says it's back, or a reminder to confirm
     case NotificationType.ReturnMarked:
       return { route: '/my/owned-books', queryParams: { show: 'returns' }, label: 'Confirm return' };
-    // The owner: an admin lent, returned, took down or restored a book, or cancelled a request
+    // The owner: an admin lent, returned, took down, restored or edited a book, or cancelled a request
     case NotificationType.BookLoanChangedByAdmin:
     case NotificationType.BookStatusChangedByAdmin:
+    case NotificationType.BookEditedByAdmin:
     // The owner: a lent book is past its due date (#133)
     case NotificationType.LoanOverdue:
       return { route: '/my/owned-books', label: 'Open Owned books' };
