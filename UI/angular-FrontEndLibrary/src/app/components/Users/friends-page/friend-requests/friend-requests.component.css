@@ -109,14 +109,3 @@
     flex: 1;
   }
 }
-
-/* A user name links to their page (#144): looks the same until hovered */
-.requests__name {
-  color: inherit;
-  text-decoration: none;
-}
-
-.requests__name:hover {
-  color: var(--nn-primary);
-  text-decoration: underline;
-}

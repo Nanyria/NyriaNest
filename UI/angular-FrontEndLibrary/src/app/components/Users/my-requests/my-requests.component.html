@@ -176,7 +176,13 @@
                 </div>
               </div>
             </td>
-            <td class="nn-table__cell-meta" [class.nn-table__wide-only]="friendInStatus(r)">{{ friendText(r) }}</td>
+            <td class="nn-table__cell-meta" [class.nn-table__wide-only]="friendInStatus(r)">
+              @if (r.friend) {
+                {{ friendPrefix(r) }}<app-user-link [userName]="r.friend" />
+              } @else {
+                Shared library
+              }
+            </td>
             <td class="nn-table__cell-status">
               <span class="nn-tag nn-tag--reserved">{{ tagLabel(r) }}</span>
               @if (statusDetail(r); as detail) {

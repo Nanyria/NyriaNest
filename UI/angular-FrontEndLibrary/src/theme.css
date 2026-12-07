@@ -393,6 +393,18 @@ dialog.nn-panel--framed {
   text-decoration: underline;
 }
 
+/* A member's name that links to their page (#144, app-user-link): looks like the text
+   around it until hovered */
+.nn-name-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nn-name-link:hover {
+  color: var(--nn-primary);
+  text-decoration: underline;
+}
+
 /* A <button> that looks like an inline link */
 .nn-link-button {
   background: none;

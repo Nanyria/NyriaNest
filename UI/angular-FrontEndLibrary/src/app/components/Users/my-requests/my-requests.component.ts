@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { BehaviorSubject, Observable, combineLatest, firstValueFrom, forkJoin, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import { ApiResponse, MyBook, MyReservation } from '../../../Models/interfaces';
@@ -70,7 +71,7 @@ const resultOf = <T,>(res: ApiResponse<T[]>): T[] => {
   templateUrl: './my-requests.component.html',
   styleUrls: ['./my-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, NgTemplateOutlet, FilterBarComponent, LendRequestDialogComponent, LoanDialogComponent, MenuDirective],
+  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, FilterBarComponent, LendRequestDialogComponent, LoanDialogComponent, MenuDirective],
   host: { class: 'nn-compact' }, // the filter bar's search box as on Loans and Owned books
 })
 export class MyRequestsComponent {
@@ -209,10 +210,10 @@ export class MyRequestsComponent {
     });
   }
 
-  /** The Friend column: who asks me, who I asked, or the shared library */
-  friendText(r: RequestRow): string {
-    if (isReceived(r)) return `from ${r.friend}`;
-    return r.friend || 'Shared library';
+  /** The Friend column: "from anna" (asks me), "anna" (I asked), or the shared library.
+   *  The name itself is app-user-link (#144); this is the word before it. */
+  friendPrefix(r: RequestRow): string {
+    return isReceived(r) ? 'from ' : '';
   }
 
   /** A friend's book I have: the status line already names them ("anna chooses when

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import { MyLoan, PastLoan } from '../../../Models/interfaces';
@@ -67,7 +68,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   templateUrl: './my-loans.component.html',
   styleUrls: ['./my-loans.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, NgTemplateOutlet, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent, MenuDirective],
+  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent, MenuDirective],
   host: { class: 'nn-compact' },
 })
 export class MyLoansComponent {

@@ -122,7 +122,7 @@
               <tr class="nn-table__row">
                 <td class="ob-answer-book"><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
                 <td class="ob-answer-user">
-                  <div class="ob-answer-user__name">{{ b.lentTo }}</div>
+                  <div class="ob-answer-user__name"><app-user-link [userName]="b.lentTo ?? ''" /></div>
                   <div class="nn-table__detail">says it was returned on {{ formatDay(b.reportedReturnedDate) }}</div>
                 </td>
                 <td class="ob-answer-actions">
@@ -176,7 +176,7 @@
                     </div>
                   } @else if (hasReportedReturn(b)) {
                     <div class="nn-table__detail">
-                      {{ b.lentTo }}, {{ formatDay(b.reportedReturnedDate) }} ·
+                      <app-user-link [userName]="b.lentTo ?? ''" />, {{ formatDay(b.reportedReturnedDate) }} ·
                       <a class="ob-answer-link" [routerLink]="[]" [queryParams]="{ show: 'returns', page: null }" queryParamsHandling="merge"
                         [attr.aria-label]="'Confirm that ' + b.title + ' is back'">Confirm</a>
                     </div>
@@ -184,14 +184,19 @@
                   <!-- #149: the friend who has it requests more time -->
                   @if (hasExtensionRequest(b)) {
                     <div class="nn-table__detail">
-                      {{ b.lentTo }} requests an extension until {{ formatDay(b.requestedDueDate) }} ·
+                      <app-user-link [userName]="b.lentTo ?? ''" /> requests an extension until {{ formatDay(b.requestedDueDate) }} ·
                       <a class="ob-answer-link" routerLink="/my/requests" [queryParams]="{ view: 'received' }"
                         [attr.aria-label]="'Answer ' + b.lentTo + '\'s extension request for ' + b.title">Answer</a>
                     </div>
                   }
                   <!-- #153: the friends in the queue for it, first in the queue first -->
                   @if (b.waitingFriends.length) {
-                    <div class="nn-table__detail">Waiting: {{ b.waitingFriends.join(', ') }}</div>
+                    <div class="nn-table__detail">
+                      Waiting:
+                      @for (name of b.waitingFriends; track $index) {
+                        <app-user-link [userName]="name" />{{ $last ? '' : ', ' }}
+                      }
+                    </div>
                   }
                 </td>
                 <td class="ob-col-reading"><span class="nn-muted" aria-label="Not available yet">—</span></td>

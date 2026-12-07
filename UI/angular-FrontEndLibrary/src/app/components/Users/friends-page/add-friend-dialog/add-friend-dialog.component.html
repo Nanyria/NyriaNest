@@ -58,7 +58,7 @@
               alt=""
             />
             <!-- Their page (#144); leaving for it closes the dialog -->
-            <span class="add-friend__name"><a class="add-friend__link" [routerLink]="['/users', row.userName]">{{ row.userName }}</a></span>
+            <span class="add-friend__name"><app-user-link [userName]="row.userName" /></span>
             <span class="add-friend__action">
               @switch (row.kind) {
                 @case ('friend') {

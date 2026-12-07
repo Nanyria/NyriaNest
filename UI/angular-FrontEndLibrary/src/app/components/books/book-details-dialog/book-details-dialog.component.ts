@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { BookReview, LibraryBook } from '../../../Models/interfaces';
 import { BookTypeDisplayNames, BookTypeEnums, GenreDisplayNames, LanguageDisplayNames, LanguageEnums } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
@@ -41,6 +42,7 @@ const REVIEWS_SHOWN = 3;
   templateUrl: './book-details-dialog.component.html',
   styleUrls: ['./book-details-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [UserLinkComponent],
 })
 export class BookDetailsDialogComponent {
   /** The book to show; null closes the dialog */
