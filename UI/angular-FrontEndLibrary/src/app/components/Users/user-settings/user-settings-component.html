@@ -39,8 +39,8 @@
           app-settings-profile
           [form]="profileForm"
           [userName]="userName"
-          [saving]="saving.profile"
-          [apiErrors]="apiErrors.profile"
+          [saving]="saving"
+          [apiErrors]="apiErrors"
           [showError]="showProfileError"
           [(pictureUrl)]="pictureUrl"
           (pictureSaved)="pictureSaved($event)"
@@ -48,35 +48,16 @@
           (cancelled)="cancelProfile()"
         ></form>
 
-        <!-- ===== Account & security: closed rows; Change opens the form in place ===== -->
+        <!-- ===== Account & security: each button opens a dialog (#90) ===== -->
         <section
           id="security"
           class="nn-panel nn-panel--framed nn-panel--titled settings__card settings__section"
           [class.is-current]="activeSection === 'security'"
           aria-labelledby="account-title"
           app-settings-account
-          [emailForm]="emailForm"
-          [passwordForm]="passwordForm"
           [currentEmail]="currentEmail"
-          [openRow]="openRow"
-          [saving]="saving"
-          [submitted]="submitted"
-          [apiErrors]="apiErrors"
-          [showError]="showError"
-          [hasLeft]="hasLeft"
-          (toggled)="toggleRow($event)"
-          (closed)="closeRow($event)"
-          (saveEmail)="saveEmail()"
-          (savePassword)="savePassword()"
-          (fieldLeft)="leftField($event.control, $event.event)"
-        ></section>
-
-        <!-- ===== Delete account: not built yet (#90) ===== -->
-        <section
-          class="nn-panel settings__section"
-          [class.is-current]="activeSection === 'security'"
-          aria-labelledby="delete-title"
-          app-settings-delete
+          (emailChanged)="emailChanged($event)"
+          (passwordChanged)="passwordChanged()"
         ></section>
       </div>
     }

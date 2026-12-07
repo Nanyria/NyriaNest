@@ -22,6 +22,8 @@ namespace NyriaNest.Domain.Entities
         // When the account was made, in UTC (#127). Set here, so every way of creating
         // a user gets it; accounts from before #127 have the date of its migration.
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        // When the account was deleted, in UTC; the row stays, anonymised (#90)
+        public DateTime? DeletedAt { get; set; }
 
         public List<ReadingListItem> ReadingList { get; set; } = new List<ReadingListItem>();
         public List<ReviewItem> Reviews { get; set; } = new List<ReviewItem>();

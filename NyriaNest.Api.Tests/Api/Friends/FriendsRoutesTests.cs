@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Domain.Constants;
 using NyriaNest.Domain.Entities;
@@ -152,6 +153,23 @@ public class FriendsRoutesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var found = JsonDocument.Parse(body).RootElement.GetProperty("result");
         found.EnumerateArray().Select(u => u.GetProperty("userName").GetString()).Should().Contain(target.UserName);
         body.Should().NotContain(target.Email!).And.NotContain("firstName");
+    }
+
+    [Fact]
+    public async Task A_deleted_account_cant_be_found_or_sent_a_request()
+    {
+        // #90: the row stays with a placeholder user name, which must lead nowhere
+        var (me, _) = await factory.LoginAsAsync();
+        var target = await factory.CreateUserAsync();
+        (await factory.DeleteAccountAsync(target, DeletedBy.Admin)).EnsureSuccessStatusCode();
+        var placeholder = await factory.WithDbAsync(db =>
+            db.Users.Where(u => u.Id == target.Id).Select(u => u.UserName!).SingleAsync(Ct));
+
+        var search = await ResultOf(await me.GetAsync($"api/friends/search?userName={placeholder[..^2]}", Ct));
+        var request = await me.PostAsJsonAsync("api/friends/requests", new { userName = placeholder }, Ct);
+
+        search.EnumerateArray().Should().BeEmpty();
+        request.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     // ---- Helpers ----

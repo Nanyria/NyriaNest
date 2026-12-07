@@ -1,0 +1,48 @@
+<!-- The confirm dialog's card (its CSS is shared), as in the admin's edit dialog -->
+<dialog
+  #dialog
+  class="confirm nn-panel--framed nn-compact"
+  aria-labelledby="delete-account-title"
+  aria-describedby="delete-account-text"
+  (close)="onNativeClose()"
+  (click)="onClick($event)"
+>
+  <form class="confirm__body" novalidate [formGroup]="form" (ngSubmit)="delete()">
+    <span class="confirm__seal is-danger" aria-hidden="true"><i class="bi bi-trash"></i></span>
+    <h2 id="delete-account-title" class="confirm__title">Delete your account?</h2>
+    <div class="nn-divider confirm__divider" aria-hidden="true"><span class="nn-divider__mark"></span></div>
+
+    <div id="delete-account-text" class="sd__text">
+      <p>
+        By deleting your account the following will be removed: your login, email, name, bio and
+        picture, books, friendships, open requests, reservations, notifications and reading list.
+      </p>
+      <p>
+        Your ratings and finished requests stay, shown as "Deleted user", so books' averages and
+        owners' history don't change; the text of your reviews is removed. This can't be undone.
+      </p>
+    </div>
+
+    <label class="nn-form-field sd__field">
+      <span class="nn-field-label">Current password</span>
+      <input class="nn-input" type="password" formControlName="password" autocomplete="off" [attr.aria-invalid]="submitted() && password.invalid" />
+      @if (submitted() && password.invalid) {
+        <span class="sd__hint">Enter your current password to delete your account.</span>
+      }
+    </label>
+
+    @for (message of errors(); track message) {
+      <p class="nn-alert" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ message }}
+      </p>
+    }
+
+    <!-- Cancel gets focus, so pressing Enter by habit doesn't delete -->
+    <div class="confirm__actions">
+      <button type="button" class="nn-btn nn-btn--outline" autofocus [disabled]="deleting()" (click)="close(false)">Cancel</button>
+      <button type="submit" class="nn-btn nn-btn--danger nn-btn--ornate" [disabled]="deleting()">
+        {{ deleting() ? 'Deleting…' : 'Delete my account' }}
+      </button>
+    </div>
+  </form>
+</dialog>

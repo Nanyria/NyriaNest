@@ -114,7 +114,8 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await admin.DeleteAsync($"api/User/{target.Id}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await Exists(target.Id)).Should().BeFalse();
+        (await IsAnonymised(target.Id)).Should().BeTrue("the row stays as \"Deleted user\" (#90)");
+        (await factory.CanLogInAsync(target.UserName!, TestAuth.Password)).Should().BeFalse();
     }
 
     [Theory]
@@ -203,7 +204,8 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await superAdmin.DeleteAsync($"api/User/{target.Id}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await Exists(target.Id)).Should().BeFalse();
+        (await IsAnonymised(target.Id)).Should().BeTrue("the row stays as \"Deleted user\" (#90)");
+        (await factory.CanLogInAsync(target.UserName!, TestAuth.Password)).Should().BeFalse();
     }
 
     [Fact]
@@ -323,10 +325,10 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task DeleteUser_DeletesTheirBorrowRequests_AndThoseForTheirBooks_AndLeavesOthersAlone()
+    public async Task DeleteUser_DeletesTheirOpenBorrowRequests_KeepsFinishedOnes_AndThoseForTheirBooksGo()
     {
-        // #85: BorrowRequests.BorrowerId is Restrict, so the delete must remove the user's requests on
-        // purpose. Requests for the user's own books go with those books (Cascade).
+        // #90: the user's open requests go; finished ones stay in the owner's history, as "Deleted user".
+        // Requests for the user's own books go with those books (Cascade, #85).
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var target = await factory.CreateUserAsync(Roles.User);
         var anna = await factory.CreateUserAsync(Roles.User);
@@ -353,7 +355,8 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         await factory.WithDbAsync(async db =>
         {
-            (await db.BorrowRequests.AnyAsync(r => r.BorrowerId == target.Id, Ct)).Should().BeFalse();
+            (await db.BorrowRequests.Where(r => r.BorrowerId == target.Id).Select(r => r.Status).ToListAsync(Ct))
+                .Should().Equal(BorrowRequestStatus.Declined);
             (await db.BorrowRequests.AnyAsync(r => r.BookId == targetsBook, Ct)).Should().BeFalse();
             (await db.BorrowRequests.AnyAsync(r => r.BookId == annasBook && r.BorrowerId == erik.Id, Ct)).Should().BeTrue();
         });
@@ -458,4 +461,8 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<bool> Exists(string userId) => factory.WithDbAsync(db =>
         db.Users.AnyAsync(u => u.Id == userId, Ct));
+
+    // Deleting anonymises (#90): the row stays, without its login or personal fields. DeleteAccountTests has the rest.
+    private Task<bool> IsAnonymised(string userId) => factory.WithDbAsync(db =>
+        db.Users.AnyAsync(u => u.Id == userId && u.Email == null && u.PasswordHash == null, Ct));
 }

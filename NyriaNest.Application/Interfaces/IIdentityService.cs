@@ -17,7 +17,9 @@ namespace NyriaNest.Application.Interfaces
         Task<IdentityOutcome> CreateUserAsync(User user, string password);
         // Checks the user name and e-mail are free, then saves
         Task<IdentityOutcome> UpdateUserAsync(User user);
-        Task<IdentityOutcome> DeleteUserAsync(User user);
+        // A deleted account (#90): no login, email, phone or roles, a placeholder user name and a
+        // new security stamp, so its tokens stop working. Saves, along with other pending changes.
+        Task<IdentityOutcome> AnonymiseAsync(User user);
 
         Task<IList<string>> GetRolesAsync(User user);
         Task<IdentityOutcome> AddToRoleAsync(User user, string role);

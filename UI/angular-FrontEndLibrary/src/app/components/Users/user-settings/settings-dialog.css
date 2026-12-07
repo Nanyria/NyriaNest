@@ -1,0 +1,49 @@
+/* Settings' dialogs (#90: email, password, delete account). The card comes from
+   confirm-dialog.component.css; the fields as in the admin's edit dialog. */
+
+/* Text above the fields, e.g. what deleting removes and what stays */
+.sd__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  text-align: left;
+  color: var(--nn-ink-muted);
+}
+
+.sd__text p {
+  margin: 0;
+}
+
+.sd__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+  width: 100%;
+}
+
+.sd__field {
+  width: 100%;
+  margin: 0;
+  text-align: left;
+}
+
+.sd__field .nn-input {
+  background-color: var(--nn-field);
+}
+
+.sd__hint {
+  font-size: 0.85rem;
+  color: var(--nn-accent);
+}
+
+/* "Forgot password?" on the right of the current-password label */
+.sd__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nn-space-2);
+}
+
+.sd__forgot {
+  font-size: 0.85rem;
+}

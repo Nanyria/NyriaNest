@@ -5,12 +5,7 @@ import { notBlank } from './validators';
 // Settings: the account page's types and form rules
 
 export type LoadState = 'loading' | 'ready' | 'error';
-export type Card = 'profile' | 'email' | 'password';
-export type AccountRow = 'email' | 'password';
 export type SectionId = 'profile' | 'security';
-
-// Where focus goes when a row's form opens
-export const FIRST_FIELD: Record<AccountRow, string> = { email: 'newEmail', password: 'currentPassword' };
 
 // Same limit as the API (UserLimits.BioMaxLength)
 export const BIO_MAX_LENGTH = 300;
@@ -24,6 +19,12 @@ export const passwordsMatch = (group: AbstractControl): ValidationErrors | null 
   return confirmPassword && newPassword !== confirmPassword ? { mismatch: true } : null;
 };
 
+// The two email fields say the same (case and spaces don't count)
+export const emailsMatch = (group: AbstractControl): ValidationErrors | null => {
+  const { email, confirmEmail } = group.value;
+  return confirmEmail && email.trim().toLowerCase() !== confirmEmail.trim().toLowerCase() ? { mismatch: true } : null;
+};
+
 const text = (validators: ValidatorFn[]) => new FormControl('', { nonNullable: true, validators });
 
 export const buildProfileForm = () =>
@@ -34,10 +35,14 @@ export const buildProfileForm = () =>
   });
 
 export const buildEmailForm = () =>
-  new FormGroup({
-    email: text([Validators.required, Validators.email]),
-    currentPassword: text([Validators.required]),
-  });
+  new FormGroup(
+    {
+      email: text([Validators.required, Validators.email]),
+      confirmEmail: text([Validators.required]),
+      currentPassword: text([Validators.required]),
+    },
+    { validators: emailsMatch },
+  );
 
 export const buildPasswordForm = () =>
   new FormGroup(
@@ -50,5 +55,3 @@ export const buildPasswordForm = () =>
   );
 
 export type ProfileForm = ReturnType<typeof buildProfileForm>;
-export type EmailForm = ReturnType<typeof buildEmailForm>;
-export type PasswordForm = ReturnType<typeof buildPasswordForm>;

@@ -14,6 +14,12 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
 
   constructor(private http: HttpClient) {}
   // Add a new user
+  // Deletes the logged-in user's account (#90): anonymised, shown as "Deleted user".
+  // 400 for a wrong password, 403 for a SuperAdmin; afterwards the token no longer works.
+  deleteMyAccount(password: string): Observable<ApiResponse<unknown>> {
+    return this.http.delete<ApiResponse<unknown>>(`${this.apiUrl}/me`, { body: { password } });
+  }
+
   addUser(user: CreateUserDto): Observable<any> {
     return this.http.post<any>(this.apiUrl, user);
   }

@@ -7,7 +7,6 @@
       <router-outlet></router-outlet>
     </main>
     <app-bottom-nav class="nn-shell__bottom-nav"></app-bottom-nav>
-    <app-toast></app-toast>
     <app-confirm-dialog></app-confirm-dialog>
   </div>
 } @else {
@@ -15,3 +14,6 @@
     <router-outlet></router-outlet>
   </main>
 }
+
+<!-- Outside the @if, so a toast also shows after logging out, e.g. "Your account was deleted" (#90) -->
+<app-toast></app-toast>
