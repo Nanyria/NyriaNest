@@ -46,6 +46,9 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the owner that an admin edited their book, and why (#93). Doesn't save.</summary>
         void NotifyOwnerOfAdminEdit(Book book, string reason);
 
+        /// <summary>Tells the owner that the friend who had their book deleted their account, so the loan ended (#90). Doesn't save.</summary>
+        void NotifyOwnerOfDeletedBorrower(Book book);
+
         /// <summary>Tells someone they got a friend request (#84). Doesn't save.</summary>
         void NotifyFriendRequestReceived(string addresseeId, string requesterUserName);
 
@@ -192,6 +195,10 @@ namespace NyriaNest.Application.Notifications
 
         public void NotifyOwnerOfAdminEdit(Book book, string reason) =>
             NotifyOwner(book, $"An admin edited your book \"{book.Title}\". Reason: {reason}", NotificationType.BookEditedByAdmin);
+
+        public void NotifyOwnerOfDeletedBorrower(Book book) =>
+            NotifyOwner(book, $"The friend who had \"{book.Title}\" deleted their account, so the loan was ended.",
+                NotificationType.LoanEndedAccountDeleted);
 
         /// <summary>One message to each person with a current interaction with the book, the owner excluded.</summary>
         private async Task NotifyOthersAsync(Book book, string whatHappened)
@@ -479,6 +486,7 @@ namespace NyriaNest.Application.Notifications
             BookRemovedReason.RemovedFromSharedLibrary => $"\"{title}\" was removed from the shared library",
             BookRemovedReason.DeletedByOwner => $"\"{title}\" was removed by its owner",
             BookRemovedReason.DeletedByAdminFromOwner => $"\"{title}\" was removed",
+            BookRemovedReason.AccountDeleted => $"\"{title}\" was removed because its owner deleted their account",
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null),
         };
     }

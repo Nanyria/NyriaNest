@@ -14,5 +14,8 @@
 
         /// <summary>An admin deleted someone's own book; the owner is also told, with the admin's reason.</summary>
         DeletedByAdminFromOwner,
+
+        /// <summary>The owner deleted their account, and their books went with it (#90).</summary>
+        AccountDeleted,
     }
 }

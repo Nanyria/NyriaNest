@@ -5,6 +5,7 @@ using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.DTOs.Users;
 using NyriaNest.Domain.Entities;
+using NyriaNest.Domain.Rules;
 
 namespace NyriaNest.Application.Mapping
 {
@@ -78,7 +79,7 @@ namespace NyriaNest.Application.Mapping
                 .ForMember(dest => dest.RatingItem, opt => opt.Ignore());
             CreateMap<ReviewItem, BookReviewDto>()
                 .ForMember(dest => dest.RatingItem, opt => opt.MapFrom(src => src.RatingItem))
-                .ForMember(dest => dest.UserName, opt => opt.MapFrom(src => src.User.UserName)) // <-- This line
+                .ForMember(dest => dest.UserName, opt => opt.MapFrom(src => DeletedUsers.NameOf(src.User))) // "Deleted user" for a deleted account's rating (#90)
                 .ReverseMap()
                 .ForMember(dest => dest.User, opt => opt.Ignore())
                 .ForMember(dest => dest.Book, opt => opt.Ignore())

@@ -77,7 +77,7 @@ namespace NyriaNest.Application.Friends
         public async Task<APIResponse<FriendshipDto>> SendRequestAsync(string userId, string userName)
         {
             var normalized = (userName ?? "").Trim().ToUpperInvariant();
-            var other = await _userRepo.FindByCondition<User>(u => u.NormalizedUserName == normalized)
+            var other = await _userRepo.FindByCondition<User>(u => u.NormalizedUserName == normalized && u.DeletedAt == null)
                 .Select(u => new { u.Id, u.UserName })
                 .FirstOrDefaultAsync();
             if (other is null)
@@ -290,7 +290,7 @@ namespace NyriaNest.Application.Friends
                 .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId);
 
             var found = await _userRepo.FindByCondition<User>(u =>
-                    u.Id != userId && u.NormalizedUserName != null && u.NormalizedUserName.StartsWith(prefix))
+                    u.Id != userId && u.DeletedAt == null && u.NormalizedUserName != null && u.NormalizedUserName.StartsWith(prefix))
                 .Where(u => !taken.Contains(u.Id))
                 .OrderBy(u => u.UserName)
                 .Take(MaxSearchResults)

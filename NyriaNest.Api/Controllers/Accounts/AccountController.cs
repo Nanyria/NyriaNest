@@ -51,6 +51,15 @@ namespace NyriaNest.Api.Controllers.Accounts
             return StatusCode((int)response.StatusCode, response);
         }
 
+        // #90: deletes the logged-in user's own account, with their password. The account is
+        // anonymised and its security stamp changes, so this token stops working too.
+        [HttpDelete("me")]
+        public async Task<IActionResult> DeleteMe([FromBody] DeleteAccountDto request)
+        {
+            var response = await _accounts.DeleteMyAccountAsync(User.GetUserId(), request);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
         [HttpPut("update")]
         public async Task<IActionResult> UpdateUser([FromBody] UpdateUserDto updateUserDto)
         {

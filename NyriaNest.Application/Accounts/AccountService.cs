@@ -13,6 +13,8 @@ namespace NyriaNest.Application.Accounts
         // Register methods
         Task<APIResponse<CreateUserDto>> AddUserAsync(CreateUserDto createUserDTO);
         Task<APIResponse<UpdateUserDto>> UpdateUserAsync(string userId, UpdateUserDto userToUpdate);
+        // #90: the user deletes their own account, with their password
+        Task<APIResponse<bool>> DeleteMyAccountAsync(string userId, DeleteAccountDto request);
     }
 
     /// <summary>
@@ -26,15 +28,61 @@ namespace NyriaNest.Application.Accounts
         private readonly IIdentityService _identity;
         private readonly IEmailService _emailService;
         private readonly IProfilePictureService _profilePictures;
+        private readonly IAccountDeletionService _accountDeletion;
 
-        public AccountService(IUserRepo userRepo, IMapper mapper, IIdentityService identity, IEmailService emailService, IProfilePictureService profilePictures)
+        public AccountService(IUserRepo userRepo, IMapper mapper, IIdentityService identity, IEmailService emailService, IProfilePictureService profilePictures,
+            IAccountDeletionService accountDeletion)
         {
+            _accountDeletion = accountDeletion;
             _profilePictures = profilePictures;
             _userRepo = userRepo;
             _mapper = mapper;
             _identity = identity;
             _emailService = emailService;
         }
+        // Anonymised the same way as when an admin deletes a user (AccountDeletionService). A SuperAdmin
+        // can't, as nobody may delete a SuperAdmin: that way there's always one left (#48).
+        public async Task<APIResponse<bool>> DeleteMyAccountAsync(string userId, DeleteAccountDto request)
+        {
+            var response = new APIResponse<bool>
+            {
+                IsSuccess = false,
+                StatusCode = HttpStatusCode.BadRequest
+            };
+
+            var user = await _identity.FindByIdAsync(userId);
+            if (user == null || user.DeletedAt != null)
+            {
+                response.ErrorMessages.Add("User not found.");
+                response.StatusCode = HttpStatusCode.NotFound;
+                return response;
+            }
+            if (!await _identity.CheckPasswordAsync(user, request.Password))
+            {
+                response.ErrorMessages.Add("The current password you entered is incorrect. Please try again.");
+                return response;
+            }
+            if ((await _identity.GetRolesAsync(user)).Contains(Roles.SuperAdmin))
+            {
+                response.ErrorMessages.Add("A SuperAdmin can't delete their own account.");
+                response.StatusCode = HttpStatusCode.Forbidden;
+                return response;
+            }
+
+            var outcome = await _accountDeletion.DeleteAsync(user);
+            if (!outcome.Succeeded)
+            {
+                response.ErrorMessages.AddRange(outcome.Errors);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+                return response;
+            }
+
+            response.IsSuccess = true;
+            response.StatusCode = HttpStatusCode.OK;
+            response.Result = true;
+            return response;
+        }
+
         //Register methods
         public async Task<APIResponse<CreateUserDto>> AddUserAsync(CreateUserDto createUserDTO)
         {

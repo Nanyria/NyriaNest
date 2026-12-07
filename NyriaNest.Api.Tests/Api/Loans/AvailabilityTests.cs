@@ -20,15 +20,17 @@ public class AvailabilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     // ---- An admin deleting a user ----
 
-    [Fact]
-    public async Task DeletingTheBorrower_MakesTheBookAvailable()
+    // #90: deleting your own account goes through the same code as an admin's delete
+    [Theory]
+    [InlineData(DeletedBy.Admin)]
+    [InlineData(DeletedBy.Themselves)]
+    public async Task DeletingTheBorrower_MakesTheBookAvailable(DeletedBy by)
     {
-        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var borrower = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(status: BookStatusEnum.CheckedOut);
         await factory.AddLoanAsync(bookId, borrowerId: borrower.Id);
 
-        var response = await admin.DeleteAsync($"api/User/{borrower.Id}", Ct);
+        var response = await factory.DeleteAccountAsync(borrower, by);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.BookStatusOf(bookId)).Should().Be(BookStatusEnum.Available);

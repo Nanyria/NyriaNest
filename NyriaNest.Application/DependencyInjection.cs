@@ -21,6 +21,7 @@ namespace NyriaNest.Application
             services.AddScoped<IBookService, BookService>();
             services.AddScoped<IUserAdminService, UserAdminService>();
             services.AddScoped<IAccountService, AccountService>();
+            services.AddScoped<IAccountDeletionService, AccountDeletionService>();
             services.AddScoped<IEpubService, EpubService>();
             services.AddScoped<IProfilePictureService, ProfilePictureService>();
             services.AddScoped<ICoverImageService, CoverImageService>();

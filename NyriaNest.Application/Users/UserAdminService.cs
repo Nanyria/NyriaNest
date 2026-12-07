@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using NyriaNest.Application.Accounts;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Users;
 using NyriaNest.Application.Interfaces;
@@ -30,16 +31,16 @@ namespace NyriaNest.Application.Users
         private readonly IUserRepo _userRepo;
         private readonly IBookRepo _bookRepo;
         private readonly IMapper _mapper;
-        private readonly IAvailabilityService _availability;
+        private readonly IAccountDeletionService _accountDeletion;
         private readonly IAppDbContext _dbContext;
         private readonly IIdentityService _identity;
         private readonly IEmailService _emailService;
-        public UserAdminService(IUserRepo userRepo, IBookRepo bookRepo, IMapper mapper, IAvailabilityService availability, IAppDbContext dbContext, IIdentityService identity, IEmailService emailService)
+        public UserAdminService(IUserRepo userRepo, IBookRepo bookRepo, IMapper mapper, IAccountDeletionService accountDeletion, IAppDbContext dbContext, IIdentityService identity, IEmailService emailService)
         {
             _userRepo = userRepo;
             _bookRepo = bookRepo;
             _mapper = mapper;
-            _availability = availability;
+            _accountDeletion = accountDeletion;
             _dbContext = dbContext;
             _identity = identity;
             _emailService = emailService;
@@ -106,11 +107,8 @@ namespace NyriaNest.Application.Users
                 StatusCode = HttpStatusCode.BadRequest
             };
 
-            var user = await _userRepo.FindByCondition<User>(u => u.Id == userId)
-                .Include(u => u.Reviews)
-                .Include(u => u.CheckedOutBooks)
-                .Include(u => u.ReservedBooks)
-                .Include(u => u.UserHistory)
+            // An account that's already deleted is gone as far as admins can tell
+            var user = await _userRepo.FindByCondition<User>(u => u.Id == userId && u.DeletedAt == null)
                 .FirstOrDefaultAsync();
 
             var refusal = user == null ? null
@@ -122,84 +120,8 @@ namespace NyriaNest.Application.Users
             }
             else if (user != null)
             {
-                // Remove all ReservationItems for this user
-                var reservations = await _dbContext.ReservationItems.Where(r => r.UserId == userId).ToListAsync();
-                _dbContext.ReservationItems.RemoveRange(reservations);
-
-                // Remove all CheckedOutItems for this user
-                var checkedOuts = await _dbContext.CheckOutItems.Where(c => c.UserId == userId).ToListAsync();
-                _dbContext.CheckOutItems.RemoveRange(checkedOuts);
-
-                // Remove all ReviewItems for this user
-                var reviews = await _dbContext.ReviewItems.Where(r => r.UserId == userId).ToListAsync();
-                _dbContext.ReviewItems.RemoveRange(reviews);
-
-                // Remove all StatusHistoryItems for this user
-                var statusHistory = await _dbContext.StatusHistoryItems.Where(s => s.UserId == userId).ToListAsync();
-                _dbContext.StatusHistoryItems.RemoveRange(statusHistory);
-
-                // #84: friendships and requests, whichever side the user is on. Both FKs are
-                // Restrict, so this can't be skipped. Nobody is notified, as with a removed friend.
-                var friendships = await _dbContext.Friendships
-                    .Where(f => f.RequesterId == userId || f.AddresseeId == userId)
-                    .ToListAsync();
-                _dbContext.Friendships.RemoveRange(friendships);
-
-                // #85: the user's requests to borrow friends' books, open or finished. BorrowerId is
-                // Restrict, so this can't be skipped. Requests for the user's own books go with those books.
-                var borrowRequests = await _dbContext.BorrowRequests.Where(r => r.BorrowerId == userId).ToListAsync();
-                _dbContext.BorrowRequests.RemoveRange(borrowRequests);
-
-                // #83: the user's own books go with the account: a private shelf means nothing
-                // without its owner, and the borrower names on it are personal data. Loans and
-                // reservations are Restrict, so remove them first; history, reviews and
-                // favourites go by cascade. OwnerId is Restrict too, so this can't be skipped.
-                var ownBookIds = await _dbContext.Books
-                    .Where(b => b.OwnerId == userId)
-                    .Select(b => b.BookId)
-                    .ToListAsync();
-                if (ownBookIds.Count > 0)
-                {
-                    _dbContext.CheckOutItems.RemoveRange(
-                        await _dbContext.CheckOutItems.Where(c => ownBookIds.Contains(c.BookId)).ToListAsync());
-                    _dbContext.ReservationItems.RemoveRange(
-                        await _dbContext.ReservationItems.Where(r => ownBookIds.Contains(r.BookId)).ToListAsync());
-                    _dbContext.Books.RemoveRange(
-                        await _dbContext.Books.Where(b => ownBookIds.Contains(b.BookId)).ToListAsync());
-                }
-
-                // Put right the books the user had a loan or a reservation on. Other books
-                // aren't affected: their status and queue don't depend on this user.
-                var books = await _dbContext.Books
-                    .Include(b => b.Reservations)
-                    .Include(b => b.CheckedOutBy)
-                    .Include(b => b.Reviews)
-                    .Include(b => b.StatusHistory)
-                    .Where(b => b.OwnerId != userId)
-                    .Where(b => b.Reservations.Any(r => r.UserId == userId)
-                        || (b.CheckedOutBy != null && b.CheckedOutBy.UserId == userId))
-                    .ToListAsync();
-
-                foreach (var book in books)
-                {
-                    // Remove user-related items
-                    book.Reservations.RemoveAll(r => r.UserId == userId);
-                    if (book.CheckedOutBy != null && book.CheckedOutBy.UserId == userId)
-                        book.CheckedOutBy = null;
-                    book.Reviews.RemoveAll(r => r.UserId == userId);
-                    book.StatusHistory.RemoveAll(s => s.UserId == userId);
-
-                    // As after a cancel or a return: the queue may move up, and the status is
-                    // worked out again (CheckedOut, Reserved or Available). Keeping the book's
-                    // old status left it Reserved with an empty queue (#118). Saved below.
-                    _availability.RecalculateAvailabilityDates(book);
-                    _availability.RecalculateBookStatus(book);
-                }
-
-                await _dbContext.SaveChangesAsync();
-
-                // Now delete the user
-                var result = await _identity.DeleteUserAsync(user);
+                // Anonymised, not removed, the same way as when users delete their own account (#90)
+                var result = await _accountDeletion.DeleteAsync(user);
                 if (!result.Succeeded)
                 {
                     response.ErrorMessages.AddRange(result.Errors);
@@ -260,7 +182,7 @@ namespace NyriaNest.Application.Users
                 StatusCode = HttpStatusCode.BadRequest
             };
             var user = await _userRepo.GetByIdAsync<User>(userId);
-            if (user != null)
+            if (user != null && user.DeletedAt == null) // an admin can't edit a deleted account (#90)
             {
                 // Decide before anything changes. The Manage users page sends the whole
                 // user, so a role equal to the current one is not a role change.
@@ -335,7 +257,7 @@ namespace NyriaNest.Application.Users
                 StatusCode = HttpStatusCode.BadRequest
             };
             var user = await _userRepo.GetByIdAsync<User>(userId);
-            if (user != null)
+            if (user != null && user.DeletedAt == null) // a deleted account is gone, as far as anyone can tell (#90)
             {
                 var userDto = _mapper.Map<UserDto>(user);
                 response.IsSuccess = true;
@@ -369,7 +291,8 @@ namespace NyriaNest.Application.Users
             };
             try
             {
-                var users = await _userRepo.GetAllAsync<User>();
+                // Deleted accounts are hidden from Manage users: the list, the search and the counters (#90)
+                var users = await _userRepo.FindByCondition<User>(u => u.DeletedAt == null).ToListAsync();
                 if (users != null)
                 {
                     response.Result = _mapper.Map<List<UserDto>>(users);
@@ -413,7 +336,7 @@ namespace NyriaNest.Application.Users
                 }
                 only = parsed;
             }
-            if (await _userRepo.GetByIdAsync<User>(userId) == null)
+            if (await _userRepo.GetByIdAsync<User>(userId) is not { DeletedAt: null })
             {
                 response.ErrorMessages.Add("User not found.");
                 response.StatusCode = HttpStatusCode.NotFound;

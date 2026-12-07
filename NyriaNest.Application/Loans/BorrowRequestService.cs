@@ -139,7 +139,7 @@ namespace NyriaNest.Application.Loans
             if (dueDate < DateOnly.FromDateTime(now))
                 return Failure(HttpStatusCode.BadRequest, "The due date can't be before today.");
             var ownerName = book.Owner?.UserName ?? "";
-            var borrowerName = request.Borrower.UserName ?? "";
+            var borrowerName = DeletedUsers.NameOf(request.Borrower);
 
             // A normal loan, as the rest of the loan system knows it
             var loan = new CheckedOutItem
@@ -219,7 +219,7 @@ namespace NyriaNest.Application.Loans
             _notifications.NotifyBorrowRequestDeclined(request.BorrowerId, request.Book, request.Book.Owner?.UserName ?? "");
 
             var saved = await SaveAsync(request.BookId, "declined", AlreadyAnswered);
-            return saved ?? Ok(ToDto(request, request.Book, request.Borrower.UserName ?? ""));
+            return saved ?? Ok(ToDto(request, request.Book, DeletedUsers.NameOf(request.Borrower)));
         }
 
         public async Task<APIResponse<BorrowRequestDto>> CancelAsync(string borrowerId, int requestId)
@@ -236,7 +236,7 @@ namespace NyriaNest.Application.Loans
             request.AnsweredAt = Now;
 
             var saved = await SaveAsync(request.BookId, "withdrawn", AlreadyAnswered);
-            return saved ?? Ok(ToDto(request, request.Book, request.Borrower.UserName ?? ""));
+            return saved ?? Ok(ToDto(request, request.Book, DeletedUsers.NameOf(request.Borrower)));
         }
 
         public async Task<APIResponse<BorrowRequestDto>> AdminCancelAsync(string adminId, int requestId, string? reason)
@@ -254,7 +254,7 @@ namespace NyriaNest.Application.Loans
 
             var now = Now;
             var book = request.Book;
-            var borrowerName = request.Borrower.UserName ?? "";
+            var borrowerName = DeletedUsers.NameOf(request.Borrower);
             request.Status = BorrowRequestStatus.Cancelled;
             request.AnsweredAt = now;
 
@@ -296,7 +296,7 @@ namespace NyriaNest.Application.Loans
             {
                 IsSuccess = true,
                 StatusCode = HttpStatusCode.OK,
-                Result = requests.Select(r => ToDto(r, r.Book, r.Borrower.UserName ?? "")).ToList(),
+                Result = requests.Select(r => ToDto(r, r.Book, DeletedUsers.NameOf(r.Borrower))).ToList(),
             };
         }
 
@@ -320,7 +320,7 @@ namespace NyriaNest.Application.Loans
                 .ThenByDescending(r => r.Id)
                 .ToListAsync();
 
-            open.Result!.AddRange(answered.Select(r => ToDto(r, r.Book, r.Borrower.UserName ?? "")));
+            open.Result!.AddRange(answered.Select(r => ToDto(r, r.Book, DeletedUsers.NameOf(r.Borrower))));
             return open;
         }
 
@@ -339,7 +339,7 @@ namespace NyriaNest.Application.Loans
             {
                 IsSuccess = true,
                 StatusCode = HttpStatusCode.OK,
-                Result = requests.Select(r => ToDto(r, r.Book, r.Borrower.UserName ?? "")).ToList(),
+                Result = requests.Select(r => ToDto(r, r.Book, DeletedUsers.NameOf(r.Borrower))).ToList(),
             };
         }
 

@@ -78,5 +78,8 @@
 
         /// <summary>An admin edited the user's own book, with a reason (#93).</summary>
         BookEditedByAdmin = 21,
+
+        /// <summary>The friend who had the user's book deleted their account, so the loan ended (#90).</summary>
+        LoanEndedAccountDeleted = 22,
     }
 }
