@@ -238,6 +238,8 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // #127: every user says when the account was made, for the newest/oldest sort
         var listed = JsonNode.Parse(body)!["result"]!.AsArray();
         listed.Should().OnlyContain(u => u!["createdAt"] != null);
+        // #167: no reviews or history lists; they were always empty (other endpoints have them)
+        listed.Should().OnlyContain(u => !u!.AsObject().ContainsKey("reviews") && !u.AsObject().ContainsKey("userHistory"));
     }
 
     [Fact]
