@@ -46,6 +46,9 @@ namespace NyriaNest.Application.Friends
         /// <summary>My friends, requests sent and received, and how much of each limit is used.</summary>
         Task<APIResponse<FriendsOverviewDto>> GetOverviewAsync(string userId);
 
+        /// <summary>#168: the same overview, for an admin on the user details page. Unknown user: 404.</summary>
+        Task<APIResponse<FriendsOverviewDto>> GetOverviewAsAdminAsync(string userId);
+
         /// <summary>Users whose user name starts with the text, leaving out me, my friends and open requests either way.</summary>
         Task<APIResponse<List<UserSearchResultDto>>> SearchUsersAsync(string userId, string text);
     }
@@ -264,6 +267,14 @@ namespace NyriaNest.Application.Friends
                 EbooksUsed = friends.Count(d => d.IShareEbooks),
                 EbooksLimit = _limits.Ebooks,
             });
+        }
+
+        public async Task<APIResponse<FriendsOverviewDto>> GetOverviewAsAdminAsync(string userId)
+        {
+            // Without this an unknown user would look like one without friends
+            if (!await _userRepo.FindByCondition<User>(u => u.Id == userId).AnyAsync())
+                return Fail<FriendsOverviewDto>(HttpStatusCode.NotFound, "User not found.");
+            return await GetOverviewAsync(userId);
         }
 
         public async Task<APIResponse<List<UserSearchResultDto>>> SearchUsersAsync(string userId, string text)

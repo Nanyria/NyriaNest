@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NyriaNest.Api.Auth;
 using NyriaNest.Application.DTOs.Users;
+using NyriaNest.Application.Friends;
 using NyriaNest.Application.Reviews;
 using NyriaNest.Application.Users;
 using NyriaNest.Domain.Constants;
@@ -16,11 +17,13 @@ namespace NyriaNest.Api.Controllers.Users
     {
         private readonly IUserAdminService _users;
         private readonly IReviewService _reviews;
+        private readonly IFriendshipService _friends;
 
-        public UsersController(IUserAdminService users, IReviewService reviews)
+        public UsersController(IUserAdminService users, IReviewService reviews, IFriendshipService friends)
         {
             _users = users;
             _reviews = reviews;
+            _friends = friends;
         }
 
         // The admin making the request, from the token. What they may do to whom is
@@ -68,6 +71,14 @@ namespace NyriaNest.Api.Controllers.Users
         public async Task<IActionResult> GetUserReviews([FromRoute] string userId)
         {
             var response = await _reviews.GetUserReviewsAsAdminAsync(userId);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        // #168: the user's friends and pending requests, read-only, for the user details page
+        [HttpGet("{userId}/friends")]
+        public async Task<IActionResult> GetUserFriends([FromRoute] string userId)
+        {
+            var response = await _friends.GetOverviewAsAdminAsync(userId);
             return StatusCode((int)response.StatusCode, response);
         }
 

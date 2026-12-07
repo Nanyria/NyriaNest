@@ -354,25 +354,30 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await ResultOf(response)).GetArrayLength().Should().Be(0);
     }
 
-    [Fact]
-    public async Task GetUserReviews_UnknownUser_Returns404()
+    // #168: friends shares these with reviews; what it returns is checked in FriendsRoutesTests
+    [Theory]
+    [InlineData("reviews")]
+    [InlineData("friends")]
+    public async Task GetUserSection_UnknownUser_Returns404(string section)
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.SuperAdmin);
 
-        var response = await admin.GetAsync($"api/User/{Guid.NewGuid()}/reviews", Ct);
+        var response = await admin.GetAsync($"api/User/{Guid.NewGuid()}/{section}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task GetUserReviews_IsForAdminsOnly()
+    [Theory]
+    [InlineData("reviews")]
+    [InlineData("friends")]
+    public async Task GetUserSection_IsForAdminsOnly(string section)
     {
         var (user, me) = await factory.LoginAsAsync();
         await factory.AddReviewAsync(me.Id);
         using var anonymous = factory.CreateClient();
 
-        var asAnonymous = await anonymous.GetAsync($"api/User/{me.Id}/reviews", Ct);
-        var asTheUser = await user.GetAsync($"api/User/{me.Id}/reviews", Ct);
+        var asAnonymous = await anonymous.GetAsync($"api/User/{me.Id}/{section}", Ct);
+        var asTheUser = await user.GetAsync($"api/User/{me.Id}/{section}", Ct);
 
         asAnonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         asTheUser.StatusCode.Should().Be(HttpStatusCode.Forbidden);

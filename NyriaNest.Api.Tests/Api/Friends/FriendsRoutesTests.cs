@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using NyriaNest.Api.Tests.TestSupport;
+using NyriaNest.Domain.Constants;
 using NyriaNest.Domain.Entities;
 using System.Net;
 using System.Net.Http.Headers;
@@ -31,6 +32,8 @@ public class FriendsRoutesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var received = (await OverviewOf(anna)).GetProperty("received");
         received.GetArrayLength().Should().Be(1);
         received[0].GetProperty("friendUserName").GetString().Should().Be(meUser.UserName);
+        // #168: an admin sees the same overview as the user, pending requests included
+        (await AdminOverviewOf(annaUser)).GetRawText().Should().Be((await OverviewOf(anna)).GetRawText());
 
         (await anna.PutAsync($"api/friends/requests/{id}/accept", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         var on = await me.PutAsJsonAsync($"api/friends/{id}/sharing/physical-library", new { on = true }, Ct);
@@ -44,6 +47,7 @@ public class FriendsRoutesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         mine.GetProperty("physicalLibraryUsed").GetInt32().Should().Be(1);
         mine.GetProperty("physicalLibraryLimit").GetInt32().Should().Be(100);
         mine.GetProperty("ebooksLimit").GetInt32().Should().Be(10);
+        (await AdminOverviewOf(meUser)).GetRawText().Should().Be(mine.GetRawText());
 
         var hers = (await OverviewOf(anna)).GetProperty("friends")[0];
         hers.GetProperty("friendSharesPhysicalLibrary").GetBoolean().Should().BeTrue();
@@ -163,6 +167,15 @@ public class FriendsRoutesTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static async Task<JsonElement> OverviewOf(HttpClient client)
     {
         var response = await client.GetAsync("api/friends", Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return await ResultOf(response);
+    }
+
+    /// <summary>#168: the user's overview as an admin sees it on the user details page.</summary>
+    private async Task<JsonElement> AdminOverviewOf(User user)
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var response = await admin.GetAsync($"api/User/{user.Id}/friends", Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return await ResultOf(response);
     }
