@@ -257,6 +257,7 @@ export interface UserDto {
     password: string;
     bio: string;
     role: string; // 'User', 'Admin', 'SuperAdmin'
+    createdAt: string; // when the account was made (#127)
     profilePictureUrl?: string;
     checkedOutBooks: CheckedOutItem[];
     reservedBooks: ReservationItem[];

@@ -11,6 +11,7 @@ import { MenuDirective } from '../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { UserFormDialogComponent, EditableUser } from '../user-form-dialog/user-form-dialog.component';
 import { matchesText, readChoice, readNumber } from '../../../Helpers/list-query';
+import { SORT_NEWEST, SORT_OLDEST } from '../../../Helpers/sort-options';
 import {
   AdminCaller,
   ROLE_OPTIONS,
@@ -32,7 +33,7 @@ const hasRole = (u: UserDto, role: string | undefined) =>
 type ViewState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; users: UserDto[] };
 
 const PAGE_SIZE = 10;
-const SORTS = ['nameAsc', 'nameDesc'] as const;
+const SORTS = ['nameAsc', 'nameDesc', SORT_NEWEST.value, SORT_OLDEST.value] as const;
 
 // Manage users (#63): every account, searched, filtered by role and paged in the browser
 // (the API returns them all). Search, role, sort and page live in the URL like Manage books.
@@ -66,6 +67,8 @@ export class ManageUsersComponent {
   readonly sortOptions: FilterOption[] = [
     { value: 'nameAsc', label: 'Name A → Z' },
     { value: 'nameDesc', label: 'Name Z → A' },
+    SORT_NEWEST,
+    SORT_OLDEST,
   ];
   readonly filterDefs: FilterDef[] = [
     { key: 'role', label: 'Role', allLabel: 'Any role', kind: 'choices', options: ROLE_FILTERS.map((r) => ({ value: r.value, label: r.label })) },
@@ -84,8 +87,15 @@ export class ManageUsersComponent {
     const rows = s.users.filter(
       (u) => hasRole(u, role) && matchesText(q, u.userName, u.firstName, u.lastName, u.email, this.fullName(u)),
     );
-    rows.sort((a, b) => this.sortName(a).localeCompare(this.sortName(b)));
-    return sort === 'nameDesc' ? rows.reverse() : rows;
+    // Newest/oldest by when the account was made (#127); the same date sorts by name,
+    // as in the friends list
+    const byName = (a: UserDto, b: UserDto) => this.sortName(a).localeCompare(this.sortName(b));
+    switch (sort) {
+      case SORT_NEWEST.value: return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || byName(a, b));
+      case SORT_OLDEST.value: return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || byName(a, b));
+      case 'nameDesc': return rows.sort((a, b) => byName(b, a));
+      default: return rows.sort(byName);
+    }
   });
 
   readonly page = computed(() => {
