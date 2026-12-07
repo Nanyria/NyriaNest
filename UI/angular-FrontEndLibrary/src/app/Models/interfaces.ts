@@ -257,6 +257,7 @@ export interface UserDto {
     password: string;
     bio: string;
     role: string; // 'User', 'Admin', 'SuperAdmin'
+    createdAt: string; // when the account was made (#127)
     profilePictureUrl?: string;
     checkedOutBooks: CheckedOutItem[];
     reservedBooks: ReservationItem[];
@@ -342,6 +343,10 @@ export interface CreateUserDto {
   lastName: string;
   email: string;
   password: string;
+}
+/** A SuperAdmin creating an admin (#127): the API's CreateAdminUserDto */
+export interface CreateAdminUserDto extends CreateUserDto {
+  role: string;
 }
 export interface ILoggedInUser {
   id?: string;

@@ -67,6 +67,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (superAdmin, _) = await factory.LoginAsAsync(Roles.SuperAdmin);
         var name = NewName();
+        var before = DateTime.UtcNow;
 
         var response = await CreateAdmin(superAdmin, name, Roles.Admin);
 
@@ -74,6 +75,9 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var body = await response.Content.ReadAsStringAsync(Ct);
         var result = JsonDocument.Parse(body).RootElement.GetProperty("result");
         result.GetProperty("userId").GetString().Should().Be(await IdOf(name));
+        // #127: when the account was made, for Manage users' newest/oldest sort
+        result.GetProperty("createdAt").GetDateTimeOffset().UtcDateTime
+            .Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTime.UtcNow);
         foreach (var field in new[] { "password", "passwordHash", "securityStamp" })
             body.Should().NotContainEquivalentOf($"\"{field}\"");
     }

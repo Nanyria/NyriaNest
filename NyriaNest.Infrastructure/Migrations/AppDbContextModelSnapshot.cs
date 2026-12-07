@@ -350,33 +350,6 @@ namespace NyriaNest.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("NyriaNest.Domain.Entities.FavoriteItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1001L);
-
-                    b.Property<int>("BookId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BookId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("FavoriteItems", "library");
-                });
-
             modelBuilder.Entity("NyriaNest.Domain.Entities.Friendship", b =>
                 {
                     b.Property<int>("Id")
@@ -492,6 +465,33 @@ namespace NyriaNest.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("RatingItems", "library");
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.ReadingListItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1001L);
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("FavoriteItems", "library");
                 });
 
             modelBuilder.Entity("NyriaNest.Domain.Entities.ReservationItem", b =>
@@ -617,6 +617,9 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
@@ -787,25 +790,6 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NyriaNest.Domain.Entities.FavoriteItem", b =>
-                {
-                    b.HasOne("NyriaNest.Domain.Entities.Book", "Book")
-                        .WithMany()
-                        .HasForeignKey("BookId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NyriaNest.Domain.Entities.User", "User")
-                        .WithMany("ReadList")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Book");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("NyriaNest.Domain.Entities.Friendship", b =>
                 {
                     b.HasOne("NyriaNest.Domain.Entities.User", "Addressee")
@@ -852,6 +836,25 @@ namespace NyriaNest.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("ReviewItem");
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.ReadingListItem", b =>
+                {
+                    b.HasOne("NyriaNest.Domain.Entities.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NyriaNest.Domain.Entities.User", "User")
+                        .WithMany("ReadingList")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("NyriaNest.Domain.Entities.ReservationItem", b =>
@@ -934,7 +937,7 @@ namespace NyriaNest.Infrastructure.Migrations
 
                     b.Navigation("OwnBooks");
 
-                    b.Navigation("ReadList");
+                    b.Navigation("ReadingList");
 
                     b.Navigation("ReservedBooks");
 

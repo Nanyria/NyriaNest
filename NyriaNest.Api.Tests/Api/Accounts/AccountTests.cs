@@ -24,6 +24,7 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // Exactly what the registration page sends: no role
         using var client = factory.CreateClient();
         var name = $"new-{Guid.NewGuid():N}"[..12];
+        var before = DateTime.UtcNow;
 
         var response = await client.PostAsJsonAsync("api/UserActions", new
         {
@@ -36,6 +37,10 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         (await RoleColumnOf(name)).Should().Be(Roles.User);
+        // #127: when the account was made, for Manage users' newest/oldest sort
+        var createdAt = await factory.WithDbAsync(db =>
+            db.Users.Where(u => u.UserName == name).Select(u => u.CreatedAt).SingleAsync(Ct));
+        createdAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTime.UtcNow);
     }
 
     [Fact]

@@ -235,6 +235,9 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var body = await response.Content.ReadAsStringAsync(Ct);
         body.Should().Contain($"\"userId\": \"{someone.Id}\"");
         AssertNoIdentityInternals(body);
+        // #127: every user says when the account was made, for the newest/oldest sort
+        var listed = JsonNode.Parse(body)!["result"]!.AsArray();
+        listed.Should().OnlyContain(u => u!["createdAt"] != null);
     }
 
     [Fact]
