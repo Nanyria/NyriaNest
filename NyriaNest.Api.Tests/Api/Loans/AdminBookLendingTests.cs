@@ -58,7 +58,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         history.Should().ContainSingle();
         history[0].BookStatus.Should().Be(BookStatusEnum.CheckedOut);
         history[0].UserId.Should().Be(adminUser.Id);
-        history[0].Notes.Should().Contain("Ruth").And.Contain("The page showed it as available");
+        history[0].Notes.Should().Contain("Ruth").And.Contain("by an admin").And.Contain("The page showed it as available");
         var messages = await factory.MessagesOf(owner.Id);
         messages.Should().ContainSingle();
         messages[0].Should().Contain("The Hobbit").And.Contain("Ruth").And.Contain("The page showed it as available");
@@ -168,7 +168,7 @@ public class AdminBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactor
         history.Should().ContainSingle();
         history[0].BookStatus.Should().Be(BookStatusEnum.Returned);
         history[0].UserId.Should().Be(adminUser.Id);
-        history[0].Notes.Should().Contain("Ruth").And.Contain("Return button didn't work");
+        history[0].Notes.Should().Contain("Ruth").And.Contain("by an admin").And.Contain("Return button didn't work");
         var messages = await factory.MessagesOf(owner.Id);
         messages.Should().ContainSingle();
         messages[0].Should().Contain("Rebecca").And.Contain("Return button didn't work");

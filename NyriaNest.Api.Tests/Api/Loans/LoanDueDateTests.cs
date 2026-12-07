@@ -143,7 +143,7 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(dueDate));
         var history = (await factory.HistoryOf(bookId)).Single();
         history.UserId.Should().Be(adminUser.Id);
-        history.Notes.Should().Contain("Asked by the owner on the phone");
+        history.Notes.Should().Contain("by an admin").And.Contain("Asked by the owner on the phone");
 
         var ownerTold = (await factory.NotificationsOf(owner.Id)).Single();
         ownerTold.Type.Should().Be(NotificationType.BookLoanChangedByAdmin);

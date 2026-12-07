@@ -235,7 +235,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Admin_Approves_WithAReason_AndTheFriendIsTold()
+    public async Task Admin_Approves_WithAReason_AndTheFriendAndTheOwnerAreTold()
     {
         var (admin, adminUser) = await factory.LoginAsAsync(Roles.Admin);
         var (_, ownerUser) = await factory.LoginAsAsync();
@@ -250,12 +250,15 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(wanted));
         var history = (await factory.HistoryOf(bookId)).Single();
         history.UserId.Should().Be(adminUser.Id);
-        history.Notes.Should().Contain("The owner asked on the phone");
+        history.Notes.Should().Contain("by an admin").And.Contain("The owner asked on the phone");
         (await factory.NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
+        // #93: the owner hears what an admin did in their library, and why
+        (await factory.NotificationsOf(ownerUser.Id)).Should().ContainSingle(n =>
+            n.Type == NotificationType.BookLoanChangedByAdmin && n.Message.Contains("The owner asked on the phone"));
     }
 
     [Fact]
-    public async Task Admin_Declines_WithAReason_AndTheDueDateStays()
+    public async Task Admin_Declines_WithAReason_TheDueDateStays_AndTheOwnerIsTold()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var (_, ownerUser) = await factory.LoginAsAsync();
@@ -269,6 +272,8 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanOf(bookId)).ReturnDate.Should().Be(Midnight(DueDate));
         (await FriendSeesRequestedAsync(friend, bookId)).Should().BeNull();
         (await factory.NotificationsOf(friendUser.Id)).Should().ContainSingle(n => n.Type == NotificationType.LoanExtensionAnswered);
+        (await factory.NotificationsOf(ownerUser.Id)).Should().ContainSingle(n =>
+            n.Type == NotificationType.BookLoanChangedByAdmin && n.Message.Contains("The owner asked on the phone"));
     }
 
     [Fact]
@@ -286,7 +291,7 @@ public class LoanExtensionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var history = (await factory.HistoryOf(bookId)).Single();
         history.UserId.Should().Be(adminUser.Id);
         history.BookStatus.Should().Be(BookStatusEnum.CheckedOut);
-        history.Notes.Should().Contain("declined").And.Contain("The owner asked on the phone");
+        history.Notes.Should().Contain("declined").And.Contain("by an admin").And.Contain("The owner asked on the phone");
     }
 
     // ---- The request ends with the loan ----
