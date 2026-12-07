@@ -68,4 +68,45 @@ namespace NyriaNest.Application.DTOs.Friends
         public string UserId { get; set; } = "";
         public string UserName { get; set; } = "";
     }
+
+    /// <summary>
+    /// #144: another member's page, seen from my side. Everyone logged in gets the user name, picture,
+    /// bio and the friendship status; only friends get <see cref="Friend"/>. Never the email.
+    /// </summary>
+    public class UserPageDto
+    {
+        public string UserName { get; set; } = "";
+
+        /// <summary>Null when they have none (the app shows the default one).</summary>
+        public string? ProfilePictureUrl { get; set; }
+
+        public string? Bio { get; set; }
+
+        /// <summary>My own page: shows what other members see, so no name.</summary>
+        public bool IsMe { get; set; }
+
+        /// <summary>The request or friendship to act on; null when there's none (or it was declined).</summary>
+        public int? FriendshipId { get; set; }
+
+        /// <summary>Pending or Accepted; null when there's no friendship, also after a decline.</summary>
+        public FriendshipStatus? Status { get; set; }
+
+        /// <summary>True when I sent the pending request.</summary>
+        public bool SentByMe { get; set; }
+
+        /// <summary>Only for friends; null for everyone else.</summary>
+        public UserPageFriendDto? Friend { get; set; }
+    }
+
+    /// <summary>#144: what only a friend sees on the user page.</summary>
+    public class UserPageFriendDto
+    {
+        public string FirstName { get; set; } = "";
+        public string LastName { get; set; } = "";
+        public DateTime? FriendsSince { get; set; }
+        public bool ISharePhysicalLibrary { get; set; }
+        public bool IShareEbooks { get; set; }
+        public bool FriendSharesPhysicalLibrary { get; set; }
+        public bool FriendSharesEbooks { get; set; }
+    }
 }

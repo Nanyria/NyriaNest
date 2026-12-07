@@ -51,6 +51,9 @@ namespace NyriaNest.Application.Friends
 
         /// <summary>Users whose user name starts with the text, leaving out me, my friends and open requests either way.</summary>
         Task<APIResponse<List<UserSearchResultDto>>> SearchUsersAsync(string userId, string text);
+
+        /// <summary>#144: a member's page from my side; the name and sharing only for friends. Unknown or deleted: 404.</summary>
+        Task<APIResponse<UserPageDto>> GetUserPageAsync(string userId, string userName);
     }
 
     public class FriendshipService : IFriendshipService
@@ -298,6 +301,52 @@ namespace NyriaNest.Application.Friends
                 .ToListAsync();
 
             return Ok(found);
+        }
+
+        public async Task<APIResponse<UserPageDto>> GetUserPageAsync(string userId, string userName)
+        {
+            var normalized = (userName ?? "").Trim().ToUpperInvariant();
+            var other = await _userRepo.FindByCondition<User>(u => u.NormalizedUserName == normalized && u.DeletedAt == null)
+                .Select(u => new { u.Id, u.UserName, u.ProfilePictureUrl, u.Bio, u.FirstName, u.LastName })
+                .FirstOrDefaultAsync();
+            if (other is null)
+                return Fail<UserPageDto>(HttpStatusCode.NotFound, $"There's no user named \"{userName}\".");
+
+            var page = new UserPageDto
+            {
+                UserName = other.UserName ?? "",
+                ProfilePictureUrl = other.ProfilePictureUrl,
+                Bio = other.Bio,
+                IsMe = other.Id == userId,
+            };
+            if (page.IsMe)
+                return Ok(page);
+
+            // A declined request counts as none, so the page offers to ask again
+            var row = await _dbContext.Friendships.AsNoTracking()
+                .Where(f => f.Status != FriendshipStatus.Declined)
+                .FirstOrDefaultAsync(Between(userId, other.Id));
+            if (row is null)
+                return Ok(page);
+
+            var dto = ToDto(row, userId, page.UserName);
+            page.FriendshipId = dto.Id;
+            page.Status = dto.Status;
+            page.SentByMe = dto.SentByMe;
+            if (dto.Status == FriendshipStatus.Accepted)
+            {
+                page.Friend = new UserPageFriendDto
+                {
+                    FirstName = other.FirstName,
+                    LastName = other.LastName,
+                    FriendsSince = dto.AcceptedAt,
+                    ISharePhysicalLibrary = dto.ISharePhysicalLibrary,
+                    IShareEbooks = dto.IShareEbooks,
+                    FriendSharesPhysicalLibrary = dto.FriendSharesPhysicalLibrary,
+                    FriendSharesEbooks = dto.FriendSharesEbooks,
+                };
+            }
+            return Ok(page);
         }
 
         // ---- Helpers ----
