@@ -1,10 +1,4 @@
-<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="history-h">
-  <div class="nn-section-head">
-    <h2 id="history-h" class="nn-section-title">
-      <i class="bi bi-clock-history" aria-hidden="true"></i>History
-      <span class="nn-section-title__rule" aria-hidden="true"></span>
-    </h2>
-  </div>
+<app-fold-panel heading="History" icon="clock-history" [count]="loading() || error() ? null : total()">
 
   <div class="ud-filter" role="group" aria-label="Show">
     @for (t of types; track t.label) {
@@ -26,25 +20,34 @@
       <p class="nn-page-state">No history yet.</p>
     }
   } @else {
-    <ol class="ud-timeline">
-      @for (r of rows(); track $index) {
-        <li class="ud-timeline__row">
-          <i class="bi ud-timeline__icon" [class]="'bi-' + icon(r)" aria-hidden="true"></i>
-          <div>
-            <div>
-              <span class="nn-muted">{{ formatMoment(r.timestamp) }} ·</span>
-              {{ label(r) }} <em>{{ r.bookTitle }}</em>
-              @if (r.type === 'requests') {
-                <span class="nn-tag ud-timeline__status">{{ requestStatus(r) }}</span>
-              }
-            </div>
-            @if (r.notes) {
-              <div class="nn-table__detail">{{ r.notes }}</div>
-            }
-          </div>
-        </li>
-      }
-    </ol>
+    <div class="nn-table-wrap">
+      <table class="nn-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Activity</th>
+            <th scope="col">Book</th>
+            <th scope="col">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track $index) {
+            <tr class="nn-table__row">
+              <td>{{ formatMoment(r.timestamp) }}</td>
+              <td>
+                <i class="bi ud-timeline__icon" [class]="'bi-' + icon(r)" aria-hidden="true"></i>
+                {{ label(r) }}
+                @if (r.type === 'requests') {
+                  <span class="nn-tag ud-timeline__status">{{ requestStatus(r) }}</span>
+                }
+              </td>
+              <td class="nn-table__title">{{ r.bookTitle }}</td>
+              <td class="nn-table__detail">{{ r.notes }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
 
     @if (hasMore() || error()) {
       <div #end class="ud-timeline__more">
@@ -57,4 +60,4 @@
       </div>
     }
   }
-</section>
+</app-fold-panel>

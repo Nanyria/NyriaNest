@@ -3,6 +3,12 @@
   display: block;
 }
 
+/* A button at the top right of a section's content, e.g. Owned books' Manage */
+.ud-section__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* History: the type filter as chips, the pressed one green */
 .ud-filter {
   display: flex;
@@ -21,23 +27,7 @@
   color: var(--nn-green-ink);
 }
 
-/* History: one line per row, an icon for its type */
-.ud-timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-2);
-}
-
-.ud-timeline__row {
-  display: grid;
-  grid-template-columns: 1.25rem 1fr;
-  gap: var(--nn-space-2);
-  align-items: baseline;
-}
-
+/* History: a table; the Activity cell has an icon for the row's type */
 .ud-timeline__icon {
   color: var(--nn-ink-muted);
 }

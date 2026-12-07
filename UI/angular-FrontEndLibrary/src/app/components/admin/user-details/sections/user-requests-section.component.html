@@ -1,10 +1,4 @@
-<section class="nn-panel nn-panel--framed nn-panel--titled" aria-labelledby="requests-h">
-  <div class="nn-section-head">
-    <h2 id="requests-h" class="nn-section-title">
-      <i class="bi bi-envelope" aria-hidden="true"></i>Open borrow requests
-      <span class="nn-section-title__rule" aria-hidden="true"></span>
-    </h2>
-  </div>
+<app-fold-panel heading="Open borrow requests" icon="envelope" [count]="state().kind === 'ready' ? open().length : null">
 
   @switch (state().kind) {
     @case ('loading') {
@@ -49,7 +43,7 @@
       }
     }
   }
-</section>
+</app-fold-panel>
 
 @if (dialog(); as d) {
   <app-reason-dialog [options]="d" (closed)="onDialogClosed($event)" />

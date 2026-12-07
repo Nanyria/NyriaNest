@@ -1,0 +1,21 @@
+<section class="nn-panel nn-panel--framed nn-panel--titled">
+  <h2 class="nn-section-title">
+    <button
+      type="button"
+      class="fold__toggle"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="bodyId"
+      (click)="toggle()"
+    >
+      <i [class]="'bi bi-' + icon()" aria-hidden="true"></i>{{ heading() }}
+      @if (count() !== null) {
+        <span class="nn-section-title__count">({{ count() }})</span>
+      }
+      <span class="nn-section-title__rule" aria-hidden="true"></span>
+      <i class="bi bi-chevron-down fold__chevron" aria-hidden="true"></i>
+    </button>
+  </h2>
+  <div class="fold__body" [id]="bodyId" [hidden]="!open()">
+    <ng-content></ng-content>
+  </div>
+</section>

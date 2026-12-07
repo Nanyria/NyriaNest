@@ -1,0 +1,63 @@
+<app-fold-panel heading="Friends" icon="people" [count]="overview()?.friends?.length ?? null">
+  @switch (state().kind) {
+    @case ('loading') {
+      <p class="nn-page-state" aria-busy="true">Loading friends…</p>
+    }
+    @case ('error') {
+      <div class="nn-page-state">
+        <p>Couldn't load the friends.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (overview(); as o) {
+        <p class="nn-muted">
+          Shares physical books with {{ o.physicalLibraryUsed }} of {{ o.physicalLibraryLimit }} friends
+          · e-books with {{ o.ebooksUsed }} of {{ o.ebooksLimit }}
+        </p>
+
+        @if (o.friends.length === 0) {
+          <p class="nn-page-state">No friends yet.</p>
+        }
+        @if (rows(o).length > 0) {
+          <div class="nn-table-wrap">
+            <table class="nn-table">
+              <thead>
+                <tr>
+                  <th scope="col">Friend</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Since</th>
+                  <th scope="col">Shares</th>
+                  <th scope="col">Gets</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of rows(o); track f.id) {
+                  @let friend = isFriend(f);
+                  <tr class="nn-table__row">
+                    <td>
+                      <div class="nn-table__book">
+                        <img class="nn-avatar nn-avatar--small" [src]="f.friendProfilePictureUrl || defaultPicture" alt="" />
+                        <a class="nn-table__title" [routerLink]="['/admin/users', f.friendUserId]">{{ f.friendUserName }}</a>
+                      </div>
+                    </td>
+                    <td>
+                      @if (friend) {
+                        Friends
+                      } @else {
+                        <span class="nn-tag">{{ f.sentByMe ? 'Request sent' : 'Request received' }}</span>
+                      }
+                    </td>
+                    <td>{{ formatMoment(friend ? f.acceptedAt : f.requestedAt) }}</td>
+                    <td>{{ friend ? shared(f.iSharePhysicalLibrary, f.iShareEbooks) : '–' }}</td>
+                    <td>{{ friend ? shared(f.friendSharesPhysicalLibrary, f.friendSharesEbooks) : '–' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  }
+</app-fold-panel>

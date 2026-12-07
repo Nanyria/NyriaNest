@@ -6,6 +6,7 @@ import { ToastService } from '../../../../Services/toast.service';
 import { MenuDirective } from '../../../layout/menu/menu.directive';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../../layout/reason-dialog/reason-dialog.component';
 import { formatMoment } from '../../../../Helpers/loan-dates';
+import { FoldPanelComponent } from '../../../layout/fold-panel/fold-panel.component';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; reviews: UserReview[] };
 
@@ -22,7 +23,7 @@ interface Pending {
   templateUrl: './user-reviews-section.component.html',
   styleUrls: ['./user-sections.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MenuDirective, ReasonDialogComponent],
+  imports: [FoldPanelComponent, MenuDirective, ReasonDialogComponent],
   host: { class: 'ud-section' },
 })
 export class UserReviewsSectionComponent {

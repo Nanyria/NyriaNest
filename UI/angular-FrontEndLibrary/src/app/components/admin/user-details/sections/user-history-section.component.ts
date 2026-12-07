@@ -15,6 +15,7 @@ import { Subscription } from 'rxjs';
 import { UserActivityItem, UserActivityType } from '../../../../Models/interfaces';
 import { UserService } from '../../../../Services/user.service';
 import { formatMoment } from '../../../../Helpers/loan-dates';
+import { FoldPanelComponent } from '../../../layout/fold-panel/fold-panel.component';
 
 const PAGE_SIZE = 20;
 
@@ -47,6 +48,7 @@ const BOOK_STATUS: Record<string, string> = {
   templateUrl: './user-history-section.component.html',
   styleUrls: ['./user-sections.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FoldPanelComponent],
   host: { class: 'ud-section' },
 })
 export class UserHistorySectionComponent {
