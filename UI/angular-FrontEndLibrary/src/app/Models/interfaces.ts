@@ -261,7 +261,6 @@ export interface UserDto {
     profilePictureUrl?: string;
     checkedOutBooks: CheckedOutItem[];
     reservedBooks: ReservationItem[];
-    userHistory: StatusHistoryItem[];
     readList: FavoriteItem[];
     adminRole?: boolean;
     isSuperAdmin: boolean;
@@ -361,24 +360,12 @@ export interface ILoggedInUser {
   bio: string;
   role: string; // 'User', 'Admin', 'SuperAdmin'
   readList: FavoriteItem[];
-  reviews: ReviewItemDto[];
   checkedOutBooks: CheckedOutItem[];
   reservedBooks: ReservationItem[];
-  userHistory: StatusHistoryItem[];
   adminRole?: boolean;
   isSuperAdmin: boolean;
 }
 
-export interface UserHistory {
-  userHistoryId: string;
-  userId: string;
-  user: ILoggedInUser;
-  bookId: string;
-  book: Book;
-  action: BookStatusEnum;
-  timestamp: Date;
-  notes?: string;
-}
 export interface NotificationItem {
   id: number;
   userId: string;
