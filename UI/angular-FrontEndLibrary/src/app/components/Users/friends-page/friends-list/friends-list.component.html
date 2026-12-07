@@ -139,81 +139,7 @@
 
           @if (isOpen(friend)) {
             <div class="friends__open" [id]="'friend-sharing-' + friend.id">
-              <div class="friends__boxes">
-                <!-- My own two settings for this friend: first, like the ↗ icons on the card -->
-                <div class="friends__box">
-                  <h3 class="friends__box-title">
-                    You share
-                    <span class="friends__box-rule" aria-hidden="true"></span>
-                  </h3>
-                  <div class="friends__row">
-                    <i class="bi bi-book friends__row-icon" aria-hidden="true"></i>
-                    <label class="friends__row-label" [for]="'share-library-' + friend.id">Your physical books</label>
-                    <div class="form-check form-switch friends__switch">
-                      <input
-                        class="form-check-input"
-                        type="checkbox"
-                        role="switch"
-                        [id]="'share-library-' + friend.id"
-                        [checked]="friend.iSharePhysicalLibrary"
-                        [disabled]="isBusy(friend, 'physical-library')"
-                        (change)="setSharing(friend, 'physical-library', $any($event.target))"
-                      />
-                    </div>
-                  </div>
-                  <div class="friends__row">
-                    <i class="bi bi-tablet friends__row-icon" aria-hidden="true"></i>
-                    <label class="friends__row-label" [for]="'share-ebooks-' + friend.id">Your e-books</label>
-                    <div class="form-check form-switch friends__switch">
-                      <input
-                        class="form-check-input"
-                        type="checkbox"
-                        role="switch"
-                        [id]="'share-ebooks-' + friend.id"
-                        [checked]="friend.iShareEbooks"
-                        [disabled]="isBusy(friend, 'ebooks')"
-                        (change)="setSharing(friend, 'ebooks', $any($event.target))"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- What the friend shares with me: read only, only they can change it; second, like the ↙ icons -->
-                <div class="friends__box">
-                  <h3 class="friends__box-title">
-                    {{ friend.friendUserName }} shares
-                    <span class="friends__box-rule" aria-hidden="true"></span>
-                  </h3>
-                  <div class="friends__row">
-                    <i class="bi bi-book friends__row-icon" aria-hidden="true"></i>
-                    <span class="friends__row-label">Physical books</span>
-                    <!-- Their books in the Library: Friends' books with this friend chosen (?owner=) -->
-                    @if (friend.friendSharesPhysicalLibrary) {
-                      <a
-                        class="nn-link friends__browse"
-                        routerLink="/library"
-                        [queryParams]="{ owner: friend.friendUserName }"
-                        [attr.aria-label]="'Browse ' + friend.friendUserName + '\'s books in the Library'"
-                      >
-                        Browse <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                      </a>
-                    }
-                    <ng-container *ngTemplateOutlet="mark; context: { on: friend.friendSharesPhysicalLibrary }"></ng-container>
-                  </div>
-                  <div class="friends__row">
-                    <i class="bi bi-tablet friends__row-icon" aria-hidden="true"></i>
-                    <span class="friends__row-label">E-books</span>
-                    <ng-container *ngTemplateOutlet="mark; context: { on: friend.friendSharesEbooks }"></ng-container>
-                  </div>
-                </div>
-              </div>
-
-              @if (errorFor(friend); as message) {
-                <p class="nn-alert friends__error" role="alert">
-                  <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
-                  {{ message }}
-                </p>
-              }
+              <app-friend-sharing [friend]="friend" (changed)="reload()" />
             </div>
           }
 
@@ -234,14 +160,6 @@
     </ul>
   }
 </section>
-
-<!-- ✓ in a green circle when the friend shares it, ✗ in a grey one when not -->
-<ng-template #mark let-on="on">
-  <span class="friends__mark" [class.is-on]="on">
-    <i class="bi" [class.bi-check-lg]="on" [class.bi-x-lg]="!on" aria-hidden="true"></i>
-    <span class="visually-hidden">{{ on ? 'shared with you' : 'not shared' }}</span>
-  </span>
-</ng-template>
 
 <!-- One icon on a card's top right: filled green when on, outline when off; the corner badge
      shows the direction (green ↑ = I share it, gold ↓ = they share it) -->

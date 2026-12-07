@@ -1,0 +1,166 @@
+/* The sharing with one friend (#84, #144): moved from the Friends page's friend card, class names kept */
+
+/* The boxes, then a refused change under them */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+}
+
+/* ---------- "{name} shares" and "You share", side by side ---------- */
+.friends__boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nn-space-4);
+}
+
+.friends__box {
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius);
+  background-color: color-mix(in srgb, var(--nn-surface-sunken) 35%, transparent);
+  overflow: hidden;
+}
+
+/* Small caps title with a short gold rule and diamond, like the section titles */
+.friends__box-title {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  margin: 0;
+  padding: var(--nn-space-2) var(--nn-space-4);
+  font-family: var(--nn-font-body);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nn-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.friends__box-rule {
+  position: relative;
+  flex: 0 1 90px;
+  height: 1px;
+  margin-left: 12px;
+  background-color: var(--nn-gold-soft);
+}
+
+.friends__box-rule::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--nn-gold);
+  background-color: var(--nn-gold-soft);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.friends__row {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  min-height: 52px;
+  padding: var(--nn-space-2) var(--nn-space-4);
+  border-top: 1px solid var(--nn-border);
+  background-color: color-mix(in srgb, var(--nn-surface), var(--nn-white) 40%);
+}
+
+.friends__row-icon {
+  font-size: 1.15rem;
+  color: var(--nn-gold-ink);
+}
+
+.friends__row-label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--nn-ink);
+}
+
+label.friends__row-label {
+  cursor: pointer;
+}
+
+/* "Browse →" before the ✓: the friend's books in the Library (#85 10i) */
+.friends__browse {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+/* The friend's side: ✓ in a green circle, ✗ in a grey one */
+.friends__mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--nn-border-strong);
+  background-color: var(--nn-surface-sunken);
+  color: var(--nn-ink-muted);
+  font-size: 0.95rem;
+}
+
+/* Mixed with white, not transparent, so it reads as green on the parchment */
+.friends__mark.is-on {
+  border-color: color-mix(in srgb, var(--nn-primary) 55%, var(--nn-white));
+  background-color: color-mix(in srgb, var(--nn-primary) 22%, var(--nn-white));
+  color: var(--nn-primary);
+  font-size: 1.1rem;
+}
+
+/* A refused change, e.g. over the limit: the theme's nn-alert, under the boxes */
+.friends__error {
+  margin-top: var(--nn-space-3);
+}
+
+/* ---------- Bootstrap's switch in the site's colours ---------- */
+.friends__switch {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+
+.friends__switch .form-check-input {
+  float: none;
+  margin: 0;
+  width: 2.8em;
+  height: 1.5em;
+  cursor: pointer;
+  background-color: var(--nn-surface-sunken);
+  border-color: var(--nn-border-strong);
+}
+
+.friends__switch .form-check-input:checked {
+  background-color: var(--nn-primary);
+  border-color: var(--nn-primary);
+}
+
+.friends__switch .form-check-input:focus {
+  border-color: var(--nn-gold);
+  box-shadow: var(--nn-focus);
+}
+
+/* Bootstrap draws the off knob in blue on focus; keep it the border colour */
+.friends__switch .form-check-input:focus:not(:checked) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23c9ad7f'/%3e%3c/svg%3e");
+}
+
+.friends__switch .form-check-input:disabled {
+  cursor: progress;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .friends__boxes {
+    grid-template-columns: 1fr;
+    gap: var(--nn-space-3);
+  }
+}
