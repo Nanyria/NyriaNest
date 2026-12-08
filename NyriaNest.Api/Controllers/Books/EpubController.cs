@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NyriaNest.Api.Auth;
 using NyriaNest.Application.Books;
-using NyriaNest.Domain.Constants;
-using System.Security.Claims;
 
 namespace NyriaNest.Api.Controllers.Books
 {
@@ -17,28 +16,30 @@ namespace NyriaNest.Api.Controllers.Books
             _epubService = epubService;
         }
 
-        /// <summary>Upload or replace the EPUB file for a book (admins only).</summary>
+        /// <summary>
+        /// Upload or replace the EPUB file for a book: the owner for their own e-book, admins for the
+        /// shared library (#87). Within Ebooks:MaxFileSizeMb, and an owner's files within Ebooks:StorageLimitMb.
+        /// </summary>
         [HttpPost]
-        [Authorize(Roles = Roles.SuperAdmin + "," + Roles.Admin)]
-        [RequestSizeLimit(EpubService.MaxFileSize)]
-        [RequestFormLimits(MultipartBodyLengthLimit = EpubService.MaxFileSize)]
+        [Authorize]
+        [RequestSizeLimit(EpubService.UploadCeiling + 1024 * 1024)] // file + room for the form
+        [RequestFormLimits(MultipartBodyLengthLimit = EpubService.UploadCeiling + 1024 * 1024)]
         public async Task<IActionResult> Upload(int bookId, IFormFile file, CancellationToken ct)
         {
-            var response = await _epubService.UploadAsync(bookId, file.ToUploadedFile(), ct);
+            var response = await _epubService.UploadAsync(bookId, file.ToUploadedFile(), User.GetUserId(), User.IsAdmin(), ct);
             return StatusCode((int)response.StatusCode, response);
         }
 
-        /// <summary>Download the EPUB. Users can download e-books they can see (404 otherwise); admins can download any.</summary>
+        /// <summary>
+        /// Download the EPUB (#87, ADR 0003): its owner, admins for the shared library, and with
+        /// Ebooks:ReadersCanDownload on anyone who can read it. 404 for a book you can't see,
+        /// 403 for one you can read but not download.
+        /// </summary>
         [HttpGet]
         [Authorize]
         public async Task<IActionResult> Download(int bookId, CancellationToken ct)
         {
-            var userId = User.FindFirstValue("userId");
-            if (string.IsNullOrEmpty(userId))
-                return Unauthorized();
-
-            var isAdmin = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin);
-            var (status, download) = await _epubService.GetForUserAsync(bookId, userId, isAdmin, ct);
+            var (status, download) = await _epubService.GetForUserAsync(bookId, User.GetUserId(), User.IsAdmin(), ct);
 
             if (download is null)
                 return StatusCode((int)status);
@@ -46,12 +47,12 @@ namespace NyriaNest.Api.Controllers.Books
             return File(download.Content, "application/epub+zip", download.FileName);
         }
 
-        /// <summary>Remove the EPUB file from a book (admins only).</summary>
+        /// <summary>Remove the EPUB file from a book: the owner for their own e-book, admins for the shared library.</summary>
         [HttpDelete]
-        [Authorize(Roles = Roles.SuperAdmin + "," + Roles.Admin)]
+        [Authorize]
         public async Task<IActionResult> Delete(int bookId, CancellationToken ct)
         {
-            var response = await _epubService.DeleteAsync(bookId, ct);
+            var response = await _epubService.DeleteAsync(bookId, User.GetUserId(), User.IsAdmin(), ct);
             return StatusCode((int)response.StatusCode, response);
         }
     }

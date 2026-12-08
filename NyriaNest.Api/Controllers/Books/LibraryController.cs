@@ -20,7 +20,7 @@ public class LibraryController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAllBooks()
     {
-        var response = await _bookService.GetLibraryAsync(User.FindUserId()); // null when not logged in
+        var response = await _bookService.GetLibraryAsync(User.FindUserId(), User.IsAdmin()); // null when not logged in
         return StatusCode((int)response.StatusCode, response);
     }
 

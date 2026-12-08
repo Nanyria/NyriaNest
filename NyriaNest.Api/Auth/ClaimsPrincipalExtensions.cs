@@ -1,3 +1,4 @@
+using NyriaNest.Domain.Constants;
 using System.Security.Claims;
 
 namespace NyriaNest.Api.Auth
@@ -16,5 +17,9 @@ namespace NyriaNest.Api.Auth
         /// <summary>The logged-in user's id, or null for a visitor. For endpoints without [Authorize].</summary>
         public static string? FindUserId(this ClaimsPrincipal user) =>
             user.FindFirst(TokenService.UserIdClaim)?.Value;
+
+        /// <summary>An admin or super admin.</summary>
+        public static bool IsAdmin(this ClaimsPrincipal user) =>
+            user.IsInRole(Roles.SuperAdmin) || user.IsInRole(Roles.Admin);
     }
 }

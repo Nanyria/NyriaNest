@@ -40,6 +40,9 @@ namespace NyriaNest.Application
             // #84: the 100 / 10 sharing limits (ADR 0005); the class holds the defaults
             services.Configure<SharingLimitsOptions>(configuration.GetSection(SharingLimitsOptions.SectionName));
 
+            // #87: e-book file limits and ReadersCanDownload (ADR 0003); the class holds the defaults
+            services.Configure<EbookOptions>(configuration.GetSection(EbookOptions.SectionName));
+
             // #85: reminder and expiry timings; the class holds the defaults
             services.Configure<LendingOptions>(configuration.GetSection(LendingOptions.SectionName));
 

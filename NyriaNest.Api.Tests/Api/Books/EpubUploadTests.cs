@@ -1,10 +1,12 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
 using Moq;
 using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Domain.Constants;
 using NyriaNest.Domain.Enums;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
@@ -13,6 +15,8 @@ namespace NyriaNest.Api.Tests.Api.Books;
 /// <summary>
 /// Pins down how EPUB uploads behave today (POST api/Book/{id}/epub and
 /// POST api/Book/ebook), so #47 can move the upload code without changing it.
+/// #87: owners upload to their own e-books, admins to the shared library's. A user's files
+/// together stay under Ebooks:StorageLimitMb, each under Ebooks:MaxFileSizeMb.
 /// </summary>
 public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -98,6 +102,126 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
         AssertNothingSavedFor(bookId);
     }
 
+    [Fact]
+    public async Task Upload_ByTheOwner_ToTheirOwnEbook_SavesTheFile()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook);
+        var epub = ValidEpub();
+
+        var response = await client.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(epub, "mine.epub", TestFiles.EpubContentType), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var book = await factory.WithDbAsync(db => db.Books.SingleAsync(b => b.BookId == bookId, Ct));
+        book.EpubFileName.Should().Be("mine.epub");
+        book.EpubFileSize.Should().Be(epub.Length);
+    }
+
+    [Fact]
+    public async Task Upload_ToSomeoneElsesEbook_Returns404_AndSavesNothing()
+    {
+        // Someone else's book looks missing, as in api/my/books
+        var (client, _) = await factory.LoginAsAsync();
+        var owner = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync(owner.Id, type: BookTypeEnums.EBook);
+
+        var response = await client.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(ValidEpub(), "book.epub", TestFiles.EpubContentType), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        AssertNothingSavedFor(bookId);
+    }
+
+    [Fact]
+    public async Task Upload_ByAUser_ToASharedLibraryEbook_Returns403_AndSavesNothing()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync(type: BookTypeEnums.EBook);
+
+        var response = await client.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(ValidEpub(), "book.epub", TestFiles.EpubContentType), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        AssertNothingSavedFor(bookId);
+    }
+
+    [Fact]
+    public async Task Upload_ByAnAdmin_ToAMembersEbook_Returns403_AndSavesNothing()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var owner = await factory.CreateUserAsync();
+        var bookId = await factory.AddBookAsync(owner.Id, type: BookTypeEnums.EBook);
+
+        var response = await admin.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(ValidEpub(), "book.epub", TestFiles.EpubContentType), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        AssertNothingSavedFor(bookId);
+    }
+
+    [Fact]
+    public async Task Upload_OverMyStorageLimit_Returns400_AndSavesNothing()
+    {
+        // 200 MB by default (appsettings.json); what I already have leaves 10 bytes
+        var (client, me) = await factory.LoginAsAsync();
+        await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook, setup: b => WithFile(b, StorageLimit - 10));
+        var bookId = await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook);
+
+        var response = await client.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(ValidEpub(), "book.epub", TestFiles.EpubContentType), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("200 MB");
+        AssertNothingSavedFor(bookId);
+    }
+
+    [Fact]
+    public async Task Upload_Replacing_DoesntCountTheOldFileTowardsMyStorage()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook, setup: b => WithFile(b, StorageLimit - 10));
+
+        var response = await client.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(ValidEpub(), "smaller.epub", TestFiles.EpubContentType), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Upload_OverTheFileLimit_Returns400_AndSavesNothing()
+    {
+        // The limit is configurable; 1 MB here, so the test needn't send 100 MB
+        using var server = factory.WithWebHostBuilder(b => b.UseSetting("Ebooks:MaxFileSizeMb", "1"));
+        var (loggedIn, me) = await factory.LoginAsAsync();
+        using var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = loggedIn.DefaultRequestHeaders.Authorization;
+        var bookId = await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook);
+        byte[] tooBig = [.. ValidEpub(), .. new byte[1024 * 1024]];
+
+        var response = await client.PostAsync($"api/Book/{bookId}/epub", TestFiles.Form(tooBig, "big.epub", TestFiles.EpubContentType), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("larger than 1 MB");
+        AssertNothingSavedFor(bookId);
+    }
+
+    // ---- GET api/my/books/storage ----
+
+    [Fact]
+    public async Task Storage_IsTheSumOfMyEpubFiles_AndTheLimit()
+    {
+        // Only my own files count, not shared-library ones or other users'
+        var (client, me) = await factory.LoginAsAsync();
+        var someoneElse = await factory.CreateUserAsync();
+        await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook, setup: b => WithFile(b, 1000));
+        await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook, setup: b => WithFile(b, 234));
+        await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook); // no file yet
+        await factory.AddBookAsync(someoneElse.Id, type: BookTypeEnums.EBook, setup: b => WithFile(b, 5000));
+        await factory.AddBookAsync(type: BookTypeEnums.EBook, setup: b => WithFile(b, 7000));
+
+        var response = await client.GetAsync("api/my/books/storage", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var storage = await ResultOf(response);
+        storage.GetProperty("usedBytes").GetInt64().Should().Be(1234);
+        storage.GetProperty("limitBytes").GetInt64().Should().Be(StorageLimit);
+    }
+
     // ---- POST api/Book/ebook (book and file in one request) ----
 
     [Fact]
@@ -129,6 +253,15 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     // ---- Helpers ----
+
+    private const long StorageLimit = 200L * 1024 * 1024;
+
+    private static void WithFile(NyriaNest.Domain.Entities.Book book, long size)
+    {
+        book.EpubFileKey = $"{Guid.NewGuid():N}/book.epub";
+        book.EpubFileName = "book.epub";
+        book.EpubFileSize = size;
+    }
 
     /// <summary>
     /// The start of a real EPUB: a ZIP local file header for an uncompressed

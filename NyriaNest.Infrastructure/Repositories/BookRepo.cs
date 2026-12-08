@@ -127,6 +127,7 @@ namespace NyriaNest.Infrastructure.Repositories
                     AvailabilityDate = b.AvailabilityDate,
                     DateAdded = b.DateAdded,
                     IsMine = userId != null && b.OwnerId == userId,
+                    IsSharedLibrary = b.OwnerId == null,
                     // #85: the owner's avatar on friends' books (null for the shared library)
                     OwnerName = b.Owner != null ? b.Owner.UserName : null,
                     OwnerProfilePictureUrl = b.Owner != null ? b.Owner.ProfilePictureUrl : null,

@@ -4,6 +4,8 @@
 - **Date:** 2026-11-21
 - **Issue:** #80 (part of epic #78, needed before slice 4, #87)
 
+> **Update 2026-12-08:** offering e-books to the shared library (#106, with #88 and #89) is parked under #174 Future features. Until it comes back, a user's e-books are private or shared with friends, and only admins add e-books to the shared library. #87 also drops the per-book visibility: a user who shares e-books with a friend shares all of them. The rules below for the shared library still apply to what admins add.
+
 ## Context
 
 Epic #78 lets users upload their own e-books (EPUB files). An uploaded e-book can be:

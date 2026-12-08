@@ -14,7 +14,7 @@ namespace NyriaNest.Api.Tests.Api.Books;
 /// <summary>
 /// #83 step 3a: api/my/books, where any logged-in user adds, edits and deletes
 /// their own books. Someone else's book (or a shared-library one) looks missing (404).
-/// Own books are physical for now; e-books come later, so the allowed types live in one list.
+/// Own books are paperbacks, hardcovers or e-books (#87); the allowed types live in one list.
 /// </summary>
 public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -25,7 +25,8 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData(BookTypeEnums.Paperback)]
     [InlineData(BookTypeEnums.Hardcover)]
-    public async Task Add_APhysicalBook_MakesMeTheOwner_AndRecordsThatIAddedIt(BookTypeEnums type)
+    [InlineData(BookTypeEnums.EBook)]
+    public async Task Add_ABookOwnersCanHave_MakesMeTheOwner_AndRecordsThatIAddedIt(BookTypeEnums type)
     {
         var (client, me) = await factory.LoginAsAsync();
 
@@ -43,10 +44,9 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData(BookTypeEnums.EBook)]
     [InlineData(BookTypeEnums.Audiobook)]
     [InlineData(BookTypeEnums.Undefined)]
-    public async Task Add_ATypeOwnersCantAddYet_Returns400_AndAddsNothing(BookTypeEnums type)
+    public async Task Add_ATypeOwnersCantHave_Returns400_AndAddsNothing(BookTypeEnums type)
     {
         var (client, me) = await factory.LoginAsAsync();
 
@@ -237,13 +237,13 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Edit_ToATypeOwnersCantHaveYet_Returns400_AndKeepsTheBook()
+    public async Task Edit_ToATypeOwnersCantHave_Returns400_AndKeepsTheBook()
     {
         // Add and edit share one type check; the Add theory tries every refused type
         var (client, me) = await factory.LoginAsAsync();
         var bookId = await factory.AddBookAsync(me.Id, title: "Mine");
 
-        var response = await client.PutAsJsonAsync($"api/my/books/{bookId}", Body(title: "Changed", bookType: BookTypeEnums.EBook), Ct);
+        var response = await client.PutAsJsonAsync($"api/my/books/{bookId}", Body(title: "Changed", bookType: BookTypeEnums.Audiobook), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var book = await BookAsync(bookId);
