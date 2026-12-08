@@ -362,6 +362,7 @@ public class FriendshipServiceTests : IDisposable
             note.UserId.Should().Be(_anna.Id);
             note.Type.Should().Be(NotificationType.FriendRequestReceived);
             note.Message.Should().Contain("me");
+            note.RelatedUserId.Should().Be(_me.Id); // #144: it links to my page
         }
     }
 
@@ -374,6 +375,7 @@ public class FriendshipServiceTests : IDisposable
         var note = db.NotificationItems.Should().ContainSingle(n => n.UserId == _me.Id).Subject;
         note.Type.Should().Be(NotificationType.FriendRequestAccepted);
         note.Message.Should().Contain("anna").And.Contain("Do you want to share");
+        note.RelatedUserId.Should().Be(_anna.Id); // #144: it links to anna's page
     }
 
     [Fact]

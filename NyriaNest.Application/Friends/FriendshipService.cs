@@ -121,7 +121,7 @@ namespace NyriaNest.Application.Friends
                 row.DeclinedAt = null;
             }
 
-            _notifications.NotifyFriendRequestReceived(other.Id, myUserName);
+            _notifications.NotifyFriendRequestReceived(other.Id, userId, myUserName);
             await _dbContext.SaveChangesAsync();
             return Ok(ToDto(row, userId, other.UserName));
         }
@@ -355,7 +355,8 @@ namespace NyriaNest.Application.Friends
         {
             row.Status = FriendshipStatus.Accepted;
             row.AcceptedAt = DateTime.UtcNow;
-            _notifications.NotifyFriendRequestAccepted(row.RequesterId, accepterUserName);
+            // The one who accepts is always the addressee, also when asking back accepts (SendRequestAsync)
+            _notifications.NotifyFriendRequestAccepted(row.RequesterId, row.AddresseeId, accepterUserName);
         }
 
         private Task<Friendship?> PendingRequestToAsync(string userId, int friendshipId) =>

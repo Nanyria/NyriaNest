@@ -162,6 +162,15 @@ namespace NyriaNest.Infrastructure.Data
                 .HasForeignKey(n => n.BookId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // #144: the person a notification is about. Accounts are anonymised, not removed (#90),
+            // so this stays; should a user row ever go, the notification keeps its text and loses the link.
+            // NoAction, not SetNull: SQL Server allows only one cascading path from Users to this table.
+            modelBuilder.Entity<NotificationItem>()
+                .HasOne(n => n.RelatedUser)
+                .WithMany()
+                .HasForeignKey(n => n.RelatedUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
             // #85: a request is part of the book's history, so it goes with the book (Cascade).
             // The borrower is Restrict, as for friendships: accounts are dealt with on purpose.
             modelBuilder.Entity<BorrowRequest>()

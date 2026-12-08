@@ -426,6 +426,9 @@ namespace NyriaNest.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("RelatedUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
@@ -436,6 +439,8 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BookId");
+
+                    b.HasIndex("RelatedUserId");
 
                     b.HasIndex("UserId");
 
@@ -819,6 +824,11 @@ namespace NyriaNest.Infrastructure.Migrations
                         .HasForeignKey("BookId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("NyriaNest.Domain.Entities.User", "RelatedUser")
+                        .WithMany()
+                        .HasForeignKey("RelatedUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("NyriaNest.Domain.Entities.User", "User")
                         .WithMany("Notifications")
                         .HasForeignKey("UserId")
@@ -826,6 +836,8 @@ namespace NyriaNest.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Book");
+
+                    b.Navigation("RelatedUser");
 
                     b.Navigation("User");
                 });

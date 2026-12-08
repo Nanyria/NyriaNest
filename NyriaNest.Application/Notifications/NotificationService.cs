@@ -4,6 +4,7 @@ using NyriaNest.Application.DTOs.Notifications;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
+using NyriaNest.Domain.Rules;
 using System.Linq.Expressions;
 using System.Net;
 
@@ -50,10 +51,10 @@ namespace NyriaNest.Application.Notifications
         void NotifyOwnerOfDeletedBorrower(Book book);
 
         /// <summary>Tells someone they got a friend request (#84). Doesn't save.</summary>
-        void NotifyFriendRequestReceived(string addresseeId, string requesterUserName);
+        void NotifyFriendRequestReceived(string addresseeId, string requesterId, string requesterUserName);
 
         /// <summary>Tells the requester their friend request was accepted, and that nothing is shared yet (#84). Doesn't save.</summary>
-        void NotifyFriendRequestAccepted(string requesterId, string accepterUserName);
+        void NotifyFriendRequestAccepted(string requesterId, string accepterId, string accepterUserName);
 
         /// <summary>Tells the owner a friend asks to borrow their book (#85). Doesn't save.</summary>
         void NotifyBorrowRequested(Book book, string borrowerUserName);
@@ -152,6 +153,9 @@ namespace NyriaNest.Application.Notifications
             CreatedAt = n.CreatedAt,
             Type = n.Type,
             BookId = n.BookId,
+            // As DeletedUsers.NameOf, written out so it runs inside the query
+            RelatedUserName = n.RelatedUser == null ? null
+                : n.RelatedUser.DeletedAt == null ? n.RelatedUser.UserName : DeletedUsers.DisplayName,
         };
         private static readonly Func<NotificationItem, NotificationItemDto> ToDto = ToDtoExpression.Compile();
 
@@ -249,21 +253,24 @@ namespace NyriaNest.Application.Notifications
             NotifyOwner(book, $"An admin marked your book \"{book.Title}\" as returned by {borrower}. Reason: {reason}",
                 NotificationType.BookLoanChangedByAdmin);
 
-        public void NotifyFriendRequestReceived(string addresseeId, string requesterUserName) =>
+        // Both friend notifications name the other person (#144), so they link to their page
+        public void NotifyFriendRequestReceived(string addresseeId, string requesterId, string requesterUserName) =>
             _dbContext.NotificationItems.Add(new NotificationItem
             {
                 UserId = addresseeId,
                 Message = $"{requesterUserName} sent you a friend request. You can answer it in Friends.",
                 Type = NotificationType.FriendRequestReceived,
+                RelatedUserId = requesterId,
             });
 
         // Accepting shares nothing by itself (ADR 0005), so the requester is asked whether they want to
-        public void NotifyFriendRequestAccepted(string requesterId, string accepterUserName) =>
+        public void NotifyFriendRequestAccepted(string requesterId, string accepterId, string accepterUserName) =>
             _dbContext.NotificationItems.Add(new NotificationItem
             {
                 UserId = requesterId,
                 Message = $"{accepterUserName} accepted your friend request. Do you want to share your library or e-books with {accepterUserName}? You can turn it on in Friends.",
                 Type = NotificationType.FriendRequestAccepted,
+                RelatedUserId = accepterId,
             });
 
         // ---- Borrow requests (#85). Each points at the book. ----
