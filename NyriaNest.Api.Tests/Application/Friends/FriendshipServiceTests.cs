@@ -362,6 +362,7 @@ public class FriendshipServiceTests : IDisposable
             note.UserId.Should().Be(_anna.Id);
             note.Type.Should().Be(NotificationType.FriendRequestReceived);
             note.Message.Should().Contain("me");
+            note.RelatedUserId.Should().Be(_me.Id); // #144: it links to my page
         }
     }
 
@@ -374,6 +375,7 @@ public class FriendshipServiceTests : IDisposable
         var note = db.NotificationItems.Should().ContainSingle(n => n.UserId == _me.Id).Subject;
         note.Type.Should().Be(NotificationType.FriendRequestAccepted);
         note.Message.Should().Contain("anna").And.Contain("Do you want to share");
+        note.RelatedUserId.Should().Be(_anna.Id); // #144: it links to anna's page
     }
 
     [Fact]
@@ -479,5 +481,41 @@ public class FriendshipServiceTests : IDisposable
             (await service.SearchUsersAsync(_me.Id, "anna")).Result.Select(u => u.UserName).Should().Equal("anna");
             (await service.SearchUsersAsync(_me.Id, "erik")).Result.Select(u => u.UserName).Should().Equal("erik");
         }
+    }
+
+    [Fact]
+    public async Task User_page_shows_no_friendship_after_a_decline_since_asking_again_is_allowed()
+    {
+        // #144: a declined request reads as no friendship from both sides, so the page offers "Send friend request"
+        using (var db = _db.CreateContext())
+        {
+            var service = Service(db);
+            var id = (await service.SendRequestAsync(_me.Id, "anna")).Result.Id;
+            await service.DeclineAsync(_anna.Id, id);
+        }
+
+        using (var db = _db.CreateContext())
+        {
+            var service = Service(db);
+            foreach (var (viewer, other) in new[] { (_me, _anna), (_anna, _me) })
+            {
+                var page = await service.GetUserPageAsync(viewer.Id, other.UserName!);
+                page.IsSuccess.Should().BeTrue(string.Join(", ", page.ErrorMessages));
+                page.Result.FriendshipId.Should().BeNull();
+                page.Result.Status.Should().BeNull();
+                page.Result.Friend.Should().BeNull();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task User_page_finds_the_user_name_whatever_the_case()
+    {
+        using var db = _db.CreateContext();
+
+        var page = await Service(db).GetUserPageAsync(_me.Id, "ANNA");
+
+        page.IsSuccess.Should().BeTrue();
+        page.Result.UserName.Should().Be("anna");
     }
 }

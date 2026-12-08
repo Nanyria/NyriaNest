@@ -1,5 +1,6 @@
 import { NotificationType } from './Enums/enum';
 import { NotificationItem } from '../Models/interfaces';
+import { hasUserPage } from './deleted-users';
 
 export interface NotificationLink {
   route: string;
@@ -17,8 +18,14 @@ const ABOUT_A_PERSON = new Set<NotificationType>([
 // Where a notification leads when clicked. null = nowhere to go (the notification is only read).
 // A notification about a book whose book is gone (deleted: bookId is cleared, #91) leads nowhere
 // either (#155): every page it would open has lost the book with it.
-export function notificationLink(item: Pick<NotificationItem, 'type' | 'bookId'>): NotificationLink | null {
+export function notificationLink(item: Pick<NotificationItem, 'type' | 'bookId' | 'relatedUserName'>): NotificationLink | null {
   if (item.bookId == null && !ABOUT_A_PERSON.has(item.type)) return null;
+  // A friend request (#144) opens the person's page. Without a name (older notifications) or for
+  // a deleted account ("Deleted user"), it opens Friends as before.
+  if ((item.type === NotificationType.FriendRequestReceived || item.type === NotificationType.FriendRequestAccepted)
+      && hasUserPage(item.relatedUserName)) {
+    return { route: '/users/' + item.relatedUserName, label: `Open ${item.relatedUserName}'s page` };
+  }
   return linkForType(item.type);
 }
 
@@ -77,4 +84,17 @@ function linkForType(type: NotificationType): NotificationLink | null {
     default:
       return null;
   }
+}
+
+// The message split around the first time it names the related person (#144), so the page can
+// make that name a link. null = nobody to link (no related person, a deleted account, or the
+// name isn't in the text): show the message as it is.
+export interface MessageParts { before: string; name: string; after: string; }
+
+export function messageParts(item: Pick<NotificationItem, 'message' | 'relatedUserName'>): MessageParts | null {
+  const name = item.relatedUserName;
+  if (!hasUserPage(name)) return null;
+  const at = item.message.indexOf(name);
+  if (at < 0) return null;
+  return { before: item.message.slice(0, at), name, after: item.message.slice(at + name.length) };
 }

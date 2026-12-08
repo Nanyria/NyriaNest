@@ -38,9 +38,10 @@
         @if (b.isMine) {
           <span class="nn-tag book-dialog__mine">Mine</span>
         } @else if (b.ownerName) {
+          <!-- The name links to the owner's page (#144); leaving for it closes the dialog -->
           <span class="book-dialog__owner" [title]="'Owned by ' + b.ownerName">
             <img class="book-dialog__owner-avatar" [src]="b.ownerProfilePictureUrl || defaultPicture" alt="" />
-            <span class="book-dialog__owner-name"><span class="visually-hidden">Owned by </span>{{ b.ownerName }}</span>
+            <span class="book-dialog__owner-name"><span class="visually-hidden">Owned by </span><app-user-link [userName]="b.ownerName" /></span>
           </span>
         }
         <h2 id="book-dialog-title" class="book-dialog__title">{{ b.title }}</h2>

@@ -90,7 +90,12 @@
                   </div>
                 </td>
                 <td class="nn-table__cell-meta">
-                  <span class="nn-table__label">Owner </span>{{ l.ownerUserName ?? 'Shared library' }}
+                  <span class="nn-table__label">Owner </span>
+                  @if (l.ownerUserName) {
+                    <app-user-link [userName]="l.ownerUserName" />
+                  } @else {
+                    Shared library
+                  }
                 </td>
                 <td class="nn-table__cell-date">
                   <span class="nn-table__label">Lent </span>{{ formatMoment(l.lentOn) }}
@@ -145,6 +150,7 @@
         <thead>
           <tr>
             <th scope="col">Book</th>
+            <th scope="col">Owner</th>
             <th scope="col">Status</th>
             <th scope="col">Lent</th>
             <th scope="col">Due</th>
@@ -161,9 +167,17 @@
                   <div>
                     <div class="nn-table__title">{{ l.book.title }}</div>
                     <div class="nn-table__author">{{ l.book.author }}</div>
-                    <div class="ml-owner nn-muted">{{ l.ownerUserName ? 'Owned by ' + l.ownerUserName : 'Shared library' }}</div>
                   </div>
                 </div>
+              </td>
+              <!-- Whose book it is: its own column, as in the history table -->
+              <td class="nn-table__cell-meta">
+                <span class="nn-table__label">Owner </span>
+                @if (l.ownerUserName) {
+                  <app-user-link [userName]="l.ownerUserName" />
+                } @else {
+                  Shared library
+                }
               </td>
               <td class="nn-table__cell-status">
                 <span class="nn-tag" [class]="t.cls">{{ t.text }}</span>

@@ -62,6 +62,7 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         told[0].Type.Should().Be(NotificationType.LoanDueDateChanged);
         told[0].BookId.Should().Be(bookId);
         told[0].Message.Should().Contain("The Hobbit").And.Contain(dueDate.ToString("yyyy-MM-dd")).And.Contain(me.UserName!);
+        told[0].RelatedUserId.Should().Be(me.Id); // #144: the name links to the owner
         (await factory.NotificationsOf(me.Id)).Should().BeEmpty();
     }
 
@@ -149,9 +150,11 @@ public class LoanDueDateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         ownerTold.Type.Should().Be(NotificationType.BookLoanChangedByAdmin);
         ownerTold.Message.Should().Contain("The Hobbit").And.Contain(dueDate.ToString("yyyy-MM-dd"))
             .And.Contain("Asked by the owner on the phone");
+        ownerTold.RelatedUserId.Should().Be(friend.Id); // #144: "lent to {friend}" links to the friend
         var friendTold = (await factory.NotificationsOf(friend.Id)).Single();
         friendTold.Type.Should().Be(NotificationType.LoanDueDateChanged);
         friendTold.Message.Should().Contain("The Hobbit").And.Contain(dueDate.ToString("yyyy-MM-dd"));
+        friendTold.RelatedUserId.Should().BeNull(); // "An admin changed …": no person to link to
     }
 
     [Fact]

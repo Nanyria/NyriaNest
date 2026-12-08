@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Domain.Constants;
 using NyriaNest.Domain.Entities;
+using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -172,7 +173,127 @@ public class FriendsRoutesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         request.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    // ---- #144: the user page, GET api/users/{userName} ----
+
+    [Fact]
+    public async Task User_page_of_a_non_friend_has_user_name_picture_and_bio_but_no_name_email_or_sharing()
+    {
+        var (me, _) = await factory.LoginAsAsync();
+        var target = await WithProfileAsync(await factory.CreateUserAsync());
+
+        var response = await me.GetAsync($"api/users/{target.UserName}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var body = await response.Content.ReadAsStringAsync(Ct);
+        var page = await ResultOf(response);
+        page.GetProperty("userName").GetString().Should().Be(target.UserName);
+        page.GetProperty("profilePictureUrl").GetString().Should().Be(target.ProfilePictureUrl);
+        page.GetProperty("bio").GetString().Should().Be(target.Bio);
+        page.GetProperty("isMe").GetBoolean().Should().BeFalse();
+        page.GetProperty("status").ValueKind.Should().Be(JsonValueKind.Null);
+        page.GetProperty("friend").ValueKind.Should().Be(JsonValueKind.Null);
+        body.Should().NotContain(target.Email!).And.NotContain(target.FirstName).And.NotContain(target.LastName);
+    }
+
+    [Fact]
+    public async Task User_page_shows_a_pending_request_from_both_sides_without_the_name()
+    {
+        var (me, meUser) = await factory.LoginAsAsync();
+        var (anna, annaUser) = await factory.LoginAsAsync();
+        await WithProfileAsync(annaUser);
+        var id = (await ResultOf(await me.PostAsJsonAsync("api/friends/requests", new { userName = annaUser.UserName }, Ct))).GetProperty("id").GetInt32();
+
+        var response = await me.GetAsync($"api/users/{annaUser.UserName}", Ct);
+        var mine = await ResultOf(response);
+        var hers = await ResultOf(await anna.GetAsync($"api/users/{meUser.UserName}", Ct));
+
+        mine.GetProperty("friendshipId").GetInt32().Should().Be(id);
+        mine.GetProperty("status").GetInt32().Should().Be((int)FriendshipStatus.Pending);
+        mine.GetProperty("sentByMe").GetBoolean().Should().BeTrue();
+        mine.GetProperty("friend").ValueKind.Should().Be(JsonValueKind.Null);
+        hers.GetProperty("friendshipId").GetInt32().Should().Be(id);
+        hers.GetProperty("sentByMe").GetBoolean().Should().BeFalse();
+        (await response.Content.ReadAsStringAsync(Ct)).Should().NotContain(annaUser.FirstName).And.NotContain(annaUser.Email!);
+    }
+
+    [Fact]
+    public async Task User_page_of_a_friend_also_has_the_name_friends_since_and_sharing_each_way()
+    {
+        var (me, _) = await factory.LoginAsAsync();
+        var (anna, annaUser) = await factory.LoginAsAsync();
+        await WithProfileAsync(annaUser);
+        var id = await BecomeFriendsAsync(me, anna, annaUser);
+        (await anna.PutAsJsonAsync($"api/friends/{id}/sharing/physical-library", new { on = true }, Ct)).EnsureSuccessStatusCode();
+        (await me.PutAsJsonAsync($"api/friends/{id}/sharing/ebooks", new { on = true }, Ct)).EnsureSuccessStatusCode();
+
+        var response = await me.GetAsync($"api/users/{annaUser.UserName}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var page = await ResultOf(response);
+        page.GetProperty("friendshipId").GetInt32().Should().Be(id);
+        page.GetProperty("status").GetInt32().Should().Be((int)FriendshipStatus.Accepted);
+        var friend = page.GetProperty("friend");
+        friend.GetProperty("firstName").GetString().Should().Be(annaUser.FirstName);
+        friend.GetProperty("lastName").GetString().Should().Be(annaUser.LastName);
+        friend.GetProperty("friendsSince").GetDateTime().Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        friend.GetProperty("friendSharesPhysicalLibrary").GetBoolean().Should().BeTrue();
+        friend.GetProperty("friendSharesEbooks").GetBoolean().Should().BeFalse();
+        friend.GetProperty("iSharePhysicalLibrary").GetBoolean().Should().BeFalse();
+        friend.GetProperty("iShareEbooks").GetBoolean().Should().BeTrue();
+        (await response.Content.ReadAsStringAsync(Ct)).Should().NotContain(annaUser.Email!);
+    }
+
+    [Fact]
+    public async Task My_own_user_page_shows_what_others_see_without_my_name()
+    {
+        var (me, meUser) = await factory.LoginAsAsync();
+        await WithProfileAsync(meUser);
+
+        var response = await me.GetAsync($"api/users/{meUser.UserName}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var page = await ResultOf(response);
+        page.GetProperty("isMe").GetBoolean().Should().BeTrue();
+        page.GetProperty("bio").GetString().Should().Be(meUser.Bio);
+        page.GetProperty("friend").ValueKind.Should().Be(JsonValueKind.Null);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().NotContain(meUser.FirstName).And.NotContain(meUser.Email!);
+    }
+
+    [Fact]
+    public async Task User_page_of_a_deleted_or_unknown_user_Returns404_and_without_logging_in_Returns401()
+    {
+        var (me, _) = await factory.LoginAsAsync();
+        var target = await factory.CreateUserAsync();
+        (await factory.DeleteAccountAsync(target, DeletedBy.Admin)).EnsureSuccessStatusCode();
+        var placeholder = await factory.WithDbAsync(db =>
+            db.Users.Where(u => u.Id == target.Id).Select(u => u.UserName!).SingleAsync(Ct));
+        var someone = await factory.CreateUserAsync();
+
+        (await me.GetAsync($"api/users/{placeholder}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await me.GetAsync("api/users/nobody-here", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await factory.CreateClient().GetAsync($"api/users/{someone.UserName}", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     // ---- Helpers ----
+
+    /// <summary>
+    /// #144: gives <paramref name="user"/> a bio, a picture and a first and last name that appear nowhere
+    /// else (TestData uses the user name as the last name), so a test can check the name is left out.
+    /// </summary>
+    private async Task<User> WithProfileAsync(User user)
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        user.FirstName = $"First{tag}";
+        user.LastName = $"Last{tag}";
+        user.Bio = $"Reads a lot {tag}";
+        user.ProfilePictureUrl = $"/profile-pictures/{tag}.png";
+        await factory.WithDbAsync(db => db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(u => u.FirstName, user.FirstName)
+            .SetProperty(u => u.LastName, user.LastName)
+            .SetProperty(u => u.Bio, user.Bio)
+            .SetProperty(u => u.ProfilePictureUrl, user.ProfilePictureUrl), Ct));
+        return user;
+    }
 
     private async Task<int> BecomeFriendsAsync(HttpClient from, HttpClient to, User toUser)
     {

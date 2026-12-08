@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FriendsService, SharingSetting } from '../../../../Services/friends.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { UserLinkComponent } from '../../../layout/user-link/user-link.component';
+import { FriendActionsService } from '../../../../Services/friend-actions.service';
 import { FriendshipItem, FriendsOverview } from '../../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
-import { ConfirmService } from '../../../../Services/confirm.service';
-import { ToastService } from '../../../../Services/toast.service';
 import { MenuDirective } from '../../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../../layout/filter-bar/filter-bar.component';
 import { SORT_NAME, SORT_NAME_DESC, SORT_NEWEST, SORT_OLDEST, byText } from '../../../../Helpers/sort-options';
@@ -15,6 +13,7 @@ import { matchesText } from '../../../../Helpers/list-query';
 import { FriendsStore, onAvatarError } from '../friends.store';
 import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
 import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
+import { FriendSharingComponent } from '../../friend-sharing/friend-sharing.component';
 
 /** The cards above the list (?show=): who shares with me, and who I share my e-books or physical books with */
 type FriendShow = 'shares-with-me' | 'my-ebooks' | 'my-physical';
@@ -34,15 +33,13 @@ const SHOW_LABELS: Record<FriendShow, string> = {
   templateUrl: './friends-list.component.html',
   styleUrls: ['./friends-list.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, MenuDirective, FilterBarComponent, AddFriendDialogComponent, AddButtonComponent],
+  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, AddFriendDialogComponent, AddButtonComponent, FriendSharingComponent],
 })
 export class FriendsListComponent {
   private store = inject(FriendsStore);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private friendsService = inject(FriendsService);
-  private confirmDialog = inject(ConfirmService);
-  private toast = inject(ToastService);
+  private actions = inject(FriendActionsService);
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
   readonly onAvatarError = onAvatarError;
 
@@ -198,65 +195,15 @@ export class FriendsListComponent {
     return on ? `${name} shares their ${what} with you` : `${name} doesn't share their ${what} with you`;
   }
 
-  // The switch waiting for the server, e.g. "12:ebooks", so it can't be clicked twice
-  busySwitch: string | null = null;
-
-  isBusy(friend: FriendshipItem, setting: SharingSetting): boolean {
-    return this.busySwitch === `${friend.id}:${setting}`;
-  }
-
-  // Turns one of my sharing settings for this friend on or off, then reloads so the
-  // switches and the "7 of 10" counts show what the server has
-  setSharing(friend: FriendshipItem, setting: SharingSetting, input: HTMLInputElement): void {
-    const on = input.checked;
-    this.busySwitch = `${friend.id}:${setting}`;
-    this.sharingError = null;
-    this.friendsService.setSharing(friend.id, setting, on).subscribe({
-      next: () => this.afterSharingChange(),
-      error: (err: HttpErrorResponse) => {
-        // The reloaded value is the same as before, so Angular won't move the switch back itself
-        input.checked = !on;
-        // Over the limit, the API's message names it ("…with 10 friends, which is the limit…")
-        const message = err.error?.errorMessages?.[0] ?? "Couldn't change that setting. Please try again.";
-        this.sharingError = { friendId: friend.id, message };
-        this.afterSharingChange();
-      },
-    });
-  }
-
-  // The last refused change, shown on that friend's card until the next change
-  sharingError: { friendId: number; message: string } | null = null;
-
-  errorFor(friend: FriendshipItem): string | null {
-    return this.sharingError?.friendId === friend.id ? this.sharingError.message : null;
-  }
-
-  private afterSharingChange(): void {
-    this.busySwitch = null;
+  // The switches are app-friend-sharing (shared with the user page, #144); after a change
+  // reload, so the switches and the "7 of 10" counts show what the server has
+  reload(): void {
     this.store.load();
   }
 
   // ---------- Remove (from the ⋮ menu) ----------
-  // Ends the friendship for both of us: the row goes, with all four settings
-  async remove(friend: FriendshipItem): Promise<void> {
-    const confirmed = await this.confirmDialog.confirm({
-      title: `Remove ${friend.friendUserName}?`,
-      message: 'Sharing stops both ways, and you can no longer see each other\'s books.',
-      confirmLabel: 'Remove friend',
-      danger: true,
-      icon: 'person-dash',
-    });
-    if (!confirmed) return;
-    this.sharingError = null;
-    this.friendsService.remove(friend.id).subscribe({
-      next: () => {
-        this.toast.success(`${friend.friendUserName} is no longer your friend.`);
-        this.store.load();
-      },
-      error: () => {
-        this.toast.error(`Couldn't remove ${friend.friendUserName}. Please try again.`);
-        this.store.load();
-      },
-    });
+  // The confirm and the toasts are the FriendActionsService's (shared with the user page, #144)
+  remove(friend: FriendshipItem): void {
+    this.actions.remove(friend.id, friend.friendUserName).subscribe(() => this.store.load());
   }
 }

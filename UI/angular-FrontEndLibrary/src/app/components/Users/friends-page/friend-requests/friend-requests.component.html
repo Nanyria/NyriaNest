@@ -53,7 +53,7 @@
               alt=""
             />
             <span class="friends__request-text">
-              <strong>{{ request.friendUserName }}</strong>&nbsp;<span class="friends__waiting">wants to be your friend · {{ request.requestedAt | date: 'mediumDate' }}</span>
+              <strong><app-user-link [userName]="request.friendUserName" /></strong>&nbsp;<span class="friends__waiting">wants to be your friend · {{ request.requestedAt | date: 'mediumDate' }}</span>
             </span>
             <div class="friends__request-actions">
               <button
@@ -79,7 +79,7 @@
             <i class="bi bi-send friends__sent-icon" aria-hidden="true"></i>
             <span class="friends__request-text">
               <!-- &nbsp;: Angular drops the plain space between the two tags -->
-              You asked <strong>{{ request.friendUserName }}</strong>&nbsp;<span class="friends__waiting">· waiting for an answer</span>
+              You asked <strong><app-user-link [userName]="request.friendUserName" /></strong>&nbsp;<span class="friends__waiting">· waiting for an answer</span>
             </span>
             <button
               type="button"

@@ -13,5 +13,9 @@ namespace NyriaNest.Application.DTOs.Notifications
 
         // Null when the notification isn't about a book, or the book has been deleted
         public int? BookId { get; set; }
+
+        // #144: the person this is about, for a link to their page; "Deleted user" once their
+        // account is deleted, null when it isn't about a person
+        public string? RelatedUserName { get; set; }
     }
 }

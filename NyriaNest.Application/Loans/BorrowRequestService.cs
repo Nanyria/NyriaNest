@@ -113,7 +113,7 @@ namespace NyriaNest.Application.Loans
                 AvailableAt = now, // the book is free, so it's available from the moment they ask
             };
             _db.BorrowRequests.Add(request);
-            _notifications.NotifyBorrowRequested(book, borrowerName);
+            _notifications.NotifyBorrowRequested(book, borrowerId, borrowerName);
 
             // The unique index (one open request per friend and book) catches a double click
             var saved = await SaveAsync(book.BookId, "asked for", "You've already asked to borrow this book.");
@@ -268,7 +268,7 @@ namespace NyriaNest.Application.Loans
                 Notes = $"Request from {borrowerName} cancelled by an admin: {why}",
             });
             _notifications.NotifyRequestCancelledByAdmin(request.BorrowerId, book, why);
-            _notifications.NotifyOwnerOfAdminRequestCancel(book, borrowerName, why);
+            _notifications.NotifyOwnerOfAdminRequestCancel(book, request.BorrowerId, borrowerName, why);
 
             var saved = await SaveAsync(book.BookId, "cancelled by an admin", AlreadyAnswered);
             return saved ?? Ok(ToDto(request, book, borrowerName));

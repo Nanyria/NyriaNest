@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { FriendsService } from '../../../Services/friends.service';
 import { FriendshipItem, FriendsOverview } from '../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
-import { ToastService } from '../../../Services/toast.service';
+import { FriendActionsService } from '../../../Services/friend-actions.service';
 
 /** A friend request in the Requests tab: received ones need my answer */
 export interface RequestRow {
@@ -24,7 +24,7 @@ export function onAvatarError(event: Event): void {
 @Injectable()
 export class FriendsStore {
   private friendsService = inject(FriendsService);
-  private toast = inject(ToastService);
+  private actions = inject(FriendActionsService);
 
   readonly overview = signal<FriendsOverview | null>(null);
   readonly state = signal<'loading' | 'error' | 'ready'>('loading');
@@ -58,38 +58,23 @@ export class FriendsStore {
   readonly busyRequest = signal<number | null>(null);
 
   accept(request: FriendshipItem): void {
-    this.answer(request, this.friendsService.accept(request.id),
-      `You and ${request.friendUserName} are now friends.`,
-      `Couldn't accept the request from ${request.friendUserName}. Please try again.`);
+    this.answer(request, this.actions.accept(request.id, request.friendUserName));
   }
 
   decline(request: FriendshipItem): void {
-    this.answer(request, this.friendsService.decline(request.id),
-      `Request from ${request.friendUserName} declined.`,
-      `Couldn't decline the request from ${request.friendUserName}. Please try again.`);
+    this.answer(request, this.actions.decline(request.id, request.friendUserName));
   }
 
   cancel(request: FriendshipItem): void {
-    this.answer(request, this.friendsService.cancel(request.id),
-      `Request to ${request.friendUserName} cancelled.`,
-      `Couldn't cancel the request to ${request.friendUserName}. Please try again.`);
+    this.answer(request, this.actions.cancel(request.id, request.friendUserName));
   }
 
-  // Accept, decline and cancel all end the same way: a toast, then a reload
-  // (e.g. the other person may have cancelled meanwhile, which gives a 404)
-  private answer(request: FriendshipItem, call: Observable<unknown>, done: string, failed: string): void {
+  // Accept, decline and cancel all end the same way: the service's toast, then a reload
+  private answer(request: FriendshipItem, call: Observable<boolean>): void {
     this.busyRequest.set(request.id);
-    call.subscribe({
-      next: () => {
-        this.busyRequest.set(null);
-        this.toast.success(done);
-        this.load();
-      },
-      error: () => {
-        this.busyRequest.set(null);
-        this.toast.error(failed);
-        this.load();
-      },
+    call.subscribe(() => {
+      this.busyRequest.set(null);
+      this.load();
     });
   }
 }

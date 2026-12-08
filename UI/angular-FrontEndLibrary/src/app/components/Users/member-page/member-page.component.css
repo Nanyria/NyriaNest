@@ -1,0 +1,245 @@
+/* A member's page (#144): the top card, Libraries, reviews */
+.member {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-5);
+}
+
+/* ---------- Header: only the breadcrumb ---------- */
+.member__breadcrumb {
+  margin: 0;
+}
+
+/* ---------- Top card: picture, who they are, the friendship ---------- */
+.member__hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--nn-space-5);
+}
+
+.member__avatar {
+  width: 128px;
+  height: 128px;
+  border: 3px solid var(--nn-gold-soft);
+}
+
+.member__name {
+  margin: 0;
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.member__handle {
+  margin: 2px 0 0;
+  color: var(--nn-ink-muted);
+}
+
+.member__bio {
+  margin: var(--nn-space-3) 0 0;
+  font-style: italic;
+  white-space: pre-line;
+}
+
+/* Right of a thin rule, like the mockup: status, buttons, "Friends since" */
+.member__status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nn-space-2);
+  padding-left: var(--nn-space-5);
+  border-left: 1px solid var(--nn-gold-soft);
+  text-align: center;
+  min-width: 260px;
+}
+
+/* "You share:" under "Friends since": two pills, green when on, then the link to the switches */
+.member__you-share {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nn-space-2);
+  margin-top: var(--nn-space-2);
+  padding-top: var(--nn-space-3);
+  border-top: 1px solid var(--nn-border);
+  width: 100%;
+}
+
+.member__you-share-label {
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nn-ink-muted);
+}
+
+.member__you-share-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--nn-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius-pill);
+  background-color: var(--nn-surface-sunken);
+  color: var(--nn-ink-muted);
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+/* The small ✓ / ✗ beside the icon */
+.member__pill-mark {
+  font-size: 0.75rem;
+}
+
+/* Mixed with white, like the ✓ on the Friends page, so it reads as green on the parchment */
+.member__pill.is-on {
+  border-color: color-mix(in srgb, var(--nn-primary) 55%, var(--nn-white));
+  background-color: color-mix(in srgb, var(--nn-primary) 15%, var(--nn-white));
+  color: var(--nn-primary);
+}
+
+.member__you-share-link {
+  font-size: 0.9rem;
+}
+
+.member__note,
+.member__since {
+  margin: 0;
+  color: var(--nn-ink-muted);
+}
+
+.member__since {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.member__buttons {
+  display: flex;
+  gap: var(--nn-space-2);
+}
+
+/* ---------- One card: Libraries and Recent reviews, half each, a thin rule between ---------- */
+.member__split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nn-space-5);
+}
+
+.member__half {
+  min-width: 0;
+}
+
+.member__half + .member__half {
+  padding-left: var(--nn-space-5);
+  border-left: 1px solid var(--nn-border);
+}
+
+/* Libraries: the counts, then their library centred under them */
+.member__libraries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-4);
+}
+
+.member__library {
+  text-align: center;
+}
+
+/* How many books they have (placeholder until #176): a large icon, with the number,
+   its label and "Shared with you" beside it */
+/* Two equal columns, each count centred in its own */
+.member__counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nn-space-5);
+  margin: 0;
+}
+
+.member__count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nn-space-3);
+}
+
+.member__count-icon {
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--nn-gold-ink);
+}
+
+/* The number above its label (dt comes first in the markup, as a <dl> needs) */
+.member__count-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.member__count dt {
+  order: 2;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+  white-space: nowrap;
+}
+
+.member__count-number {
+  order: 1;
+  margin: 0;
+  font-family: var(--nn-font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--nn-ink-strong);
+}
+
+.member__shared {
+  order: 3;
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--nn-primary);
+  white-space: nowrap;
+}
+
+/* ---------- Recent reviews: a place for them, none yet ---------- */
+.member__later {
+  margin: 0;
+  font-style: italic;
+}
+
+/* ---------- Narrow screens: one column ---------- */
+@media (max-width: 760px) {
+  .member__hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .member__status {
+    padding-left: 0;
+    padding-top: var(--nn-space-4);
+    border-left: 0;
+    border-top: 1px solid var(--nn-gold-soft);
+    width: 100%;
+  }
+
+  /* The halves stack, the rule goes on top */
+  .member__split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .member__half + .member__half {
+    padding-left: 0;
+    padding-top: var(--nn-space-4);
+    border-left: 0;
+    border-top: 1px solid var(--nn-border);
+  }
+}

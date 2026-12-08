@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse, FriendshipItem, FriendsOverview, UserSearchResult } from '../Models/interfaces';
+import { ApiResponse, FriendshipItem, FriendsOverview, UserPage, UserSearchResult } from '../Models/interfaces';
 
 // The two sharing settings, as they appear in the API's URLs
 export type SharingSetting = 'physical-library' | 'ebooks';
@@ -17,6 +17,11 @@ export class FriendsService {
   // Friends, requests sent and received, and "used of limit" for both sharing settings
   getOverview(): Observable<ApiResponse<FriendsOverview>> {
     return this.http.get<ApiResponse<FriendsOverview>>(this.apiUrl);
+  }
+
+  // A member's page (#144): the name and sharing only for friends. Unknown or deleted: 404.
+  getUserPage(userName: string): Observable<ApiResponse<UserPage>> {
+    return this.http.get<ApiResponse<UserPage>>(`api/users/${encodeURIComponent(userName)}`);
   }
 
   // User names starting with the text, without yourself, friends and open requests

@@ -30,5 +30,12 @@ namespace NyriaNest.Domain.Entities
 
         [ForeignKey("BookId")]
         public Book? Book { get; set; }
+
+        // The person this is about, if any (#144: friend requests link to their page).
+        // A deleted account stays as "Deleted user", which links nowhere.
+        public string? RelatedUserId { get; set; }
+
+        [ForeignKey("RelatedUserId")]
+        public User? RelatedUser { get; set; }
     }
 }

@@ -5,6 +5,7 @@ using NyriaNest.Domain.Constants;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
 
@@ -65,6 +66,7 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         item.GetProperty("isRead").GetBoolean().Should().BeTrue();
         item.GetProperty("type").GetInt32().Should().Be((int)NotificationType.BookRemoved);
         item.GetProperty("bookId").GetInt32().Should().Be(bookId);
+        item.GetProperty("relatedUserName").ValueKind.Should().Be(JsonValueKind.Null); // #144: not about a person
     }
 
     [Fact]
@@ -216,6 +218,26 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var item = (await GetPageAsync(client, "api/notifications")).GetProperty("items")[0];
         item.GetProperty("message").GetString().Should().Be("about Soon Gone");
         item.GetProperty("bookId").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    // ---- #144: links to a person ----
+
+    [Fact]
+    public async Task AFriendRequest_NamesWhoItIsFrom_AndADeletedAccount_ShowsAsDeletedUser()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var (anna, annaUser) = await factory.LoginAsAsync();
+        var sent = await anna.PostAsJsonAsync("api/friends/requests", new { userName = me.UserName }, Ct);
+        sent.StatusCode.Should().Be(HttpStatusCode.OK, await sent.Content.ReadAsStringAsync(Ct));
+
+        var before = (await GetPageAsync(client, "api/notifications")).GetProperty("items")[0];
+        (await factory.DeleteAccountAsync(annaUser, DeletedBy.Admin)).EnsureSuccessStatusCode();
+        var after = (await GetPageAsync(client, "api/notifications")).GetProperty("items")
+            .EnumerateArray().Single(i => i.GetProperty("type").GetInt32() == (int)NotificationType.FriendRequestReceived);
+
+        before.GetProperty("type").GetInt32().Should().Be((int)NotificationType.FriendRequestReceived);
+        before.GetProperty("relatedUserName").GetString().Should().Be(annaUser.UserName);
+        after.GetProperty("relatedUserName").GetString().Should().Be("Deleted user"); // has no page, so no link
     }
 
     // ---- #75 end to end ----

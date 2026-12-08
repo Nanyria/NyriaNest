@@ -20,6 +20,7 @@ import { NotificationsPageComponent } from './components/Users/notifications-pag
 import { FriendsPageComponent } from './components/Users/friends-page/friends-page.component';
 import { FriendsListComponent } from './components/Users/friends-page/friends-list/friends-list.component';
 import { FriendRequestsComponent } from './components/Users/friends-page/friend-requests/friend-requests.component';
+import { MemberPageComponent } from './components/Users/member-page/member-page.component';
 export const routes: Routes = [
   { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // logged in: the guard sends you to /home
   // Resetting a forgotten password (#51), in the start page's card. Open to everyone:
@@ -46,6 +47,8 @@ export const routes: Routes = [
           { path: 'requests', component: FriendRequestsComponent },
         ],
       },
+      // A member's page (#144): who they are, the friendship, and for friends the sharing
+      { path: 'users/:userName', component: MemberPageComponent },
       // The add/edit book page. Where it's opened from decides where the book goes
       // (data.area, #83): 'my' = the user's own books, 'admin' = Manage books, where
       // adding puts an e-book in the shared library. Kept outside the 'my' and 'admin'
