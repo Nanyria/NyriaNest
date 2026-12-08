@@ -43,7 +43,8 @@
                 @if (!item.isRead) {
                   <span class="visually-hidden">Unread: </span>
                 }
-                <p class="notifications__message">{{ item.message }}</p>
+                @let parts = messageParts(item);
+                <p class="notifications__message">@if (parts) {{{ parts.before }}<app-user-link [userName]="parts.name" />{{ parts.after }}} @else {{{ item.message }}}</p>
                 <span class="notifications__date">{{ item.createdAt | date: 'yyyy-MM-dd' }}</span>
               </div>
               @let link = notificationLink(item);

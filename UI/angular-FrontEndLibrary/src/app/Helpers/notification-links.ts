@@ -85,3 +85,16 @@ function linkForType(type: NotificationType): NotificationLink | null {
       return null;
   }
 }
+
+// The message split around the first time it names the related person (#144), so the page can
+// make that name a link. null = nobody to link (no related person, a deleted account, or the
+// name isn't in the text): show the message as it is.
+export interface MessageParts { before: string; name: string; after: string; }
+
+export function messageParts(item: Pick<NotificationItem, 'message' | 'relatedUserName'>): MessageParts | null {
+  const name = item.relatedUserName;
+  if (!hasUserPage(name)) return null;
+  const at = item.message.indexOf(name);
+  if (at < 0) return null;
+  return { before: item.message.slice(0, at), name, after: item.message.slice(at + name.length) };
+}

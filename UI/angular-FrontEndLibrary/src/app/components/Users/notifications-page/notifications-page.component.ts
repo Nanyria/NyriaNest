@@ -1,7 +1,8 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { notificationLink } from '../../../Helpers/notification-links';
+import { messageParts, notificationLink } from '../../../Helpers/notification-links';
+import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { NotificationService } from '../../../Services/notification.service';
 import { ToastService } from '../../../Services/toast.service';
 import { NotificationItem, PagedResult } from '../../../Models/interfaces';
@@ -14,12 +15,14 @@ import { NotificationItem, PagedResult } from '../../../Models/interfaces';
   templateUrl: './notifications-page.component.html',
   styleUrls: ['./notifications-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, UserLinkComponent],
 })
 export class NotificationsPageComponent {
   readonly pageSize = 20;
   // Friend requests etc. get a link to their page; opening it also marks the notification read
   readonly notificationLink = notificationLink;
+  // The person named in the message becomes a link to their page (#144)
+  readonly messageParts = messageParts;
   page: PagedResult<NotificationItem> | null = null;
   state: 'loading' | 'error' | 'ready' = 'loading';
 
