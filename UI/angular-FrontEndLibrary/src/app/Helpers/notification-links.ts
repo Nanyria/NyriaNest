@@ -1,5 +1,6 @@
 import { NotificationType } from './Enums/enum';
 import { NotificationItem } from '../Models/interfaces';
+import { hasUserPage } from './deleted-users';
 
 export interface NotificationLink {
   route: string;
@@ -17,8 +18,14 @@ const ABOUT_A_PERSON = new Set<NotificationType>([
 // Where a notification leads when clicked. null = nowhere to go (the notification is only read).
 // A notification about a book whose book is gone (deleted: bookId is cleared, #91) leads nowhere
 // either (#155): every page it would open has lost the book with it.
-export function notificationLink(item: Pick<NotificationItem, 'type' | 'bookId'>): NotificationLink | null {
+export function notificationLink(item: Pick<NotificationItem, 'type' | 'bookId' | 'relatedUserName'>): NotificationLink | null {
   if (item.bookId == null && !ABOUT_A_PERSON.has(item.type)) return null;
+  // A friend request (#144) opens the person's page. Without a name (older notifications) or for
+  // a deleted account ("Deleted user"), it opens Friends as before.
+  if ((item.type === NotificationType.FriendRequestReceived || item.type === NotificationType.FriendRequestAccepted)
+      && hasUserPage(item.relatedUserName)) {
+    return { route: '/users/' + item.relatedUserName, label: `Open ${item.relatedUserName}'s page` };
+  }
   return linkForType(item.type);
 }
 

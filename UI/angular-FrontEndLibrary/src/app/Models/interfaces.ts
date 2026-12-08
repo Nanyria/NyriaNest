@@ -374,6 +374,7 @@ export interface NotificationItem {
   createdAt: string;
   type: NotificationType;
   bookId: number | null; // null when the notification has no book, or the book is gone
+  relatedUserName: string | null; // #144: the person it's about (friend requests); "Deleted user" once deleted
 }
 export interface CreateRatingItemDto {
   rating: number;

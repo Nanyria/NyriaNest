@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-
-/** What the API shows instead of a deleted account's name (DeletedUsers.DisplayName, #90) */
-export const DELETED_USER_NAME = 'Deleted user';
+import { hasUserPage } from '../../../Helpers/deleted-users';
 
 // A member's user name as a link to their page (#144), e.g. on Requests, Loans and My owned books.
 // A deleted account ("Deleted user") has no page, so it stays plain text, as does an empty name.
@@ -17,8 +15,5 @@ export const DELETED_USER_NAME = 'Deleted user';
 export class UserLinkComponent {
   readonly userName = input.required<string>();
 
-  readonly linkable = computed(() => {
-    const name = this.userName();
-    return !!name && name !== DELETED_USER_NAME;
-  });
+  readonly linkable = computed(() => hasUserPage(this.userName()));
 }
