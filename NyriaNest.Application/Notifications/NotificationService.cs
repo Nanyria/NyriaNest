@@ -22,10 +22,10 @@ namespace NyriaNest.Application.Notifications
         /// Tells the owner that an admin marked their book as lent to someone, and why (#83).
         /// Doesn't save: the caller saves it together with the loan.
         /// </summary>
-        void NotifyOwnerOfAdminLend(Book book, string borrower, string reason);
+        void NotifyOwnerOfAdminLend(Book book, string? borrowerId, string borrower, string reason);
 
         /// <summary>Tells the owner that an admin marked their book as returned, and why (#83). Doesn't save.</summary>
-        void NotifyOwnerOfAdminReturn(Book book, string borrower, string reason);
+        void NotifyOwnerOfAdminReturn(Book book, string? borrowerId, string borrower, string reason);
 
         /// <summary>
         /// An admin marked the book Lost or Removed, which counts as removing it for readers (#83):
@@ -57,7 +57,7 @@ namespace NyriaNest.Application.Notifications
         void NotifyFriendRequestAccepted(string requesterId, string accepterId, string accepterUserName);
 
         /// <summary>Tells the owner a friend asks to borrow their book (#85). Doesn't save.</summary>
-        void NotifyBorrowRequested(Book book, string borrowerUserName);
+        void NotifyBorrowRequested(Book book, string borrowerId, string borrowerUserName);
 
         /// <summary>Tells the friend the owner lent them the book, and when it's due (#85). Doesn't save.</summary>
         void NotifyBorrowRequestAccepted(string borrowerId, Book book, string ownerUserName, DateTime dueDate);
@@ -75,19 +75,19 @@ namespace NyriaNest.Application.Notifications
         void NotifyQueueOpened(Book book, IReadOnlyList<string> waitingUserNames);
 
         /// <summary>Tells the owner a friend says they returned the book, and when; the owner confirms (#85). Doesn't save.</summary>
-        void NotifyReturnReported(Book book, string borrowerUserName, DateOnly returnedOn);
+        void NotifyReturnReported(Book book, string? borrowerId, string borrowerUserName, DateOnly returnedOn);
 
         /// <summary>Tells the friend the owner confirmed the book is back (#85). Doesn't save.</summary>
         void NotifyReturnConfirmed(string borrowerId, Book book, string ownerUserName);
 
         /// <summary>Reminds the owner a friend is still waiting for an answer (#85, the daily job). Doesn't save.</summary>
-        void NotifyRequestReminder(Book book, string borrowerUserName);
+        void NotifyRequestReminder(Book book, string borrowerId, string borrowerUserName);
 
         /// <summary>Tells the friend their request expired unanswered, and that they can ask again (#85, the daily job). Doesn't save.</summary>
         void NotifyRequestExpired(string borrowerId, Book book, string ownerUserName);
 
         /// <summary>Reminds the owner to confirm a return a friend reported (#85, the daily job). Doesn't save.</summary>
-        void NotifyReturnReminder(Book book, string borrowerUserName);
+        void NotifyReturnReminder(Book book, string? borrowerId, string borrowerUserName);
 
         /// <summary>Tells the friend an admin cancelled their request, and why (#85, support). Doesn't save.</summary>
         void NotifyRequestCancelledByAdmin(string borrowerId, Book book, string reason);
@@ -96,35 +96,35 @@ namespace NyriaNest.Application.Notifications
         void NotifyReviewRemovedByAdmin(string authorId, Book book, bool onlyTheRating, string reason);
 
         /// <summary>Tells the owner an admin cancelled a friend's request for their book, and why (#85, support). Doesn't save.</summary>
-        void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerUserName, string reason);
+        void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerId, string borrowerUserName, string reason);
 
         /// <summary>Tells the friend who has the book that its due date changed, and who changed it: the owner's name, or "An admin" (#133). Doesn't save.</summary>
-        void NotifyLoanDueDateChanged(string borrowerId, Book book, string changedBy, DateOnly dueDate);
+        void NotifyLoanDueDateChanged(string borrowerId, Book book, string? changedById, string changedBy, DateOnly dueDate);
 
         /// <summary>Reminds the friend who has the book that it's due back soon (#133, the daily job). Doesn't save.</summary>
         void NotifyLoanDueSoon(string borrowerId, Book book, string ownerUserName, DateOnly dueDate);
 
         /// <summary>Tells the owner their lent book is past its due date (#133, the daily job). Doesn't save.</summary>
-        void NotifyLoanOverdue(Book book, string borrower, DateOnly dueDate);
+        void NotifyLoanOverdue(Book book, string? borrowerId, string borrower, DateOnly dueDate);
 
         /// <summary>Tells the owner an admin changed the due date of their lent book, and why (#133). Doesn't save.</summary>
-        void NotifyOwnerOfAdminDueDateChange(Book book, string borrower, DateOnly dueDate, string reason);
+        void NotifyOwnerOfAdminDueDateChange(Book book, string? borrowerId, string borrower, DateOnly dueDate, string reason);
 
         /// <summary>Tells the owner the friend who has the book asks to extend the loan (#149). Doesn't save.</summary>
-        void NotifyExtensionRequested(Book book, string borrowerUserName, DateOnly dueDate);
+        void NotifyExtensionRequested(Book book, string? borrowerId, string borrowerUserName, DateOnly dueDate);
 
         /// <summary>Tells the friend their request to extend the loan was approved: the book is now due on dueDate (#149).
         /// answeredBy is the owner's name or "An admin". Doesn't save.</summary>
-        void NotifyExtensionApproved(string borrowerId, Book book, string answeredBy, DateOnly dueDate);
+        void NotifyExtensionApproved(string borrowerId, Book book, string? answeredById, string answeredBy, DateOnly dueDate);
 
         /// <summary>Tells the friend their request to extend the loan was declined: it's still due on dueDate (#149). Doesn't save.</summary>
-        void NotifyExtensionDeclined(string borrowerId, Book book, string answeredBy, DateOnly dueDate);
+        void NotifyExtensionDeclined(string borrowerId, Book book, string? answeredById, string answeredBy, DateOnly dueDate);
 
         /// <summary>Tells the owner an admin declined a friend's request to extend the loan of their book, and why (#149). Doesn't save.</summary>
-        void NotifyOwnerOfAdminExtensionDecline(Book book, string borrowerUserName, string reason);
+        void NotifyOwnerOfAdminExtensionDecline(Book book, string? borrowerId, string borrowerUserName, string reason);
 
         /// <summary>Tells a friend their requests for the owner's books were cancelled, once (#85). Doesn't save.</summary>
-        void NotifySharingEnded(string friendId, string ownerUserName);
+        void NotifySharingEnded(string friendId, string ownerId, string ownerUserName);
 
         /// <summary>The user's notifications, newest first, one page at a time; optionally unread only.</summary>
         Task<APIResponse<PagedResult<NotificationItemDto>>> GetMyNotificationsAsync(string userId, bool unreadOnly, int page, int pageSize);
@@ -245,13 +245,13 @@ namespace NyriaNest.Application.Notifications
                 Message = message,
             });
 
-        public void NotifyOwnerOfAdminLend(Book book, string borrower, string reason) =>
+        public void NotifyOwnerOfAdminLend(Book book, string? borrowerId, string borrower, string reason) =>
             NotifyOwner(book, $"An admin marked your book \"{book.Title}\" as lent to {borrower}. Reason: {reason}",
-                NotificationType.BookLoanChangedByAdmin);
+                NotificationType.BookLoanChangedByAdmin, borrowerId);
 
-        public void NotifyOwnerOfAdminReturn(Book book, string borrower, string reason) =>
+        public void NotifyOwnerOfAdminReturn(Book book, string? borrowerId, string borrower, string reason) =>
             NotifyOwner(book, $"An admin marked your book \"{book.Title}\" as returned by {borrower}. Reason: {reason}",
-                NotificationType.BookLoanChangedByAdmin);
+                NotificationType.BookLoanChangedByAdmin, borrowerId);
 
         // Both friend notifications name the other person (#144), so they link to their page
         public void NotifyFriendRequestReceived(string addresseeId, string requesterId, string requesterUserName) =>
@@ -275,29 +275,29 @@ namespace NyriaNest.Application.Notifications
 
         // ---- Borrow requests (#85). Each points at the book. ----
 
-        public void NotifyBorrowRequested(Book book, string borrowerUserName) =>
+        public void NotifyBorrowRequested(Book book, string borrowerId, string borrowerUserName) =>
             NotifyOwner(book, $"{borrowerUserName} asks to borrow \"{book.Title}\". You can answer in My books.",
-                NotificationType.LoanRequested);
+                NotificationType.LoanRequested, borrowerId);
 
         public void NotifyBorrowRequestAccepted(string borrowerId, Book book, string ownerUserName, DateTime dueDate) =>
             AddBookNotification(borrowerId, book,
                 $"{ownerUserName} lent you \"{book.Title}\". It's due back on {dueDate:yyyy-MM-dd}.",
-                NotificationType.LoanRequestAccepted);
+                NotificationType.LoanRequestAccepted, book.OwnerId);
 
         public void NotifyBorrowRequestDeclined(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,
                 $"{ownerUserName} can't lend you \"{book.Title}\" this time.",
-                NotificationType.LoanRequestAnswered);
+                NotificationType.LoanRequestAnswered, book.OwnerId);
 
         public void NotifyBorrowRequestQueued(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,
                 $"{ownerUserName} lent \"{book.Title}\" to someone else. Your request stays open.",
-                NotificationType.LoanRequestQueued);
+                NotificationType.LoanRequestQueued, book.OwnerId);
 
         public void NotifyQueueTurn(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,
                 $"\"{book.Title}\" is back. Your request is open and {ownerUserName} has been notified.",
-                NotificationType.ReservationAvailable);
+                NotificationType.ReservationAvailable, book.OwnerId);
 
         public void NotifyQueueOpened(Book book, IReadOnlyList<string> waitingUserNames) =>
             NotifyOwner(book, waitingUserNames.Count == 1
@@ -305,27 +305,27 @@ namespace NyriaNest.Application.Notifications
                     : $"\"{book.Title}\" is back, and {waitingUserNames.Count} friends are waiting to borrow it: {string.Join(", ", waitingUserNames)}. You can choose in My books.",
                 NotificationType.LoanRequested);
 
-        public void NotifyReturnReported(Book book, string borrowerUserName, DateOnly returnedOn) =>
+        public void NotifyReturnReported(Book book, string? borrowerId, string borrowerUserName, DateOnly returnedOn) =>
             NotifyOwner(book, $"{borrowerUserName} says they returned \"{book.Title}\" on {returnedOn:yyyy-MM-dd}. Confirm it in My books once you have it.",
-                NotificationType.ReturnMarked);
+                NotificationType.ReturnMarked, borrowerId);
 
         public void NotifyReturnConfirmed(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,
                 $"{ownerUserName} confirmed that \"{book.Title}\" is back. Thanks for returning it!",
-                NotificationType.ReturnConfirmed);
+                NotificationType.ReturnConfirmed, book.OwnerId);
 
-        public void NotifyRequestReminder(Book book, string borrowerUserName) =>
+        public void NotifyRequestReminder(Book book, string borrowerId, string borrowerUserName) =>
             NotifyOwner(book, $"{borrowerUserName} is still waiting to borrow \"{book.Title}\". You can answer in My books.",
-                NotificationType.LoanRequested);
+                NotificationType.LoanRequested, borrowerId);
 
         public void NotifyRequestExpired(string borrowerId, Book book, string ownerUserName) =>
             AddBookNotification(borrowerId, book,
                 $"Your request to borrow \"{book.Title}\" expired because {ownerUserName} didn't answer. You can ask again.",
-                NotificationType.LoanRequestAnswered);
+                NotificationType.LoanRequestAnswered, book.OwnerId);
 
-        public void NotifyReturnReminder(Book book, string borrowerUserName) =>
+        public void NotifyReturnReminder(Book book, string? borrowerId, string borrowerUserName) =>
             NotifyOwner(book, $"{borrowerUserName} said they returned \"{book.Title}\". Please confirm it in My books once you have it.",
-                NotificationType.ReturnMarked);
+                NotificationType.ReturnMarked, borrowerId);
 
         public void NotifyRequestCancelledByAdmin(string borrowerId, Book book, string reason) =>
             AddBookNotification(borrowerId, book,
@@ -339,66 +339,69 @@ namespace NyriaNest.Application.Notifications
                     : $"An admin removed your review of \"{book.Title}\".") + $" Reason: {reason}",
                 NotificationType.ReviewRemovedByAdmin);
 
-        public void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerUserName, string reason) =>
+        public void NotifyOwnerOfAdminRequestCancel(Book book, string borrowerId, string borrowerUserName, string reason) =>
             NotifyOwner(book, $"An admin cancelled {borrowerUserName}'s request to borrow your book \"{book.Title}\". Reason: {reason}",
-                NotificationType.BookLoanChangedByAdmin);
+                NotificationType.BookLoanChangedByAdmin, borrowerId);
 
-        public void NotifyLoanDueDateChanged(string borrowerId, Book book, string changedBy, DateOnly dueDate) =>
+        public void NotifyLoanDueDateChanged(string borrowerId, Book book, string? changedById, string changedBy, DateOnly dueDate) =>
             AddBookNotification(borrowerId, book,
                 $"{changedBy} changed the due date of \"{book.Title}\". It's now due back on {dueDate:yyyy-MM-dd}.",
-                NotificationType.LoanDueDateChanged);
+                NotificationType.LoanDueDateChanged, changedById);
 
         public void NotifyLoanDueSoon(string borrowerId, Book book, string ownerUserName, DateOnly dueDate) =>
             AddBookNotification(borrowerId, book,
                 $"\"{book.Title}\" is due back to {ownerUserName} on {dueDate:yyyy-MM-dd}.",
-                NotificationType.ReturnReminderDue);
+                NotificationType.ReturnReminderDue, book.OwnerId);
 
-        public void NotifyLoanOverdue(Book book, string borrower, DateOnly dueDate) =>
+        public void NotifyLoanOverdue(Book book, string? borrowerId, string borrower, DateOnly dueDate) =>
             NotifyOwner(book, $"\"{book.Title}\" was due back from {borrower} on {dueDate:yyyy-MM-dd}. You can change the due date or mark it returned in My books.",
-                NotificationType.LoanOverdue);
+                NotificationType.LoanOverdue, borrowerId);
 
-        public void NotifyOwnerOfAdminDueDateChange(Book book, string borrower, DateOnly dueDate, string reason) =>
+        public void NotifyOwnerOfAdminDueDateChange(Book book, string? borrowerId, string borrower, DateOnly dueDate, string reason) =>
             NotifyOwner(book, $"An admin changed the due date of your book \"{book.Title}\", lent to {borrower}, to {dueDate:yyyy-MM-dd}. Reason: {reason}",
-                NotificationType.BookLoanChangedByAdmin);
+                NotificationType.BookLoanChangedByAdmin, borrowerId);
 
-        public void NotifyExtensionRequested(Book book, string borrowerUserName, DateOnly dueDate) =>
+        public void NotifyExtensionRequested(Book book, string? borrowerId, string borrowerUserName, DateOnly dueDate) =>
             NotifyOwner(book, $"{borrowerUserName} requests an extension of \"{book.Title}\" until {dueDate:yyyy-MM-dd}.",
-                NotificationType.LoanExtensionRequested);
+                NotificationType.LoanExtensionRequested, borrowerId);
 
-        public void NotifyExtensionApproved(string borrowerId, Book book, string answeredBy, DateOnly dueDate) =>
+        public void NotifyExtensionApproved(string borrowerId, Book book, string? answeredById, string answeredBy, DateOnly dueDate) =>
             AddBookNotification(borrowerId, book,
                 $"{answeredBy} said yes: you can keep \"{book.Title}\" until {dueDate:yyyy-MM-dd}.",
-                NotificationType.LoanExtensionAnswered);
+                NotificationType.LoanExtensionAnswered, answeredById);
 
-        public void NotifyExtensionDeclined(string borrowerId, Book book, string answeredBy, DateOnly dueDate) =>
+        public void NotifyExtensionDeclined(string borrowerId, Book book, string? answeredById, string answeredBy, DateOnly dueDate) =>
             AddBookNotification(borrowerId, book,
                 $"{answeredBy} said no to more time with \"{book.Title}\". It's still due {dueDate:yyyy-MM-dd}.",
-                NotificationType.LoanExtensionAnswered);
+                NotificationType.LoanExtensionAnswered, answeredById);
 
-        public void NotifyOwnerOfAdminExtensionDecline(Book book, string borrowerUserName, string reason) =>
+        public void NotifyOwnerOfAdminExtensionDecline(Book book, string? borrowerId, string borrowerUserName, string reason) =>
             NotifyOwner(book, $"An admin declined {borrowerUserName}'s request to extend the loan of your book \"{book.Title}\". Reason: {reason}",
-                NotificationType.BookLoanChangedByAdmin);
+                NotificationType.BookLoanChangedByAdmin, borrowerId);
 
         // About several books, so it points at none
-        public void NotifySharingEnded(string friendId, string ownerUserName) =>
+        public void NotifySharingEnded(string friendId, string ownerId, string ownerUserName) =>
             _dbContext.NotificationItems.Add(new NotificationItem
             {
                 UserId = friendId,
                 Message = $"{ownerUserName} no longer shares their physical library with you, so your requests for {ownerUserName}'s books were cancelled.",
                 Type = NotificationType.SharingEnded,
+                RelatedUserId = ownerId,
             });
 
-        private void AddBookNotification(string userId, Book book, string message, NotificationType type) =>
+        // relatedUserId: the person named in the message, for a link to their page (#144)
+        private void AddBookNotification(string userId, Book book, string message, NotificationType type, string? relatedUserId = null) =>
             _dbContext.NotificationItems.Add(new NotificationItem
             {
                 UserId = userId,
                 Message = message,
                 Type = type,
                 BookId = book.BookId,
+                RelatedUserId = relatedUserId,
             });
 
         // The book still exists here, so the notification points at it
-        private void NotifyOwner(Book book, string message, NotificationType type)
+        private void NotifyOwner(Book book, string message, NotificationType type, string? relatedUserId = null)
         {
             if (book.OwnerId is null)
                 return;
@@ -408,6 +411,7 @@ namespace NyriaNest.Application.Notifications
                 Message = message,
                 Type = type,
                 BookId = book.BookId,
+                RelatedUserId = relatedUserId,
             });
         }
 

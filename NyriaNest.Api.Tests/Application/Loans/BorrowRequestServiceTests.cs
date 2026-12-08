@@ -78,6 +78,7 @@ public class BorrowRequestServiceTests : IDisposable
         told.Type.Should().Be(NotificationType.LoanRequested);
         told.BookId.Should().Be(_bookId);
         told.Message.Should().Contain(_friend.UserName).And.Contain("The owner's paperback");
+        told.RelatedUserId.Should().Be(_friend.Id); // #144: the name links to the one asking
     }
 
     public enum Asker { NotShared, Stranger }
@@ -243,6 +244,7 @@ public class BorrowRequestServiceTests : IDisposable
         var told = await db.NotificationItems.SingleAsync(n => n.UserId == _friend.Id, Ct);
         told.Type.Should().Be(NotificationType.LoanRequestAccepted);
         told.BookId.Should().Be(_bookId);
+        told.RelatedUserId.Should().Be(_owner.Id); // #144: the name links to the owner
     }
 
     // #133: the owner chooses the due date when accepting, from today on (a month when left out)
@@ -321,6 +323,7 @@ public class BorrowRequestServiceTests : IDisposable
             var told = await assert.NotificationItems.Where(n => n.UserId == queued).SingleAsync(Ct);
             told.Type.Should().Be(NotificationType.LoanRequestQueued);
             told.Message.Should().Be($"{_owner.UserName} lent \"The owner's paperback\" to someone else. Your request stays open.");
+            told.RelatedUserId.Should().Be(_owner.Id);
         }
     }
 
@@ -368,6 +371,7 @@ public class BorrowRequestServiceTests : IDisposable
 
         var told = await db.NotificationItems.SingleAsync(n => n.UserId == _friend.Id, Ct);
         told.Type.Should().Be(NotificationType.LoanRequestAnswered);
+        told.RelatedUserId.Should().Be(_owner.Id);
     }
 
     // ---- The friend withdraws ----

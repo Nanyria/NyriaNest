@@ -405,7 +405,7 @@ namespace NyriaNest.Application.Friends
             }
 
             if (requests.Count > 0 || queuedBooks.Count > 0)
-                _notifications.NotifySharingEnded(friendId, owner.UserName ?? "");
+                _notifications.NotifySharingEnded(friendId, owner.Id, owner.UserName ?? "");
         }
 
         // Between and SharedBy live in Domain (FriendSharing) since #85, shared with BookVisibility

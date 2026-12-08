@@ -249,7 +249,7 @@ namespace NyriaNest.Application.Loans
             // One open request per loan: asking again replaces the date
             loan.RequestedDueDate = wanted.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
             loan.ExtensionRequestedAt = DateTime.UtcNow;
-            _notifications.NotifyExtensionRequested(book, loan.User?.UserName ?? "", wanted);
+            _notifications.NotifyExtensionRequested(book, loan.UserId, loan.User?.UserName ?? "", wanted);
 
             return await SaveAsync(book, "asked to be extended");
         }
@@ -298,7 +298,7 @@ namespace NyriaNest.Application.Loans
 
             // Reporting again just changes the date; the book stays lent until the owner confirms
             loan.ReportedReturnedDate = returnedOn.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            _notifications.NotifyReturnReported(book, loan.User?.UserName ?? "", returnedOn);
+            _notifications.NotifyReturnReported(book, loan.UserId, loan.User?.UserName ?? "", returnedOn);
 
             return await SaveAsync(book, "reported returned");
         }
@@ -353,7 +353,7 @@ namespace NyriaNest.Application.Loans
             var notes = $"Lent to {name}" + OnDate(lentOn) + ByAnAdmin(someoneElses, reason);
             AddHistory(book, actorId, BookStatusEnum.CheckedOut, notes, now);
             if (someoneElses)
-                _notifications.NotifyOwnerOfAdminLend(book, name, reason!.Trim());
+                _notifications.NotifyOwnerOfAdminLend(book, null, name, reason!.Trim());
 
             return await SaveAsync(book, "lent");
         }
@@ -397,7 +397,7 @@ namespace NyriaNest.Application.Loans
                 : now;
             AddHistory(book, actorId, BookStatusEnum.Returned, notes, recordedAt);
             if (someoneElses)
-                _notifications.NotifyOwnerOfAdminReturn(book, borrower, reason!.Trim());
+                _notifications.NotifyOwnerOfAdminReturn(book, borrowerId, borrower, reason!.Trim());
             if (borrowerId != null)
                 _notifications.NotifyReturnConfirmed(borrowerId, book, book.Owner?.UserName ?? "");
 
@@ -428,16 +428,16 @@ namespace NyriaNest.Application.Loans
 
             if (approve)
                 return await ChangeDueDateAsActorAsync(book, actorId, dueDate ?? DateOnly.FromDateTime(requestedAt), reason,
-                    tellBorrower: newDate => _notifications.NotifyExtensionApproved(borrowerId, book, answeredBy, newDate),
+                    tellBorrower: newDate => _notifications.NotifyExtensionApproved(borrowerId, book, someoneElses ? null : book.OwnerId, answeredBy, newDate),
                     asked: $" (extension asked by {borrower})");
 
-            _notifications.NotifyExtensionDeclined(borrowerId, book, answeredBy, DateOnly.FromDateTime(loan.ReturnDate));
+            _notifications.NotifyExtensionDeclined(borrowerId, book, someoneElses ? null : book.OwnerId, answeredBy, DateOnly.FromDateTime(loan.ReturnDate));
             if (someoneElses)
             {
                 // #50: an admin's decline is in the book's history, as an approval is (the owner's own isn't)
                 AddHistory(book, actorId, BookStatusEnum.CheckedOut,
                     $"Extension asked by {borrower} declined" + ByAnAdmin(someoneElses, reason), DateTime.UtcNow);
-                _notifications.NotifyOwnerOfAdminExtensionDecline(book, borrower, reason!.Trim());
+                _notifications.NotifyOwnerOfAdminExtensionDecline(book, borrowerId, borrower, reason!.Trim());
             }
             return await SaveAsync(book, "kept its due date");
         }
@@ -469,10 +469,10 @@ namespace NyriaNest.Application.Loans
             if (tellBorrower != null)
                 tellBorrower(newDate);
             else if (loan.UserId != null)
-                _notifications.NotifyLoanDueDateChanged(loan.UserId, book,
+                _notifications.NotifyLoanDueDateChanged(loan.UserId, book, someoneElses ? null : book.OwnerId,
                     someoneElses ? "An admin" : book.Owner?.UserName ?? "The owner", newDate);
             if (someoneElses)
-                _notifications.NotifyOwnerOfAdminDueDateChange(book, borrower, newDate, reason!.Trim());
+                _notifications.NotifyOwnerOfAdminDueDateChange(book, loan.UserId, borrower, newDate, reason!.Trim());
 
             return await SaveAsync(book, "given a new due date");
         }

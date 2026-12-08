@@ -74,6 +74,7 @@ public class LendingJobTests : IDisposable
         told[0].Type.Should().Be(NotificationType.LoanRequested);
         told[0].BookId.Should().Be(_bookId);
         told[0].Message.Should().Contain(_friend.UserName).And.Contain("The owner's paperback");
+        told[0].RelatedUserId.Should().Be(_friend.Id); // #144: the name links to the one waiting
         (await RequestAsync(requestId)).LastReminderAt.Should().Be(_clock.UtcNow);
     }
 
@@ -285,6 +286,7 @@ public class LendingJobTests : IDisposable
         told[0].Type.Should().Be(NotificationType.LoanOverdue);
         told[0].BookId.Should().Be(_bookId);
         told[0].Message.Should().Contain("The owner's paperback").And.Contain(_friend.UserName);
+        told[0].RelatedUserId.Should().Be(_friend.Id);
         (await LoanByIdAsync(loanId)).OverdueNoticeSentAt.Should().NotBeNull();
     }
 
@@ -303,6 +305,7 @@ public class LendingJobTests : IDisposable
         told.UserId.Should().Be(_owner.Id);
         told.Type.Should().Be(NotificationType.LoanOverdue);
         told.Message.Should().Contain("Ruth");
+        told.RelatedUserId.Should().BeNull(); // #144: a name, not a member, so no page
     }
 
     [Fact]

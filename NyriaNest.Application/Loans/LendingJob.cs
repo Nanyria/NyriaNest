@@ -67,7 +67,7 @@ namespace NyriaNest.Application.Loans
                 }
                 else if (IsDue(request.AvailableAt, request.LastReminderAt, now, every))
                 {
-                    _notifications.NotifyRequestReminder(request.Book, request.Borrower.UserName ?? "");
+                    _notifications.NotifyRequestReminder(request.Book, request.BorrowerId, request.Borrower.UserName ?? "");
                     request.LastReminderAt = now;
                     requestReminders++;
                 }
@@ -85,7 +85,7 @@ namespace NyriaNest.Application.Loans
             {
                 if (!IsDue(loan.ReportedReturnedDate!.Value, loan.ReturnReminderSentAt, now, every))
                     continue;
-                _notifications.NotifyReturnReminder(loan.Book, loan.User?.UserName ?? "");
+                _notifications.NotifyReturnReminder(loan.Book, loan.UserId, loan.User?.UserName ?? "");
                 loan.ReturnReminderSentAt = now;
                 returnReminders++;
             }
@@ -109,7 +109,7 @@ namespace NyriaNest.Application.Loans
                 {
                     if (loan.OverdueNoticeSentAt != null)
                         continue;
-                    _notifications.NotifyLoanOverdue(loan.Book, loan.BorrowerName ?? loan.User?.UserName ?? "", due);
+                    _notifications.NotifyLoanOverdue(loan.Book, loan.UserId, loan.BorrowerName ?? loan.User?.UserName ?? "", due);
                     loan.OverdueNoticeSentAt = now;
                     overdue++;
                 }
