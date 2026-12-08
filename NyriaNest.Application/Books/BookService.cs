@@ -557,6 +557,8 @@ namespace NyriaNest.Application.Books
             // Removed is the admin's, and the owner can't change it
             if (book.AdminStatus != null)
                 return Failure<bool>(HttpStatusCode.BadRequest, "An admin has removed this book.");
+            if (!Lending.IsLendable(book.BookType))
+                return Failure<bool>(HttpStatusCode.BadRequest, Lending.CantBeLostMessage);
             // The friend didn't lose a book that had come back
             if (lostByFriend && returnedFirst)
                 return Failure<bool>(HttpStatusCode.BadRequest, "A book that was returned first wasn't lost by the friend.");

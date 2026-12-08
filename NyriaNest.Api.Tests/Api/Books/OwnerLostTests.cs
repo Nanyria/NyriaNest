@@ -74,6 +74,20 @@ public class OwnerLostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         book.AdminStatus.Should().Be(BookStatusEnum.Removed);
     }
 
+    [Fact]
+    public async Task MarkLost_MyEbook_Returns400_AndChangesNothing()
+    {
+        // #87: a file isn't lent, so it can't go missing; the owner deletes the book instead
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook);
+
+        var response = await client.PostAsync($"api/my/books/{bookId}/lost", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("E-books can't be lost");
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
+    }
+
     // ---- A lent book ----
 
     // A lent book can get lost too, and that doesn't make it returned: the loan ends, whoever has it.
