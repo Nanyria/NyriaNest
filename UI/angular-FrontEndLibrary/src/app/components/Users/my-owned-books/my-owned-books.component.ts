@@ -7,6 +7,7 @@ import { BehaviorSubject, forkJoin, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { BorrowRequest, EbookStorageDto, MyBook, StatusHistoryItem } from '../../../Models/interfaces';
 import { formatFileSize, formatStorage } from '../../../Helpers/book-form';
+import { openReader } from '../../../Helpers/reader';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
 import { ToastService } from '../../../Services/toast.service';
@@ -372,6 +373,11 @@ export class MyOwnedBooksComponent {
   fileDetail(b: MyBook): string {
     if (!b.hasEpub || !b.epubFileName) return 'No file yet';
     return b.epubFileSize != null ? `${b.epubFileName} · ${formatFileSize(b.epubFileSize)}` : b.epubFileName;
+  }
+
+  /** Opens my own e-book in the in-app reader (#27) */
+  read(b: MyBook) {
+    openReader(this.router, b);
   }
 
   isWithdrawn(b: MyBook) {

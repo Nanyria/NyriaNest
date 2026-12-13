@@ -1,10 +1,11 @@
 //app.component.ts
 
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './Services/auth.service';
+import { ReadingModeService } from './Services/reading-mode.service';
 import { TopbarComponent } from './components/layout/topbar/topbar.component';
 import { BottomNavComponent } from './components/layout/bottom-nav/bottom-nav.component';
 import { ToastComponent } from './components/layout/toast/toast.component';
@@ -19,6 +20,9 @@ import { ConfirmDialogComponent } from './components/layout/confirm-dialog/confi
 })
 export class AppComponent {
   title = 'angular-FrontEndLibrary';
+
+  // The reader (#27) hides the topbar and bottom bar, unless its bar brings them back
+  readonly readingMode = inject(ReadingModeService);
 
   constructor(private authService: AuthService) {}
 

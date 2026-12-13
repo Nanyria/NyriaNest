@@ -39,25 +39,16 @@
   display: none;
 }
 
-/* Round gold arrows over the strip's ends. A container can push them outwards
-   with --strip-arrow-offset, e.g. to sit on a panel's border as in the mockup. */
+/* Round gold arrows over the strip's ends (their look is .nn-btn-knob, theme.css).
+   A container can push them outwards with --strip-arrow-offset, e.g. to sit on a
+   panel's border as in the mockup. */
 .strip__arrow {
   position: absolute;
   top: 50%;
   z-index: 2;
   /* A container can match its items with --strip-arrow-size (e.g. the Filter card's chips) */
-  width: var(--strip-arrow-size, 42px);
-  height: var(--strip-arrow-size, 42px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--nn-gold);
-  border-radius: 50%;
-  background: var(--nn-knob);
-  box-shadow: var(--nn-shadow);
-  color: var(--nn-ink-strong);
+  --nn-knob-size: var(--strip-arrow-size, 42px);
   font-size: var(--strip-arrow-font, 1.1rem);
-  cursor: pointer;
   transition: opacity 0.15s, transform 0.15s;
 }
 

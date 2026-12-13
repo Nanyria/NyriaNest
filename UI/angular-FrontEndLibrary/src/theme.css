@@ -556,6 +556,24 @@ dialog.nn-panel--framed {
   height: 40px;
 }
 
+/* A round gold button, like a knob: the scroll strips' arrows, the reader's menu
+   button (#27). Its size comes from --nn-knob-size; placing it is up to the page. */
+.nn-btn-knob {
+  width: var(--nn-knob-size, 42px);
+  height: var(--nn-knob-size, 42px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--nn-gold);
+  border-radius: 50%;
+  background: var(--nn-knob);
+  box-shadow: var(--nn-shadow);
+  color: var(--nn-ink-strong);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
 /* Segmented control, e.g. grid/list toggle */
 .nn-segmented {
   display: inline-flex;

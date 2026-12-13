@@ -283,7 +283,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     public async Task AFriendWhoSharesEbooks_AllTheirEbooksShow_ButNotTheirPhysicalBooks()
     {
         // #87: no per-book setting; sharing e-books with me shares every one of them.
-        // I can read them in the app but not download them (Ebooks:ReadersCanDownload is off here).
+        // I can read them in the app but not download them (only the owner downloads, ADR 0003).
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
         await factory.BefriendAsync(friend, me, requesterShares: false, requesterSharesEbooks: true);

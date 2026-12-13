@@ -1,0 +1,316 @@
+/* The reader fills the window under the topbar (and above the bottom bar on smaller
+   screens). The shell's main area adds padding below, so that is taken off too.
+   The book gets the whole height: back, the menu button and "chapter · %" sit in its
+   40px margins (set in the component), the page arrows at its sides, and the bar
+   opens over it. */
+:host {
+  display: block;
+}
+
+.reader {
+  height: calc(100dvh - var(--topbar-height) - var(--nn-space-6));
+  min-height: 320px;
+  padding-top: var(--nn-space-3);
+}
+
+.reader__body {
+  position: relative;
+  height: 100%;
+  display: flex;
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius-lg);
+  overflow: hidden;
+}
+
+.reader__page {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.reader__stage {
+  flex: 1;
+  min-width: 0;
+}
+
+.reader__stage--hidden {
+  visibility: hidden;
+}
+
+/* ---------- In the margins ---------- */
+
+/* The quiet buttons in the margins: back and the menu button (.reader__corner), and the
+   page arrows (.reader__turn). Only their size and place differ */
+.reader__corner,
+.reader__turn {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nn-ink-muted);
+  cursor: pointer;
+}
+
+.reader__corner:hover,
+.reader__corner:focus-visible,
+.reader__turn:hover,
+.reader__turn:focus-visible {
+  background: var(--nn-surface-hover);
+  color: var(--nn-ink-strong);
+}
+
+/* Back (top left) and the menu button (top right), in the top margin */
+.reader__corner {
+  top: 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nn-radius-sm);
+  font-size: 1.125rem;
+}
+
+.reader__corner--start {
+  left: 4px;
+}
+
+.reader__corner--end {
+  right: 4px;
+}
+
+/* Shows and hides NyriaNest's topbar: a round knob (.nn-btn-knob, theme.css) in the
+   middle of the top margin */
+.reader__app-menu {
+  --nn-knob-size: 30px;
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  font-size: 0.875rem;
+  transition: transform 0.15s;
+}
+
+.reader__app-menu:hover,
+.reader__app-menu:focus-visible {
+  transform: translateX(-50%) scale(1.06);
+}
+
+/* Previous / next, in the side margins the pages leave free */
+.reader__turn {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 96px;
+  border-radius: var(--nn-radius);
+  font-size: 1.5rem;
+}
+
+.reader__turn--prev {
+  left: var(--nn-space-1);
+}
+
+.reader__turn--next {
+  right: var(--nn-space-1);
+}
+
+/* "1 Joost · 42%", in the bottom margin */
+.reader__where {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  max-width: 60%;
+  margin: 0;
+  line-height: 40px;
+  font-size: 0.8125rem;
+  color: var(--nn-ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* ---------- The bar, over the book ---------- */
+
+.reader__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  padding: var(--nn-space-2) var(--nn-space-3);
+  background: var(--nn-surface);
+  border-bottom: 1px solid var(--nn-border);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.08);
+  animation: reader-bar-in 160ms ease-out;
+}
+
+@keyframes reader-bar-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader__bar {
+    animation: none;
+  }
+}
+
+.reader__heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0 var(--nn-space-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reader__title {
+  font-family: var(--nn-font-display);
+  font-size: 1.125rem;
+  color: var(--nn-ink-strong);
+}
+
+.reader__author {
+  font-size: 0.9375rem;
+  color: var(--nn-ink-muted);
+}
+
+.reader__aa {
+  font-family: var(--nn-font-display);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.reader__aa small {
+  font-size: 0.8em;
+}
+
+/* The size menu: a check by the size in use, the same room kept free by the others */
+.reader__check {
+  visibility: hidden;
+}
+
+.reader__check--on {
+  visibility: visible;
+}
+
+/* ---------- Contents ---------- */
+
+.reader__toc {
+  width: min(320px, 85%);
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: var(--nn-space-2) var(--nn-space-3) var(--nn-space-3);
+  border-right: 1px solid var(--nn-border);
+  background: var(--nn-surface-sunken);
+}
+
+.reader__toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--nn-space-2);
+}
+
+.reader__toc-title {
+  margin: 0;
+  font-family: var(--nn-font-display);
+  font-size: 1.125rem;
+  color: var(--nn-ink-strong);
+}
+
+.reader__toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reader__toc ul ul {
+  padding-left: var(--nn-space-3);
+}
+
+.reader__toc-link {
+  display: block;
+  width: 100%;
+  padding: 6px var(--nn-space-2);
+  border: 0;
+  border-radius: var(--nn-radius-sm);
+  background: none;
+  color: var(--nn-ink);
+  text-align: left;
+}
+
+.reader__toc-link:hover {
+  background: var(--nn-surface-hover);
+}
+
+/* ---------- Messages ---------- */
+
+.reader__message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nn-space-2);
+  margin: 0;
+  padding: var(--nn-space-4);
+  text-align: center;
+  color: var(--nn-ink-muted);
+}
+
+/* ---------- Touch devices ---------- */
+
+/* Phones and tablets, in either orientation: pages turn by swiping (and arrow keys with a
+   keyboard), so no arrows on the page. A mouse keeps them, also on touchscreen laptops. */
+@media (hover: none) and (pointer: coarse) {
+  .reader__turn {
+    display: none;
+  }
+}
+
+/* ---------- Smaller screens ---------- */
+
+/* The bottom bar is there, and the shell's padding below is different */
+@media (max-width: 991px) {
+  .reader {
+    height: calc(100dvh - var(--topbar-height) - var(--bottom-nav-total) - var(--nn-space-4));
+  }
+}
+
+/* Phones: the bar shows only the title, no page arrows (they would lie over the
+   text; pages turn by swiping), and the contents cover the book */
+@media (max-width: 640px) {
+  .reader {
+    padding-top: var(--nn-space-2);
+  }
+
+  .reader__author {
+    display: none;
+  }
+
+  .reader__turn {
+    display: none;
+  }
+
+  .reader__where {
+    max-width: 80%;
+  }
+
+  .reader__toc {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 4;
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.25);
+  }
+}

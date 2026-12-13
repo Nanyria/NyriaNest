@@ -260,6 +260,12 @@
                     >
                       <!-- A book an admin took down: only its history and deleting it -->
                       @if (!isWithdrawn(b)) {
+                        <!-- My own e-book, read in the app (#27) -->
+                        @if (isEbook(b) && b.hasEpub) {
+                          <button type="button" (click)="read(b)">
+                            <i class="bi bi-book" aria-hidden="true"></i> Read
+                          </button>
+                        }
                         <a [routerLink]="['/my/owned-books', b.bookId, 'edit']">
                           <i class="bi bi-pencil" aria-hidden="true"></i> Edit
                         </a>

@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- #27: only the app's own script files run. EPUB files can contain scripts, and the reader's
+       iframes (foliate-js) can't block them, so this has to. A meta tag, as GitHub Pages can't set
+       headers. Keep inline scripts out of the build (angular.json: inlineCritical is off). -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
   <title>NyriaNest</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

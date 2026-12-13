@@ -42,5 +42,5 @@ Option 4.
 - Turning a setting off, or removing a friend (which turns both directions' settings off), frees a place straight away.
 - The Friends page shows how much of each limit is used ("7 of 10"), so the user knows before reaching it (#84).
 - If the limits are lowered in configuration, users who are already above the new limit keep what they have; they just can't turn on more until they are under it again. Nothing is turned off behind their back.
-- The limit of 10 assumes friends can only read shared e-books in the app. Download stays with the owner (`CanDownload`, #87); `Ebooks:ReadersCanDownload` lets readers download in development only, until the in-app reader (#27) is done. If friends could ever download, this limit would need to be looked at again.
+- The limit of 10 assumes friends can only read shared e-books in the app. Download stays with the owner (`CanDownload`, #87); everyone else reads in the app (#27). If friends could ever download, this limit would need to be looked at again.
 - The limits don't replace ADR 0003: which e-books may be shared at all is decided there. This ADR only limits how far a user's own e-books can be shared.
