@@ -19,8 +19,8 @@ namespace NyriaNest.Api.Tests.Api.Reviews;
 /// </summary>
 public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private const string MyReviewsUrl = "api/UserActions/reviews";
     private const string LibraryUrl = "api/Library";
+    private static string UserReviewsUrl(string userName) => $"api/users/{userName}/reviews";
     private static string BookReviewsUrl(int bookId) => $"api/books/{bookId}/reviews";
     private static string ReviewUrl(int reviewId) => $"api/reviews/{reviewId}";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -146,37 +146,140 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
         listed.Select(r => r.GetProperty("userId").GetString()).Should().AllBe(me.Id);
     }
 
-    // ---- my reviews ----
+    // ---- a user's reviews (#188): their user page, and my own list ----
 
     [Fact]
-    public async Task MyReviews_ListsOnlyMine()
+    public async Task UserReviews_ListOnlyThatUsersReviews_NewestFirst_WithTheirStarsAndWords()
     {
         var (client, _) = await factory.LoginAsAsync();
-        var (otherClient, _) = await factory.LoginAsAsync();
-        var mine = await factory.AddBookAsync(title: UniqueTitle());
-        var theirs = await factory.AddBookAsync(title: UniqueTitle());
-        await client.PostAsJsonAsync(BookReviewsUrl(mine), new { reviewHeader = "Mine", reviewText = "x", rating = 6 }, Ct);
-        await otherClient.PostAsJsonAsync(BookReviewsUrl(theirs), new { reviewHeader = "Theirs", reviewText = "x", rating = 6 }, Ct);
+        var reviewer = await factory.CreateUserAsync();
+        var someoneElse = await factory.CreateUserAsync();
+        var older = await factory.AddReviewAsync(reviewer.Id, rating: 4, createdAt: DateTime.UtcNow.AddDays(-3), header: "Older", text: "Meh");
+        var newer = await factory.AddReviewAsync(reviewer.Id, rating: 9, createdAt: DateTime.UtcNow.AddDays(-1), header: "Newer", text: "Wow");
+        await factory.AddReviewAsync(someoneElse.Id, rating: 6);
 
-        var response = await client.GetAsync(MyReviewsUrl, Ct);
+        var response = await client.GetAsync(UserReviewsUrl(reviewer.UserName!), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var reviews = (await ResultOf(response)).EnumerateArray().ToList();
-        reviews.Select(r => r.GetProperty("bookId").GetInt32()).Should().Equal(mine);
-        reviews[0].GetProperty("rating").GetInt32().Should().Be(6);
+        reviews.Select(r => r.GetProperty("id").GetInt32()).Should().Equal(newer, older);
+        reviews.Select(r => r.GetProperty("rating").GetInt32()).Should().Equal(9, 4);
+        reviews.Select(r => r.GetProperty("reviewHeader").GetString()).Should().Equal("Newer", "Older");
+        reviews.Select(r => r.GetProperty("reviewText").GetString()).Should().Equal("Wow", "Meh");
+        reviews[0].GetProperty("createdAt").GetDateTime().Should().BeCloseTo(DateTime.UtcNow.AddDays(-1), TimeSpan.FromMinutes(1));
     }
 
-    // Like the reading list, no reviews is a 404 today, not an empty 200. Pinned so the
-    // move doesn't change it by accident.
+    // My own list is the same call with my user name
     [Fact]
-    public async Task MyReviews_WhenNone_Returns404()
+    public async Task UserReviews_WithMyOwnUserName_AreMyReviews()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var reviewId = await factory.AddReviewAsync(me.Id, rating: 7);
+
+        var response = await client.GetAsync(UserReviewsUrl(me.UserName!), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ResultOf(response)).EnumerateArray().Select(r => r.GetProperty("id").GetInt32()).Should().Equal(reviewId);
+    }
+
+    // Changed in #188: the old api/UserActions/reviews answered 404 when there were none
+    [Fact]
+    public async Task UserReviews_WhenNone_AreAnEmptyList()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+
+        var response = await client.GetAsync(UserReviewsUrl(me.UserName!), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ResultOf(response)).EnumerateArray().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UserReviews_OfAUserWhoDoesntExist_Returns404()
     {
         var (client, _) = await factory.LoginAsAsync();
 
-        var response = await client.GetAsync(MyReviewsUrl, Ct);
+        var response = await client.GetAsync(UserReviewsUrl($"nobody-{Guid.NewGuid():N}"), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("No reviews found for this user.");
+    }
+
+    // The user page's "Recent reviews" box shows only the latest few
+    [Fact]
+    public async Task UserReviews_WithTake_AreOnlyTheNewest()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        await factory.AddReviewAsync(reviewer.Id, rating: 2, createdAt: DateTime.UtcNow.AddDays(-3));
+        var second = await factory.AddReviewAsync(reviewer.Id, rating: 4, createdAt: DateTime.UtcNow.AddDays(-2));
+        var newest = await factory.AddReviewAsync(reviewer.Id, rating: 6, createdAt: DateTime.UtcNow.AddDays(-1));
+
+        var response = await client.GetAsync($"{UserReviewsUrl(reviewer.UserName!)}?take=2", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ResultOf(response)).EnumerateArray().Select(r => r.GetProperty("id").GetInt32()).Should().Equal(newest, second);
+    }
+
+    // Rereads are rows of their own; the shared work id lets the list mark the later ones
+    [Fact]
+    public async Task UserReviews_HaveTheWorksTitleAndAuthor_AndItsId()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var title = UniqueTitle();
+        var bookId = await factory.AddBookAsync(title: title);
+        await factory.AddReviewAsync(reviewer.Id, rating: 4, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-2));
+        await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-1));
+
+        var reviews = (await ResultOf(await client.GetAsync(UserReviewsUrl(reviewer.UserName!), Ct))).EnumerateArray().ToList();
+
+        var workId = await factory.WorkOfAsync(bookId);
+        reviews.Should().HaveCount(2).And.AllSatisfy(r =>
+        {
+            r.GetProperty("workId").GetInt32().Should().Be(workId);
+            r.GetProperty("title").GetString().Should().Be(title);
+            r.GetProperty("author").GetString().Should().Be("Test Author");
+            r.GetProperty("bookId").GetInt32().Should().Be(bookId);
+        });
+    }
+
+    // The review stays with its work when the copy goes: it's still listed, by the work's
+    // title, but there's no book to open
+    [Fact]
+    public async Task UserReviews_OfADeletedCopy_KeepTheWorksTitle_WithoutABook()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var (client, me) = await factory.LoginAsAsync();
+        var title = UniqueTitle();
+        var bookId = await factory.AddBookAsync(title: title);
+        var reviewId = await factory.AddReviewAsync(me.Id, rating: 8, bookId: bookId);
+        (await admin.DeleteAsync($"api/Book/{bookId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var review = (await ResultOf(await client.GetAsync(UserReviewsUrl(me.UserName!), Ct))).EnumerateArray().Single();
+
+        review.GetProperty("id").GetInt32().Should().Be(reviewId);
+        review.GetProperty("title").GetString().Should().Be(title);
+        review.GetProperty("author").GetString().Should().Be("Test Author");
+        review.GetProperty("bookId").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    // Everyone may see the review (it's about the work), but a copy the viewer can't see
+    // isn't given away: no book id, so no popup
+    [Fact]
+    public async Task UserReviews_OfAPrivateCopy_ShowItsTitle_ButOnlyTheViewersWhoCanSeeItGetTheBook()
+    {
+        var (stranger, _) = await factory.LoginAsAsync();
+        var (reviewerClient, reviewer) = await factory.LoginAsAsync();
+        var title = UniqueTitle();
+        var ownCopy = await factory.AddBookAsync(reviewer.Id, title: title);
+        await factory.AddReviewAsync(reviewer.Id, rating: 6, bookId: ownCopy);
+
+        var forStranger = (await ResultOf(await stranger.GetAsync(UserReviewsUrl(reviewer.UserName!), Ct))).EnumerateArray().Single();
+        var forReviewer = (await ResultOf(await reviewerClient.GetAsync(UserReviewsUrl(reviewer.UserName!), Ct))).EnumerateArray().Single();
+
+        forStranger.GetProperty("title").GetString().Should().Be(title);
+        forStranger.GetProperty("bookId").ValueKind.Should().Be(JsonValueKind.Null);
+        forReviewer.GetProperty("bookId").GetInt32().Should().Be(ownCopy);
     }
 
     // ---- a book's reviews ----

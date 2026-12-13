@@ -343,8 +343,8 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetUserReviews_OfAUserWithoutReviews_IsAnEmptyList()
     {
-        // Unlike the user's own api/UserActions/reviews (404 when empty): on the details page
-        // "no reviews" is an answer, and 404 means the user doesn't exist
+        // On the details page "no reviews" is an answer (as on the user page since #188),
+        // and 404 means the user doesn't exist
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var target = await factory.CreateUserAsync();
 

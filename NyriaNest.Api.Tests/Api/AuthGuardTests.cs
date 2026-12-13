@@ -30,7 +30,7 @@ public class AuthGuardTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "GET", "api/UserActions/favorites" },
         { "PUT", "api/UserActions/favorite/1001" },
         { "DELETE", "api/UserActions/unfavorite/1001" },
-        { "GET", "api/UserActions/reviews" },
+        { "GET", "api/users/someone/reviews" },
         { "POST", "api/books/1001/reviews" },
         { "PUT", "api/reviews/1001" },
         { "DELETE", "api/reviews/1001" },

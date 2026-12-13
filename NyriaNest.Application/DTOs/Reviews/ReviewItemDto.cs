@@ -16,6 +16,29 @@ namespace NyriaNest.Application.DTOs.Reviews
         public int? Rating { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
+
+    /// <summary>
+    /// One review in a user's list (#188): GET api/users/{userName}/reviews, their user page and
+    /// my own list. The title and author are the work's, so a review whose copy is gone still has
+    /// them. BookId (and the cover) only when the one asking can see the copy: otherwise there's
+    /// no book to open, and a private copy isn't given away.
+    /// </summary>
+    public class UserReviewDto
+    {
+        public int Id { get; set; }
+        // Rereads share it: the list marks the later reviews of a work
+        public int WorkId { get; set; }
+        public string Title { get; set; } = null!;
+        public string Author { get; set; } = null!;
+        public int? BookId { get; set; }
+        public string? CoverImagePath { get; set; }
+        public string? ReviewHeader { get; set; }
+        public string? ReviewText { get; set; }
+        // Half stars, 1-10; null only on old reviews without stars
+        public int? Rating { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
     /// <summary>
     /// Writing or changing a review (#187): POST api/books/{bookId}/reviews, PUT api/reviews/{id}.
     /// The author is the logged-in user and the date is the server's, so neither is in here.

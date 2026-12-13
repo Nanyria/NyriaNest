@@ -5,6 +5,7 @@ using NyriaNest.Application.DTOs.Reviews;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Entities;
+using NyriaNest.Domain.Rules;
 using System.Net;
 
 namespace NyriaNest.Application.Reviews
@@ -12,7 +13,9 @@ namespace NyriaNest.Application.Reviews
     public interface IReviewService
     {
         Task<APIResponse<List<BookReviewDto>>> GetBookReviewsAsync(int bookId, string? userId);
-        Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId);
+        // #188: a user's reviews for their user page (and mine), newest first; take = only the
+        // latest few. viewerId = who is asking: a copy they can't see has no book id.
+        Task<APIResponse<List<UserReviewDto>>> GetUserReviewsAsync(string userName, string viewerId, int? take);
         // #50: any user's reviews for admins, newest first; none is an empty list
         Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId);
         // userId = who is asking, from the token. Reviews are of the book's work (#187).
@@ -79,15 +82,65 @@ namespace NyriaNest.Application.Reviews
             return response;
         }
 
-        public Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId) =>
-            GetUserReviewsAsync(userId, forAdmin: false);
+        // Everyone's reviews are visible (#187), so any logged-in reader may list them. 404 only
+        // when there's no such user (or the account is deleted); no reviews is an empty list.
+        public async Task<APIResponse<List<UserReviewDto>>> GetUserReviewsAsync(string userName, string viewerId, int? take)
+        {
+            var response = new APIResponse<List<UserReviewDto>>
+            {
+                IsSuccess = false,
+                StatusCode = HttpStatusCode.BadRequest
+            };
+            var normalized = (userName ?? "").Trim().ToUpperInvariant();
+            var userId = await _userRepo.FindByCondition<User>(u => u.NormalizedUserName == normalized && u.DeletedAt == null)
+                .Select(u => u.Id)
+                .FirstOrDefaultAsync();
+            if (userId == null)
+            {
+                response.ErrorMessages.Add("User not found.");
+                response.StatusCode = HttpStatusCode.NotFound;
+                return response;
+            }
 
-        public Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId) =>
-            GetUserReviewsAsync(userId, forAdmin: true);
+            // The copies the viewer can see, by the Library's own rule (#83)
+            var visibleBooks = _dbContext.Books.Where(BookVisibility.VisibleTo(viewerId, _dbContext.Friendships));
+            var query = _dbContext.ReviewItems
+                .Where(r => r.UserId == userId)
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .Select(r => new
+                {
+                    Review = r,
+                    r.Work.Title,
+                    r.Work.Author,
+                    Book = visibleBooks.Where(b => b.BookId == r.BookId)
+                        .Select(b => new { b.BookId, b.CoverImagePath })
+                        .FirstOrDefault(),
+                });
+            if (take is > 0)
+                query = query.Take(take.Value);
+            var rows = await query.ToListAsync();
 
-        // forAdmin (#50, the user details page): newest first, and no reviews is an empty list,
-        // so 404 only means the user doesn't exist. The user's own list keeps its old answers.
-        private async Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId, bool forAdmin)
+            response.Result = rows.Select(row => new UserReviewDto
+            {
+                Id = row.Review.Id,
+                WorkId = row.Review.WorkId,
+                Title = row.Title,
+                Author = row.Author,
+                BookId = row.Book?.BookId,
+                CoverImagePath = row.Book?.CoverImagePath,
+                ReviewHeader = row.Review.ReviewHeader,
+                ReviewText = row.Review.ReviewText,
+                Rating = row.Review.Rating,
+                CreatedAt = row.Review.CreatedAt,
+            }).ToList();
+            response.IsSuccess = true;
+            response.StatusCode = HttpStatusCode.OK;
+            return response;
+        }
+
+        // #50, the user details page: newest first, and no reviews is an empty list,
+        // so 404 only means the user doesn't exist
+        public async Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId)
         {
             var response = new APIResponse<List<ReviewItemDto>>
             {
@@ -103,18 +156,11 @@ namespace NyriaNest.Application.Reviews
             }
             // Read straight from the reviews: the user as loaded above doesn't include them,
             // so this list always looked empty (#117)
-            var query = _dbContext.ReviewItems
+            var reviews = await _dbContext.ReviewItems
                 .Include(r => r.Book)
-                .Where(r => r.UserId == userId);
-            if (forAdmin)
-                query = query.OrderByDescending(r => r.CreatedAt);
-            var reviews = await query.ToListAsync();
-            if (!reviews.Any() && !forAdmin)
-            {
-                response.ErrorMessages.Add("No reviews found for this user.");
-                response.StatusCode = HttpStatusCode.NotFound;
-                return response;
-            }
+                .Where(r => r.UserId == userId)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
 
             var reviewDtos = _mapper.Map<List<ReviewItemDto>>(reviews);
             response.IsSuccess = true;
