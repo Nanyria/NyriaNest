@@ -125,6 +125,12 @@
   font-size: 0.95rem;
 }
 
+/* My reading state (#137): a small segmented control under the status line */
+.book-dialog__reading > button {
+  padding: 4px 12px;
+  font-size: 0.95rem;
+}
+
 .book-dialog__description {
   margin: 0;
   white-space: pre-line;

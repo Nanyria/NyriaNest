@@ -6,17 +6,19 @@ import {
   FORMAT_FILTERS,
   LIBRARY_FILTERS,
   LibraryFilter,
+  LibraryReadingFilter,
   LibraryUrl,
   RATING_FILTERS,
   STATUS_FILTERS,
   StatusFilter,
 } from '../../../../Helpers/library';
+import { READING_FILTERS, readingFilterLabel } from '../../../../Helpers/reading-state';
 import { FilterCardComponent } from '../../../layout/filter-card/filter-card.component';
 import { FilterSectionComponent } from '../../../layout/filter-card/filter-section.component';
 import { ScrollStripComponent } from '../../../layout/scroll-strip/scroll-strip.component';
 
 /** The filters the panel sets; search, "See all" and the sort stay on the page */
-export type LibraryPanelFilters = Pick<LibraryUrl, 'genre' | 'status' | 'library' | 'owner' | 'format' | 'minimumRating'>;
+export type LibraryPanelFilters = Pick<LibraryUrl, 'genre' | 'status' | 'library' | 'owner' | 'format' | 'minimumRating' | 'reading'>;
 
 /** The Library's "Filter" card (#162): edits a draft of the page's filters that only takes
  *  effect on "Apply filters". The shell's app-library-filters (#45) creates it on open and
@@ -44,6 +46,7 @@ export class LibraryFilterPanelComponent implements OnInit, AfterViewInit {
   readonly statusFilters = STATUS_FILTERS;
   readonly formatFilters = FORMAT_FILTERS;
   readonly ratingFilters = RATING_FILTERS;
+  readonly readingFilters = READING_FILTERS.map((value) => ({ value, label: readingFilterLabel(value) }));
   readonly genres = realGenres.map((g) => ({ value: g, label: GenreDisplayNames[g] }));
   readonly allGenres = GenreEnums.All;
 
@@ -55,22 +58,24 @@ export class LibraryFilterPanelComponent implements OnInit, AfterViewInit {
     library: 'all' as LibraryFilter,
     format: 'all' as BookFormatFilter,
     minimumRating: 0,
+    reading: 'all' as LibraryReadingFilter,
     owner: '', // one friend, under "Friends' books"
   };
   // Which fold-out sections start open: decided when the panel opens (Genre, and any
   // with a choice set), then left to the reader, so a click never folds one away
-  openSections = { genre: true, format: false, rating: false, library: false, status: false };
+  openSections = { genre: true, format: false, rating: false, library: false, status: false, reading: false };
 
   ngOnInit() {
     // Only the panel's own filters: the page may be handed more (search, sort)
-    const { genre, status, library, owner, format, minimumRating } = this.filters();
-    this.draft = { genre, status, library, owner, format, minimumRating };
+    const { genre, status, library, owner, format, minimumRating, reading } = this.filters();
+    this.draft = { genre, status, library, owner, format, minimumRating, reading };
     this.openSections = {
       genre: true,
       format: this.draft.format !== 'all',
       rating: this.draft.minimumRating !== 0,
       library: this.draft.library !== 'all',
       status: this.draft.status !== 'all',
+      reading: this.draft.reading !== 'all',
     };
   }
 
@@ -101,6 +106,10 @@ export class LibraryFilterPanelComponent implements OnInit, AfterViewInit {
       : this.statusFilters.find((f) => f.value === this.draft.status)!.label;
   }
 
+  get readingSummary(): string {
+    return this.draft.reading === 'all' ? 'Any' : readingFilterLabel(this.draft.reading);
+  }
+
   ratingLabel(rating: number): string {
     return rating === 0 ? 'Any rating' : rating === 5 ? '5 stars' : `${rating}+ stars`;
   }
@@ -122,6 +131,7 @@ export class LibraryFilterPanelComponent implements OnInit, AfterViewInit {
       library: 'all',
       format: 'all',
       minimumRating: 0,
+      reading: 'all',
       owner: '',
     };
   }

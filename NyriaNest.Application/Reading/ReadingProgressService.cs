@@ -24,7 +24,8 @@ namespace NyriaNest.Application.Reading
     ///   is Not started, and setting Not started is how the state is cleared.
     /// - where they stopped in an e-book, for one they may read (EbookAccess.CanRead, asked through
     ///   the EPUB service so the answers match the read endpoint). Physical books have no place.
-    /// The state and the place share the row but never overwrite each other.
+    /// The state and the place share the row. Saving a place makes Not started Reading (opening the
+    /// book saves one); otherwise neither overwrites the other, and reaching the end never sets Read.
     /// </summary>
     public class ReadingProgressService : IReadingProgressService
     {
@@ -90,6 +91,10 @@ namespace NyriaNest.Application.Reading
             var row = await RowForAsync(bookId, userId, ct);
             row.Cfi = place.Cfi;
             row.Fraction = place.Fraction;
+            // The reader saves the place when the book opens: a book I open is one I'm reading.
+            // Read stays Read: only the person reading marks a book Read.
+            if (row.State == ReadingState.NotStarted)
+                row.State = ReadingState.Reading;
             row.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
             return Result(HttpStatusCode.NoContent);

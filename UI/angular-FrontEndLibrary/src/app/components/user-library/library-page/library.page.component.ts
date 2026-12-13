@@ -35,6 +35,7 @@ import {
   readLibraryUrl,
   shownLibraryBooks,
 } from '../../../Helpers/library';
+import { readingFilterLabel } from '../../../Helpers/reading-state';
 import {
   GENRE_CARD_STYLES,
   GenreCardStyle,
@@ -180,6 +181,12 @@ export class LibraryComponent implements AfterViewInit {
       chips.push({
         label: this.statusFilters.find((f) => f.value === q.status)!.label,
         clear: () => this.setQuery({ status: 'all' }),
+      });
+    }
+    if (q.reading !== 'all') {
+      chips.push({
+        label: readingFilterLabel(q.reading),
+        clear: () => this.setQuery({ reading: 'all' }),
       });
     }
     return chips;

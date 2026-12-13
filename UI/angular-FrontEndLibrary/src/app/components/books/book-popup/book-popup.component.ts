@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { BookReview, ILoggedInUser, LibraryBook, MyBook } from '../../../Models/interfaces';
-import { BookStatusEnum, BookTypeEnums, isAvailable } from '../../../Helpers/Enums/enum';
+import { BookStatusEnum, BookTypeEnums, ReadingStateEnum, isAvailable } from '../../../Helpers/Enums/enum';
+import { readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { formatDay } from '../../../Helpers/loan-dates';
 import { openReader } from '../../../Helpers/reader';
 import { LibraryService } from '../../../Services/library.services';
@@ -24,8 +25,9 @@ import {
 // Library and the Reading list (#85 10g; moved out of the Library page unchanged).
 // The page says which book is open and who's logged in; this works out the actions
 // and the status line by format and owner, loads the reviews, and does the actions.
-// After a request or a withdraw it says "changed": the page reloads its books (the
-// server works out myRequestId and isReservedByMe) and hands back the fresh copy.
+// After a request, a withdraw or a new reading state (#137) it says "changed": the page
+// reloads its books (the server works out myRequestId, isReservedByMe and readingState)
+// and hands back the fresh copy.
 @Component({
   selector: 'app-book-popup',
   standalone: true,
@@ -35,6 +37,8 @@ import {
       [actions]="actions()"
       [status]="status()"
       [reviews]="reviews()"
+      [readingState]="readingState()"
+      (readingStateChange)="setReadingState($event)"
       (closed)="closed.emit()"
     />
   `,
@@ -74,6 +78,7 @@ export class BookPopupComponent {
       this.loadedFor = id;
       this.reviews.set(null);
       this.ownBookLoan.set(null);
+      this.savedState.set(null);
       if (book) untracked(() => this.loadDetails(book));
     });
   }
@@ -189,6 +194,31 @@ export class BookPopupComponent {
     if (book.ownerName) return friendsBookStatus(book, book.ownerName, lent, overdue);
     return lent ? { text: 'Checked out', tone: 'out' } : { text: 'Available', tone: 'ok' };
   });
+
+  // ---------- My reading state (#137) ----------
+  // What I just saved shows at once; the fresh copy from "changed" then carries it too
+  private readonly savedState = signal<{ bookId: string; state: ReadingStateEnum } | null>(null);
+
+  /** null hides the control: visitors have no state */
+  readonly readingState = computed((): ReadingStateEnum | null => {
+    const book = this.book();
+    if (!book || !this.user()) return null;
+    const saved = this.savedState();
+    return saved?.bookId === book.bookId ? saved.state : book.readingState;
+  });
+
+  setReadingState(state: ReadingStateEnum) {
+    const book = this.book();
+    if (!book || state === this.readingState()) return;
+    this.books.setReadingState(book.bookId, state).subscribe({
+      next: () => {
+        this.savedState.set({ bookId: book.bookId, state });
+        this.toast.success(readingStateSavedMessage(book.title, state), 'book');
+        this.changed.emit();
+      },
+      error: () => this.toast.error(`Couldn't save your reading state for "${book.title}".`),
+    });
+  }
 
   // ---------- Doing them ----------
 

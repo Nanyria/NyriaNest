@@ -2,17 +2,19 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   AdminBook,
   ApiResponse,
   EditBookDto,
   CatalogueQuery,
   PagedResult,
+  ReadingPlace,
   SlimBookDto,
   StatusHistoryItem,
 } from '../Models/interfaces';
-import { BookStatusEnum } from '../Helpers/Enums/enum';
+import { BookStatusEnum, ReadingStateEnum } from '../Helpers/Enums/enum';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root',
@@ -20,7 +22,7 @@ import { BookStatusEnum } from '../Helpers/Enums/enum';
 export class BookService {
   private apiUrl = '/api/Book'; // Use relative URL
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private auth: AuthService) {}
 
   getBookById(bookID: string): Observable<{ isSuccess: boolean; result: EditBookDto }> {
     return this.http.get<{ isSuccess: boolean; result: EditBookDto }>(`${this.apiUrl}/${bookID}`);
@@ -69,6 +71,36 @@ export class BookService {
   // The EPUB for the in-app reader (#27): anyone who can read it, not only those who may download
   readEpub(bookID: string): Observable<ArrayBuffer> {
     return this.http.get(`${this.apiUrl}/${bookID}/epub/read`, { responseType: 'arraybuffer' });
+  }
+
+  // My own reading state for a book (#137). NotStarted is the clear: there's no DELETE. 204 on success.
+  setReadingState(bookId: number | string, state: ReadingStateEnum): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/${bookId}/reading-state`, { state });
+  }
+
+  // My place in an e-book (#179); null when none is saved (204, no body)
+  getReadingPlace(bookId: number | string): Observable<ReadingPlace | null> {
+    return this.http
+      .get<ApiResponse<ReadingPlace> | null>(`${this.apiUrl}/${bookId}/progress`)
+      .pipe(map((response) => response?.result ?? null));
+  }
+
+  // Saving a place also makes a Not started book Reading. 204 on success.
+  saveReadingPlace(bookId: number | string, place: ReadingPlace): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/${bookId}/progress`, place);
+  }
+
+  // The same, when the tab closes: a keepalive fetch outlives the page, and unlike sendBeacon
+  // it can send the login token. It goes around HttpClient, so the token is added here.
+  saveReadingPlaceOnExit(bookId: number | string, place: ReadingPlace): void {
+    const token = this.auth.getToken();
+    if (!token) return;
+    void fetch(`${this.apiUrl}/${bookId}/progress`, {
+      method: 'PUT',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(place),
+    }).catch(() => {});
   }
 
   deleteEpub(bookID: string): Observable<ApiResponse<boolean>> {

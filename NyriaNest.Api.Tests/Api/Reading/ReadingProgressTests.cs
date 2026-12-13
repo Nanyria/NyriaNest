@@ -111,7 +111,22 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
         (await StatesOf(me.Id, bookId)).Should().BeEmpty();
     }
 
-    // ---- The state and the place share the row, but don't touch each other ----
+    // ---- The state and the place share the row. Saving a place on a book that's Not started makes it
+    //      Reading (the reader saves the place as soon as the book opens); it never changes Read. ----
+
+    [Fact]
+    public async Task SavingMyPlace_OnABookThatsNotStarted_MakesItReading()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await AddEbookWithFileAsync();
+
+        await SavePlaceAsync(client, bookId, "epubcfi(/6/4!/4/2/1:0)", 0);
+        (await StatesOf(me.Id, bookId)).Should().Equal([ReadingState.Reading], "no row is Not started");
+
+        await SetStateAsync(client, bookId, ReadingState.NotStarted);
+        await SavePlaceAsync(client, bookId, "epubcfi(/6/8!/4/2/1:0)", 0.1);
+        (await StatesOf(me.Id, bookId)).Should().Equal([ReadingState.Reading], "set back to Not started, then opened again");
+    }
 
     [Fact]
     public async Task SavingMyPlace_KeepsMyState_AndSettingMyState_KeepsMyPlace()
