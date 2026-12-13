@@ -14,6 +14,7 @@ import { FriendsStore, onAvatarError } from '../friends.store';
 import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
 import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
 import { FriendSharingComponent } from '../../friend-sharing/friend-sharing.component';
+import { barPercent } from '../../../../Helpers/stat-bar';
 
 /** The cards above the list (?show=): who shares with me, and who I share my e-books or physical books with */
 type FriendShow = 'shares-with-me' | 'my-ebooks' | 'my-physical';
@@ -163,12 +164,8 @@ export class FriendsListComponent {
     return `None of your friends has "${text}" in their user name.`;
   }
 
-  // How full a "Sharing my …" card's bar is, 0-100. At least a sliver when something is
-  // shared, so 1 of 100 shows.
-  barPercent(used: number, limit: number): number {
-    if (limit <= 0 || used <= 0) return 0;
-    return Math.min(100, Math.max(2, (used / limit) * 100));
-  }
+  // How full a "Sharing my …" card's bar is, 0-100 (shared with My owned books, #87)
+  readonly barPercent = barPercent;
 
   // ---------- Friend cards: collapsed to a summary, "Sharing" opens the switches ----------
   // Kept by friendship id, so a card stays open through the reload after a change

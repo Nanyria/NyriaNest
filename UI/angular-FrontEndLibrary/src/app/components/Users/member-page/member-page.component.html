@@ -130,8 +130,14 @@
               <div class="member__count-text">
                 <dt>Physical books</dt>
                 <dd class="member__count-number" title="Coming later">–</dd>
+                <!-- #87: each "Shared with you" opens their books of that format in the Library -->
                 @if (f?.friendSharesPhysicalLibrary) {
-                  <dd class="member__shared"><i class="bi bi-check-lg" aria-hidden="true"></i> Shared with you</dd>
+                  <dd class="member__shared">
+                    <a routerLink="/library" [queryParams]="{ owner: p.userName, format: 'physical' }"
+                      [attr.aria-label]="p.userName + '\'s physical books, shared with you'">
+                      <i class="bi bi-check-lg" aria-hidden="true"></i> Shared with you
+                    </a>
+                  </dd>
                 }
               </div>
             </div>
@@ -141,14 +147,20 @@
                 <dt>E-books</dt>
                 <dd class="member__count-number" title="Coming later">–</dd>
                 @if (f?.friendSharesEbooks) {
-                  <dd class="member__shared"><i class="bi bi-check-lg" aria-hidden="true"></i> Shared with you</dd>
+                  <dd class="member__shared">
+                    <a routerLink="/library" [queryParams]="{ owner: p.userName, format: 'ebook' }"
+                      [attr.aria-label]="p.userName + '\'s e-books, shared with you'">
+                      <i class="bi bi-check-lg" aria-hidden="true"></i> Shared with you
+                    </a>
+                  </dd>
                 }
               </div>
             </div>
           </dl>
 
-          <!-- Their books in the Library (?owner=), under the counts, only when there's something to see -->
-          @if (f?.friendSharesPhysicalLibrary) {
+          <!-- Their books in the Library (?owner=), under the counts, only when there's something to see:
+               physical books, e-books (#87) or both -->
+          @if (f?.friendSharesPhysicalLibrary || f?.friendSharesEbooks) {
             <div class="member__library">
               <a class="nn-btn nn-btn--primary" routerLink="/library" [queryParams]="{ owner: p.userName }">
                 <i class="bi bi-book" aria-hidden="true"></i> Go to {{ p.userName }}'s library

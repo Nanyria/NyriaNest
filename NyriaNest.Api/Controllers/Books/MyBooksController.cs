@@ -18,18 +18,28 @@ public class MyBooksController : ControllerBase
     private readonly IBookService _bookService;
     private readonly ILoanService _loanService;
     private readonly ICoverImageService _covers;
+    private readonly IEpubService _epubs;
 
-    public MyBooksController(IBookService bookService, ILoanService loanService, ICoverImageService covers)
+    public MyBooksController(IBookService bookService, ILoanService loanService, ICoverImageService covers, IEpubService epubs)
     {
         _bookService = bookService;
         _loanService = loanService;
         _covers = covers;
+        _epubs = epubs;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetMyBooks()
     {
         var response = await _bookService.GetOwnBooksAsync(User.GetUserId());
+        return StatusCode((int)response.StatusCode, response);
+    }
+
+    // #87: how much of my e-book storage my EPUB files use, e.g. "34 of 200 MB"
+    [HttpGet("storage")]
+    public async Task<IActionResult> GetMyStorage(CancellationToken ct)
+    {
+        var response = await _epubs.GetStorageAsync(User.GetUserId(), ct);
         return StatusCode((int)response.StatusCode, response);
     }
 

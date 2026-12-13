@@ -1,4 +1,5 @@
 ﻿using NyriaNest.Domain.Enums;
+using System.Text.Json.Serialization;
 
 namespace NyriaNest.Application.DTOs.Books
 {
@@ -35,6 +36,12 @@ namespace NyriaNest.Application.DTOs.Books
 
         // Only about the logged-in user (false/null when not logged in)
         public bool IsMine { get; set; }
+        // #87: whether I may read the e-book in the app, and download its file (EbookAccess)
+        public bool CanRead { get; set; }
+        public bool CanDownload { get; set; }
+        // For CanRead / CanDownload only; the page tells the shared library by OwnerName
+        [JsonIgnore]
+        public bool IsSharedLibrary { get; set; }
         // #85: who owns the book, for the owner tag on friends' books. Null for the shared library.
         public string? OwnerName { get; set; }
         // #85: the owner's picture for the avatar on friends' books. Null when they have none

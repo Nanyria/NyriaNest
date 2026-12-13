@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Moq;
 using NyriaNest.Api.Tests.TestSupport;
 using NyriaNest.Domain.Constants;
@@ -269,20 +271,23 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
 
     // ---- GET api/Book/{bookId}/epub ----
 
-    // #83: a logged-in reader can read any e-book they can see (BookVisibility), no loan needed.
-    // A book they can't see is a 404, so its existence is never confirmed.
+    // #83, #87: a reader can read any e-book they can see (BookVisibility), no loan needed, and
+    // a book they can't see is a 404, so its existence is never confirmed. Only the owner may
+    // download (ADR 0003); with Ebooks:ReadersCanDownload on (Development, until the reader #27)
+    // anyone who can read may. A reader who may read but not download gets 403.
+    // The Library sends the same answers as canRead / canDownload.
 
     [Fact]
-    public async Task Download_ByAReader_OfASharedEbook_ReturnsTheFile_NamedAfterTheTitle()
+    public async Task Download_OfASharedEbook_ByAnAdmin_ReturnsTheFile_NamedAfterTheTitle()
     {
-        var (reader, _) = await factory.LoginAsAsync(Roles.User);
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var tag = Tag();
         var book = await AddEbookWithFileAsync($"{tag}/Part");
         var content = StoreFile(book.EpubFileKey!);
 
-        var response = await reader.GetAsync($"api/Book/{book.BookId}/epub", Ct);
+        var response = await admin.GetAsync($"api/Book/{book.BookId}/epub", Ct);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK, "no loan is needed to read a shared-library e-book");
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "admins look after the shared library");
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/epub+zip");
         response.Content.Headers.ContentDisposition!.FileName!.Trim('"').Should().Be($"{tag}_Part.epub",
             "characters that aren't allowed in file names become _");
@@ -290,28 +295,69 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
-    public async Task Download_ByAReader_OfTheirOwnEbook_ReturnsTheFile()
+    public async Task Download_ByTheOwner_ReturnsTheFile_EvenWithReadersCanDownloadOff()
     {
-        // Owners can't add e-books through the API yet, so the book is arranged in the DB
         var (reader, user) = await factory.LoginAsAsync(Roles.User);
         var book = await AddEbookWithFileAsync(Tag(), b => b.OwnerId = user.Id);
         var content = StoreFile(book.EpubFileKey!);
+        var (server, client) = WithReadersCanDownload(false, reader);
+        using var _ = server;
 
-        var response = await reader.GetAsync($"api/Book/{book.BookId}/epub", Ct);
+        var response = await client.GetAsync($"api/Book/{book.BookId}/epub", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsByteArrayAsync(Ct)).Should().Equal(content);
+        var entry = await LibraryEntryAsync(client, book.BookId);
+        ((bool)entry["canRead"]!).Should().BeTrue();
+        ((bool)entry["canDownload"]!).Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Download_ByAReader_OfSomeoneElsesEbook_Returns404()
+    public enum Whose { Shared, FriendSharingEbooks }
+
+    [Theory]
+    [InlineData(Whose.Shared, false, HttpStatusCode.Forbidden)]
+    [InlineData(Whose.Shared, true, HttpStatusCode.OK)]
+    [InlineData(Whose.FriendSharingEbooks, false, HttpStatusCode.Forbidden)]
+    [InlineData(Whose.FriendSharingEbooks, true, HttpStatusCode.OK)]
+    public async Task Download_ByAReaderWhoIsntTheOwner_FollowsReadersCanDownload(Whose whose, bool readersCanDownload, HttpStatusCode expected)
     {
-        var (reader, _) = await factory.LoginAsAsync(Roles.User);
+        var (reader, me) = await factory.LoginAsAsync(Roles.User);
+        string? ownerId = null;
+        if (whose == Whose.FriendSharingEbooks)
+        {
+            var friend = await factory.CreateUserAsync();
+            await factory.BefriendAsync(friend, me, requesterShares: false, requesterSharesEbooks: true);
+            ownerId = friend.Id;
+        }
+        var book = await AddEbookWithFileAsync(Tag(), b => b.OwnerId = ownerId);
+        StoreFile(book.EpubFileKey!);
+        var (server, client) = WithReadersCanDownload(readersCanDownload, reader);
+        using var _ = server;
+
+        var response = await client.GetAsync($"api/Book/{book.BookId}/epub", Ct);
+
+        response.StatusCode.Should().Be(expected);
+        var entry = await LibraryEntryAsync(client, book.BookId);
+        ((bool)entry["canRead"]!).Should().BeTrue();
+        ((bool)entry["canDownload"]!).Should().Be(readersCanDownload);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Download_ByAReader_OfAnEbookTheyCantSee_Returns404(bool aFriendSharingOnlyPhysicalBooks)
+    {
+        // Someone else's e-book, or a friend's who shares their physical library but not e-books
+        var (reader, me) = await factory.LoginAsAsync(Roles.User);
         var owner = await factory.CreateUserAsync();
+        if (aFriendSharingOnlyPhysicalBooks)
+            await factory.BefriendAsync(owner, me);
         var book = await AddEbookWithFileAsync(Tag(), b => b.OwnerId = owner.Id);
         StoreFile(book.EpubFileKey!);
+        var (server, client) = WithReadersCanDownload(true, reader);
+        using var _ = server;
 
-        var response = await reader.GetAsync($"api/Book/{book.BookId}/epub", Ct);
+        var response = await client.GetAsync($"api/Book/{book.BookId}/epub", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -344,16 +390,19 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
-    public async Task Download_ByAnAdmin_WorksWithoutALoan()
+    public async Task Download_ByAnAdmin_OfAMembersEbook_Returns403()
     {
+        // #87: admins see a member's e-book (to remove it if it isn't allowed, ADR 0003) but don't download it
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var book = await AddEbookWithFileAsync(Tag());
-        var content = StoreFile(book.EpubFileKey!);
+        var owner = await factory.CreateUserAsync();
+        var book = await AddEbookWithFileAsync(Tag(), b => b.OwnerId = owner.Id);
+        StoreFile(book.EpubFileKey!);
+        var (server, client) = WithReadersCanDownload(true, admin);
+        using var _ = server;
 
-        var response = await admin.GetAsync($"api/Book/{book.BookId}/epub", Ct);
+        var response = await client.GetAsync($"api/Book/{book.BookId}/epub", Ct);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadAsByteArrayAsync(Ct)).Should().Equal(content);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -418,7 +467,7 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
-    public async Task Delete_IsForAdminsOnly()
+    public async Task Delete_OfASharedLibraryEbook_IsForAdminsOnly()
     {
         var (reader, _) = await factory.LoginAsAsync(Roles.User);
         var book = await AddEbookWithFileAsync(Tag());
@@ -428,6 +477,24 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var saved = await factory.WithDbAsync(db => db.Books.SingleAsync(b => b.BookId == book.BookId, Ct));
         saved.EpubFileKey.Should().Be(book.EpubFileKey);
+    }
+
+    [Fact]
+    public async Task Delete_ByTheOwner_RemovesTheFile_ButSomeoneElsesLooksMissing()
+    {
+        var (owner, me) = await factory.LoginAsAsync(Roles.User);
+        var (stranger, _) = await factory.LoginAsAsync(Roles.User);
+        var book = await AddEbookWithFileAsync(Tag(), b => b.OwnerId = me.Id);
+
+        var byStranger = await stranger.DeleteAsync($"api/Book/{book.BookId}/epub", Ct);
+        var byOwner = await owner.DeleteAsync($"api/Book/{book.BookId}/epub", Ct);
+
+        byStranger.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        byOwner.StatusCode.Should().Be(HttpStatusCode.OK);
+        factory.FileStorage.Verify(s => s.DeleteAsync(book.EpubFileKey!, It.IsAny<CancellationToken>()), Times.Once);
+        var saved = await factory.WithDbAsync(db => db.Books.SingleAsync(b => b.BookId == book.BookId, Ct));
+        saved.EpubFileKey.Should().BeNull();
+        saved.EpubFileSize.Should().BeNull();
     }
 
     // ---- Helpers ----
@@ -468,6 +535,24 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
             .Setup(s => s.OpenReadAsync(key, It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new MemoryStream(content));
         return content;
+    }
+
+    /// <summary>
+    /// A server of its own with Ebooks:ReadersCanDownload set, on the same database and storage
+    /// mock, and a client logged in as <paramref name="loggedIn"/> is. Dispose the server.
+    /// </summary>
+    private (WebApplicationFactory<Program> Server, HttpClient Client) WithReadersCanDownload(bool on, HttpClient loggedIn)
+    {
+        var server = factory.WithWebHostBuilder(b => b.UseSetting("Ebooks:ReadersCanDownload", on.ToString()));
+        var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = loggedIn.DefaultRequestHeaders.Authorization;
+        return (server, client);
+    }
+
+    private static async Task<JsonObject> LibraryEntryAsync(HttpClient client, int bookId)
+    {
+        var library = await client.GetFromJsonAsync<JsonObject>("api/Library", Ct);
+        return library!["result"]!.AsArray().Single(b => (int)b!["bookId"]! == bookId)!.AsObject();
     }
 
     private async Task<JsonNode> CatalogueAsync(HttpClient admin, string query)

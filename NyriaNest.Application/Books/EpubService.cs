@@ -1,7 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NyriaNest.Application.Common;
+using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.Interfaces;
+using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using NyriaNest.Domain.Rules;
 using System.Net;
@@ -14,14 +17,17 @@ namespace NyriaNest.Application.Books
     public interface IEpubService
     {
         Task<string?> ValidateAsync(UploadedFile? file, CancellationToken ct = default);
-        Task<APIResponse<string>> UploadAsync(int bookId, UploadedFile file, CancellationToken ct = default);
-        Task<APIResponse<bool>> DeleteAsync(int bookId, CancellationToken ct = default);
+        Task<APIResponse<string>> UploadAsync(int bookId, UploadedFile file, string userId, bool isAdmin, CancellationToken ct = default);
+        Task<APIResponse<bool>> DeleteAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
         Task<(HttpStatusCode Status, EpubDownload? Download)> GetForUserAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
+        Task<APIResponse<EbookStorageDto>> GetStorageAsync(string userId, CancellationToken ct = default);
     }
 
     public class EpubService : IEpubService
     {
-        public const long MaxFileSize = 100L * 1024 * 1024; // 100 MB
+        // What an upload request may be at most; Ebooks:MaxFileSizeMb sets the real limit below it,
+        // so a slightly too large file gets the service's message instead of a bare 413.
+        public const long UploadCeiling = 100L * 1024 * 1024; // 100 MB
 
         // An EPUB is a ZIP whose first entry must be an uncompressed file called "mimetype"
         // containing "application/epub+zip". Checking this stops renamed non-EPUB files.
@@ -30,12 +36,14 @@ namespace NyriaNest.Application.Books
         private readonly IAppDbContext _db;
         private readonly IFileStorage _storage;
         private readonly ILogger<EpubService> _logger;
+        private readonly EbookOptions _options;
 
-        public EpubService(IAppDbContext db, IFileStorage storage, ILogger<EpubService> logger)
+        public EpubService(IAppDbContext db, IFileStorage storage, ILogger<EpubService> logger, IOptions<EbookOptions> options)
         {
             _db = db;
             _storage = storage;
             _logger = logger;
+            _options = options.Value;
         }
 
         /// <summary>Returns an error message, or null if the file is a valid EPUB.</summary>
@@ -43,8 +51,8 @@ namespace NyriaNest.Application.Books
         {
             if (file is null || file.Length == 0)
                 return "No file was uploaded.";
-            if (file.Length > MaxFileSize)
-                return "The file is larger than 100 MB.";
+            if (file.Length > Math.Min(_options.MaxFileSizeBytes, UploadCeiling))
+                return $"The file is larger than {_options.MaxFileSizeMb} MB.";
             if (!Path.GetExtension(file.FileName).Equals(".epub", StringComparison.OrdinalIgnoreCase))
                 return "Only .epub files are allowed.";
             if (!await LooksLikeEpubAsync(file, ct))
@@ -52,19 +60,32 @@ namespace NyriaNest.Application.Books
             return null;
         }
 
-        public async Task<APIResponse<string>> UploadAsync(int bookId, UploadedFile file, CancellationToken ct = default)
+        public async Task<APIResponse<string>> UploadAsync(int bookId, UploadedFile file, string userId, bool isAdmin, CancellationToken ct = default)
         {
             var response = new APIResponse<string>();
-
-            var fileError = await ValidateAsync(file, ct);
-            if (fileError is not null)
-                return Fail(response, HttpStatusCode.BadRequest, fileError);
 
             var book = await _db.Books.FirstOrDefaultAsync(b => b.BookId == bookId, ct);
             if (book is null)
                 return Fail(response, HttpStatusCode.NotFound, $"Book {bookId} was not found.");
+            if (await ChangeRefusedAsync(book, userId, isAdmin, ct) is { } refused)
+                return Fail(response, refused, refused == HttpStatusCode.NotFound ? $"Book {bookId} was not found." : NotYoursMessage);
+
+            var fileError = await ValidateAsync(file, ct);
+            if (fileError is not null)
+                return Fail(response, HttpStatusCode.BadRequest, fileError);
             if (book.BookType != BookTypeEnums.EBook)
                 return Fail(response, HttpStatusCode.BadRequest, "Only e-books can have an EPUB file.");
+
+            // #87: an owner's files together stay under the limit; the file being replaced doesn't count
+            if (book.OwnerId is not null)
+            {
+                var usedByOthers = await _db.Books
+                    .Where(b => b.OwnerId == book.OwnerId && b.BookId != bookId)
+                    .SumAsync(b => b.EpubFileSize ?? 0, ct);
+                if (usedByOthers + file.Length > _options.StorageLimitBytes)
+                    return Fail(response, HttpStatusCode.BadRequest,
+                        $"Your e-books can take up at most {_options.StorageLimitMb} MB together. Remove or replace one to make room.");
+            }
 
             var newKey = $"{bookId}/{Guid.NewGuid():N}.epub";
             await using (var stream = file.OpenReadStream())
@@ -97,13 +118,15 @@ namespace NyriaNest.Application.Books
             return response;
         }
 
-        public async Task<APIResponse<bool>> DeleteAsync(int bookId, CancellationToken ct = default)
+        public async Task<APIResponse<bool>> DeleteAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default)
         {
             var response = new APIResponse<bool>();
 
             var book = await _db.Books.FirstOrDefaultAsync(b => b.BookId == bookId, ct);
             if (book is null)
                 return Fail(response, HttpStatusCode.NotFound, $"Book {bookId} was not found.");
+            if (await ChangeRefusedAsync(book, userId, isAdmin, ct) is { } refused)
+                return Fail(response, refused, refused == HttpStatusCode.NotFound ? $"Book {bookId} was not found." : NotYoursMessage);
             if (book.EpubFileKey is null)
                 return Fail(response, HttpStatusCode.NotFound, "This book has no EPUB file.");
 
@@ -122,16 +145,20 @@ namespace NyriaNest.Application.Books
         public async Task<(HttpStatusCode Status, EpubDownload? Download)> GetForUserAsync(
             int bookId, string userId, bool isAdmin, CancellationToken ct = default)
         {
-            // #83: a reader can read any e-book they can see, no loan needed. A book they
-            // can't see is a 404, so its existence is never confirmed. Admins can read every
-            // book (e.g. to check an uploaded file); revisit once owners have private e-books (#80/#87).
-            var books = _db.Books.AsNoTracking().Where(b => b.BookId == bookId);
-            if (!isAdmin)
-                books = books.Where(BookVisibility.VisibleTo(userId, _db.Friendships));
-
-            var book = await books.FirstOrDefaultAsync(ct);
-            if (book?.EpubFileKey is null)
+            // #83, #87: no loan is needed; who may download is EbookAccess. A book the user can't
+            // see is a 404, so its existence is never confirmed. Admins see every book, so for them
+            // (and for readers who may read but not download) a refusal is a 403.
+            var book = await _db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.BookId == bookId, ct);
+            if (book is null)
                 return (HttpStatusCode.NotFound, null);
+            var visible = await IsVisibleToAsync(bookId, userId, ct);
+            if ((!visible && !isAdmin) || book.EpubFileKey is null)
+                return (HttpStatusCode.NotFound, null);
+
+            var facts = new EbookFacts(book.BookType, HasFile: true, IsMine: book.OwnerId == userId,
+                IsSharedLibrary: book.OwnerId == null, VisibleToMe: visible, IsAdmin: isAdmin);
+            if (!EbookAccess.CanDownload(facts, _options.ReadersCanDownload))
+                return (HttpStatusCode.Forbidden, null);
 
             var stream = await _storage.OpenReadAsync(book.EpubFileKey, ct);
             if (stream is null)
@@ -142,6 +169,35 @@ namespace NyriaNest.Application.Books
 
             return (HttpStatusCode.OK, new EpubDownload(stream, ToFileName(book.Title)));
         }
+
+        public async Task<APIResponse<EbookStorageDto>> GetStorageAsync(string userId, CancellationToken ct = default)
+        {
+            var used = await _db.Books.Where(b => b.OwnerId == userId).SumAsync(b => b.EpubFileSize ?? 0, ct);
+            return new APIResponse<EbookStorageDto>
+            {
+                IsSuccess = true,
+                StatusCode = HttpStatusCode.OK,
+                Result = new EbookStorageDto(used, _options.StorageLimitBytes),
+            };
+        }
+
+        private const string NotYoursMessage = "Only the book's owner can change its EPUB file.";
+
+        // #87: an owner changes their own book's file, admins the shared library's. Anyone else gets
+        // 404 for a book they can't see, so its existence isn't confirmed, and 403 for one they can.
+        private async Task<HttpStatusCode?> ChangeRefusedAsync(Book book, string userId, bool isAdmin, CancellationToken ct)
+        {
+            if (book.OwnerId == userId || (book.OwnerId == null && isAdmin))
+                return null;
+            return isAdmin || await IsVisibleToAsync(book.BookId, userId, ct)
+                ? HttpStatusCode.Forbidden
+                : HttpStatusCode.NotFound;
+        }
+
+        private Task<bool> IsVisibleToAsync(int bookId, string userId, CancellationToken ct) =>
+            _db.Books.Where(b => b.BookId == bookId)
+                .Where(BookVisibility.VisibleTo(userId, _db.Friendships))
+                .AnyAsync(ct);
 
         private static async Task<bool> LooksLikeEpubAsync(UploadedFile file, CancellationToken ct)
         {

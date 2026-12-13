@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse, MyBook, SlimBookDto, StatusHistoryItem } from '../Models/interfaces';
+import { ApiResponse, EbookStorageDto, MyBook, SlimBookDto, StatusHistoryItem } from '../Models/interfaces';
 
 // The signed-in user's own books (#83): every call to api/my/books.
 // Someone else's book or a shared-library book gives 404.
@@ -18,7 +18,13 @@ export class MyBooksService {
     return this.http.get<ApiResponse<MyBook>>(`${this.apiUrl}/${bookId}`);
   }
 
-  // Paperbacks and hardcovers only; the result is the new book's id
+  // How much of my e-book storage my EPUB files use, e.g. "34 of 200 MB" (#87)
+  getStorage(): Observable<ApiResponse<EbookStorageDto>> {
+    return this.http.get<ApiResponse<EbookStorageDto>>(`${this.apiUrl}/storage`);
+  }
+
+  // Paperbacks, hardcovers and e-books (#87); an e-book's file is uploaded after it's
+  // made. The result is the new book's id
   add(book: SlimBookDto): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(this.apiUrl, book);
   }

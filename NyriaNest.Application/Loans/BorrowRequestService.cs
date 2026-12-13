@@ -95,6 +95,8 @@ namespace NyriaNest.Application.Loans
                 return Failure(HttpStatusCode.BadRequest, "Books in the shared library are read, not borrowed.");
             if (book.OwnerId == borrowerId)
                 return Failure(HttpStatusCode.BadRequest, "This is your own book.");
+            if (!Lending.IsLendable(book.BookType))
+                return Failure(HttpStatusCode.BadRequest, Lending.NotLendableMessage);
             if (book.CheckedOutBy != null)
                 return Failure(HttpStatusCode.Conflict, "This book is lent out right now. You can reserve it instead.");
             // A free book can always be asked for: the owner sees everyone's "waiting since" and chooses

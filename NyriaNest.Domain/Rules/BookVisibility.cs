@@ -21,17 +21,17 @@ namespace NyriaNest.Domain.Rules
                 return b => b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost && b.OwnerId == null;
 
             // Which sharing setting lets a friend see which kind of book. Physical books (paperbacks
-            // and hardcovers, as own books are in BookService) need "Share my physical library".
-            // Audiobooks aren't physical and aren't shared. E-books: #87 adds SharingSetting.Ebooks here,
-            //   || (b.BookType == BookTypeEnums.EBook && ebookSharers.Contains(b.OwnerId))
-            // and flips FriendsBooksVisibilityTests.AFriendWhoSharesEverything_TheirEbooksDontShowYet.
+            // and hardcovers) need "Share my physical library", e-books "Share my e-books" (#87),
+            // which shares every one of them. Audiobooks are neither and aren't shared.
             var physicalSharers = friendships.OwnersSharingWith(userId, SharingSetting.PhysicalLibrary);
+            var ebookSharers = friendships.OwnersSharingWith(userId, SharingSetting.Ebooks);
 
             return b => b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost
                 && (b.OwnerId == null
                     || b.OwnerId == userId
                     || ((b.BookType == BookTypeEnums.Paperback || b.BookType == BookTypeEnums.Hardcover)
-                        && physicalSharers.Contains(b.OwnerId)));
+                        && physicalSharers.Contains(b.OwnerId))
+                    || (b.BookType == BookTypeEnums.EBook && ebookSharers.Contains(b.OwnerId)));
         }
     }
 }

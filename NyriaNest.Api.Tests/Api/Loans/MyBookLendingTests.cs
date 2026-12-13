@@ -162,6 +162,22 @@ public class MyBookLendingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.LoanCountOf(bookId)).Should().Be(0);
     }
 
+    [Fact]
+    public async Task Lend_AnEbook_Returns400_AndLendsNothing()
+    {
+        // #87: friends I share e-books with read them in the app; there's nothing to lend.
+        // Admins lend through the same code (LendAsActorAsync), so this covers them too.
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync(me.Id, type: BookTypeEnums.EBook);
+
+        var response = await LendAsync(client, bookId, new { borrowerName = "Ruth" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("E-books aren't lent");
+        (await factory.LoanCountOf(bookId)).Should().Be(0);
+        (await BookAsync(bookId)).BookStatus.Should().Be(BookStatusEnum.Available);
+    }
+
     [Theory]
     [InlineData("member")]   // a user id only: members come with friends (#85)
     [InlineData("both")]     // a loan goes to one person

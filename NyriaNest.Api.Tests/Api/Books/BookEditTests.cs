@@ -189,7 +189,6 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData(BookTypeEnums.EBook)] // owners get e-books later; then this case moves to "allowed"
     [InlineData(BookTypeEnums.Audiobook)]
     [InlineData(BookTypeEnums.Undefined)]
     public async Task AdminEdit_SomeoneElsesBook_ToATypeOwnersCantHave_Returns400_AndChangesNothing(BookTypeEnums type)

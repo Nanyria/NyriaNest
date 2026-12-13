@@ -95,6 +95,12 @@ export interface MyBook extends Omit<EditBookDto, 'bookId'> {
   dateAdded: string;
 }
 
+// How much of my e-book storage my EPUB files use (GET api/my/books/storage, #87)
+export interface EbookStorageDto {
+  usedBytes: number;
+  limitBytes: number;
+}
+
 export interface LibraryBook {
   bookId: string;
   title: string;
@@ -116,6 +122,10 @@ export interface LibraryBook {
 
   // My own book (false for shared books and for visitors)
   isMine: boolean;
+  // #87: whether I may read the e-book in the app, and download its file (the API's
+  // EbookAccess rule). Both false for visitors and for physical books.
+  canRead: boolean;
+  canDownload: boolean;
   isCheckedOutByMe: boolean;
   isReservedByMe: boolean;
   myReservationAvailableDate: string | null;

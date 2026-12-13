@@ -58,6 +58,23 @@ public class FriendQueueTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_friends_ebook_cant_be_asked_for_it_is_read_instead()
+    {
+        // #87: a friend who shares e-books with me shows them all, to read in the app.
+        // An e-book is never lent, so it can't be reserved either (a free book is asked for).
+        var (owner, _) = await OwnerAsync();
+        var (friendClient, friend) = await factory.LoginAsAsync();
+        await factory.BefriendAsync(owner, friend, requesterShares: false, requesterSharesEbooks: true);
+        var bookId = await factory.AddBookAsync(owner.Id, type: BookTypeEnums.EBook);
+
+        var asked = await friendClient.PostAsJsonAsync(AskUrl, new { bookId }, Ct);
+
+        asked.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await asked.Content.ReadAsStringAsync(Ct)).Should().Contain("E-books aren't lent");
+        (await factory.WithDbAsync(db => db.BorrowRequests.AnyAsync(r => r.BookId == bookId, Ct))).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Someone_the_owner_doesnt_share_with_cant_reserve_it_looks_missing()
     {
         var (owner, _) = await OwnerAsync();

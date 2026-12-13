@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.Books;
 using NyriaNest.Application.DTOs.History;
@@ -9,6 +10,7 @@ using NyriaNest.Application.Loans;
 using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
+using NyriaNest.Domain.Rules;
 using System.Net;
 
 
@@ -25,7 +27,7 @@ namespace NyriaNest.Application.Books
         Task<APIResponse<bool>> DeleteBookAsync(int id, string actorId, string? reason = null, bool confirmLent = false);
         Task<APIResponse<bool>> UpdateBookInfoAsync(int id, SlimBookDto bookDto, string actorId, string? reason = null);
         Task<APIResponse<List<StatusHistoryItemDto>>> GetBookHistoryAsync(int bookId);
-        Task<APIResponse<List<LibraryBookDto>>> GetLibraryAsync(string? userId);
+        Task<APIResponse<List<LibraryBookDto>>> GetLibraryAsync(string? userId, bool isAdmin);
         Task<APIResponse<PagedResult<AdminBookDto>>> GetAdminCatalogueAsync(AdminCatalogueQuery q);
         Task<APIResponse<bool>> SetAdminStatusAsync(int bookId, BookStatusEnum status, string? adminUserId, string? notes);
         Task<APIResponse<bool>> ClearAdminStatusAsync(int bookId, string? adminUserId, string? notes = null);
@@ -52,10 +54,11 @@ namespace NyriaNest.Application.Books
         private readonly IEpubService _epubService;
         private readonly IAvailabilityService _availability;
         private readonly INotificationService _notifications;
+        private readonly EbookOptions _ebooks;
 
         public BookService(IBookRepo bookRepo, IMapper mapper, IUserRepo userRepo, IAppDbContext dbContext,
             IFileStorage fileStorage, ILogger<BookService> logger, IEpubService epubService, IAvailabilityService availability,
-            INotificationService notifications)
+            INotificationService notifications, IOptions<EbookOptions> ebooks)
         {
             _bookRepo = bookRepo;
             _mapper = mapper;
@@ -66,6 +69,7 @@ namespace NyriaNest.Application.Books
             _epubService = epubService;
             _availability = availability;
             _notifications = notifications;
+            _ebooks = ebooks.Value;
         }
 
         public async Task<APIResponse<Book>> GetBookByIdAsync(int id)
@@ -325,7 +329,8 @@ namespace NyriaNest.Application.Books
             if (!created.IsSuccess)
                 return created;
 
-            var upload = await _epubService.UploadAsync(created.Result, file, ct);
+            // Only admins reach this (AdminBooksController), and the new book is in the shared library
+            var upload = await _epubService.UploadAsync(created.Result, file, userId: string.Empty, isAdmin: true, ct);
             if (!upload.IsSuccess)
             {
                 response.StatusCode = upload.StatusCode;
@@ -465,11 +470,11 @@ namespace NyriaNest.Application.Books
 
         // ---- A user's own books (#83) ----
 
-        // Own books are physical for now (ADR 0004). E-books come later: add EBook here then.
+        // Own books are physical books or e-books (#87); audiobooks aren't in the app
         private static bool OwnersCanHave(BookTypeEnums type) =>
-            type is BookTypeEnums.Paperback or BookTypeEnums.Hardcover;
+            type is BookTypeEnums.Paperback or BookTypeEnums.Hardcover or BookTypeEnums.EBook;
 
-        private const string OwnTypeMessage = "Your own books can be paperbacks or hardcovers.";
+        private const string OwnTypeMessage = "Your own books can be paperbacks, hardcovers or e-books.";
         private const string SharedLibraryTypeMessage = "The shared library has e-books only.";
 
         // Which types a book may have depends on the book, not on who adds or edits it:
@@ -552,6 +557,8 @@ namespace NyriaNest.Application.Books
             // Removed is the admin's, and the owner can't change it
             if (book.AdminStatus != null)
                 return Failure<bool>(HttpStatusCode.BadRequest, "An admin has removed this book.");
+            if (!Lending.IsLendable(book.BookType))
+                return Failure<bool>(HttpStatusCode.BadRequest, Lending.CantBeLostMessage);
             // The friend didn't lose a book that had come back
             if (lostByFriend && returnedFirst)
                 return Failure<bool>(HttpStatusCode.BadRequest, "A book that was returned first wasn't lost by the friend.");
@@ -779,12 +786,22 @@ namespace NyriaNest.Application.Books
             }
             return response;
         }
-        public async Task<APIResponse<List<LibraryBookDto>>> GetLibraryAsync(string? userId)
+        public async Task<APIResponse<List<LibraryBookDto>>> GetLibraryAsync(string? userId, bool isAdmin)
         {
             var response = new APIResponse<List<LibraryBookDto>>();
             try
             {
-                response.Result = await _bookRepo.GetLibraryListAsync(userId);
+                var books = await _bookRepo.GetLibraryListAsync(userId);
+                // #87: the same answers as the download endpoint gives (EbookAccess).
+                // Every book in the list is visible to me; a visitor reads nothing.
+                foreach (var book in userId == null ? [] : books)
+                {
+                    var facts = new EbookFacts(book.BookType, book.HasEpub, book.IsMine, book.IsSharedLibrary,
+                        VisibleToMe: true, IsAdmin: isAdmin);
+                    book.CanRead = EbookAccess.CanRead(facts);
+                    book.CanDownload = EbookAccess.CanDownload(facts, _ebooks.ReadersCanDownload);
+                }
+                response.Result = books;
                 response.IsSuccess = true;
                 response.StatusCode = HttpStatusCode.OK;
             }

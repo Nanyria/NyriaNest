@@ -25,6 +25,7 @@ import {
   buildBookForm,
   epubFileValidator,
   firstType,
+  formatStorage,
   serverMessages,
   toSlimBook,
 } from '../../../Helpers/book-form';
@@ -79,6 +80,8 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
   storedEpubName: string | null = null;
   storedEpubSize: number | null = null;
   private storedBookType: BookTypeEnums | null = null;
+  // Own books: "34 of 200 MB" under the EPUB picker (#87); null on the admin side
+  storageText: string | null = null;
 
   // Cover: a pasted URL or a picked picture, never both (#37). The picker
   // shrinks a picked picture; it's uploaded after the details are saved.
@@ -121,6 +124,8 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     if (this.bookId) {
       this.loadBook(this.bookId);
     }
+
+    this.editor.storage(this.area).subscribe((s) => (this.storageText = s ? formatStorage(s) : null));
   }
 
   // The EPUB is required for new e-books only; any other type drops the file
@@ -159,9 +164,11 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
 
   get formatHelp(): string {
     if (this.isEdit) return 'Select what type of book this is.';
-    return this.area === 'my'
-      ? 'It goes on My owned books, where you can keep track of who has borrowed it.'
-      : 'It goes in the shared library, where every reader can read it.';
+    if (this.area === 'admin') return 'It goes in the shared library, where every reader can read it.';
+    // E-books aren't lent (#87); friends you share e-books with read them instead
+    if (this.format === 'physical') return 'It goes on My owned books, where you can lend it and keep track of who has it.';
+    if (this.format === 'digital') return 'It goes on My owned books. If you share your e-books with friends, they can read it too.';
+    return 'It goes on My owned books.';
   }
 
   /** Physical/Digital is a choice only when both are possible */
@@ -367,7 +374,7 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
       return;
     }
 
-    // The new book's id is needed for the cover upload
+    // The new book's id is needed for the file uploads
     this.editor.add(this.area, book, this.epubFile).subscribe({
       next: (res) => this.afterAdd(String(res.result), book.title),
       error: (err) => this.showServerErrors(err, 'The book could not be saved.'),
@@ -426,17 +433,23 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
-  // A new book exists once it's added, so the page can't stay to try the cover
+  // A new book exists once it's added, so the page can't stay to try a file
   // again (a second save would add the book twice). It goes back to the list
-  // and says the cover is missing; the cover can be added by editing the book.
+  // and says which file is missing; it can be added by editing the book.
+  // A shared e-book's file went with the book itself; an own e-book's is uploaded here (#87).
   private afterAdd(id: string, title: string): void {
+    const uploads: FileUpload[] = [];
+    const epub = this.area === 'my' ? this.epubRequest(id) : null;
+    if (epub) uploads.push({ what: 'epub', request: epub });
     const cover = this.coverRequest(id);
-    const uploads: FileUpload[] = cover ? [{ what: 'cover', request: cover }] : [];
+    if (cover) uploads.push({ what: 'cover', request: cover });
+
     this.editor.runUploads(uploads).subscribe((failed) => {
       this.finish(`"${title}" was added.`);
-      if (failed.length) {
+      for (const f of failed) {
+        const file = f.what === 'epub' ? 'EPUB file' : 'cover image';
         this.toast.error(
-          `The cover image could not be uploaded: ${serverMessages(failed[0].error).join(' ')} Edit the book to try again.`,
+          `The ${file} could not be uploaded: ${serverMessages(f.error).join(' ')} Edit the book to add it.`,
         );
       }
     });
@@ -459,9 +472,9 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
   }
 
   // A new file replaces the stored one; otherwise a removed file is deleted.
-  // Only shared e-books have files: own books are physical until #80.
+  // Own e-books and shared ones both have files (#87).
   private epubRequest(id: string): Observable<unknown> | null {
-    if (!this.isEbook || this.area === 'my') return null;
+    if (!this.isEbook) return null;
     if (this.epubFile) return this.editor.uploadEpub(this.area, id, this.epubFile);
     if (this.hasStoredEpub && this.removeStoredEpub) return this.editor.deleteEpub(this.area, id);
     return null;

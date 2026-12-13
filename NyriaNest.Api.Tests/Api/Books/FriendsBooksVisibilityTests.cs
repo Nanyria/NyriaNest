@@ -10,9 +10,10 @@ namespace NyriaNest.Api.Tests.Api.Books;
 
 /// <summary>
 /// #85 step 2: friends' books in the Library. A friend who shares their physical library with
-/// me shows their physical books, tagged with their name. Only the setting that covers a kind of
-/// book counts, and only between the two of us: not a pending or declined request, not the other
-/// direction, not a friend's friend. E-books wait for #87. The same rule (BookVisibility) decides
+/// me shows their physical books, tagged with their name; a friend who shares e-books shows all
+/// their e-books (#87). Only the setting that covers a kind of book counts, and only between the
+/// two of us: not a pending or declined request, not the other direction, not a friend's friend.
+/// The same rule (BookVisibility) decides
 /// the list and a single book; favorites and reviews of friends' books are in BookVisibilityTests.
 /// </summary>
 public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
@@ -107,6 +108,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         var friend = await factory.CreateUserAsync();
         await factory.BefriendAsync(friend, me);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend shares: paperback");
+        var ebookId = await factory.AddBookAsync(friend.Id, title: "Friend shares physical only: e-book", type: BookTypeEnums.EBook);
 
         var books = await LibraryAsync(client);
 
@@ -114,6 +116,7 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         var book = books[bookId];
         book.GetProperty("isMine").GetBoolean().Should().BeFalse();
         book.GetProperty("ownerName").GetString().Should().Be(friend.UserName);
+        books.Should().NotContainKey(ebookId, "sharing the physical library doesn't share e-books");
     }
 
     // ---- #85 9d: the owner's picture, for the avatar on friends' books ----
@@ -173,10 +176,12 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         var friend = await factory.CreateUserAsync();
         await factory.BefriendAsync(friend, me, requesterShares: false);
         var bookId = await factory.AddBookAsync(friend.Id, title: "Friend doesn't share");
+        var ebookId = await factory.AddBookAsync(friend.Id, title: "Friend doesn't share: e-book", type: BookTypeEnums.EBook);
 
         var books = await LibraryAsync(client);
 
         books.Should().NotContainKey(bookId);
+        books.Should().NotContainKey(ebookId);
     }
 
     [Theory]
@@ -215,13 +220,15 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
         var (client, me) = await factory.LoginAsAsync();
         var erik = await factory.CreateUserAsync();
         var anna = await factory.CreateUserAsync();
-        await factory.BefriendAsync(erik, me);
-        await factory.BefriendAsync(anna, erik);
+        await factory.BefriendAsync(erik, me, requesterSharesEbooks: true);
+        await factory.BefriendAsync(anna, erik, requesterSharesEbooks: true);
         var annasBook = await factory.AddBookAsync(anna.Id, title: "A friend's friend");
+        var annasEbook = await factory.AddBookAsync(anna.Id, title: "A friend's friend: e-book", type: BookTypeEnums.EBook);
 
         var books = await LibraryAsync(client);
 
         books.Should().NotContainKey(annasBook);
+        books.Should().NotContainKey(annasEbook);
     }
 
     [Fact]
@@ -273,17 +280,26 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
-    public async Task AFriendWhoSharesEverything_TheirEbooksDontShowYet()
+    public async Task AFriendWhoSharesEbooks_AllTheirEbooksShow_ButNotTheirPhysicalBooks()
     {
-        // #87 turns this on: the one place is the e-book line in BookVisibility. Flip this test then.
+        // #87: no per-book setting; sharing e-books with me shares every one of them.
+        // I can read them in the app but not download them (Ebooks:ReadersCanDownload is off here).
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await factory.BefriendAsync(friend, me, requesterSharesEbooks: true);
-        var ebookId = await factory.AddBookAsync(friend.Id, title: "Friend's e-book", type: BookTypeEnums.EBook);
+        await factory.BefriendAsync(friend, me, requesterShares: false, requesterSharesEbooks: true);
+        var first = await factory.AddBookAsync(friend.Id, title: "Friend's e-book 1", type: BookTypeEnums.EBook,
+            setup: b => b.EpubFileKey = $"{Guid.NewGuid():N}/book.epub");
+        var second = await factory.AddBookAsync(friend.Id, title: "Friend's e-book 2", type: BookTypeEnums.EBook);
+        var paperback = await factory.AddBookAsync(friend.Id, title: "Friend shares e-books only: paperback");
 
         var books = await LibraryAsync(client);
 
-        books.Should().NotContainKey(ebookId);
+        books.Should().ContainKey(first).And.ContainKey(second);
+        books.Should().NotContainKey(paperback);
+        books[first].GetProperty("ownerName").GetString().Should().Be(friend.UserName);
+        books[first].GetProperty("canRead").GetBoolean().Should().BeTrue();
+        books[first].GetProperty("canDownload").GetBoolean().Should().BeFalse();
+        books[second].GetProperty("canRead").GetBoolean().Should().BeFalse("there's no file to read yet");
     }
 
     [Theory]
@@ -291,11 +307,11 @@ public class FriendsBooksVisibilityTests(ApiFactory factory) : IClassFixture<Api
     [InlineData(BookTypeEnums.Undefined)]
     public async Task OnlyPaperbacksAndHardcovers_ArePhysical_SoOtherTypesDontShow(BookTypeEnums type)
     {
-        // Own books can only be paperbacks or hardcovers today (BookService), but the rule
-        // mustn't rely on that: an audiobook isn't physical, and an unknown type isn't either
+        // Own books can't be audiobooks (BookService), but the rule mustn't rely on that:
+        // an audiobook isn't physical, isn't an e-book, and an unknown type is neither
         var (client, me) = await factory.LoginAsAsync();
         var friend = await factory.CreateUserAsync();
-        await factory.BefriendAsync(friend, me, requesterSharesEbooks: true);
+        await factory.BefriendAsync(friend, me, requesterSharesEbooks: true); // and the physical library
         var bookId = await factory.AddBookAsync(friend.Id, title: $"Friend's {type}", type: type);
 
         var books = await LibraryAsync(client);

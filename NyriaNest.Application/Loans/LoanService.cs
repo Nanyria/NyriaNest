@@ -9,6 +9,7 @@ using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
+using NyriaNest.Domain.Rules;
 using System.Net;
 
 namespace NyriaNest.Application.Loans
@@ -308,6 +309,9 @@ namespace NyriaNest.Application.Loans
         private async Task<APIResponse<bool>> LendAsActorAsync(Book book, string actorId,
             string? borrowerUserId, string? borrowerName, DateOnly? lentOn, DateOnly? dueDate, string? reason)
         {
+            if (!Lending.IsLendable(book.BookType))
+                return Failure(HttpStatusCode.BadRequest, Lending.NotLendableMessage);
+
             // Exactly one borrower: a name. A user id is refused, friends borrow by asking (#85).
             var name = borrowerName?.Trim();
             if (borrowerUserId != null && name != null)

@@ -179,6 +179,10 @@
             [storedName]="storedEpubName"
             [storedSize]="storedEpubSize"
           />
+          <!-- #87: own e-books share a storage limit -->
+          @if (storageText) {
+            <p class="add-book__help">Your e-books use {{ storageText }}.</p>
+          }
         }
       </section>
     </div>

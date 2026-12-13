@@ -53,8 +53,8 @@ public class AdminBooksController : ControllerBase
     /// <summary>Create an e-book together with its EPUB file in one request.</summary>
     [HttpPost("ebook")]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(EpubService.MaxFileSize + 1024 * 1024)] // file + room for the form fields
-    [RequestFormLimits(MultipartBodyLengthLimit = EpubService.MaxFileSize + 1024 * 1024)]
+    [RequestSizeLimit(EpubService.UploadCeiling + 1024 * 1024)] // file + room for the form fields
+    [RequestFormLimits(MultipartBodyLengthLimit = EpubService.UploadCeiling + 1024 * 1024)]
     public async Task<IActionResult> AddEbook([FromForm] SlimBookDto book, IFormFile file, CancellationToken ct)
     {
         var response = await _bookService.AddEbookAsync(book, file.ToUploadedFile(), ct);
