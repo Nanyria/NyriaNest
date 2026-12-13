@@ -59,6 +59,10 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         factory.FileStorage.Verify(s => s.DeleteAsync(firstKey!, It.IsAny<CancellationToken>()), Times.Once);
+        // #23: the book now points at the new file, not the deleted one
+        var secondKey = await factory.WithDbAsync(db =>
+            db.Books.Where(b => b.BookId == bookId).Select(b => b.EpubFileKey).SingleAsync(Ct));
+        secondKey.Should().NotBeNullOrEmpty().And.NotBe(firstKey, "the old file is gone");
     }
 
     [Theory]
