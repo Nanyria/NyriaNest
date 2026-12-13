@@ -288,8 +288,8 @@
   }
 }
 
-/* Phones: the bar shows only the title, the page arrows are smaller and fainter
-   (swiping works too), and the contents cover the book */
+/* Phones: the bar shows only the title, no page arrows (they would lie over the
+   text; pages turn by swiping), and the contents cover the book */
 @media (max-width: 640px) {
   .reader {
     padding-top: var(--nn-space-2);
@@ -300,18 +300,7 @@
   }
 
   .reader__turn {
-    width: 28px;
-    height: 72px;
-    font-size: 1.125rem;
-    opacity: 0.6;
-  }
-
-  .reader__turn--prev {
-    left: 0;
-  }
-
-  .reader__turn--next {
-    right: 0;
+    display: none;
   }
 
   .reader__where {
