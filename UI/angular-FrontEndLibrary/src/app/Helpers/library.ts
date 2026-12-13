@@ -25,7 +25,7 @@ export type LibraryReadingFilter = ReadingFilter | 'all';
 
 /** Newest / oldest = added to the library (2026-12-03: the same words on every list);
  *  publication has its own sort, "Publication year" (the newest published first) */
-export type LibrarySort = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular' | 'rating';
+export type LibrarySort = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular' | 'rating' | 'lowest';
 
 export const LIBRARY_FILTERS: { value: LibraryFilter; label: string }[] = [
   { value: 'all', label: 'All libraries' },
@@ -57,6 +57,7 @@ export const LIBRARY_SORT_OPTIONS: { value: LibrarySort; label: string }[] = [
   { value: 'year', label: 'Publication year' },
   { value: 'popular', label: 'Most rated' },
   { value: 'rating', label: 'Highest rated' },
+  { value: 'lowest', label: 'Lowest rated' },
 ];
 
 // ---------- Which books match ----------
@@ -183,6 +184,9 @@ export const byMostRated = (a: LibraryBook, b: LibraryBook) => b.ratingCount - a
 /** Highest average first, then the most ratings; books without ratings last (#187) */
 export const byHighestRated = (a: LibraryBook, b: LibraryBook) =>
   (b.averageRating ?? 0) - (a.averageRating ?? 0) || byMostRated(a, b);
+/** Lowest average first, then the most ratings; books without ratings still last */
+export const byLowestRated = (a: LibraryBook, b: LibraryBook) =>
+  (a.averageRating ?? Infinity) - (b.averageRating ?? Infinity) || byMostRated(a, b);
 
 function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => number {
   switch (sort) {
@@ -198,6 +202,8 @@ function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => numbe
       return byMostRated;
     case 'rating':
       return byHighestRated;
+    case 'lowest':
+      return byLowestRated;
     default:
       return (a, b) => byText(a.title ?? '', b.title ?? '');
   }
@@ -231,7 +237,8 @@ export function searchSuggestions(books: LibraryBook[], q: string, count = 3): L
 
 export const newArrivals =(books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
 
-export const mostRated = (books: LibraryBook[]) => [...books].sort(byMostRated).slice(0, 12);
+/** Reader favorites: the highest rated first (#187), as the "Highest rated" sort */
+export const highestRated = (books: LibraryBook[]) => [...books].sort(byHighestRated).slice(0, 12);
 
 /** The friends who share their books or e-books with me (from GET api/friends), A → Z, with
  *  their picture: the filter panel's friend picker, on any page (#45) */
