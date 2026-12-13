@@ -102,6 +102,22 @@ export function readLibraryUrl(p: ParamMap): LibraryUrl {
   };
 }
 
+/** The other way round: the filters as query params, with defaults left out (null), so
+ *  readLibraryUrl reads them back. Used by the Library page and the shell's filter panel (#45). */
+export function libraryQueryParams(f: LibraryUrl): Record<string, string | number | null> {
+  return {
+    genre: f.genre === GenreEnums.All ? null : GenreEnums[f.genre],
+    q: f.q.trim() || null,
+    view: f.showAll ? 'all' : null,
+    library: f.library === 'all' ? null : f.library,
+    owner: f.owner || null,
+    format: f.format === 'all' ? null : f.format,
+    rating: f.minimumRating || null,
+    status: f.status === 'all' ? null : f.status,
+    sort: f.sort === 'title' ? null : f.sort,
+  };
+}
+
 export function matchesStatus(book: LibraryBook, status: StatusFilter): boolean {
   switch (status) {
     case 'available':

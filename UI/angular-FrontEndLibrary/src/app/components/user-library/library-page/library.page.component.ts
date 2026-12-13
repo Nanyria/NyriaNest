@@ -33,6 +33,7 @@ import {
   LibraryUrl,
   STATUS_FILTERS,
   libraryFriends,
+  libraryQueryParams,
   mostReviewed,
   newArrivals,
   readLibraryUrl,
@@ -263,20 +264,9 @@ export class LibraryComponent implements AfterViewInit {
   /** Changes some filters by rewriting the URL; defaults are left out. replaceUrl: picking
    *  filters doesn't add history entries. */
   private setQuery(patch: Partial<LibraryUrl>) {
-    const f = { ...this.query(), ...patch };
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: {
-        genre: f.genre === GenreEnums.All ? null : GenreEnums[f.genre],
-        q: f.q.trim() || null,
-        view: f.showAll ? 'all' : null,
-        library: f.library === 'all' ? null : f.library,
-        owner: f.owner || null,
-        format: f.format === 'all' ? null : f.format,
-        rating: f.minimumRating || null,
-        status: f.status === 'all' ? null : f.status,
-        sort: f.sort === 'title' ? null : f.sort,
-      },
+      queryParams: libraryQueryParams({ ...this.query(), ...patch }),
       replaceUrl: true,
     });
   }
