@@ -452,6 +452,11 @@ button.topbar__link:hover {
   width: 100%;
 }
 
+/* The option marked with ↑/↓, like a hovered one */
+.topbar__search-results .is-active {
+  background-color: var(--nn-surface-sunken);
+}
+
 .topbar__search-cover {
   width: 36px;
   flex-shrink: 0;
