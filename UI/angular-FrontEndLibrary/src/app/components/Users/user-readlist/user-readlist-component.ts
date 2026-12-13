@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
@@ -19,7 +19,7 @@ import {
 } from '../../../Helpers/reading-list';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
-import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
+import { BookPopupService } from '../../../Services/book-popup.service';
 
 type LibraryState =
   | { kind: 'loading' }
@@ -40,7 +40,7 @@ const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT
   templateUrl: './user-readlist-component.html',
   styleUrls: ['./user-readlist-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent, BookCoverListComponent, BookPopupComponent],
+  imports: [RouterLink, FilterBarComponent, BookCoverListComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other My books pages
 })
 export class UserReadlistComponent {
@@ -49,6 +49,7 @@ export class UserReadlistComponent {
   private auth = inject(AuthService);
   private library = inject(LibraryService);
   private readingList = inject(ReadingListService);
+  private bookPopup = inject(BookPopupService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly sortOptions = SORT_OPTIONS;
@@ -102,25 +103,14 @@ export class UserReadlistComponent {
   readonly count = computed(() => (this.state().kind === 'ready' ? this.books().length : null));
 
   // ---------- The popup ----------
-  /** The open book's id; the popup gets the current copy, so a reload refreshes it */
-  private readonly openId = signal<string | null>(null);
-  readonly openBook = computed(() => {
-    const id = this.openId();
-    const s = this.state();
-    return id && s.kind === 'ready' ? s.books.find((b) => b.bookId === id) ?? null : null;
-  });
+  // The shell's book popup; a request or withdraw there reloads the list, as the server
+  // works out myRequestId and isReservedByMe
+  constructor() {
+    this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.refresh$.next());
+  }
 
   open(book: LibraryBook) {
-    this.openId.set(book.bookId);
-  }
-
-  close() {
-    this.openId.set(null);
-  }
-
-  // A request or withdraw: the server works out myRequestId and isReservedByMe
-  reload() {
-    this.refresh$.next();
+    this.bookPopup.open(book);
   }
 
   // The ribbon: off the list at once (a toast says so); the bookmarks live on the user

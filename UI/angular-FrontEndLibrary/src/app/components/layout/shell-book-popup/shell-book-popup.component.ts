@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from '../../../Services/auth.service';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { LibraryService } from '../../../Services/library.services';
 import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
 
-/** The book popup in the app shell (#45): a book picked in the topbar search's dropdown opens
- *  here, in place, on any page. After a request or withdraw ("changed") it takes a fresh copy
- *  of the book, as the Library page does, so the "…ByMe" flags are right. */
+/** The one book popup, in the app shell (#45): a book from the topbar search's dropdown, the
+ *  Library or the Reading list opens here, in place. After a request or withdraw ("changed") it
+ *  takes a fresh copy of the book, so the "…ByMe" flags are right, and tells the page to reload
+ *  its list. Going to another page closes it. */
 @Component({
   selector: 'app-shell-book-popup',
   standalone: true,
@@ -22,8 +25,18 @@ export class ShellBookPopupComponent {
   private readonly library = inject(LibraryService);
   readonly user = toSignal(inject(AuthService).getCurrentUser(), { initialValue: null });
 
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationStart),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.popup.close());
+  }
+
   refresh() {
     const open = this.popup.book();
+    this.popup.notifyChanged();
     if (!open) return;
     this.library.getAllBooks().subscribe((response) => {
       const fresh = response.result?.find((b) => b.bookId === open.bookId);

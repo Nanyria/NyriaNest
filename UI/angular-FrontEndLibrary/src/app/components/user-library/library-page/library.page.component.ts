@@ -18,7 +18,7 @@ import { AuthService } from '../../../Services/auth.service';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
-import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
+import { BookPopupService } from '../../../Services/book-popup.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
@@ -48,7 +48,6 @@ import {
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BookCoverListComponent,
-    BookPopupComponent,
     ScrollStripComponent,
     FormsModule,
     NgTemplateOutlet,
@@ -81,8 +80,6 @@ export class LibraryComponent implements AfterViewInit {
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;
-  // The book popup (app-book-popup) is open while a book is selected
-  selectedBook: LibraryBook | null = null;
   isSuperAdmin: boolean = false;
   constructor(
     private libraryService: LibraryService,
@@ -90,6 +87,7 @@ export class LibraryComponent implements AfterViewInit {
     private router: Router,
     private route: ActivatedRoute,
     private readingList: ReadingListService,
+    private bookPopup: BookPopupService,
   ) {}
 
   // The filters live in the URL (see readLibraryUrl), so a reload, a link or coming back keeps
@@ -110,6 +108,8 @@ export class LibraryComponent implements AfterViewInit {
         this.isSuperAdmin = !!user?.isSuperAdmin; // <-- Set here, after user is loaded
       });
     this.getAllBooks();
+    // A request or withdraw in the book popup: the server works out the "…ByMe" flags
+    this.bookPopup.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.getAllBooks());
   }
 
   getAllBooks() {
@@ -118,11 +118,6 @@ export class LibraryComponent implements AfterViewInit {
         this.books.set(response.isSuccess && Array.isArray(response.result) ? response.result : []);
         this.loading.set(false);
         this.loadError.set(false);
-        // The "…ByMe" flags come from the server, so an open popup takes the fresh copy
-        if (this.selectedBook) {
-          const fresh = this.books().find((b) => b.bookId === this.selectedBook!.bookId);
-          if (fresh) this.selectedBook = fresh;
-        }
       },
       () => {
         this.books.set([]);
@@ -220,10 +215,9 @@ export class LibraryComponent implements AfterViewInit {
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
-  // The popup (app-book-popup) loads the rest and does the actions; it says "changed"
-  // after a request or withdraw, and getAllBooks hands it the fresh copy
+  // The shell's book popup loads the rest and does the actions
   onBookRowClicked(book: LibraryBook) {
-    this.selectedBook = book;
+    this.bookPopup.open(book);
   }
 
   // The ribbon on a cover; the reading list lives on the user, so the books needn't reload
@@ -235,9 +229,6 @@ export class LibraryComponent implements AfterViewInit {
     this.loading.set(true);
     this.loadError.set(false);
     this.getAllBooks();
-  }
-  closeBook() {
-    this.selectedBook = null;
   }
 
   onGenreSelected(genre: GenreEnums) {
