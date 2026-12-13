@@ -279,6 +279,16 @@
   color: var(--nn-ink-muted);
 }
 
+/* ---------- Touch devices ---------- */
+
+/* Phones and tablets, in either orientation: pages turn by swiping (and arrow keys with a
+   keyboard), so no arrows on the page. A mouse keeps them, also on touchscreen laptops. */
+@media (hover: none) and (pointer: coarse) {
+  .reader__turn {
+    display: none;
+  }
+}
+
 /* ---------- Smaller screens ---------- */
 
 /* The bottom bar is there, and the shell's padding below is different */
