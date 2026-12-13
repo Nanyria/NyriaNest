@@ -89,6 +89,24 @@
   position: relative;
 }
 
+/* How far into an e-book (#67): a thin bar along the cover's bottom edge, rounded as the cover */
+.book__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  border-radius: 0 0 3px 3px;
+  background-color: color-mix(in srgb, var(--nn-surface) 70%, transparent);
+  overflow: hidden;
+}
+
+.book__progress-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--nn-primary);
+}
+
 /* Bookmark ribbon hanging from the top of the cover; filled = in reading list */
 .book__ribbon {
   position: absolute;
@@ -97,6 +115,7 @@
   width: 30px;
   height: 38px;
   display: flex;
+  font-size: 1.1rem; /* big enough to tell the states' bookmarks apart (#67) */
   align-items: center;
   justify-content: center;
   padding: 0 0 6px;
@@ -212,9 +231,9 @@
 .books--compact .book__ribbon,
 .books--shelf .book__ribbon {
   right: 6px;
-  width: 24px;
-  height: 30px;
-  font-size: 0.8rem;
+  width: 28px;
+  height: 35px;
+  font-size: 1rem;
 }
 
 /* ---------- List view: one compact row per book ---------- */

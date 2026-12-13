@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { BookReview, ILoggedInUser, LibraryBook, MyBook } from '../../../Models/interfaces';
-import { BookStatusEnum, BookTypeEnums, ReadingStateEnum, isAvailable } from '../../../Helpers/Enums/enum';
-import { readingStateSavedMessage } from '../../../Helpers/reading-state';
+import { BookStatusEnum, BookTypeEnums, ReadingStateDisplayNames, ReadingStateEnum, isAvailable } from '../../../Helpers/Enums/enum';
+import { BOOKMARK_ICONS, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { formatDay } from '../../../Helpers/loan-dates';
 import { openReader } from '../../../Helpers/reader';
 import { LibraryService } from '../../../Services/library.services';
@@ -18,6 +18,7 @@ import { AuthService } from '../../../Services/auth.service';
 import {
   BookAction,
   BookDetailsDialogComponent,
+  BookMenuItem,
   BookStatusLine,
 } from '../book-details-dialog/book-details-dialog.component';
 
@@ -28,6 +29,8 @@ import {
 // After a request, a withdraw or a new reading state (#137) it says "changed": the page
 // reloads its books (the server works out myRequestId, isReservedByMe and readingState)
 // and hands back the fresh copy.
+const READING_STATES = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, ReadingStateEnum.Read];
+
 @Component({
   selector: 'app-book-popup',
   standalone: true,
@@ -38,7 +41,6 @@ import {
       [status]="status()"
       [reviews]="reviews()"
       [readingState]="readingState()"
-      (readingStateChange)="setReadingState($event)"
       (closed)="closed.emit()"
     />
   `,
@@ -113,14 +115,7 @@ export class BookPopupComponent {
     const book = this.book();
     if (!book) return [];
     const user = this.user();
-    const onList = isOnReadingList(user, book.bookId);
-    const readList: BookAction = {
-      label: onList ? 'Remove from reading list' : 'Add to reading list',
-      // The same bookmark as the ribbon on the covers
-      icon: onList ? 'bi-bookmark-fill' : 'bi-bookmark',
-      pressed: onList,
-      action: () => this.readingList.toggle(book, this.user()),
-    };
+    const readList = this.bookmarkAction(book, user);
 
     // The API says who may read in the app (#27) and who may download (#87): everyone who can
     // see an e-book with a file reads it; only the owner, and admins for the shared library, download.
@@ -195,6 +190,59 @@ export class BookPopupComponent {
     return lent ? { text: 'Checked out', tone: 'out' } : { text: 'Available', tone: 'ok' };
   });
 
+  // ---------- The bookmark: the reading list and my reading state (#67) ----------
+  // Visitors get the plain toggle. Logged in, it opens a menu: To read / Reading / Read, which
+  // also bookmark the book, and Remove from reading list, which keeps the state. While the
+  // book is on the list, its icon shows the state.
+  private bookmarkAction(book: LibraryBook, user: ILoggedInUser | null): BookAction {
+    const onList = isOnReadingList(user, book.bookId);
+    const state = this.readingState();
+    if (!user || state === null) {
+      return {
+        label: onList ? 'Remove from reading list' : 'Add to reading list',
+        icon: onList ? 'bi-bookmark-fill' : 'bi-bookmark',
+        pressed: onList,
+        action: () => this.readingList.toggle(book, user),
+      };
+    }
+    const menu: BookMenuItem[] = READING_STATES.map((s) => ({
+      label: ReadingStateDisplayNames[s],
+      icon: BOOKMARK_ICONS[s],
+      checked: onList && state === s,
+      action: () => this.pickReadingState(book, s),
+    }));
+    if (onList) {
+      menu.push({
+        label: 'Remove from reading list',
+        icon: 'bi-bookmark-x',
+        danger: true,
+        action: () => this.readingList.toggle(book, user),
+      });
+    }
+    return {
+      label: onList ? `Reading list: ${ReadingStateDisplayNames[state]}` : 'Add to reading list',
+      icon: onList ? BOOKMARK_ICONS[state] : 'bi-bookmark',
+      pressed: onList,
+      action: () => {},
+      menu,
+    };
+  }
+
+  /** A state from the bookmark's menu: bookmarks the book if it isn't yet, then sets the state; one toast */
+  private async pickReadingState(book: LibraryBook, state: ReadingStateEnum) {
+    const user = this.user();
+    const onList = isOnReadingList(user, book.bookId);
+    if (onList && state === this.readingState()) return;
+    if (!onList && !(await this.readingList.toggle(book, user, { quiet: true }))) return;
+    if (state !== this.readingState() && !(await this.saveReadingState(book, state))) return;
+    this.toast.success(
+      onList
+        ? readingStateSavedMessage(book.title, state)
+        : `Added "${book.title}" to your reading list as ${ReadingStateDisplayNames[state]}.`,
+      onList ? 'book' : 'bookmark-plus',
+    );
+  }
+
   // ---------- My reading state (#137) ----------
   // What I just saved shows at once; the fresh copy from "changed" then carries it too
   private readonly savedState = signal<{ bookId: string; state: ReadingStateEnum } | null>(null);
@@ -207,17 +255,17 @@ export class BookPopupComponent {
     return saved?.bookId === book.bookId ? saved.state : book.readingState;
   });
 
-  setReadingState(state: ReadingStateEnum) {
-    const book = this.book();
-    if (!book || state === this.readingState()) return;
-    this.books.setReadingState(book.bookId, state).subscribe({
-      next: () => {
-        this.savedState.set({ bookId: book.bookId, state });
-        this.toast.success(readingStateSavedMessage(book.title, state), 'book');
-        this.changed.emit();
-      },
-      error: () => this.toast.error(`Couldn't save your reading state for "${book.title}".`),
-    });
+  /** true if it was saved; says so itself only when it fails */
+  private async saveReadingState(book: LibraryBook, state: ReadingStateEnum): Promise<boolean> {
+    try {
+      await firstValueFrom(this.books.setReadingState(book.bookId, state));
+    } catch {
+      this.toast.error(`Couldn't save your reading state for "${book.title}".`);
+      return false;
+    }
+    this.savedState.set({ bookId: book.bookId, state });
+    this.changed.emit();
+    return true;
   }
 
   // ---------- Doing them ----------

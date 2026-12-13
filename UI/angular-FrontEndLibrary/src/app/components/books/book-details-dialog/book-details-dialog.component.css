@@ -84,6 +84,34 @@
   color: var(--nn-ink-muted);
 }
 
+/* ---------- How far into the e-book (#67), under the cover ---------- */
+.book-dialog__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+}
+
+.book-dialog__progress-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--nn-radius-pill);
+  background-color: color-mix(in srgb, var(--nn-gold-soft) 55%, transparent);
+  overflow: hidden;
+}
+
+.book-dialog__progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--nn-primary);
+}
+
+.book-dialog__progress-text {
+  color: var(--nn-ink-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
 /* ---------- Actions under the cover ---------- */
 .book-dialog__actions {
   display: flex;
@@ -98,6 +126,24 @@
   height: 40px;
   background-color: var(--nn-field);
   font-size: 1.1rem;
+}
+
+/* An action with a menu (#67): three dots on a small badge in the bottom-right corner */
+.book-dialog__action-more {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 18px;
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius-pill);
+  background-color: var(--nn-surface);
+  color: var(--nn-ink-muted);
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
 /* On: e.g. in the reading list */
@@ -125,10 +171,13 @@
   font-size: 0.95rem;
 }
 
-/* My reading state (#137): a small segmented control under the status line */
-.book-dialog__reading > button {
-  padding: 4px 12px;
-  font-size: 0.95rem;
+/* An action's menu (#67: the bookmark's reading states): the current one has a check at the end */
+.book-dialog__menu-label {
+  flex: 1;
+}
+
+.book-dialog__menu-check {
+  color: var(--nn-accent);
 }
 
 .book-dialog__description {

@@ -1,23 +1,21 @@
 <!-- The section's heading and tabs are in the My books frame (UserPageComponent).
-     The cards: All works; To read, Reading and Read are placeholders until reading
-     state exists (#137), shown so the page already has its shape. -->
+     The cards count the list by my reading state (#67) and filter it, one at a time
+     (?reading=); clicking the one that's on again shows all. -->
+@let reading = query().reading;
 <ul class="nn-stats rl-stats" aria-label="Your reading list at a glance">
   <li>
-    <button type="button" class="nn-stat nn-stat--lead" aria-pressed="true">
+    <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!reading" (click)="showReading(null)">
       <i class="bi bi-bookmark nn-stat__icon" aria-hidden="true"></i>
       <span class="nn-stat__number">{{ count() ?? '–' }}</span>
       <span class="nn-stat__label">All</span>
     </button>
   </li>
-  @for (card of [
-    { label: 'To read', icon: 'bi-bookmark-plus' },
-    { label: 'Reading', icon: 'bi-book-half' },
-    { label: 'Read', icon: 'bi-check2-circle' }
-  ]; track card.label) {
+  @for (card of readingCards; track card.value) {
     <li>
-      <button type="button" class="nn-stat nn-stat--wordy rl-stat--soon" disabled [attr.aria-label]="card.label + ', coming soon'">
+      <button type="button" class="nn-stat" [attr.aria-pressed]="reading === card.value" (click)="showReading(card.value)">
         <i class="bi nn-stat__icon" [class]="card.icon" aria-hidden="true"></i>
-        <span class="nn-stat__label">{{ card.label }} <span class="rl-soon" aria-hidden="true">Soon</span></span>
+        <span class="nn-stat__number">{{ counts()?.[card.value] ?? '–' }}</span>
+        <span class="nn-stat__label">{{ card.label }}</span>
       </button>
     </li>
   }
@@ -50,6 +48,11 @@
         <i class="bi bi-book" aria-hidden="true"></i> Open the Library
       </a>
     </div>
+  } @else if (emptyCardView(); as message) {
+    <div class="nn-page-state">
+      <p>{{ message }}</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="showReading(null)">Show all</button>
+    </div>
   } @else if (rows().length === 0) {
     <div class="nn-page-state">
       <p>No books match these filters.</p>
@@ -62,6 +65,7 @@
       [user]="user()"
       [currentUserId]="user()?.userId ?? ''"
       viewMode="grid"
+      [showProgress]="true"
       (bookRowClicked)="open($event)"
       (readListToggled)="toggle($event)"
     />

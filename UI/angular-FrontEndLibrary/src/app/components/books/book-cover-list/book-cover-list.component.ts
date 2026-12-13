@@ -9,6 +9,8 @@ import {
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { BookStatusDisplayNames, BookStatusEnum, GenreDisplayNames } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
+import { BOOKMARK_ICONS, readingPercent } from '../../../Helpers/reading-state';
+import { ReadingStateDisplayNames } from '../../../Helpers/Enums/enum';
 
 // A card's status: the words, the theme's nn-tag--… colour and a Bootstrap icon
 interface CardStatus {
@@ -32,6 +34,9 @@ export class BookCoverListComponent {
   @Input() user: ILoggedInUser | null = null;
   @Input() viewMode: 'grid' | 'list' = 'grid';
   @Input() shelf = false;
+  /** How far into an e-book I am, as a thin bar on the cover while Reading (#67). Off in the
+   *  Library, on in the Reading list. */
+  @Input() showProgress = false;
   @Output() bookRowClicked = new EventEmitter<LibraryBook>();
   @Output() readListToggled = new EventEmitter<LibraryBook>();
 
@@ -41,6 +46,18 @@ export class BookCoverListComponent {
 
   isInReadList(book: LibraryBook): boolean {
     return this.user?.readList?.some((item) => +item.bookId === +book.bookId) ?? false;
+  }
+
+  /** The ribbon's icon (#67): an outline off the list, on it my reading state's bookmark */
+  ribbonIcon(book: LibraryBook): string {
+    return this.isInReadList(book) ? BOOKMARK_ICONS[book.readingState] : 'bi-bookmark';
+  }
+
+  /** On hover: on the list, which state it's in */
+  ribbonTitle(book: LibraryBook): string {
+    return this.isInReadList(book)
+      ? `On your reading list: ${ReadingStateDisplayNames[book.readingState]}`
+      : 'Add to reading list';
   }
 
   // Only flag books that can't be borrowed right now; "Available" is the norm.
@@ -95,5 +112,10 @@ export class BookCoverListComponent {
   toggleReadList(book: LibraryBook, event: Event) {
     event.stopPropagation(); // don't also open the book
     this.readListToggled.emit(book);
+  }
+
+  /** "42%" while I'm Reading an e-book with a saved place; null otherwise or when it's off */
+  progress(book: LibraryBook): string | null {
+    return this.showProgress ? readingPercent(book.readingState, book.readingFraction) : null;
   }
 }
