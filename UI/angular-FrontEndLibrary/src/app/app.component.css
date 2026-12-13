@@ -56,3 +56,17 @@
     --bottom-nav-total: calc(66px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Reading (#27): the reader gets the whole window, without the topbar and bottom bar.
+   Their heights become 0, so pages that size themselves by them (the reader) grow.
+   Kept after the media queries, and two classes strong, so it wins over them. */
+.nn-shell.nn-shell--reading {
+  --topbar-height: 0px;
+  --bottom-nav-total: 0px;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.nn-shell--reading .nn-shell__topbar,
+.nn-shell--reading .nn-shell__bottom-nav {
+  display: none;
+}

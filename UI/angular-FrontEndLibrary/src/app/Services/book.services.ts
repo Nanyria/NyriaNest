@@ -66,6 +66,11 @@ export class BookService {
     return this.http.get(`${this.apiUrl}/${bookID}/epub`, { responseType: 'blob' });
   }
 
+  // The EPUB for the in-app reader (#27): anyone who can read it, not only those who may download
+  readEpub(bookID: string): Observable<ArrayBuffer> {
+    return this.http.get(`${this.apiUrl}/${bookID}/epub/read`, { responseType: 'arraybuffer' });
+  }
+
   deleteEpub(bookID: string): Observable<ApiResponse<boolean>> {
     return this.http.delete<ApiResponse<boolean>>(`${this.apiUrl}/${bookID}/epub`);
   }

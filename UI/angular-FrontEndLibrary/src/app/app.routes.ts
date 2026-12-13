@@ -49,6 +49,11 @@ export const routes: Routes = [
       },
       // A member's page (#144): who they are, the friendship, and for friends the sharing
       { path: 'users/:userName', component: MemberPageComponent },
+      // The in-app EPUB reader (#27). Loaded only when opened, so foliate-js isn't in the first load
+      {
+        path: 'read/:bookId',
+        loadComponent: () => import('./components/books/reader/reader.component').then((m) => m.ReaderComponent),
+      },
       // The add/edit book page. Where it's opened from decides where the book goes
       // (data.area, #83): 'my' = the user's own books, 'admin' = Manage books, where
       // adding puts an e-book in the shared library. Kept outside the 'my' and 'admin'

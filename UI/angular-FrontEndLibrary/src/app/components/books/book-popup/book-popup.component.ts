@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { BookReview, ILoggedInUser, LibraryBook, MyBook } from '../../../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, isAvailable } from '../../../Helpers/Enums/enum';
 import { formatDay } from '../../../Helpers/loan-dates';
+import { openReader } from '../../../Helpers/reader';
 import { LibraryService } from '../../../Services/library.services';
 import { BookService } from '../../../Services/book.services';
 import { MyBooksService } from '../../../Services/my-books.service';
@@ -116,20 +117,21 @@ export class BookPopupComponent {
       action: () => this.readingList.toggle(book, this.user()),
     };
 
-    // The API says who may download (#87): the owner, and admins for the shared library.
-    // Everyone else reads in the app (#27).
-    const download: BookAction[] = book.canDownload
-      ? [{ label: 'Download', icon: 'bi-download', action: () => this.downloadEpub(book) }]
-      : [];
+    // The API says who may read in the app (#27) and who may download (#87): everyone who can
+    // see an e-book with a file reads it; only the owner, and admins for the shared library, download.
+    const file: BookAction[] = [
+      ...(book.canRead ? [{ label: 'Read', icon: 'bi-book', action: () => this.read(book) }] : []),
+      ...(book.canDownload ? [{ label: 'Download', icon: 'bi-download', action: () => this.downloadEpub(book) }] : []),
+    ];
     if (book.isMine) {
       return [
-        ...download,
+        ...file,
         { label: 'Manage in My owned books', icon: 'bi-bookshelf', action: () => this.manageOwnBook(book) },
         { label: 'Edit', icon: 'bi-pencil', action: () => this.editOwnBook(book) },
         readList,
       ];
     }
-    if (book.bookType === BookTypeEnums.EBook) return [...download, readList];
+    if (book.bookType === BookTypeEnums.EBook) return [...file, readList];
     // A friend's physical book (#85) gets one lending action for where I stand with it
     if (book.ownerName) {
       const lending = this.friendsBookAction(book);
@@ -163,10 +165,9 @@ export class BookPopupComponent {
     const book = this.book();
     if (!book) return null;
     if (book.bookType === BookTypeEnums.EBook) {
-      // The Download button says enough; only say why it's missing (#87)
+      // The Read button says enough; only say why it's missing (#87, #27)
       if (!book.hasEpub) return { text: 'No file yet', tone: 'muted' };
-      if (book.canDownload) return null;
-      if (book.canRead) return { text: 'Read in the app — coming soon', tone: 'muted' };
+      if (book.canRead || book.canDownload) return null;
       return this.user() ? null : { text: 'Log in to read it', tone: 'muted' };
     }
     const overdue = book.bookStatus === BookStatusEnum.Overdue;
@@ -195,6 +196,11 @@ export class BookPopupComponent {
   private goTo(commands: unknown[], queryParams?: Record<string, string>) {
     this.closed.emit();
     this.router.navigate(commands, { queryParams });
+  }
+
+  private read(book: LibraryBook) {
+    this.closed.emit();
+    openReader(this.router, book);
   }
 
   // Lending, history and editing live on My owned books; its search finds the book

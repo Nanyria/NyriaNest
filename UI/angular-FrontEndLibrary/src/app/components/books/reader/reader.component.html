@@ -1,0 +1,163 @@
+<section class="reader" aria-label="E-book reader">
+  <!-- The page heading; the bar shows the same, but only while it is open -->
+  <h1 class="visually-hidden">{{ title() || 'E-book' }}@if (author()) { · {{ author() }}}</h1>
+
+  <div class="reader__body">
+    @if (tocOpen()) {
+      <nav id="reader-toc" class="reader__toc" aria-label="Contents">
+        <div class="reader__toc-head">
+          <h2 class="reader__toc-title">Contents</h2>
+          <button type="button" class="nn-btn nn-btn--ghost nn-btn--icon" (click)="closeToc()" aria-label="Close contents" title="Close">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+        <ng-template #items let-list>
+          <ul>
+            @for (item of list; track $index) {
+              <li>
+                <button type="button" class="reader__toc-link" (click)="goTo(item)">{{ item.label }}</button>
+                @if (item.subitems?.length) {
+                  <ng-container *ngTemplateOutlet="items; context: { $implicit: item.subitems }" />
+                }
+              </li>
+            }
+          </ul>
+        </ng-template>
+        <ng-container *ngTemplateOutlet="items; context: { $implicit: toc() }" />
+      </nav>
+    }
+
+    <div class="reader__page">
+      <!-- foliate-js puts the book in here; it stays in the page while loading, hidden -->
+      <div #stage class="reader__stage" [class.reader__stage--hidden]="status() !== 'ready'"></div>
+
+      <!-- In the book's margins, so the book gets the whole height. Back is always there -->
+      <button type="button" class="reader__corner reader__corner--start" (click)="back()" aria-label="Back" title="Back">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      </button>
+
+      <!-- NyriaNest's own topbar (and bottom bar), hidden while reading: a knob in the
+           middle of the top margin pulls it down, and pushes it back up -->
+      <button
+        type="button"
+        class="nn-btn-knob reader__app-menu"
+        [attr.aria-pressed]="readingMode.appMenuShown()"
+        [attr.aria-label]="appMenuLabel()"
+        [title]="appMenuLabel()"
+        (click)="toggleAppMenu()"
+      >
+        <i class="bi" [class.bi-chevron-up]="readingMode.appMenuShown()" [class.bi-chevron-down]="!readingMode.appMenuShown()" aria-hidden="true"></i>
+      </button>
+
+      @if (status() === 'ready') {
+        <button
+          #menuButton
+          type="button"
+          class="reader__corner reader__corner--end"
+          [attr.aria-expanded]="barOpen()"
+          aria-controls="reader-bar"
+          aria-label="Reader menu"
+          title="Menu"
+          (click)="openBar()"
+        >
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+
+        <!-- Arrow keys and swipe turn pages too -->
+        <button type="button" class="reader__turn reader__turn--prev" (click)="prev()" aria-label="Previous page" title="Previous page">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="reader__turn reader__turn--next" (click)="next()" aria-label="Next page" title="Next page">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+
+        <!-- "1 Joost · 42%", in the bottom margin -->
+        <p class="reader__where">
+          @if (chapter()) {
+            <span class="reader__chapter">{{ chapter() }}</span>
+          }
+          @if (chapter() && percent() !== null) {
+            <span aria-hidden="true">·</span>
+          }
+          @if (percent() !== null) {
+            <span>{{ percent() }}%</span>
+          }
+        </p>
+      }
+
+      <!-- The bar, opened from the menu button; it lies over the book, so the pages don't move -->
+      @if (barOpen()) {
+        <header #bar id="reader-bar" class="reader__bar">
+          <button type="button" class="nn-btn nn-btn--outline nn-btn--icon" (click)="back()" aria-label="Back" title="Back">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          </button>
+
+          <p class="reader__heading" aria-hidden="true">
+            <span class="reader__title">{{ title() || 'E-book' }}</span>
+            @if (author()) {
+              <span class="reader__author"><span aria-hidden="true"> · </span>{{ author() }}</span>
+            }
+          </p>
+
+          <button
+            #sizeButton
+            type="button"
+            class="nn-btn nn-btn--outline nn-btn--icon reader__aa"
+            popovertarget="reader-sizes"
+            aria-label="Text size"
+            title="Text size"
+          >
+            <span aria-hidden="true">A<small>a</small></span>
+          </button>
+          <div class="nn-menu nn-panel" popover id="reader-sizes" [nnMenu]="sizeButton" role="menu" aria-label="Text size">
+            @for (size of fontSizes; track size.value) {
+              <button
+                type="button"
+                role="menuitemradio"
+                [attr.aria-checked]="fontSize() === size.value"
+                (click)="setFontSize(size.value)"
+              >
+                <i class="bi bi-check2 reader__check" [class.reader__check--on]="fontSize() === size.value" aria-hidden="true"></i>
+                {{ size.label }}
+              </button>
+            }
+          </div>
+
+          @if (toc().length) {
+            <button
+              type="button"
+              class="nn-btn nn-btn--outline nn-btn--icon"
+              aria-controls="reader-toc"
+              aria-label="Contents"
+              title="Contents"
+              (click)="openToc()"
+            >
+              <i class="bi bi-list-ul" aria-hidden="true"></i>
+            </button>
+          }
+
+          <button type="button" class="nn-btn nn-btn--ghost nn-btn--icon" (click)="closeBar()" aria-label="Close menu" title="Close">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </header>
+      }
+    </div>
+
+    @switch (status()) {
+      @case ('loading') {
+        <p class="reader__message" role="status">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Opening {{ title() || 'the e-book' }}…
+        </p>
+      }
+      @case ('no-file') {
+        <p class="reader__message" role="alert">This e-book has no file yet.</p>
+      }
+      @case ('forbidden') {
+        <p class="reader__message" role="alert">You can't read this e-book.</p>
+      }
+      @case ('error') {
+        <p class="reader__message" role="alert">The e-book couldn't be opened. Please try again later.</p>
+      }
+    }
+  </div>
+</section>
