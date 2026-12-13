@@ -272,7 +272,7 @@ namespace NyriaNest.Infrastructure.Data
             Title = demoBook.Title,
             Author = demoBook.Author,
             PublicationYear = demoBook.Year,
-            Genre = demoBook.Genre,
+            Genres = [new BookGenre { Genre = demoBook.Genre }],
             BookType = demoBook.Type,
             Language = demoBook.Language,
             BookStatus = BookStatusEnum.Available,

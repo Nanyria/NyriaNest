@@ -16,7 +16,7 @@ namespace NyriaNest.Application.DTOs.Books
         public int PublicationYear { get; set; }
 
         // Classification
-        public GenreEnums Genre { get; set; }
+        public List<GenreEnums> Genres { get; set; } = new();
         public BookTypeEnums BookType { get; set; }
         public LanguageEnums Language { get; set; }
 

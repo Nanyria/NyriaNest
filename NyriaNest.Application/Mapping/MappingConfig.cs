@@ -27,8 +27,10 @@ namespace NyriaNest.Application.Mapping
                 .ForMember(dest => dest.Reviews, opt => opt.Ignore())
                 .ForMember(dest => dest.Notifications, opt => opt.Ignore());
 
-            CreateMap<Book, SlimBookDto>();
+            CreateMap<Book, SlimBookDto>()
+                .ForMember(dest => dest.Genres, opt => opt.MapFrom(src => src.Genres.Select(g => g.Genre).OrderBy(g => g)));
             CreateMap<SlimBookDto, Book>()
+                .ForMember(dest => dest.Genres, opt => opt.Ignore()) // BookService sets them (#136)
                 .ForMember(dest => dest.BookId, opt => opt.Ignore())
                 .ForMember(dest => dest.StatusHistory, opt => opt.Ignore())
                 .ForMember(dest => dest.Reservations, opt => opt.Ignore())

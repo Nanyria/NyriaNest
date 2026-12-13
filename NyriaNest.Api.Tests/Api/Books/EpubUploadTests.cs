@@ -290,7 +290,7 @@ public class EpubUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
         form.Add(new StringContent(title), "title");
         form.Add(new StringContent("Test Author"), "author");
         form.Add(new StringContent("2020"), "publicationYear");
-        form.Add(new StringContent(((int)GenreEnums.Fiction).ToString()), "genre");
+        form.Add(new StringContent(((int)GenreEnums.Fiction).ToString()), "genres");
         form.Add(new StringContent(((int)LanguageEnums.English).ToString()), "language");
         return form;
     }

@@ -119,7 +119,7 @@ public class AdminOwnedBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         bookDescription = "A description",
         publicationYear = 2020,
         coverImagePath = (string?)null,
-        genre = GenreEnums.Fiction,
+        genres = new[] { GenreEnums.Fiction },
         bookType,
         language = LanguageEnums.English,
         reason,

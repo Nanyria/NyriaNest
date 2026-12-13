@@ -155,7 +155,7 @@ namespace NyriaNest.Application.Books
             dto.BookDescription = book.BookDescription;
             dto.PublicationYear = book.PublicationYear;
             dto.CoverImagePath = book.CoverImagePath;
-            dto.Genre = book.Genre;
+            dto.Genres = book.Genres.Select(g => g.Genre).OrderBy(g => g).ToList();
             dto.BookType = book.BookType;
             dto.Language = book.Language;
             dto.HasEpub = book.HasEpub;
@@ -191,13 +191,19 @@ namespace NyriaNest.Application.Books
                 return response;
             }
 
+            if (GenreProblem(bookDto.Genres) is { } genreProblem)
+            {
+                response.ErrorMessages.Add(genreProblem);
+                return response;
+            }
+
             try
             {
                 var book = new Book
                 {
                     Title = bookDto.Title,
                     Author = bookDto.Author,
-                    Genre = bookDto.Genre,
+                    Genres = bookDto.Genres.Select(g => new BookGenre { Genre = g }).ToList(),
                     Language = bookDto.Language,
                     BookDescription = bookDto.BookDescription,
                     PublicationYear = bookDto.PublicationYear,
@@ -485,6 +491,17 @@ namespace NyriaNest.Application.Books
             ? (type == BookTypeEnums.EBook ? null : SharedLibraryTypeMessage)
             : (OwnersCanHave(type) ? null : OwnTypeMessage);
 
+        // #136: a book has 1 to 4 genres, each one from the list (not None) and each once.
+        // Null when they're fine.
+        private const int MaxGenres = 4;
+
+        private static string? GenreProblem(List<GenreEnums>? genres) =>
+            genres is null || genres.Count == 0 ? "Choose at least one genre."
+            : genres.Count > MaxGenres ? $"A book can have at most {MaxGenres} genres."
+            : genres.Any(g => g == GenreEnums.None || !Enum.IsDefined(g)) ? "Choose genres from the list."
+            : genres.Distinct().Count() != genres.Count ? "Each genre can be chosen once."
+            : null;
+
         // Someone else's book and a shared-library book both look missing
         private async Task<Book?> GetOwnAsync(int id, string ownerId)
         {
@@ -666,6 +683,12 @@ namespace NyriaNest.Application.Books
                         return response;
                     }
 
+                    if (GenreProblem(updatedBook.Genres) is { } genreProblem)
+                    {
+                        response.ErrorMessages.Add(genreProblem);
+                        return response;
+                    }
+
                     var someoneElses = IsSomeoneElses(existingBook, actorId);
                     if (someoneElses && string.IsNullOrWhiteSpace(reason))
                     {
@@ -677,7 +700,11 @@ namespace NyriaNest.Application.Books
                     // That way a description or cover can be cleared.
                     existingBook.Title = updatedBook.Title.Trim();
                     existingBook.Author = updatedBook.Author.Trim();
-                    existingBook.Genre = updatedBook.Genre;
+                    // The genres sent replace the old ones. Rows that stay are kept, so the same
+                    // (BookId, Genre) key is never removed and added again in one save (#136)
+                    existingBook.Genres.RemoveAll(g => !updatedBook.Genres.Contains(g.Genre));
+                    foreach (var genre in updatedBook.Genres.Where(g => existingBook.Genres.All(e => e.Genre != g)))
+                        existingBook.Genres.Add(new BookGenre { Genre = genre });
                     existingBook.Language = updatedBook.Language;
                     existingBook.PublicationYear = updatedBook.PublicationYear;
                     existingBook.BookDescription = string.IsNullOrWhiteSpace(updatedBook.BookDescription) ? null : updatedBook.BookDescription.Trim();

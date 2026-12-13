@@ -7,7 +7,7 @@ namespace NyriaNest.Application.DTOs.Books
     public class AdminCatalogueQuery
     {
         public string? Q { get; set; }              // matches title or author
-        public GenreEnums? Genre { get; set; }
+        public GenreEnums? Genre { get; set; }      // books that have this genre among theirs (#136)
         public BookTypeEnums? BookType { get; set; }
         public string? OwnerId { get; set; }        // only this user's own books (#63)
 
@@ -38,7 +38,7 @@ namespace NyriaNest.Application.DTOs.Books
         public string Title { get; set; } = "";
         public string Author { get; set; } = "";
         public string? CoverImagePath { get; set; }
-        public GenreEnums Genre { get; set; }
+        public List<GenreEnums> Genres { get; set; } = new();
         public LanguageEnums Language { get; set; }
         public BookTypeEnums BookType { get; set; }
         public int PublicationYear { get; set; }

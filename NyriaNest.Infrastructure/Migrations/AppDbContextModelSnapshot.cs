@@ -17,7 +17,7 @@ namespace NyriaNest.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -212,9 +212,6 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Property<long?>("EpubFileSize")
                         .HasColumnType("bigint");
 
-                    b.Property<int>("Genre")
-                        .HasColumnType("int");
-
                     b.Property<int>("Language")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -247,10 +244,29 @@ namespace NyriaNest.Infrastructure.Migrations
                             BookStatus = 0,
                             BookType = 3,
                             DateAdded = new DateTime(2025, 5, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Genre = 1,
                             Language = 1,
                             PublicationYear = 1986,
                             Title = "Howl's Moving Castle"
+                        });
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.BookGenre", b =>
+                {
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Genre")
+                        .HasColumnType("int");
+
+                    b.HasKey("BookId", "Genre");
+
+                    b.ToTable("BookGenres", "library");
+
+                    b.HasData(
+                        new
+                        {
+                            BookId = 1004,
+                            Genre = 1
                         });
                 });
 
@@ -802,6 +818,17 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("NyriaNest.Domain.Entities.BookGenre", b =>
+                {
+                    b.HasOne("NyriaNest.Domain.Entities.Book", "Book")
+                        .WithMany("Genres")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+                });
+
             modelBuilder.Entity("NyriaNest.Domain.Entities.BorrowRequest", b =>
                 {
                     b.HasOne("NyriaNest.Domain.Entities.Book", "Book")
@@ -991,6 +1018,8 @@ namespace NyriaNest.Infrastructure.Migrations
             modelBuilder.Entity("NyriaNest.Domain.Entities.Book", b =>
                 {
                     b.Navigation("CheckedOutBy");
+
+                    b.Navigation("Genres");
 
                     b.Navigation("Reservations");
 

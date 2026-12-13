@@ -473,7 +473,7 @@ public class CoverImageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         bookDescription = "A description",
         publicationYear = 2020,
         coverImagePath,
-        genre = GenreEnums.Fiction,
+        genres = new[] { GenreEnums.Fiction },
         bookType,
         language = LanguageEnums.English,
     };

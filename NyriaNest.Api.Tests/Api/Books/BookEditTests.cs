@@ -46,20 +46,61 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task GenreAndLanguage_AreSavedAsSent_IncludingTheDefaultValues()
+    public async Task Genres_ReplaceTheOldOnes_AndLanguage_IsSavedAsSent_IncludingItsDefaultValue()
     {
-        // 0 is None, and used to be ignored as "not sent". The type can't be 0 any more:
-        // the shared library has e-books only (#83, see "Which types a book may have" below)
+        // #136: the genres sent are the book's genres afterwards, and the old ones go.
+        // 0 is None, and used to be ignored as "not sent": the language still takes it. A genre
+        // can't be None (below), and the type can't be 0 either: the shared library has
+        // e-books only (#83, see "Which types a book may have" below)
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
-        var bookId = await factory.AddBookAsync(setup: b => { b.Genre = GenreEnums.Fiction; b.Language = LanguageEnums.English; });
+        var bookId = await factory.AddBookAsync(setup: b => { b.Genres = TestData.Genres(GenreEnums.Fiction); b.Language = LanguageEnums.English; });
 
         var response = await admin.PutAsJsonAsync($"api/Book/{bookId}",
-            Body(genre: default(GenreEnums), language: default(LanguageEnums)), Ct);
+            Body(genres: [GenreEnums.Children, GenreEnums.Fantasy], language: default(LanguageEnums)), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var book = await BookAsync(bookId);
-        book.Genre.Should().Be(default(GenreEnums));
-        book.Language.Should().Be(default(LanguageEnums));
+        (await factory.GenresOfAsync(bookId)).Should().BeEquivalentTo(new[] { GenreEnums.Children, GenreEnums.Fantasy });
+        (await BookAsync(bookId)).Language.Should().Be(default(LanguageEnums));
+    }
+
+    // ---- How many genres a book may have (#136): 1 to 4 real ones, each once ----
+
+    /// <summary>No genre, five, None, and the same genre twice.</summary>
+    public static TheoryData<GenreEnums[]> InvalidGenres => new()
+    {
+        Array.Empty<GenreEnums>(),
+        new[] { GenreEnums.Fantasy, GenreEnums.Children, GenreEnums.Romance, GenreEnums.Horror, GenreEnums.Thriller },
+        new[] { GenreEnums.None },
+        new[] { GenreEnums.Fantasy, GenreEnums.Fantasy },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidGenres))]
+    public async Task Edit_WithInvalidGenres_Returns400_AndKeepsTheBook(GenreEnums[] genres)
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var bookId = await factory.AddBookAsync(setup: b => { b.Title = "Original"; b.Genres = TestData.Genres(GenreEnums.Fiction); });
+
+        var response = await admin.PutAsJsonAsync($"api/Book/{bookId}", Body(title: "Changed", genres: genres), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await factory.GenresOfAsync(bookId)).Should().Equal(GenreEnums.Fiction);
+        (await BookAsync(bookId)).Title.Should().Be("Original");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public async Task Edit_WithOneToFourGenres_SavesThem(int count)
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var bookId = await factory.AddBookAsync();
+        GenreEnums[] genres = [GenreEnums.Fantasy, GenreEnums.Children, GenreEnums.Romance, GenreEnums.Horror];
+
+        var response = await admin.PutAsJsonAsync($"api/Book/{bookId}", Body(genres: genres[..count]), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await factory.GenresOfAsync(bookId)).Should().BeEquivalentTo(genres[..count]);
     }
 
     // A shared-library book stays an e-book, so a type change that drops the EPUB happens on
@@ -214,7 +255,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         string title = "Test book",
         string? bookDescription = "A description",
         string? coverImagePath = "cover.jpg",
-        GenreEnums genre = GenreEnums.Fiction,
+        GenreEnums[]? genres = null,
         LanguageEnums language = LanguageEnums.English,
         BookTypeEnums bookType = BookTypeEnums.EBook,
         string? reason = null) => new
@@ -224,7 +265,7 @@ public class BookEditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         bookDescription,
         publicationYear = 2020,
         coverImagePath,
-        genre,
+        genres = genres ?? new[] { GenreEnums.Fiction },
         bookType,
         language,
         reason,

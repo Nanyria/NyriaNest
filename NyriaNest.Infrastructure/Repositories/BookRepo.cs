@@ -52,7 +52,8 @@ namespace NyriaNest.Infrastructure.Repositories
                 .ThenInclude(c => c!.User)
             .Include(b => b.Reservations)
                 .ThenInclude(r => r.User)
-            .Include(b => b.Owner);
+            .Include(b => b.Owner)
+            .Include(b => b.Genres);
 
         // With the current loan (and its borrower), for My library's "Lent to …",
         // and the queue, for the friends waiting for it (#153)
@@ -61,6 +62,7 @@ namespace NyriaNest.Infrastructure.Repositories
             return await _db.Books
                 .AsNoTracking()
                 .Include(b => b.Owner)
+                .Include(b => b.Genres)
                 .Include(b => b.CheckedOutBy)
                     .ThenInclude(c => c!.User)
                 .Include(b => b.Reservations)
@@ -116,7 +118,7 @@ namespace NyriaNest.Infrastructure.Repositories
                     BookId = b.BookId,
                     Title = b.Title,
                     Author = b.Author,
-                    Genre = b.Genre,
+                    Genres = b.Genres.Select(g => g.Genre).OrderBy(g => g).ToList(),
                     Language = b.Language,
                     PublicationYear = b.PublicationYear,
                     BookDescription = b.BookDescription,
@@ -174,7 +176,8 @@ namespace NyriaNest.Infrastructure.Repositories
                 var term = q.Q.Trim().ToLower();
                 books = books.Where(b => b.Title.ToLower().Contains(term) || b.Author.ToLower().Contains(term));
             }
-            if (q.Genre.HasValue) books = books.Where(b => b.Genre == q.Genre.Value);
+            // #136: one genre chosen; a book has it when it's among the book's genres
+            if (q.Genre.HasValue) books = books.Where(b => b.Genres.Any(g => g.Genre == q.Genre.Value));
             if (q.BookType.HasValue) books = books.Where(b => b.BookType == q.BookType.Value);
             if (!string.IsNullOrWhiteSpace(q.OwnerId)) books = books.Where(b => b.OwnerId == q.OwnerId);
 
@@ -219,7 +222,7 @@ namespace NyriaNest.Infrastructure.Repositories
                     Title = b.Title,
                     Author = b.Author,
                     CoverImagePath = b.CoverImagePath,
-                    Genre = b.Genre,
+                    Genres = b.Genres.Select(g => g.Genre).OrderBy(g => g).ToList(),
                     Language = b.Language,
                     BookType = b.BookType,
                     PublicationYear = b.PublicationYear,

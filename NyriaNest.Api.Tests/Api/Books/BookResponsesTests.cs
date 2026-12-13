@@ -24,7 +24,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static readonly string[] EditBookFields =
     [
         "bookId", "title", "author", "bookDescription", "publicationYear", "coverImagePath",
-        "genre", "bookType", "language", "hasEpub", "epubFileName", "epubFileSize",
+        "genres", "bookType", "language", "hasEpub", "epubFileName", "epubFileSize",
         // #83: whose book it is, so the page knows when to ask an admin for a reason
         "ownerId", "ownerName",
     ];
@@ -58,6 +58,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
             b.EpubFileKey = $"{Guid.NewGuid():N}/edit-me.epub";
             b.EpubFileName = "edit-me.epub";
             b.EpubFileSize = 4321;
+            b.Genres = TestData.Genres(GenreEnums.Fantasy, GenreEnums.Children);
         });
 
         var result = await ResultOf(await admin.GetAsync($"api/Book/{bookId}", Ct));
@@ -65,6 +66,8 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         result.GetProperty("bookId").GetInt32().Should().Be(bookId);
         result.GetProperty("title").GetString().Should().Be("Edit me");
         result.GetProperty("bookDescription").GetString().Should().Be("About the book");
+        result.GetProperty("genres").EnumerateArray().Select(g => (GenreEnums)g.GetInt32())
+            .Should().BeEquivalentTo(new[] { GenreEnums.Fantasy, GenreEnums.Children });
         result.GetProperty("bookType").GetInt32().Should().Be((int)BookTypeEnums.EBook);
         result.GetProperty("hasEpub").GetBoolean().Should().BeTrue();
         result.GetProperty("epubFileName").GetString().Should().Be("edit-me.epub");
@@ -113,7 +116,7 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
             title,
             author = "Test Author",
             publicationYear = 2020,
-            genre = GenreEnums.Fiction,
+            genres = new[] { GenreEnums.Fiction },
             bookType = BookTypeEnums.EBook, // the shared library has e-books only (#83)
             language = LanguageEnums.English,
         }, Ct);

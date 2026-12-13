@@ -79,6 +79,40 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         ((string?)page["items"]![1]!["borrowerName"]).Should().Be("Kim");
     }
 
+    // #136: one genre chosen, and a book is found when it has that genre among its genres
+    [Theory]
+    [InlineData("Children")]
+    [InlineData("Fantasy")]
+    public async Task Catalogue_GenreFilter_FindsABookUnderEachOfItsGenres_AndShowsThemAll(string genre)
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var tag = Tag();
+        var both = Book($"Both {tag}");
+        both.Genres = TestData.Genres(GenreEnums.Children, GenreEnums.Fantasy);
+        var neither = Book($"Neither {tag}");
+        neither.Genres = TestData.Genres(GenreEnums.Horror);
+        await AddBooksAsync(both, neither);
+
+        var page = await CatalogueAsync(admin, $"q={tag}&genre={genre}");
+
+        Titles(page).Should().Equal($"Both {tag}");
+        page["items"]![0]!["genres"]!.AsArray().Select(g => (GenreEnums)(int)g!)
+            .Should().BeEquivalentTo(new[] { GenreEnums.Children, GenreEnums.Fantasy });
+    }
+
+    [Fact]
+    public async Task Library_ShowsEveryGenreOfABook()
+    {
+        var (client, _) = await factory.LoginAsAsync(Roles.User);
+        var book = await AddEbookWithFileAsync(Tag(), b => b.Genres = TestData.Genres(GenreEnums.Children, GenreEnums.Fantasy));
+
+        var entry = await LibraryEntryAsync(client, book.BookId);
+
+        entry["genres"]!.AsArray().Select(g => (GenreEnums)(int)g!)
+            .Should().BeEquivalentTo(new[] { GenreEnums.Children, GenreEnums.Fantasy });
+        entry.ContainsKey("genre").Should().BeFalse();
+    }
+
     [Fact]
     public async Task Catalogue_SortYearDesc_PutsTheNewestFirst()
     {
