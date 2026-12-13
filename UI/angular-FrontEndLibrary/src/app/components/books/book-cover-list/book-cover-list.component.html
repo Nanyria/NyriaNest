@@ -86,11 +86,11 @@
             </div>
           }
           <p class="book__reviews">
-            @if (book.reviewCount > 0) {
-              <i class="bi bi-chat-left-text"></i>
-              {{ book.reviewCount }} {{ book.reviewCount === 1 ? 'review' : 'reviews' }}
+            @if (book.ratingCount > 0 && book.averageRating !== null) {
+              <i class="bi bi-star-fill" role="img" aria-label="Average rating"></i>
+              {{ formatStars(book.averageRating) }} · {{ ratingCountLabel(book.ratingCount) }}
             } @else {
-              No reviews yet
+              No ratings yet
             }
           </p>
         }

@@ -126,7 +126,9 @@ export interface LibraryBook {
   availabilityDate: string;
   dateAdded: string;
 
-  reviewCount: number;
+  // #187: the work's (same title and author), counting each reader's latest rating;
+  // averageRating is in half stars (1–10), so divide by 2 for stars
+  ratingCount: number;
   averageRating: number | null;
   reservationCount: number;
 
@@ -206,13 +208,23 @@ export interface PastLoan {
   returnedOn: string;  // the confirmed day (midnight), or the moment it was confirmed if that was the same day
 }
 
-// A review as the Library popup shows it (GET api/review/{bookId})
+// A review of a book's work, by anyone (GET api/books/{bookId}/reviews, #187).
+// rating: half stars, 1–10 (1 = ½★); null only on old reviews from before #187.
 export interface BookReview {
+  id: number;
+  userId: string;
   userName: string;
   reviewHeader: string | null;
   reviewText: string | null;
-  ratingItem: { rating: number } | null;
+  rating: number | null;
   createdAt: string;
+}
+
+// Writing a review (POST api/books/{bookId}/reviews, PUT api/reviews/{id}): stars required
+export interface ReviewRequest {
+  rating: number;
+  reviewHeader?: string | null;
+  reviewText?: string | null;
 }
 
 // The API wraps every result like this
@@ -344,11 +356,11 @@ export interface UserActivityItem {
 /** A user's review with its rating: GET api/User/{userId}/reviews (#50) */
 export interface UserReview {
   id: number;
-  bookId: number;
-  book: SlimBookDto;
+  bookId: number | null; // null once the copy is deleted (#187: the review stays with the work)
+  book: SlimBookDto | null;
   reviewHeader?: string | null;
   reviewText?: string | null;
-  ratingItem?: { id: number; rating: number } | null;
+  rating: number | null; // half stars, 1–10; null on old reviews without stars
   createdAt: string;
 }
 
@@ -400,18 +412,6 @@ export interface NotificationItem {
   bookId: number | null; // null when the notification has no book, or the book is gone
   relatedUserName: string | null; // #144: the person it's about (friend requests); "Deleted user" once deleted
 }
-export interface CreateRatingItemDto {
-  rating: number;
-  createdAt?: string;
-}
-export interface CreateReviewItemDto {
-  userId: string;
-  bookId: number;
-  reviewHeader?: string;
-  reviewText?: string;
-  ratingItem?: CreateRatingItemDto;
-  createdAt?: string; // ISO string, will default to now if not provided
-}
 
 //Joint interfaces
 export interface StatusHistoryItem {
@@ -447,23 +447,6 @@ export interface FavoriteItem {
   createdAt: string; // ISO string (DateTime in C#)
   readingState: ReadingStateEnum; // my own state (#137)
   readingFraction: number | null; // 0–1; null = no place saved (#179)
-}
-export interface ReviewItemDto {
-  id: string;
-  userId: string;
-  bookId: string;
-  BookDto: Book;
-  reviewHeader: string;
-  reviewText: string;
-  ratingItem: RatingItemDto;
-  createdAt: Date;
-}
-
-export interface RatingItemDto {
-  id: string;
-  reviewItemId: string;
-  rating: number;
-  createdAt: Date;
 }
 
 export interface INavlink {

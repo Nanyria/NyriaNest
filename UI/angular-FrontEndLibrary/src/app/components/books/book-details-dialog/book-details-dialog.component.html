@@ -10,6 +10,9 @@
       <i class="bi bi-x-lg" aria-hidden="true"></i>
     </button>
 
+    <!-- Only the content scrolls, with the round arrows and no scrollbar: the frame stays
+         around the whole popup however long it gets (a review being written) -->
+    <app-scroll-area class="book-dialog__scroll" label="Book details">
     <div class="book-dialog__top">
       <div class="book-dialog__side">
         <img class="nn-cover book-dialog__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
@@ -103,6 +106,15 @@
           <i class="bi" [class]="formatIcon()" aria-hidden="true"></i>
           {{ meta().join(' · ') }}
         </p>
+        <!-- The work's rating (#187): every copy with the same title and author shares it -->
+        <p class="book-dialog__rating">
+          @if (b.ratingCount > 0 && b.averageRating !== null) {
+            <i class="bi bi-star-fill book-dialog__star" role="img" aria-label="Average rating"></i>
+            {{ formatStars(b.averageRating) }} · {{ ratingCountLabel(b.ratingCount) }}
+          } @else {
+            No ratings yet
+          }
+        </p>
 
         <!-- Can I get it? -->
         @if (status(); as s) {
@@ -122,34 +134,100 @@
 
     <section class="book-dialog__reviews" aria-labelledby="book-dialog-reviews">
       <div class="nn-divider"><span class="nn-divider__mark"></span></div>
-      <h3 id="book-dialog-reviews" class="book-dialog__reviews-title">
-        Reviews
-        @if (b.reviewCount > 0) {
-          <span class="nn-muted">
-            · {{ b.reviewCount }} {{ b.reviewCount === 1 ? 'review' : 'reviews' }}
-            @if (b.averageRating !== null) {
-              · <i class="bi bi-star-fill book-dialog__star" aria-hidden="true"></i>
-              {{ b.averageRating.toFixed(1) }}
+      <h3 id="book-dialog-reviews" class="book-dialog__reviews-title">Reviews</h3>
+
+      <!-- My review (#187): one click on the stars rates; words, delete and a reread's new review -->
+      @if (me() === null) {
+        <p class="nn-muted">Log in to rate and review this book.</p>
+      } @else if (reviews() !== null) {
+        <div class="book-dialog__my-review">
+          @if (myReview(); as mine) {
+            @if (!reviewingAgain()) {
+              <div class="book-dialog__my-review-head">
+                <strong>Your review</strong>
+                <app-star-rating
+                  [value]="mine.rating"
+                  [busy]="savingReview()"
+                  [label]="'Your rating of ' + b.title"
+                  (rated)="rate.emit({ review: mine, rating: $event })"
+                />
+                <span class="nn-muted">{{ reviewDate(mine) }}</span>
+              </div>
+              @if (mine.rating === null) {
+                <p class="nn-muted book-dialog__my-review-hint">This review has no stars yet: pick some to count it.</p>
+              }
+
+              @if (editingWords()) {
+                <form class="book-dialog__words" (submit)="$event.preventDefault(); saveWords.emit({ review: mine, reviewHeader: header.value, reviewText: text.value })">
+                  <label class="nn-field-label" for="book-dialog-review-header">Heading <span class="nn-muted">(optional)</span></label>
+                  <input #header id="book-dialog-review-header" class="nn-input" type="text" [value]="mine.reviewHeader ?? ''" />
+                  <label class="nn-field-label" for="book-dialog-review-text">What did you think? <span class="nn-muted">(optional)</span></label>
+                  <textarea #text id="book-dialog-review-text" class="nn-input" rows="4" [value]="mine.reviewText ?? ''"></textarea>
+                  <div class="book-dialog__words-actions">
+                    <button type="button" class="nn-btn nn-btn--ghost" (click)="editingWords.set(false)">Cancel</button>
+                    <button type="submit" class="nn-btn nn-btn--primary" [disabled]="savingReview() || mine.rating === null">Save</button>
+                  </div>
+                </form>
+              } @else {
+                @if (mine.reviewHeader) {
+                  <p class="book-dialog__review-header">{{ mine.reviewHeader }}</p>
+                }
+                @if (mine.reviewText) {
+                  <p class="book-dialog__review-text">{{ mine.reviewText }}</p>
+                }
+                <div class="book-dialog__my-review-actions">
+                  <button type="button" class="nn-btn nn-btn--ghost" (click)="editingWords.set(true)">
+                    <i class="bi bi-pencil" aria-hidden="true"></i> {{ hasWords(mine) ? 'Edit your words' : 'Add a few words' }}
+                  </button>
+                  <button type="button" class="nn-btn nn-btn--ghost" (click)="reviewingAgain.set(true)">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Add another review
+                  </button>
+                  <button type="button" class="nn-btn nn-btn--ghost book-dialog__danger" [disabled]="savingReview()" (click)="deleteReview.emit(mine)">
+                    <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+                  </button>
+                </div>
+              }
+            } @else {
+              <!-- A reread: a new review; the earlier one stays -->
+              <div class="book-dialog__my-review-head">
+                <strong>Another review</strong>
+                <app-star-rating
+                  [busy]="savingReview()"
+                  [label]="'Your new rating of ' + b.title"
+                  (rated)="rate.emit({ review: null, rating: $event })"
+                />
+                <button type="button" class="nn-btn nn-btn--ghost" (click)="reviewingAgain.set(false)">Cancel</button>
+              </div>
             }
-          </span>
-        }
-      </h3>
+          } @else {
+            <div class="book-dialog__my-review-head">
+              <strong>Rate this book</strong>
+              <app-star-rating
+                [busy]="savingReview()"
+                [label]="'Your rating of ' + b.title"
+                (rated)="rate.emit({ review: null, rating: $event })"
+              />
+            </div>
+          }
+        </div>
+      }
 
       @if (reviews() === null) {
         <p class="nn-muted">Loading reviews…</p>
       } @else if (shownReviews().length === 0) {
-        <p class="nn-muted">No reviews yet.</p>
+        <p class="nn-muted">{{ myReview() ? 'No one else has reviewed it yet.' : 'No reviews yet.' }}</p>
       } @else {
         <ul class="book-dialog__review-list">
-          @for (r of shownReviews(); track $index) {
+          @for (r of shownReviews(); track r.id) {
             <li class="book-dialog__review">
               <div class="book-dialog__review-head">
-                <strong>{{ r.userName }}</strong>
+                <!-- The name links to their page (#144); a deleted user's doesn't -->
+                <strong><app-user-link [userName]="r.userName" /></strong>
                 <span class="nn-muted">{{ reviewDate(r) }}</span>
-                @if (r.ratingItem) {
-                  <span class="book-dialog__stars" [attr.aria-label]="r.ratingItem.rating + ' out of 5 stars'">
-                    @for (on of stars(r.ratingItem.rating); track $index) {
-                      <i class="bi" [class.bi-star-fill]="on" [class.bi-star]="!on" aria-hidden="true"></i>
+                @if (r.rating !== null) {
+                  <span class="book-dialog__stars" role="img" [attr.aria-label]="halfStarsLabel(r.rating) + ' out of 5'">
+                    @for (icon of starIcons(r.rating); track $index) {
+                      <i class="bi" [class]="icon" aria-hidden="true"></i>
                     }
                   </span>
                 }
@@ -165,10 +243,11 @@
         </ul>
         @if (hiddenReviewCount() > 0) {
           <button type="button" class="nn-btn nn-btn--ghost" (click)="allReviewsShown.set(true)">
-            See all {{ reviews()!.length }} reviews
+            See all {{ otherReviews().length }} reviews
           </button>
         }
       }
     </section>
+    </app-scroll-area>
   }
 </dialog>

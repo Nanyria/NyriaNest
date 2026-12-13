@@ -30,7 +30,7 @@ import {
   LibraryUrl,
   STATUS_FILTERS,
   libraryQueryParams,
-  mostReviewed,
+  mostRated,
   newArrivals,
   readLibraryUrl,
   shownLibraryBooks,
@@ -135,7 +135,7 @@ export class LibraryComponent implements AfterViewInit {
 
   // ---------- Browse view: shelves of books ----------
   readonly newArrivalBooks = computed(() => newArrivals(this.books()));
-  readonly popularBooks = computed(() => mostReviewed(this.books()));
+  readonly popularBooks = computed(() => mostRated(this.books()));
 
   // Any search, filter or "see all" swaps the shelves for the full results list
   readonly isResultsMode = computed(() => this.query().showAll || this.activeFilters().length > 0);

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { BookPopupService } from '../../../Services/book-popup.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { BehaviorSubject, Observable, combineLatest, firstValueFrom, forkJoin, of } from 'rxjs';
@@ -84,10 +85,24 @@ export class MyRequestsComponent {
   private confirmDialog = inject(ConfirmService);
   private toast = inject(ToastService);
   private tabCounts = inject(MyBooksCountsService);
+  private bookPopup = inject(BookPopupService);
   private refresh$ = new BehaviorSubject<void>(undefined);
   private historyRefresh$ = new BehaviorSubject<void>(undefined);
 
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
+
+  constructor() {
+    // A change in the book popup (a withdrawn request, a review) reloads both lists
+    this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.refresh$.next();
+      this.historyRefresh$.next();
+    });
+  }
+
+  // The title opens the shell's book popup (#187), sent and received alike
+  openBook(bookId: number) {
+    this.bookPopup.openById(bookId);
+  }
   readonly formatMoment = formatMoment;
   readonly formatDay = formatDay;
   // The same words on every view; the date is when they asked, or (History) when it was answered

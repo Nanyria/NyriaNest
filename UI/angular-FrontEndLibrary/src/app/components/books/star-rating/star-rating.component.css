@@ -1,0 +1,36 @@
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--nn-gold);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.stars[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+/* The icon shows the star; two invisible buttons cover its halves */
+.stars__star {
+  position: relative;
+  display: inline-block;
+}
+
+.stars__half {
+  position: absolute;
+  inset: 0 50% 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.stars__half--right {
+  inset: 0 0 0 50%;
+}
+
+.stars__half:focus-visible {
+  outline: none;
+  border-radius: var(--nn-radius-sm);
+  box-shadow: var(--nn-focus);
+}

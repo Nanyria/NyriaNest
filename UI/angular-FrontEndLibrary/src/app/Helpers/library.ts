@@ -7,6 +7,7 @@ import { FriendshipItem, LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, genreNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
+import { toStars } from './ratings';
 import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from './sort-options';
 
@@ -24,7 +25,7 @@ export type LibraryReadingFilter = ReadingFilter | 'all';
 
 /** Newest / oldest = added to the library (2026-12-03: the same words on every list);
  *  publication has its own sort, "Publication year" (the newest published first) */
-export type LibrarySort = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular';
+export type LibrarySort = 'title' | 'author' | 'newest' | 'oldest' | 'year' | 'popular' | 'rating';
 
 export const LIBRARY_FILTERS: { value: LibraryFilter; label: string }[] = [
   { value: 'all', label: 'All libraries' },
@@ -54,7 +55,8 @@ export const LIBRARY_SORT_OPTIONS: { value: LibrarySort; label: string }[] = [
   SORT_NEWEST,
   SORT_OLDEST,
   { value: 'year', label: 'Publication year' },
-  { value: 'popular', label: 'Most reviewed' },
+  { value: 'popular', label: 'Most rated' },
+  { value: 'rating', label: 'Highest rated' },
 ];
 
 // ---------- Which books match ----------
@@ -167,8 +169,9 @@ export function matchesFormat(book: LibraryBook, format: BookFormatFilter): bool
   }
 }
 
+// The filter is in stars; averageRating is in half stars (#187)
 const matchesMinimumRating = (book: LibraryBook, minimumRating: number) =>
-  !minimumRating || (book.averageRating ?? 0) >= minimumRating;
+  !minimumRating || toStars(book.averageRating ?? 0) >= minimumRating;
 
 // ---------- Sorting ----------
 
@@ -176,7 +179,10 @@ export const byRecentlyAdded = (a: LibraryBook, b: LibraryBook) =>
   (Date.parse(b.dateAdded) || 0) - (Date.parse(a.dateAdded) || 0);
 const byPublicationYear = (a: LibraryBook, b: LibraryBook) =>
   (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0);
-export const byMostReviewed = (a: LibraryBook, b: LibraryBook) => b.reviewCount - a.reviewCount;
+export const byMostRated = (a: LibraryBook, b: LibraryBook) => b.ratingCount - a.ratingCount;
+/** Highest average first, then the most ratings; books without ratings last (#187) */
+export const byHighestRated = (a: LibraryBook, b: LibraryBook) =>
+  (b.averageRating ?? 0) - (a.averageRating ?? 0) || byMostRated(a, b);
 
 function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => number {
   switch (sort) {
@@ -189,7 +195,9 @@ function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => numbe
     case 'year':
       return byPublicationYear;
     case 'popular':
-      return byMostReviewed;
+      return byMostRated;
+    case 'rating':
+      return byHighestRated;
     default:
       return (a, b) => byText(a.title ?? '', b.title ?? '');
   }
@@ -223,7 +231,7 @@ export function searchSuggestions(books: LibraryBook[], q: string, count = 3): L
 
 export const newArrivals =(books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
 
-export const mostReviewed = (books: LibraryBook[]) => [...books].sort(byMostReviewed).slice(0, 12);
+export const mostRated = (books: LibraryBook[]) => [...books].sort(byMostRated).slice(0, 12);
 
 /** The friends who share their books or e-books with me (from GET api/friends), A → Z, with
  *  their picture: the filter panel's friend picker, on any page (#45) */

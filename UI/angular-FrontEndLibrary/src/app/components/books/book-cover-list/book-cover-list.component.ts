@@ -10,6 +10,7 @@ import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { BookStatusDisplayNames, BookStatusEnum } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { BOOKMARK_ICONS, readingPercent } from '../../../Helpers/reading-state';
+import { formatStars, ratingCountLabel } from '../../../Helpers/ratings';
 import { ReadingStateDisplayNames } from '../../../Helpers/Enums/enum';
 
 // A card's status: the words, the theme's nn-tag--… colour and a Bootstrap icon
@@ -42,6 +43,8 @@ export class BookCoverListComponent {
 
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
+  readonly formatStars = formatStars;
+  readonly ratingCountLabel = ratingCountLabel;
 
   isInReadList(book: LibraryBook): boolean {
     return this.user?.readList?.some((item) => +item.bookId === +book.bookId) ?? false;
