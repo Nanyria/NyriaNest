@@ -72,22 +72,12 @@
         </button>
 
         <!-- "1 Joost · 42%", in the bottom margin -->
-        <p class="reader__where">
-          @if (chapter()) {
-            <span class="reader__chapter">{{ chapter() }}</span>
-          }
-          @if (chapter() && percent() !== null) {
-            <span aria-hidden="true">·</span>
-          }
-          @if (percent() !== null) {
-            <span>{{ percent() }}%</span>
-          }
-        </p>
+        <p class="reader__where">{{ where() }}</p>
       }
 
       <!-- The bar, opened from the menu button; it lies over the book, so the pages don't move -->
       @if (barOpen()) {
-        <header #bar id="reader-bar" class="reader__bar">
+        <header id="reader-bar" class="reader__bar">
           <button type="button" class="nn-btn nn-btn--outline nn-btn--icon" (click)="back()" aria-label="Back" title="Back">
             <i class="bi bi-arrow-left" aria-hidden="true"></i>
           </button>
@@ -95,7 +85,7 @@
           <p class="reader__heading" aria-hidden="true">
             <span class="reader__title">{{ title() || 'E-book' }}</span>
             @if (author()) {
-              <span class="reader__author"><span aria-hidden="true"> · </span>{{ author() }}</span>
+              <span class="reader__author"> · {{ author() }}</span>
             }
           </p>
 
@@ -143,21 +133,12 @@
       }
     </div>
 
-    @switch (status()) {
-      @case ('loading') {
-        <p class="reader__message" role="status">
-          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Opening {{ title() || 'the e-book' }}…
-        </p>
-      }
-      @case ('no-file') {
-        <p class="reader__message" role="alert">This e-book has no file yet.</p>
-      }
-      @case ('forbidden') {
-        <p class="reader__message" role="alert">You can't read this e-book.</p>
-      }
-      @case ('error') {
-        <p class="reader__message" role="alert">The e-book couldn't be opened. Please try again later.</p>
-      }
+    @if (status() === 'loading') {
+      <p class="reader__message" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Opening {{ title() || 'the e-book' }}…
+      </p>
+    } @else if (messages[status()]; as message) {
+      <p class="reader__message" role="alert">{{ message }}</p>
     }
   </div>
 </section>

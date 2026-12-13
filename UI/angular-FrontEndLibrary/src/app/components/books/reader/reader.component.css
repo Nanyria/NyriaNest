@@ -41,23 +41,37 @@
 
 /* ---------- In the margins ---------- */
 
-/* Back (top left) and the menu button (top right), in the top margin */
-.reader__corner {
+/* The quiet buttons in the margins: back and the menu button (.reader__corner), and the
+   page arrows (.reader__turn). Only their size and place differ */
+.reader__corner,
+.reader__turn {
   position: absolute;
-  top: 4px;
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
   padding: 0;
   border: 0;
-  border-radius: var(--nn-radius-sm);
   background: none;
   color: var(--nn-ink-muted);
-  font-size: 1.125rem;
   cursor: pointer;
+}
+
+.reader__corner:hover,
+.reader__corner:focus-visible,
+.reader__turn:hover,
+.reader__turn:focus-visible {
+  background: var(--nn-surface-hover);
+  color: var(--nn-ink-strong);
+}
+
+/* Back (top left) and the menu button (top right), in the top margin */
+.reader__corner {
+  top: 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nn-radius-sm);
+  font-size: 1.125rem;
 }
 
 .reader__corner--start {
@@ -88,22 +102,12 @@
 
 /* Previous / next, in the side margins the pages leave free */
 .reader__turn {
-  position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 40px;
   height: 96px;
-  padding: 0;
-  border: 0;
   border-radius: var(--nn-radius);
-  background: none;
-  color: var(--nn-ink-muted);
   font-size: 1.5rem;
-  cursor: pointer;
 }
 
 .reader__turn--prev {
@@ -114,14 +118,6 @@
   right: var(--nn-space-1);
 }
 
-.reader__corner:hover,
-.reader__corner:focus-visible,
-.reader__turn:hover,
-.reader__turn:focus-visible {
-  background: var(--nn-surface-hover);
-  color: var(--nn-ink-strong);
-}
-
 /* "1 Joost · 42%", in the bottom margin */
 .reader__where {
   position: absolute;
@@ -129,20 +125,14 @@
   bottom: 0;
   transform: translateX(-50%);
   max-width: 60%;
-  height: 40px;
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-2);
+  line-height: 40px;
   font-size: 0.8125rem;
   color: var(--nn-ink-faint);
   white-space: nowrap;
-  pointer-events: none;
-}
-
-.reader__chapter {
   overflow: hidden;
   text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 /* ---------- The bar, over the book ---------- */

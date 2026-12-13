@@ -7,13 +7,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { BookService } from '../../../Services/book.services';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ReadingModeService } from '../../../Services/reading-mode.service';
+import type { ReaderState } from '../../../Helpers/reader';
 import type { FoliateLocation, TocItem, View } from '../../../vendor/foliate-js/view.js';
-
-/** What the Read button passes along, so the header shows at once. */
-export interface ReaderState {
-  title?: string;
-  author?: string;
-}
 
 type ReaderStatus = 'loading' | 'ready' | 'no-file' | 'forbidden' | 'error';
 type FontSize = 'small' | 'medium' | 'large';
@@ -57,6 +52,15 @@ export class ReaderComponent {
   readonly barOpen = signal(false);
   readonly chapter = signal('');
   readonly percent = signal<number | null>(null);
+  /** "1 Joost · 42%", or whichever of the two is known */
+  readonly where = computed(() =>
+    [this.chapter(), this.percent() === null ? '' : `${this.percent()}%`].filter(Boolean).join(' · '));
+  /** Why the book isn't showing; loading has its own line */
+  readonly messages: Partial<Record<ReaderStatus, string>> = {
+    'no-file': 'This e-book has no file yet.',
+    forbidden: "You can't read this e-book.",
+    error: "The e-book couldn't be opened. Please try again later.",
+  };
   readonly fontSize = signal<FontSize>(readFontSize());
   readonly fontSizes: { value: FontSize; label: string }[] = [
     { value: 'small', label: 'Small' },
@@ -105,7 +109,7 @@ export class ReaderComponent {
   // It closes from its own button, on Esc, or on a click in the book (wired in open()).
   openBar() {
     this.barOpen.set(true);
-    setTimeout(() => this.sizeButton()?.nativeElement.focus());
+    this.focusLater(this.sizeButton);
   }
 
   toggleAppMenu() {
@@ -115,7 +119,7 @@ export class ReaderComponent {
   closeBar(returnFocus = true) {
     if (!this.barOpen()) return;
     this.barOpen.set(false);
-    if (returnFocus) setTimeout(() => this.menuButton()?.nativeElement.focus());
+    if (returnFocus) this.focusLater(this.menuButton);
   }
 
   // Contents takes over from the bar, and is left by picking a chapter, its close button or Esc
@@ -126,7 +130,12 @@ export class ReaderComponent {
 
   closeToc() {
     this.tocOpen.set(false);
-    setTimeout(() => this.menuButton()?.nativeElement.focus());
+    this.focusLater(this.menuButton);
+  }
+
+  // After the next render, as the button may only just have appeared
+  private focusLater(button: () => ElementRef<HTMLElement> | undefined) {
+    setTimeout(() => button()?.nativeElement.focus());
   }
 
   goTo(item: TocItem) {
@@ -165,9 +174,7 @@ export class ReaderComponent {
         if (this.destroyed) return;
 
         const view = document.createElement('foliate-view') as View;
-        view.style.display = 'block';
-        view.style.width = '100%';
-        view.style.height = '100%';
+        view.style.cssText = 'display: block; width: 100%; height: 100%';
         this.stage().nativeElement.append(view);
         this.view = view;
 
