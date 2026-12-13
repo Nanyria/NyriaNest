@@ -34,17 +34,31 @@
             <i class="bi {{ s.icon }}" aria-hidden="true"></i>
           </span>
         }
+        <!-- How far in (#67): a thin bar along the cover's bottom edge, on the Reading list only -->
+        @if ((shelf || viewMode === 'grid') && progress(book); as p) {
+          <span
+            class="book__progress"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="p.slice(0, -1)"
+            [attr.aria-label]="p + ' read'"
+            [title]="p + ' read'"
+          >
+            <span class="book__progress-fill" [style.width]="p"></span>
+          </span>
+        }
         <button
           type="button"
           class="book__ribbon"
           [class.is-saved]="isInReadList(book)"
           [attr.aria-pressed]="isInReadList(book)"
           [attr.aria-label]="(isInReadList(book) ? 'Remove from' : 'Add to') + ' reading list'"
-          [title]="isInReadList(book) ? 'In your reading list' : 'Add to reading list'"
+          [title]="ribbonTitle(book)"
           (click)="toggleReadList(book, $event)"
           (keydown.enter)="$event.stopPropagation()"
         >
-          <i class="bi" [class.bi-bookmark-fill]="isInReadList(book)" [class.bi-bookmark]="!isInReadList(book)"></i>
+          <i class="bi" [class]="ribbonIcon(book)" aria-hidden="true"></i>
         </button>
       </div>
 

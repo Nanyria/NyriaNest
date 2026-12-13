@@ -14,12 +14,14 @@ import {
   lendingOptions,
   ownerOptions,
   readReadingListQuery,
+  readingCounts,
   readingListBooks,
   shownReadingList,
 } from '../../../Helpers/reading-list';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { BookPopupService } from '../../../Services/book-popup.service';
+import { BOOKMARK_ICONS, READING_FILTERS, READING_FILTER_STATES, ReadingFilter, readingFilterLabel } from '../../../Helpers/reading-state';
 
 type LibraryState =
   | { kind: 'loading' }
@@ -33,7 +35,7 @@ const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT
 // opening the same popup (Request, Withdraw, Download, the bookmark). The books come from
 // the Library's list, so each has its owner, status and my requests; the bookmarks come
 // with the logged-in user. Search, filters and sort are in the filter bar, kept in the URL.
-// The cards are placeholders for reading state (#137: To read · Reading · Read).
+// The cards count the list by my reading state (#67: To read · Reading · Read) and filter it.
 @Component({
   selector: 'app-user-readlist',
   standalone: true,
@@ -53,6 +55,8 @@ export class UserReadlistComponent {
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly sortOptions = SORT_OPTIONS;
+
+  readonly readingCards = READING_FILTERS.map((value) => ({ value, label: readingFilterLabel(value), icon: BOOKMARK_ICONS[READING_FILTER_STATES[value]] }));
 
   readonly user = toSignal(this.auth.getCurrentUser(), { initialValue: null });
 
@@ -102,6 +106,30 @@ export class UserReadlistComponent {
   /** The All card; null while loading or after an error ("–") */
   readonly count = computed(() => (this.state().kind === 'ready' ? this.books().length : null));
 
+  /** To read, Reading and Read: of the whole list, not of the search or filters; null as count */
+  readonly counts = computed(() => (this.state().kind === 'ready' ? readingCounts(this.books()) : null));
+
+  // ---------- The cards: each filters the list, one at a time; again = all ----------
+  showReading(reading: ReadingFilter | null) {
+    const on = reading !== null && this.query().reading === reading;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { reading: on ? null : reading },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** A card at 0 is on (not just nothing matching the search): say so plainly */
+  emptyCardView(): string | null {
+    const reading = this.query().reading;
+    if (!reading || this.counts()?.[reading] !== 0) return null;
+    return {
+      'to-read': 'Every book on your list is Reading or Read.',
+      reading: "You're not reading any of the books on your list.",
+      read: "You haven't read any of the books on your list yet.",
+    }[reading];
+  }
+
   // ---------- The popup ----------
   // The shell's book popup; a request or withdraw there reloads the list, as the server
   // works out myRequestId and isReservedByMe
@@ -126,7 +154,7 @@ export class UserReadlistComponent {
   clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: null, genre: null, bookType: null, owner: null, status: null },
+      queryParams: { q: null, genre: null, bookType: null, owner: null, status: null, reading: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

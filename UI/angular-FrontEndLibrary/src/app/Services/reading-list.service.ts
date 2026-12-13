@@ -19,14 +19,18 @@ export class ReadingListService {
   private auth = inject(AuthService);
   private toast = inject(ToastService);
 
-  /** true if it changed */
-  async toggle(book: Pick<LibraryBook, 'bookId' | 'title'>, user: ILoggedInUser | null): Promise<boolean> {
+  /** true if it changed. quiet: no toast when it works (the caller says it in its own); errors always show. */
+  async toggle(
+    book: Pick<LibraryBook, 'bookId' | 'title'>,
+    user: ILoggedInUser | null,
+    { quiet = false }: { quiet?: boolean } = {},
+  ): Promise<boolean> {
     const onList = isOnReadingList(user, book.bookId);
     try {
       await firstValueFrom(
         onList ? this.userActions.removeFromFavorites(book.bookId) : this.userActions.addToFavorites(book.bookId),
       );
-      this.toast.success(
+      if (!quiet) this.toast.success(
         onList
           ? `"${book.title}" was removed from your reading list.`
           : `"${book.title}" was added to your reading list.`,

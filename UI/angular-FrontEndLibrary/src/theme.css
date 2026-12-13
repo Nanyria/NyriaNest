@@ -1441,6 +1441,17 @@ dialog.nn-panel--framed {
   }
 }
 
+/* ---------- Reading state colours (#67) ----------
+   On the bookmark icons for my reading state: Reading amber, Read green. To read keeps
+   the colour around it. */
+.nn-reading--reading {
+  color: var(--nn-amber-ink);
+}
+
+.nn-reading--read {
+  color: var(--nn-green-ink);
+}
+
 /* ---------- Menu ----------
    A short list of actions or choices on a panel: <div class="nn-menu nn-panel">.
    The ⋯ / ⋮ menus on rows and cards are popovers (add popover and [nnMenu],
@@ -1702,7 +1713,7 @@ button.nn-stat[aria-pressed='true'] {
   color: var(--nn-ink);
 }
 
-/* A counter with no number (History, the Reading list's Soon cards): the word fills
+/* A counter with no number (History): the word fills
    both rows, centred beside the icon, bold where the number would be */
 .nn-stat--wordy .nn-stat__label {
   grid-row: 1 / span 2;

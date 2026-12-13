@@ -26,7 +26,7 @@ export const MY_BOOKS_NAV: NavGroup = {
   icon: 'nn-icon-mybooks',
   items: [
     { label: 'Owned books', icon: 'bi-bookshelf', route: '/my/owned-books' },
-    { label: 'Reading list', icon: 'bi-heart', route: '/my/reading-list' },
+    { label: 'Reading list', icon: 'bi-bookmark', route: '/my/reading-list' },
     { label: 'Loans', icon: 'bi-book-half', route: '/my/loans' },
     { label: 'Requests', icon: 'bi-hourglass-split', route: '/my/requests' },
   ],

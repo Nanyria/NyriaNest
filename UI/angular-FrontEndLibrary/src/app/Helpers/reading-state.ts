@@ -3,11 +3,11 @@
 import { ReadingStateDisplayNames, ReadingStateEnum } from './Enums/enum';
 
 /** ?reading= words, in the order the filter shows them */
-export const READING_FILTERS = ['not-started', 'reading', 'read'] as const;
+export const READING_FILTERS = ['to-read', 'reading', 'read'] as const;
 export type ReadingFilter = (typeof READING_FILTERS)[number];
 
 export const READING_FILTER_STATES: Record<ReadingFilter, ReadingStateEnum> = {
-  'not-started': ReadingStateEnum.NotStarted,
+  'to-read': ReadingStateEnum.NotStarted,
   reading: ReadingStateEnum.Reading,
   read: ReadingStateEnum.Read,
 };
@@ -16,9 +16,7 @@ export const readingFilterLabel = (f: ReadingFilter): string => ReadingStateDisp
 
 /** The toast after setting it, in the book popup and on My owned books */
 export function readingStateSavedMessage(title: string, state: ReadingStateEnum): string {
-  return state === ReadingStateEnum.NotStarted
-    ? `"${title}" is back to Not started.`
-    : `Marked "${title}" as ${ReadingStateDisplayNames[state]}.`;
+  return `Marked "${title}" as ${ReadingStateDisplayNames[state]}.`;
 }
 
 /** The menu's "Mark as …" choices: the states it isn't in */
@@ -30,3 +28,12 @@ export function readingPercent(state: ReadingStateEnum, fraction: number | null)
   if (state !== ReadingStateEnum.Reading || fraction === null) return null;
   return `${Math.round(fraction * 100)}%`;
 }
+
+/** The bookmark's icon by my reading state, while the book is on the reading list (#67): the
+ *  popup's bookmark and its menu, the covers' ribbon and the Reading list's cards. Reading is
+ *  amber and Read green (the theme's nn-reading--…) */
+export const BOOKMARK_ICONS: Record<ReadingStateEnum, string> = {
+  [ReadingStateEnum.NotStarted]: 'bi-bookmark-fill',
+  [ReadingStateEnum.Reading]: 'bi-bookmark-star-fill nn-reading--reading',
+  [ReadingStateEnum.Read]: 'bi-bookmark-check-fill nn-reading--read',
+};

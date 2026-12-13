@@ -7,6 +7,7 @@ import { BookTypeEnums, GenreEnums, isAvailable, isCheckedOut, isPhysical } from
 import { SHARED_LIBRARY_OWNER } from './my-loans';
 import { BOOK_SORTS, BookSort, byText, sortBooks } from './sort-options';
 import { matchesText, readChoice, readNumber } from './list-query';
+import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
 
 /** A book on the list: the Library's book (owner, status, my requests) and when I bookmarked it */
 export type ReadingListBook = LibraryBook & { addedToListAt: string };
@@ -74,6 +75,15 @@ export function lendingOptions(books: LibraryBook[]): { value: string; label: st
     .map((s) => ({ value: s, label: LENDING_LABELS[s] }));
 }
 
+// ---------- My reading state (#67): the cards ----------
+
+/** How many books on the list are To read, Reading and Read (my own state) */
+export function readingCounts(books: LibraryBook[]): Record<ReadingFilter, number> {
+  const counts = { 'to-read': 0, reading: 0, read: 0 } as Record<ReadingFilter, number>;
+  for (const r of READING_FILTERS) counts[r] = books.filter((b) => b.readingState === READING_FILTER_STATES[r]).length;
+  return counts;
+}
+
 // ---------- The query, in the URL ----------
 
 /** The shared sort words; newest / oldest = when I bookmarked it */
@@ -85,6 +95,7 @@ export interface ReadingListQuery {
   bookType?: BookTypeEnums;
   owner?: string;
   status?: LendingStatus;
+  reading?: ReadingFilter; // my own reading state (#67)
   sort: ReadingListSort;
 }
 
@@ -95,6 +106,7 @@ export function readReadingListQuery(p: ParamMap): ReadingListQuery {
     bookType: readNumber(p, 'bookType'),
     owner: p.get('owner') ?? undefined,
     status: readChoice(p, 'status', Object.keys(LENDING_LABELS) as LendingStatus[]),
+    reading: readChoice(p, 'reading', READING_FILTERS),
     sort: readChoice(p, 'sort', BOOK_SORTS, 'newest'),
   };
 }
@@ -107,7 +119,8 @@ export function shownReadingList(books: ReadingListBook[], q: ReadingListQuery):
       (q.genre === undefined || b.genre === q.genre) &&
       (q.bookType === undefined || b.bookType === q.bookType) &&
       (q.owner === undefined || ownerKey(b) === q.owner) &&
-      (q.status === undefined || lendingStatus(b) === q.status),
+      (q.status === undefined || lendingStatus(b) === q.status) &&
+      (q.reading === undefined || b.readingState === READING_FILTER_STATES[q.reading]),
   );
   return sortBooks(rows, q.sort);
 }

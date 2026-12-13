@@ -41,7 +41,7 @@ namespace NyriaNest.Application.Reading
         public async Task<APIResponse<bool>> SetStateAsync(int bookId, string userId, ReadingState? state, CancellationToken ct = default)
         {
             if (state is null || !Enum.IsDefined(state.Value))
-                return Result(HttpStatusCode.BadRequest, "The state must be Not started, Reading or Read.");
+                return Result(HttpStatusCode.BadRequest, "The state must be To read, Reading or Read.");
 
             // A book you can't see looks missing (#83)
             var visible = await _db.Books.Where(b => b.BookId == bookId)

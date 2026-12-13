@@ -13,22 +13,75 @@
     <div class="book-dialog__top">
       <div class="book-dialog__side">
         <img class="nn-cover book-dialog__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
+        <!-- How far in (#67): a thin bar and the percentage, while I'm Reading the e-book -->
+        @if (progress(); as p) {
+          <div class="book-dialog__progress">
+            <span
+              class="book-dialog__progress-bar"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="p.slice(0, -1)"
+              [attr.aria-label]="p + ' read'"
+            >
+              <span class="book-dialog__progress-fill" [style.width]="p"></span>
+            </span>
+            <span class="book-dialog__progress-text" aria-hidden="true">{{ p }} read</span>
+          </div>
+        }
         <!-- Icon buttons; the label shows on hover and keyboard focus -->
         @if (actions().length) {
           <div class="book-dialog__actions">
-            @for (a of actions(); track a.label) {
-              <button
-                type="button"
-                class="nn-btn nn-btn--outline nn-btn--icon book-dialog__action"
-                [class.is-on]="a.pressed"
-                [attr.aria-label]="a.label"
-                [attr.aria-pressed]="a.pressed ?? null"
-                [attr.data-tip]="a.label"
-                [disabled]="a.disabled"
-                (click)="a.action()"
-              >
-                <i class="bi" [class]="a.icon" aria-hidden="true"></i>
-              </button>
+            @for (a of actions(); track $index) {
+              @if (a.menu) {
+                <!-- A menu of choices (#67: the bookmark's reading states); a popover, so the
+                     dialog can't clip it -->
+                <button
+                  #menuButton
+                  type="button"
+                  class="nn-btn nn-btn--outline nn-btn--icon book-dialog__action"
+                  [class.is-on]="a.pressed"
+                  [attr.aria-label]="a.label"
+                  aria-haspopup="menu"
+                  [attr.data-tip]="a.label"
+                  [attr.popovertarget]="'book-dialog-menu-' + $index"
+                  [disabled]="a.disabled"
+                >
+                  <i class="bi" [class]="a.icon" aria-hidden="true"></i>
+                  <!-- Three dots in the corner: this one opens a menu -->
+                  <span class="book-dialog__action-more" aria-hidden="true"><i class="bi bi-three-dots"></i></span>
+                </button>
+                <div class="nn-menu nn-panel" popover role="menu" [id]="'book-dialog-menu-' + $index" [nnMenu]="menuButton">
+                  @for (m of a.menu; track m.label) {
+                    <button
+                      type="button"
+                      [attr.role]="m.checked === undefined ? 'menuitem' : 'menuitemradio'"
+                      [attr.aria-checked]="m.checked ?? null"
+                      [class.is-danger]="m.danger"
+                      (click)="m.action()"
+                    >
+                      <i class="bi" [class]="m.icon" aria-hidden="true"></i>
+                      <span class="book-dialog__menu-label">{{ m.label }}</span>
+                      @if (m.checked) {
+                        <i class="bi bi-check-lg book-dialog__menu-check" aria-hidden="true"></i>
+                      }
+                    </button>
+                  }
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="nn-btn nn-btn--outline nn-btn--icon book-dialog__action"
+                  [class.is-on]="a.pressed"
+                  [attr.aria-label]="a.label"
+                  [attr.aria-pressed]="a.pressed ?? null"
+                  [attr.data-tip]="a.label"
+                  [disabled]="a.disabled"
+                  (click)="a.action()"
+                >
+                  <i class="bi" [class]="a.icon" aria-hidden="true"></i>
+                </button>
+              }
             }
           </div>
         }
@@ -59,22 +112,6 @@
               <span>{{ s.detail }}</span>
             }
           </p>
-        }
-
-        <!-- My own reading state (#137); only for logged-in readers -->
-        @if (readingState() !== null) {
-          <div class="nn-segmented book-dialog__reading" role="group" aria-label="My reading">
-            @for (s of readingStates; track s.value) {
-              <button
-                type="button"
-                [class.is-active]="readingState() === s.value"
-                [attr.aria-pressed]="readingState() === s.value"
-                (click)="readingStateChange.emit(s.value)"
-              >
-                {{ s.label }}
-              </button>
-            }
-          </div>
         }
 
         @if (b.bookDescription?.trim()) {

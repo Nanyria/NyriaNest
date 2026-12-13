@@ -33,7 +33,7 @@ export enum ReadingStateEnum {
 }
 
 export const ReadingStateDisplayNames: Record<ReadingStateEnum, string> = {
-    [ReadingStateEnum.NotStarted]: 'Not started',
+    [ReadingStateEnum.NotStarted]: 'To read',
     [ReadingStateEnum.Reading]: 'Reading',
     [ReadingStateEnum.Read]: 'Read',
 };

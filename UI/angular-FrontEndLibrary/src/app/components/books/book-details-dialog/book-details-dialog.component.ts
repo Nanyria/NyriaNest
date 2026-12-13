@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 import { BookReview, LibraryBook } from '../../../Models/interfaces';
 import {
   BookTypeDisplayNames,
@@ -17,11 +18,11 @@ import {
   GenreDisplayNames,
   LanguageDisplayNames,
   LanguageEnums,
-  ReadingStateDisplayNames,
   ReadingStateEnum,
 } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { formatMoment } from '../../../Helpers/loan-dates';
+import { readingPercent } from '../../../Helpers/reading-state';
 
 /** An icon button under the cover; the label is its hover text and accessible name */
 export interface BookAction {
@@ -30,6 +31,17 @@ export interface BookAction {
   action: () => void;
   disabled?: boolean;
   pressed?: boolean; // for toggles, e.g. in the reading list
+  /** Opens a menu of choices instead of doing action, e.g. the bookmark's reading states (#67) */
+  menu?: BookMenuItem[];
+}
+
+/** A choice in an action's menu; checked = the current one */
+export interface BookMenuItem {
+  label: string;
+  icon: string;
+  action: () => void;
+  checked?: boolean;
+  danger?: boolean;
 }
 
 /** Can I get this book? In words, e.g. "On your shelf" or "No file yet" */
@@ -50,7 +62,7 @@ const REVIEWS_SHOWN = 3;
   templateUrl: './book-details-dialog.component.html',
   styleUrls: ['./book-details-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UserLinkComponent],
+  imports: [UserLinkComponent, MenuDirective],
 })
 export class BookDetailsDialogComponent {
   /** The book to show; null closes the dialog */
@@ -59,14 +71,17 @@ export class BookDetailsDialogComponent {
   readonly status = input<BookStatusLine | null>(null);
   /** null while loading */
   readonly reviews = input<BookReview[] | null>(null);
-  /** My reading state (#137); null hides the control, e.g. for visitors */
+  /** My reading state (#137), for how far in; null for visitors. It's set from the bookmark's menu (#67). */
   readonly readingState = input<ReadingStateEnum | null>(null);
-  readonly readingStateChange = output<ReadingStateEnum>();
   readonly closed = output<void>();
 
-  readonly readingStates = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, ReadingStateEnum.Read].map(
-    (value) => ({ value, label: ReadingStateDisplayNames[value] }),
-  );
+  /** How far into the e-book (#67): "42%" while Reading with a saved place; follows the state
+   *  set here, so marking it Read hides it at once */
+  readonly progress = computed(() => {
+    const state = this.readingState();
+    const b = this.book();
+    return state === null || !b ? null : readingPercent(state, b.readingFraction);
+  });
 
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly allReviewsShown = signal(false);
