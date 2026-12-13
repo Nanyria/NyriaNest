@@ -18,9 +18,44 @@ namespace NyriaNest.Infrastructure.Data
         public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
             Database.BeginTransactionAsync(cancellationToken);
 
+        // #187: every book belongs to the work its title and author name, so each save links the
+        // books it adds, or whose title or author it changes, to theirs. Here rather than in the
+        // services, so books added anywhere (the services, the seeder, the tests) get one.
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            foreach (var book in BooksNeedingAWork())
+                book.Work = Works.Local.FirstOrDefault(w => w.Matches(book.Title, book.Author) && Entry(w).State != EntityState.Deleted)
+                    ?? FindWork(book).FirstOrDefault()
+                    ?? Works.Add(Work.For(book.Title, book.Author)).Entity;
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            foreach (var book in BooksNeedingAWork())
+                book.Work = Works.Local.FirstOrDefault(w => w.Matches(book.Title, book.Author) && Entry(w).State != EntityState.Deleted)
+                    ?? await FindWork(book).FirstOrDefaultAsync(cancellationToken)
+                    ?? Works.Add(Work.For(book.Title, book.Author)).Entity;
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private List<Book> BooksNeedingAWork() => ChangeTracker.Entries<Book>()
+            .Where(e => e.State == EntityState.Added
+                || (e.State == EntityState.Modified
+                    && (e.Property(b => b.Title).IsModified || e.Property(b => b.Author).IsModified)))
+            .Select(e => e.Entity)
+            .ToList();
+
+        private IQueryable<Work> FindWork(Book book)
+        {
+            var title = Work.Normalize(book.Title);
+            var author = Work.Normalize(book.Author);
+            return Works.Where(w => w.NormalizedTitle == title && w.NormalizedAuthor == author);
+        }
+
         public DbSet<Book> Books { get; set; }
         public DbSet<ReviewItem> ReviewItems { get; set; }
-        public DbSet<RatingItem> RatingItems { get; set; }
+        public DbSet<Work> Works { get; set; }
         public DbSet<ReadingListItem> ReadingListItems { get; set; }
         public DbSet<StatusHistoryItem> StatusHistoryItems { get; set; }
         public DbSet<CheckedOutItem> CheckOutItems { get; set; }
@@ -52,7 +87,7 @@ namespace NyriaNest.Infrastructure.Data
             modelBuilder.Entity<ReservationItem>().ToTable("ReservationItems", LibrarySchema);
             modelBuilder.Entity<StatusHistoryItem>().ToTable("StatusHistoryItems", LibrarySchema);
             modelBuilder.Entity<ReviewItem>().ToTable("ReviewItems", LibrarySchema);
-            modelBuilder.Entity<RatingItem>().ToTable("RatingItems", LibrarySchema);
+            modelBuilder.Entity<Work>().ToTable("Works", LibrarySchema);
             modelBuilder.Entity<ReadingListItem>().ToTable("FavoriteItems", LibrarySchema); // the old name, kept: no migration
             modelBuilder.Entity<NotificationItem>().ToTable("NotificationItems", LibrarySchema);
             modelBuilder.Entity<Friendship>().ToTable("Friendships", LibrarySchema);
@@ -72,19 +107,30 @@ namespace NyriaNest.Infrastructure.Data
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // ReviewItem: Book (many reviews per book)
+            // ReviewItem: Book, the copy reviewed. Reviews belong to the work (#187), so they
+            // stay when the copy goes.
             modelBuilder.Entity<ReviewItem>()
                 .HasOne(r => r.Book)
-                .WithMany(b => b.Reviews) // <-- Reference the Reviews collection
+                .WithMany(b => b.Reviews)
                 .HasForeignKey(r => r.BookId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
 
-            // RatingItem: ReviewItem (1:1)
-            modelBuilder.Entity<RatingItem>()
-                .HasOne(r => r.ReviewItem)
-                .WithOne(r => r.RatingItem)
-                .HasForeignKey<RatingItem>(r => r.ReviewItemId)
-                .OnDelete(DeleteBehavior.Cascade);
+            // #187: a work, its copies and its reviews. Works aren't deleted, so Restrict.
+            modelBuilder.Entity<ReviewItem>()
+                .HasOne(r => r.Work)
+                .WithMany(w => w.Reviews)
+                .HasForeignKey(r => r.WorkId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Book>()
+                .HasOne(b => b.Work)
+                .WithMany(w => w.Books)
+                .HasForeignKey(b => b.WorkId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Work>()
+                .HasIndex(w => new { w.NormalizedTitle, w.NormalizedAuthor })
+                .IsUnique();
+
 
             // ReadingListItem: User (many entries per user)
             modelBuilder.Entity<ReadingListItem>()
@@ -297,8 +343,8 @@ namespace NyriaNest.Infrastructure.Data
                 .ValueGeneratedOnAdd()
                 .UseIdentityColumn(seed: 1001, increment: 1);
 
-            modelBuilder.Entity<RatingItem>()
-                .Property(r => r.Id)
+            modelBuilder.Entity<Work>()
+                .Property(w => w.WorkId)
                 .ValueGeneratedOnAdd()
                 .UseIdentityColumn(seed: 1001, increment: 1);
 
@@ -321,10 +367,20 @@ namespace NyriaNest.Infrastructure.Data
                     BookType = BookTypeEnums.EBook,
                     BookStatus = BookStatusEnum.Available,
                     Language = LanguageEnums.English,
-                    DateAdded = new DateTime(2025, 5, 15, 0, 0, 0, DateTimeKind.Utc)
+                    DateAdded = new DateTime(2025, 5, 15, 0, 0, 0, DateTimeKind.Utc),
+                    WorkId = 1001,
                 }
 
             );
+            // Seeded data doesn't go through SaveChanges, so the seeded book's work is seeded too (#187)
+            modelBuilder.Entity<Work>().HasData(new
+            {
+                WorkId = 1001,
+                Title = "Howl's Moving Castle",
+                Author = "Diana Wynne Jones",
+                NormalizedTitle = "howl's moving castle",
+                NormalizedAuthor = "diana wynne jones",
+            });
             modelBuilder.Entity<BookGenre>().HasData(
                 new BookGenre { BookId = 1004, Genre = GenreEnums.Fantasy });
 

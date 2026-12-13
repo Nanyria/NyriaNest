@@ -51,7 +51,13 @@ namespace NyriaNest.Domain.Entities
         public string? EpubFileName { get; set; }
         public long? EpubFileSize { get; set; }
 
+        // The work this copy is of (#187), set from the title and author whenever the book is saved
+        public int WorkId { get; set; }
+        [JsonIgnore]
+        public Work? Work { get; set; }
+
         // Navigation properties
+        // The reviews written from this copy; a work's reviews are Work.Reviews
         public List<ReviewItem> Reviews { get; set; } = new();
         public List<StatusHistoryItem> StatusHistory { get; set; } = new();
         public List<ReservationItem> Reservations { get; set; } = new();

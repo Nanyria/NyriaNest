@@ -30,7 +30,8 @@ namespace NyriaNest.Application.DTOs.Books
         public bool HasEpub { get; set; }
 
         // Aggregates (computed in the query)
-        public int ReviewCount { get; set; }
+        // #187: the work's, counting each reader's latest rating; in half stars (1-10)
+        public int RatingCount { get; set; }
         public double? AverageRating { get; set; }
         public int ReservationCount { get; set; }
 

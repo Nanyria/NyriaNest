@@ -228,9 +228,14 @@ namespace NyriaNest.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("WorkId")
+                        .HasColumnType("int");
+
                     b.HasKey("BookId");
 
                     b.HasIndex("OwnerId");
+
+                    b.HasIndex("WorkId");
 
                     b.ToTable("Books", "library");
 
@@ -246,7 +251,8 @@ namespace NyriaNest.Infrastructure.Migrations
                             DateAdded = new DateTime(2025, 5, 15, 0, 0, 0, 0, DateTimeKind.Utc),
                             Language = 1,
                             PublicationYear = 1986,
-                            Title = "Howl's Moving Castle"
+                            Title = "Howl's Moving Castle",
+                            WorkId = 1001
                         });
                 });
 
@@ -463,31 +469,6 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.ToTable("NotificationItems", "library");
                 });
 
-            modelBuilder.Entity("NyriaNest.Domain.Entities.RatingItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1001L);
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Rating")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ReviewItemId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ReviewItemId")
-                        .IsUnique();
-
-                    b.ToTable("RatingItems", "library");
-                });
-
             modelBuilder.Entity("NyriaNest.Domain.Entities.ReadingListItem", b =>
                 {
                     b.Property<int>("Id")
@@ -597,11 +578,14 @@ namespace NyriaNest.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1001L);
 
-                    b.Property<int>("BookId")
+                    b.Property<int?>("BookId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
 
                     b.Property<string>("ReviewHeader")
                         .HasColumnType("nvarchar(max)");
@@ -613,11 +597,16 @@ namespace NyriaNest.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int>("WorkId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BookId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("WorkId");
 
                     b.ToTable("ReviewItems", "library");
                 });
@@ -757,6 +746,52 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.ToTable("AspNetUsers", "identity");
                 });
 
+            modelBuilder.Entity("NyriaNest.Domain.Entities.Work", b =>
+                {
+                    b.Property<int>("WorkId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("WorkId"), 1001L);
+
+                    b.Property<string>("Author")
+                        .IsRequired()
+                        .HasMaxLength(75)
+                        .HasColumnType("nvarchar(75)");
+
+                    b.Property<string>("NormalizedAuthor")
+                        .IsRequired()
+                        .HasMaxLength(75)
+                        .HasColumnType("nvarchar(75)");
+
+                    b.Property<string>("NormalizedTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("WorkId");
+
+                    b.HasIndex("NormalizedTitle", "NormalizedAuthor")
+                        .IsUnique();
+
+                    b.ToTable("Works", "library");
+
+                    b.HasData(
+                        new
+                        {
+                            WorkId = 1001,
+                            Author = "Diana Wynne Jones",
+                            NormalizedAuthor = "diana wynne jones",
+                            NormalizedTitle = "howl's moving castle",
+                            Title = "Howl's Moving Castle"
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -815,7 +850,15 @@ namespace NyriaNest.Infrastructure.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("NyriaNest.Domain.Entities.Work", "Work")
+                        .WithMany("Books")
+                        .HasForeignKey("WorkId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Owner");
+
+                    b.Navigation("Work");
                 });
 
             modelBuilder.Entity("NyriaNest.Domain.Entities.BookGenre", b =>
@@ -910,17 +953,6 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NyriaNest.Domain.Entities.RatingItem", b =>
-                {
-                    b.HasOne("NyriaNest.Domain.Entities.ReviewItem", "ReviewItem")
-                        .WithOne("RatingItem")
-                        .HasForeignKey("NyriaNest.Domain.Entities.RatingItem", "ReviewItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ReviewItem");
-                });
-
             modelBuilder.Entity("NyriaNest.Domain.Entities.ReadingListItem", b =>
                 {
                     b.HasOne("NyriaNest.Domain.Entities.Book", "Book")
@@ -983,8 +1015,7 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.HasOne("NyriaNest.Domain.Entities.Book", "Book")
                         .WithMany("Reviews")
                         .HasForeignKey("BookId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("NyriaNest.Domain.Entities.User", "User")
                         .WithMany("Reviews")
@@ -992,9 +1023,17 @@ namespace NyriaNest.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("NyriaNest.Domain.Entities.Work", "Work")
+                        .WithMany("Reviews")
+                        .HasForeignKey("WorkId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Book");
 
                     b.Navigation("User");
+
+                    b.Navigation("Work");
                 });
 
             modelBuilder.Entity("NyriaNest.Domain.Entities.StatusHistoryItem", b =>
@@ -1028,11 +1067,6 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Navigation("StatusHistory");
                 });
 
-            modelBuilder.Entity("NyriaNest.Domain.Entities.ReviewItem", b =>
-                {
-                    b.Navigation("RatingItem");
-                });
-
             modelBuilder.Entity("NyriaNest.Domain.Entities.User", b =>
                 {
                     b.Navigation("CheckedOutBooks");
@@ -1048,6 +1082,13 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Navigation("Reviews");
 
                     b.Navigation("UserHistory");
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.Work", b =>
+                {
+                    b.Navigation("Books");
+
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }

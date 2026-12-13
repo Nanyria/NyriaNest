@@ -158,17 +158,17 @@ namespace NyriaNest.Application.Accounts
 
         // The header and text are personal writing, so they go; the rating stays, so books'
         // averages don't change. A review without a rating has nothing left and goes. Reviews
-        // of the user's own books already go with those books.
+        // belong to the work (#187), so this includes those of the user's own books, which stay
+        // when the books go.
         private async Task ClearReviewsAsync(string userId, CancellationToken ct)
         {
             var reviews = await _dbContext.ReviewItems
-                .Include(r => r.RatingItem)
-                .Where(r => r.UserId == userId && (r.Book.OwnerId == null || r.Book.OwnerId != userId))
+                .Where(r => r.UserId == userId)
                 .ToListAsync(ct);
 
             foreach (var review in reviews)
             {
-                if (review.RatingItem == null)
+                if (review.Rating == null)
                 {
                     _dbContext.ReviewItems.Remove(review);
                     continue;

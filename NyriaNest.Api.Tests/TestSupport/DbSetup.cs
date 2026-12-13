@@ -53,32 +53,37 @@ public static class DbSetup
     });
 
     /// <summary>
-    /// A review by <paramref name="userId"/> (header "Original") on a new book, with a rating when
-    /// <paramref name="rating"/> is given. Returns the review's id.
+    /// A review by <paramref name="userId"/> (header "Original") of <paramref name="bookId"/>'s work, or of
+    /// a new book when null. <paramref name="rating"/> is in half stars (1–10, #187); null is an old review
+    /// with text and no stars. Returns the review's id.
     /// </summary>
-    public static async Task<int> AddReviewAsync(this ApiFactory factory, string userId, int? rating = null)
+    public static async Task<int> AddReviewAsync(this ApiFactory factory, string userId, int? rating = null,
+        int? bookId = null, DateTime? createdAt = null, string? header = "Original", string? text = "Original text")
     {
-        var bookId = await factory.AddBookAsync();
+        // A title of its own, so the new book doesn't share a work with every other "Test book"
+        var reviewedBookId = bookId ?? await factory.AddBookAsync(title: $"Reviewed {Guid.NewGuid():N}");
         return await factory.WithDbAsync(async db =>
         {
+            var workId = await db.Books.Where(b => b.BookId == reviewedBookId).Select(b => b.WorkId).SingleAsync(Ct);
             var review = new ReviewItem
             {
                 UserId = userId,
-                BookId = bookId,
-                ReviewHeader = "Original",
-                ReviewText = "Original text",
-                CreatedAt = DateTime.UtcNow,
+                BookId = reviewedBookId,
+                WorkId = workId,
+                Rating = rating,
+                ReviewHeader = header,
+                ReviewText = text,
+                CreatedAt = createdAt ?? DateTime.UtcNow,
             };
             db.ReviewItems.Add(review);
             await db.SaveChangesAsync(Ct);
-            if (rating is int value)
-            {
-                db.RatingItems.Add(new RatingItem { ReviewItemId = review.Id, Rating = value, CreatedAt = DateTime.UtcNow });
-                await db.SaveChangesAsync(Ct);
-            }
             return review.Id;
         });
     }
+
+    /// <summary>#187: the work the book belongs to.</summary>
+    public static Task<int> WorkOfAsync(this ApiFactory factory, int bookId) => factory.WithDbAsync(db =>
+        db.Books.Where(b => b.BookId == bookId).Select(b => b.WorkId).SingleAsync(Ct));
 
     /// <summary>The book on <paramref name="userId"/>'s reading list.</summary>
     public static Task AddFavoriteAsync(this ApiFactory factory, int bookId, string userId) => factory.WithDbAsync(async db =>

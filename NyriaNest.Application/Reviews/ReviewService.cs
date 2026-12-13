@@ -15,23 +15,23 @@ namespace NyriaNest.Application.Reviews
         Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsync(string userId);
         // #50: any user's reviews for admins, newest first; none is an empty list
         Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId);
-        Task<APIResponse<CreateReviewItemDto>> CreateReviewAsync(CreateReviewItemDto reviewItemDto);
-        // userId = who is asking. Only the review's author may change or delete it.
-        Task<APIResponse<ReviewItemDto>> EditReviewAsync(string userId, int reviewId, ReviewItemDto reviewItemDto);
+        // userId = who is asking, from the token. Reviews are of the book's work (#187).
+        Task<APIResponse<BookReviewDto>> CreateReviewAsync(string userId, int bookId, ReviewRequestDto request);
+        // Only the review's author may change or delete it.
+        Task<APIResponse<BookReviewDto>> EditReviewAsync(string userId, int reviewId, ReviewRequestDto request);
         Task<APIResponse<ReviewItemDto>> RemoveReviewItemAsync(string userId, int reviewId);
-        Task<APIResponse<RatingItemDto>> EditRatingAsync(string userId, int reviewId, RatingItemDto ratingItemDto);
-        Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string userId, int reviewId);
 
-        // Moderation (#50): an admin removes anyone's review, or only its rating, with a reason
-        // the author is told. Admins remove; they don't edit other people's reviews.
+        // Moderation (#50): an admin removes anyone's review, with a reason the author is told.
+        // Admins remove; they don't edit other people's reviews. The stars are part of the review
+        // since #187, so there's no removing only the rating.
         Task<APIResponse<ReviewItemDto>> RemoveReviewAsAdminAsync(int reviewId, string? reason);
-        Task<APIResponse<RatingItemDto>> RemoveRatingAsAdminAsync(int reviewId, string? reason);
     }
 
     /// <summary>
     /// Reviews and their ratings: a book's reviews, the user's own reviews, and
     /// creating, editing and removing them. Moved out of UserActionsService and
-    /// BookService unchanged (#116).
+    /// BookService (#116). Since #187 a review is of the work, not the copy, and its
+    /// stars (half stars, 1-10) are part of it.
     /// </summary>
     public class ReviewService : IReviewService
     {
@@ -51,7 +51,7 @@ namespace NyriaNest.Application.Reviews
             _notifications = notifications;
         }
 
-        // userId null = a visitor
+        // userId null = a visitor. Everyone's reviews of the book's work, newest first (#187).
         public async Task<APIResponse<List<BookReviewDto>>> GetBookReviewsAsync(int bookId, string? userId)
         {
             var response = new APIResponse<List<BookReviewDto>>
@@ -62,18 +62,20 @@ namespace NyriaNest.Application.Reviews
 
             // A book you can't see looks missing (#83)
             var book = await _bookRepo.GetVisibleByIdAsync(bookId, userId);
-            if (book != null)
-            {
-                // Use AutoMapper to map ReviewItem to BookReviewDto
-                response.Result = _mapper.Map<List<BookReviewDto>>(book.Reviews.OrderByDescending(r => r.CreatedAt).ToList());
-                response.IsSuccess = true;
-                response.StatusCode = HttpStatusCode.OK;
-            }
-            else
+            if (book == null)
             {
                 response.ErrorMessages.Add("Book not found.");
                 response.StatusCode = HttpStatusCode.NotFound;
+                return response;
             }
+            var reviews = await _dbContext.ReviewItems
+                .Include(r => r.User)
+                .Where(r => r.WorkId == book.WorkId)
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .ToListAsync();
+            response.Result = _mapper.Map<List<BookReviewDto>>(reviews);
+            response.IsSuccess = true;
+            response.StatusCode = HttpStatusCode.OK;
             return response;
         }
 
@@ -103,7 +105,6 @@ namespace NyriaNest.Application.Reviews
             // so this list always looked empty (#117)
             var query = _dbContext.ReviewItems
                 .Include(r => r.Book)
-                .Include(r => r.RatingItem)
                 .Where(r => r.UserId == userId);
             if (forAdmin)
                 query = query.OrderByDescending(r => r.CreatedAt);
@@ -121,16 +122,17 @@ namespace NyriaNest.Application.Reviews
             response.Result = reviewDtos;
             return response;
         }
-        public async Task<APIResponse<CreateReviewItemDto>> CreateReviewAsync(CreateReviewItemDto reviewItemDto)
+        // Anyone who can see a copy may review the work, more than once (a reread, #187)
+        public async Task<APIResponse<BookReviewDto>> CreateReviewAsync(string userId, int bookId, ReviewRequestDto request)
         {
-            var response = new APIResponse<CreateReviewItemDto>
+            var response = new APIResponse<BookReviewDto>
             {
                 IsSuccess = false,
                 StatusCode = HttpStatusCode.BadRequest
             };
-            var user = await _userRepo.GetByIdAsync<User>(reviewItemDto.UserId);
+            var user = await _userRepo.GetByIdAsync<User>(userId);
             // A book you can't see looks missing (#83)
-            var book = await _bookRepo.GetVisibleByIdAsync(reviewItemDto.BookId, reviewItemDto.UserId);
+            var book = await _bookRepo.GetVisibleByIdAsync(bookId, userId);
             // Without these checks an unknown book crashed with a 500 (#117)
             if (user == null || book == null)
             {
@@ -138,66 +140,65 @@ namespace NyriaNest.Application.Reviews
                 response.StatusCode = HttpStatusCode.NotFound;
                 return response;
             }
-            var newReview = new ReviewItem
+            var review = new ReviewItem
             {
-                BookId = book.BookId,
                 UserId = user.Id,
-                CreatedAt = reviewItemDto.CreatedAt,
-                ReviewHeader = reviewItemDto.ReviewHeader,
-                ReviewText = reviewItemDto.ReviewText
+                User = user,
+                BookId = book.BookId,
+                WorkId = book.WorkId,
+                // The server's date: the latest rating counts, so the caller can't choose it
+                CreatedAt = DateTime.UtcNow,
             };
-            // Add review to context and save to get Id
-            _dbContext.ReviewItems.Add(newReview);
-            user.Reviews.Add(newReview);
-            book.Reviews.Add(newReview);
+            Apply(request, review);
+            _dbContext.ReviewItems.Add(review);
             await _dbContext.SaveChangesAsync();
 
-            // If a rating is provided, create RatingItem and link it
-            if (reviewItemDto.RatingItem != null)
-            {
-                var rating = _mapper.Map<RatingItem>(reviewItemDto.RatingItem);
-                rating.ReviewItemId = newReview.Id; // Set the FK after review is saved
-                _dbContext.RatingItems.Add(rating);
-                await _dbContext.SaveChangesAsync();
-
-                newReview.RatingItem = rating;
-            }
-            // Map back to DTO for response
-            var resultDto = _mapper.Map<CreateReviewItemDto>(newReview);
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.Created;
-            response.Result = resultDto;
+            response.Result = _mapper.Map<BookReviewDto>(review);
             return response;
         }
-        public async Task<APIResponse<ReviewItemDto>> EditReviewAsync(string userId, int reviewId, ReviewItemDto reviewItemDto)
+
+        // Only the author; the stars are required here too, so an old review without them gets some
+        public async Task<APIResponse<BookReviewDto>> EditReviewAsync(string userId, int reviewId, ReviewRequestDto request)
         {
-            var response = new APIResponse<ReviewItemDto>
+            var response = new APIResponse<BookReviewDto>
             {
                 IsSuccess = false,
                 StatusCode = HttpStatusCode.BadRequest
             };
-            var reviewToEdit = await _dbContext.ReviewItems.FindAsync(reviewId);
+            var review = await _dbContext.ReviewItems
+                .Include(r => r.User)
+                .FirstOrDefaultAsync(r => r.Id == reviewId);
 
-            if (reviewToEdit != null && reviewToEdit.UserId != userId)
-            {
-                SetNoReviewPermission(response);
-            }
-            else if (reviewToEdit != null)
-            {
-                reviewToEdit.ReviewHeader = reviewItemDto.ReviewHeader;
-                reviewToEdit.ReviewText = reviewItemDto.ReviewText;
-                await _dbContext.SaveChangesAsync();
-                response.IsSuccess = true;
-                response.StatusCode = HttpStatusCode.OK;
-                response.Result = _mapper.Map<ReviewItemDto>(reviewToEdit);
-            }
-            else
+            if (review == null)
             {
                 response.ErrorMessages.Add("Review item not found.");
                 response.StatusCode = HttpStatusCode.NotFound;
             }
+            else if (review.UserId != userId)
+            {
+                SetNoReviewPermission(response);
+            }
+            else
+            {
+                Apply(request, review);
+                await _dbContext.SaveChangesAsync();
+                response.IsSuccess = true;
+                response.StatusCode = HttpStatusCode.OK;
+                response.Result = _mapper.Map<BookReviewDto>(review);
+            }
             return response;
         }
+
+        // The heading and text are optional: blank is none
+        private static void Apply(ReviewRequestDto request, ReviewItem review)
+        {
+            review.Rating = request.Rating;
+            review.ReviewHeader = string.IsNullOrWhiteSpace(request.ReviewHeader) ? null : request.ReviewHeader.Trim();
+            review.ReviewText = string.IsNullOrWhiteSpace(request.ReviewText) ? null : request.ReviewText.Trim();
+        }
+
         public Task<APIResponse<ReviewItemDto>> RemoveReviewItemAsync(string userId, int reviewId) =>
             RemoveReviewAsync(userId, reviewId, moderatorReason: null);
 
@@ -209,19 +210,6 @@ namespace NyriaNest.Application.Reviews
                 : await RemoveReviewAsync(userId: null, reviewId, why);
         }
 
-        public Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string userId, int reviewId) =>
-            RemoveRatingAsync(userId, reviewId, moderatorReason: null);
-
-        public async Task<APIResponse<RatingItemDto>> RemoveRatingAsAdminAsync(int reviewId, string? reason)
-        {
-            var why = reason?.Trim();
-            return string.IsNullOrEmpty(why)
-                ? ReasonMissing<RatingItemDto>()
-                : await RemoveRatingAsync(userId: null, reviewId, why);
-        }
-
-        // moderatorReason null = the author removes their own (userId must be theirs);
-        // otherwise an admin removes it and the author is told why
         private async Task<APIResponse<ReviewItemDto>> RemoveReviewAsync(string? userId, int reviewId, string? moderatorReason)
         {
             var isModerator = moderatorReason != null;
@@ -247,7 +235,7 @@ namespace NyriaNest.Application.Reviews
                 // Remove from Book's Reviews
                 if (reviewToDelete.Book != null)
                 {
-                    reviewToDelete.Book.Reviews.Remove(reviewToDelete);
+                    reviewToDelete.Book?.Reviews.Remove(reviewToDelete);
                     if (moderatorReason != null)
                         _notifications.NotifyReviewRemovedByAdmin(reviewToDelete.UserId, reviewToDelete.Book, onlyTheRating: false, moderatorReason);
                 }
@@ -268,95 +256,6 @@ namespace NyriaNest.Application.Reviews
             }
             return response;
         }
-        public async Task<APIResponse<RatingItemDto>> EditRatingAsync(string userId, int reviewId, RatingItemDto ratingItemDto)
-        {
-            var response = new APIResponse<RatingItemDto>
-            {
-                IsSuccess = false,
-                StatusCode = HttpStatusCode.BadRequest
-            };
-
-            // Find the review by ReviewItemId
-            var reviewToEdit = await _dbContext.ReviewItems
-                .Include(r => r.RatingItem)
-                .FirstOrDefaultAsync(r => r.Id == reviewId);
-
-            if (reviewToEdit == null || reviewToEdit.RatingItem == null)
-            {
-                response.ErrorMessages.Add("Review or Rating not found.");
-                response.StatusCode = HttpStatusCode.NotFound;
-                return response;
-            }
-            if (reviewToEdit.UserId != userId)
-            {
-                SetNoReviewPermission(response);
-                return response;
-            }
-
-            // Validate the rating range (optional, for immediate feedback)
-            if (ratingItemDto.Rating < 0 || ratingItemDto.Rating > 10)
-            {
-                response.ErrorMessages.Add("Rating must be between 0 and 10.");
-                response.StatusCode = HttpStatusCode.BadRequest;
-                return response;
-            }
-
-            // Update the rating
-            reviewToEdit.RatingItem.Rating = ratingItemDto.Rating;
-            // Optionally update the timestamp
-            reviewToEdit.RatingItem.CreatedAt = DateTime.UtcNow;
-
-            await _dbContext.SaveChangesAsync();
-
-            // Map back to DTO
-            var resultDto = _mapper.Map<RatingItemDto>(reviewToEdit.RatingItem);
-            response.IsSuccess = true;
-            response.StatusCode = HttpStatusCode.OK;
-            response.Result = resultDto;
-            return response;
-        }
-        // moderatorReason as in RemoveReviewAsync
-        private async Task<APIResponse<RatingItemDto>> RemoveRatingAsync(string? userId, int reviewId, string? moderatorReason)
-        {
-            var isModerator = moderatorReason != null;
-            var response = new APIResponse<RatingItemDto>
-            {
-                IsSuccess = false,
-                StatusCode = HttpStatusCode.BadRequest
-            };
-            var review = await _dbContext.ReviewItems
-                .Include(r => r.User)
-                .Include(r => r.Book)
-                .Include(r => r.RatingItem)
-                .FirstOrDefaultAsync(r => r.Id == reviewId);
-
-            if (review == null || review.RatingItem == null)
-            {
-                response.ErrorMessages.Add("Rating not found.");
-                response.StatusCode = HttpStatusCode.NotFound;
-                return response;
-            }
-            if (review.UserId != userId && !isModerator)
-            {
-                SetNoReviewPermission(response);
-                return response;
-            }
-
-            // Remove the RatingItem from the DbContext
-            _dbContext.RatingItems.Remove(review.RatingItem);
-
-            // Set the navigation property to null
-            review.RatingItem = null;
-            if (moderatorReason != null)
-                _notifications.NotifyReviewRemovedByAdmin(review.UserId, review.Book, onlyTheRating: true, moderatorReason);
-
-            await _dbContext.SaveChangesAsync();
-
-            response.IsSuccess = true;
-            response.StatusCode = HttpStatusCode.OK; // no Result: the rating is deleted
-            return response;
-        }
-
         private static APIResponse<T> ReasonMissing<T>()
         {
             var response = new APIResponse<T> { IsSuccess = false, StatusCode = HttpStatusCode.BadRequest };

@@ -336,8 +336,8 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var reviews = (await ResultOf(response)).EnumerateArray().ToList();
         reviews.Select(r => r.GetProperty("id").GetInt32()).Should().Equal(newer, older);
-        reviews[1].GetProperty("ratingItem").GetProperty("rating").GetInt32().Should().Be(7);
-        reviews[1].GetProperty("book").GetProperty("title").GetString().Should().Be("Test book");
+        reviews[1].GetProperty("rating").GetInt32().Should().Be(7);
+        reviews[1].GetProperty("book").GetProperty("title").GetString().Should().StartWith("Reviewed ");
     }
 
     [Fact]

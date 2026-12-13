@@ -47,7 +47,6 @@ namespace NyriaNest.Infrastructure.Repositories
             .Include(b => b.Reviews)
                 .ThenInclude(r => r.User)
             .Include(b => b.Reviews)
-                .ThenInclude(r => r.RatingItem)
             .Include(b => b.CheckedOutBy)
                 .ThenInclude(c => c!.User)
             .Include(b => b.Reservations)
@@ -134,10 +133,15 @@ namespace NyriaNest.Infrastructure.Repositories
                     OwnerName = b.Owner != null ? b.Owner.UserName : null,
                     OwnerProfilePictureUrl = b.Owner != null ? b.Owner.ProfilePictureUrl : null,
 
-                    ReviewCount = b.Reviews.Count,
-                    AverageRating = b.Reviews
-                        .Where(r => r.RatingItem != null)
-                        .Average(r => (double?)r.RatingItem!.Rating),
+                    // #187: the work's numbers, from each reader's latest rating (a reread's
+                    // stars replace the first read's). Reviews without stars don't count.
+                    RatingCount = b.Work!.Reviews
+                        .Count(r => r.Rating != null && !b.Work.Reviews.Any(later => later.UserId == r.UserId && later.Rating != null
+                            && (later.CreatedAt > r.CreatedAt || (later.CreatedAt == r.CreatedAt && later.Id > r.Id)))),
+                    AverageRating = b.Work!.Reviews
+                        .Where(r => r.Rating != null && !b.Work.Reviews.Any(later => later.UserId == r.UserId && later.Rating != null
+                            && (later.CreatedAt > r.CreatedAt || (later.CreatedAt == r.CreatedAt && later.Id > r.Id))))
+                        .Average(r => (double?)r.Rating),
                     ReservationCount = b.Reservations.Count,
 
                     ExpectedBackDate = b.CheckedOutBy != null ? b.CheckedOutBy.ReturnDate : null,
