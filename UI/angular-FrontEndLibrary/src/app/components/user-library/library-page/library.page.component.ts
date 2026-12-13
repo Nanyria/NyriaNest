@@ -15,7 +15,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { LibraryService } from '../../../Services/library.services';
 import { AuthService } from '../../../Services/auth.service';
-import { LibraryUiService } from '../../../Services/library-ui.service';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
@@ -88,7 +87,6 @@ export class LibraryComponent implements AfterViewInit {
   constructor(
     private libraryService: LibraryService,
     private authService: AuthService,
-    private libraryUi: LibraryUiService,
     private router: Router,
     private route: ActivatedRoute,
     private readingList: ReadingListService,
@@ -110,21 +108,6 @@ export class LibraryComponent implements AfterViewInit {
         this.user = user;
         this.currentUserId = user?.userId ?? '';
         this.isSuperAdmin = !!user?.isSuperAdmin; // <-- Set here, after user is loaded
-      });
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        // The topbar's Filters button on other pages links here with
-        // filters=open; open the panel and drop the flag from the URL
-        if (params.get('filters') === 'open') {
-          this.libraryUi.openFilters();
-          this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { filters: null },
-            queryParamsHandling: 'merge',
-            replaceUrl: true,
-          });
-        }
       });
     this.getAllBooks();
   }
