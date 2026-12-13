@@ -5,17 +5,23 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { BehaviorSubject, forkJoin, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
-import { BorrowRequest, MyBook, StatusHistoryItem } from '../../../Models/interfaces';
+import { BorrowRequest, EbookStorageDto, MyBook, StatusHistoryItem } from '../../../Models/interfaces';
+import { formatFileSize, formatStorage } from '../../../Helpers/book-form';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { FriendsService } from '../../../Services/friends.service';
+import { barPercent } from '../../../Helpers/stat-bar';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import {
+  SHELF_FORMAT_LABELS,
   SHELF_STATUS_LABELS,
+  ShelfFormat,
   ShelfShow,
   ShelfStatus,
+  isEbook,
   isExtensionToAnswer,
   isLentOut,
   isReturnToConfirm,
@@ -38,7 +44,34 @@ type ViewState =
   | { kind: 'loading' }
   | { kind: 'error' }
   // requests: friends' open requests for these books; null when they couldn't be loaded
-  | { kind: 'ready'; books: MyBook[]; requests: BorrowRequest[] | null };
+  // storage: how much my e-book files use (#87); sharing: how many friends I share each
+  // format with. Each null when it couldn't be loaded.
+  | {
+      kind: 'ready';
+      books: MyBook[];
+      requests: BorrowRequest[] | null;
+      storage: EbookStorageDto | null;
+      sharing: SharingCounts | null;
+    };
+
+/** Friends I share each format with, of my limits: the format counters' notes (#87) */
+interface SharingCounts {
+  physicalUsed: number;
+  physicalLimit: number;
+  ebooksUsed: number;
+  ebooksLimit: number;
+}
+
+/** One bar under a format counter: an icon, the bar, a short figure ("3/10", "34/200 MB")
+ *  and the sentence it stands for (tooltip and screen readers); figure and percent null
+ *  when it couldn't be loaded */
+interface Meter {
+  kind: 'sharing' | 'storage'; // on phones storage has no bar, only its figure
+  icon: string;
+  label: string;
+  figure: string | null;
+  percent: number | null;
+}
 
 // The history open under one row
 type HistoryState =
@@ -72,6 +105,7 @@ export class MyOwnedBooksComponent {
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmService);
   private tabCounts = inject(MyBooksCountsService);
+  private friends = inject(FriendsService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly historyPreview = HISTORY_PREVIEW;
@@ -97,9 +131,29 @@ export class MyOwnedBooksComponent {
             map((res) => (res.isSuccess ? res.result ?? [] : null)),
             catchError(() => of(null)),
           ),
+          storage: this.myBooks.getStorage().pipe(
+            map((res) => (res.isSuccess ? res.result : null)),
+            catchError(() => of(null)),
+          ),
+          // How many friends I share each format with, of my limits (ADR 0005)
+          sharing: this.friends.getOverview().pipe(
+            map((res): SharingCounts | null =>
+              res.isSuccess
+                ? {
+                    physicalUsed: res.result.physicalLibraryUsed,
+                    physicalLimit: res.result.physicalLibraryLimit,
+                    ebooksUsed: res.result.ebooksUsed,
+                    ebooksLimit: res.result.ebooksLimit,
+                  }
+                : null,
+            ),
+            catchError(() => of(null)),
+          ),
         }).pipe(
-          map(({ books, requests }): ViewState =>
-            books.isSuccess ? { kind: 'ready', books: newestFirst(books.result), requests } : { kind: 'error' },
+          map(({ books, requests, storage, sharing }): ViewState =>
+            books.isSuccess
+              ? { kind: 'ready', books: newestFirst(books.result), requests, storage, sharing }
+              : { kind: 'error' },
           ),
           catchError(() => of<ViewState>({ kind: 'error' })),
           startWith<ViewState>({ kind: 'loading' }),
@@ -115,6 +169,39 @@ export class MyOwnedBooksComponent {
   readonly counts = computed(() => {
     const s = this.state();
     return s.kind === 'ready' ? shelfCounts(s.books) : null;
+  });
+
+  // The bars under the format counters (#87): sharing first, then (e-books) storage, also
+  // with no e-books yet. Each an icon, a bar and a short figure ("3/10"); the sentence is its
+  // tooltip and what screen readers hear. A failed call shows no bar, only says so. Null until
+  // the list is loaded. Sharing is changed on the Friends page (the counters are buttons, so
+  // they can't link there).
+  readonly meters = computed((): { physical: Meter[]; ebooks: Meter[] } | null => {
+    const s = this.state();
+    if (s.kind !== 'ready') return null;
+    const sharing = (what: string, used?: number, limit?: number): Meter =>
+      used !== undefined && limit !== undefined
+        ? {
+            kind: 'sharing',
+            icon: 'bi-people',
+            label: `${what} shared with ${used} of ${limit} friends`,
+            figure: `${used}/${limit}`,
+            percent: barPercent(used, limit),
+          }
+        : { kind: 'sharing', icon: 'bi-people', label: `Sharing ${what.toLowerCase()} couldn't be loaded`, figure: null, percent: null };
+    const storage: Meter = s.storage
+      ? {
+          kind: 'storage',
+          icon: 'bi-hdd',
+          label: `E-book storage: ${formatStorage(s.storage)} used`,
+          figure: formatStorage(s.storage, true),
+          percent: barPercent(s.storage.usedBytes, s.storage.limitBytes),
+        }
+      : { kind: 'storage', icon: 'bi-hdd', label: "E-book storage couldn't be loaded", figure: null, percent: null };
+    return {
+      physical: [sharing('Physical books', s.sharing?.physicalUsed, s.sharing?.physicalLimit)],
+      ebooks: [sharing('E-books', s.sharing?.ebooksUsed, s.sharing?.ebooksLimit), storage],
+    };
   });
 
   // Each book's open requests, longest waiting first. ISO dates sort correctly as text.
@@ -185,44 +272,58 @@ export class MyOwnedBooksComponent {
   clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: null, genre: null, bookType: null, status: null, show: null, page: null },
+      queryParams: { q: null, genre: null, bookType: null, format: null, status: null, show: null, page: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
 
-  // ---------- Counters: each filters the list, one at a time; again = all books ----------
-  // At home / Lent out set the Filter card's Status; Returns its own ?show=.
-  // Search, Genre and Format stay as they are.
-  private setCounter(status: ShelfStatus | null, show: ShelfShow | null) {
+  // ---------- Counters: each filters the list, one at a time; again = one step back ----------
+  // The first row is the format (#87): All books, Physical books, E-books (?format=).
+  // Physical books opens a second row: At home / Lent out set the Filter card's Status,
+  // Returns its own ?show=; again = all physical books. Search, Genre and the bar's
+  // Format stay as they are.
+  private setCounter(format: ShelfFormat | null, status: ShelfStatus | null, show: ShelfShow | null) {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { status, show, page: null },
+      queryParams: { format, status, show, page: null },
       queryParamsHandling: 'merge',
     });
   }
 
+  /** The second row (At home, Lent out, Returns) shows under Physical books */
+  readonly showPhysicalRow = computed(() => this.query().format === 'physical');
+
   /** A counter at 0 is on (not just nothing matching the search): say so plainly */
   emptyCounterView(): string | null {
-    const { show, status } = this.query();
+    const { format, show, status } = this.query();
     const c = this.counts();
     if (!show && status === 'shelf' && c?.onShelf === 0) return 'None of your books are at home right now.';
     if (!show && status === 'lent' && c?.lent === 0) return "You haven't lent out any books right now.";
     if (show === 'returns' && c?.returns === 0) return 'No returns to confirm right now.';
+    if (!show && !status && format === 'physical' && c?.physical === 0) return 'You have no physical books yet.';
+    if (!show && !status && format === 'ebook' && c?.ebooks === 0) return 'You have no e-books yet.';
     return null;
   }
 
   showAll() {
-    this.setCounter(null, null);
+    this.setCounter(null, null, null);
+  }
+
+  // The format alone; clicking it again (with nothing under it on) = all books
+  showFormat(format: ShelfFormat) {
+    const { format: current, status, show } = this.query();
+    const on = current === format && !status && !show;
+    this.setCounter(on ? null : format, null, null);
   }
 
   showStatus(status: ShelfStatus) {
     const on = this.query().status === status && !this.query().show;
-    this.setCounter(on ? null : status, null);
+    this.setCounter('physical', on ? null : status, null);
   }
 
   showReturns() {
-    this.setCounter(null, this.query().show === 'returns' ? null : 'returns');
+    this.setCounter('physical', null, this.query().show === 'returns' ? null : 'returns');
   }
 
   // ---------- Requests: answered on the Requests page (#153); the row links there ----------
@@ -231,11 +332,14 @@ export class MyOwnedBooksComponent {
     return !this.isWithdrawn(b) && !this.isLent(b) && this.requestsFor(b).length > 0;
   }
 
-  // The counter that's on, as a chip in the filter bar (× = all books again)
+  // The counters that are on, as chips in the filter bar (× = that one off). At home and
+  // Lent out are the Filter card's Status, so they have their chip already.
   readonly outsideChips = computed((): OutsideChip[] => {
-    const show = this.query().show;
-    if (!show) return [];
-    return [{ key: 'show', filter: 'Show', label: 'Returns' }];
+    const { format, show } = this.query();
+    const chips: OutsideChip[] = [];
+    if (format) chips.push({ key: 'format', filter: 'Shelf', label: SHELF_FORMAT_LABELS[format] });
+    if (show) chips.push({ key: 'show', filter: 'Show', label: 'Returns' });
+    return chips;
   });
 
   // ---------- Extension requests (#149): a line on the row, answered on the Requests page (#153) ----------
@@ -259,6 +363,17 @@ export class MyOwnedBooksComponent {
   }
 
   // ---------- Status ----------
+  // E-books aren't lent or lost (#87): no loan actions, their file instead
+  isEbook(b: MyBook) {
+    return isEbook(b);
+  }
+
+  /** "book.epub · 2.4 MB", or "No file yet" */
+  fileDetail(b: MyBook): string {
+    if (!b.hasEpub || !b.epubFileName) return 'No file yet';
+    return b.epubFileSize != null ? `${b.epubFileName} · ${formatFileSize(b.epubFileSize)}` : b.epubFileName;
+  }
+
   isWithdrawn(b: MyBook) {
     return isWithdrawn(b);
   }

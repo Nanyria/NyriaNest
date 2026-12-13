@@ -1,5 +1,5 @@
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { EditBookDto, SlimBookDto } from '../Models/interfaces';
+import { EbookStorageDto, EditBookDto, SlimBookDto } from '../Models/interfaces';
 import { OTHER_REASON, REASON_MAX_LENGTH } from '../components/layout/reason-dialog/reason-dialog.component';
 import { BookTypeEnums, GenreEnums, LanguageEnums } from './Enums/enum';
 import { notBlank } from './validators';
@@ -15,12 +15,9 @@ export type BookFormat = 'physical' | 'digital';
 //           works on any book through api/Book.
 export type BookArea = 'my' | 'admin';
 
-// Owners can't have e-books yet (#80). Turning this on shows Physical/Digital on
-// /my/owned-books/add; the backend needs an owner e-book endpoint first.
-const OWNER_EBOOKS = false;
-
 // The formats a book can have, by whose it is. One format means no Physical/Digital choice.
-const OWNED_FORMATS: BookFormat[] = OWNER_EBOOKS ? ['physical', 'digital'] : ['physical'];
+// Owners can have e-books too (#87): Physical/Digital shows on /my/owned-books/add.
+const OWNED_FORMATS: BookFormat[] = ['physical', 'digital'];
 const SHARED_FORMATS: BookFormat[] = ['digital']; // the shared library has e-books only
 
 /**
@@ -37,7 +34,20 @@ export function firstType(format: BookFormat): BookTypeEnums {
   return format === 'physical' ? BookTypeEnums.Hardcover : BookTypeEnums.EBook;
 }
 
-const MAX_EPUB_SIZE = 100 * 1024 * 1024; // same limit as EpubService.MaxFileSize
+const MAX_EPUB_SIZE = 100 * 1024 * 1024; // same limit as the API's Ebooks:MaxFileSizeMb
+
+/** A file's size for people: "2.4 MB", or "350 KB" under a megabyte (never "0 KB") */
+export function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/** My e-book storage as "34 of 200 MB", or short "34/200 MB" (#87). Whole MB, rounded up,
+ *  so a small file isn't "0 MB". */
+export function formatStorage(storage: EbookStorageDto, short = false): string {
+  const mb = 1024 * 1024;
+  return `${Math.ceil(storage.usedBytes / mb)}${short ? '/' : ' of '}${Math.round(storage.limitBytes / mb)} MB`;
+}
 
 // Checks name and size only; the server still validates the EPUB signature
 export function epubFileError(file: File): string | null {

@@ -209,6 +209,17 @@
   white-space: nowrap;
 }
 
+/* A link to their books of that format in the Library (#87) */
+.member__shared a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.member__shared a:hover,
+.member__shared a:focus-visible {
+  text-decoration: underline;
+}
+
 /* ---------- Recent reviews: a place for them, none yet ---------- */
 .member__later {
   margin: 0;

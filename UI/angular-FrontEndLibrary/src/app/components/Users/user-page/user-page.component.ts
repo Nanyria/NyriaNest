@@ -5,10 +5,25 @@ import { filter, map } from 'rxjs/operators';
 import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { MY_BOOKS_NAV } from '../../layout/nav-items';
+import { SHELF_FORMAT_LABELS } from '../../../Helpers/owned-books';
 
-// The page's name from the URL, as the tabs and the topbar's menu name it
-const pageName = (url: string) =>
-  MY_BOOKS_NAV.items.find((item) => item.route && url.split(/[?#]/)[0].startsWith(item.route))?.label ?? null;
+// The page's name from the URL, as the tabs and the topbar's menu name it, and on Owned
+// books the format picked with its counters (#87, ?format=): "Physical books" or "E-books"
+// is then the title, one step after "Owned books" in the breadcrumb
+interface PageName {
+  page: string | null;
+  route: string | null;
+  format: string | null;
+}
+
+function pageName(router: Router): PageName {
+  const url = router.url;
+  const item = MY_BOOKS_NAV.items.find((i) => i.route && url.split(/[?#]/)[0].startsWith(i.route));
+  const format = router.parseUrl(url).queryParamMap.get('format');
+  const formatLabel =
+    item?.route === '/my/owned-books' && (format === 'physical' || format === 'ebook') ? SHELF_FORMAT_LABELS[format] : null;
+  return { page: item?.label ?? null, route: item?.route ?? null, format: formatLabel };
+}
 
 // The My books section: owned books, reading list, loans and requests. The frame
 // puts the section's header (as on Library: picture, breadcrumb, title) above the card,
@@ -55,8 +70,8 @@ export class UserPageComponent {
   readonly currentPage = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map(() => pageName(this.router.url)),
+      map(() => pageName(this.router)),
     ),
-    { initialValue: pageName(this.router.url) },
+    { initialValue: pageName(this.router) },
   );
 }

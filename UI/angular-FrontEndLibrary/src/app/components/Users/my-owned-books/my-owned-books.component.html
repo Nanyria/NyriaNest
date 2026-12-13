@@ -1,58 +1,53 @@
 <!-- The section's heading and tabs are in the My books frame (UserPageComponent).
      Counted from the list, so they're only shown once it's loaded (all 0 on an empty
-     shelf); Add book sits at the end of the row. -->
+     shelf); Add book sits at the end of the first row. -->
 @if (counts(); as c) {
   @let show = query().show;
   @let status = query().status;
+  @let format = query().format;
   <div class="ob-summary">
+  <!-- #87: the first row is the format. Every counter filters the list, one at a time
+       (as on Loans); again = one step back. All clickable also at 0: the list then says
+       nothing is there. -->
   <ul class="nn-stats" aria-label="Your books at a glance">
-    <!-- Every counter filters the list, one at a time (as on Loans); again = all books.
-         At home and Lent out are the Filter card's Status, so its chip shows too.
-         All clickable also at 0: the list then says nothing is there. -->
     <li>
-      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!status && !show" (click)="showAll()">
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!format && !status && !show" (click)="showAll()">
         <i class="bi bi-book nn-stat__icon" aria-hidden="true"></i>
         <span class="nn-stat__number">{{ c.total }}</span>
         <span class="nn-stat__label">All books</span>
       </button>
     </li>
+    <!-- On while its row below is open. Returns wait for my answer, so they show here
+         too, as an amber badge, when the row below is closed. -->
     <li>
-      <button
-        type="button"
-        class="nn-stat"
-        [attr.aria-pressed]="status === 'shelf' && !show"
-        (click)="showStatus('shelf')"
-      >
-        <i class="bi bi-house nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ c.onShelf }}</span>
-        <span class="nn-stat__label">At home</span>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="format === 'physical'" (click)="showFormat('physical')">
+        <i class="bi bi-book-half nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.physical }}</span>
+        <!-- The words are hidden on phones (the icon says it), still read out -->
+        <span class="nn-stat__label">
+          <span class="ob-label-text">Physical books</span>
+          @if (c.returns > 0 && format !== 'physical') {
+            <span class="ob-badge">{{ c.returns }} {{ c.returns === 1 ? 'return' : 'returns' }}</span>
+          }
+        </span>
+        <span class="ob-meters">
+          @for (m of meters()?.physical ?? []; track m.icon) {
+            <ng-container *ngTemplateOutlet="meter; context: { $implicit: m }" />
+          }
+        </span>
       </button>
     </li>
+    <!-- Who I share them with, then how much of my storage my files use (also before I have any e-books) -->
     <li>
-      <button
-        type="button"
-        class="nn-stat"
-        [attr.aria-pressed]="status === 'lent' && !show"
-        (click)="showStatus('lent')"
-      >
-        <i class="bi bi-person nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ c.lent }}</span>
-        <span class="nn-stat__label">Lent out</span>
-      </button>
-    </li>
-    <!-- Returns wait for my answer: amber when there are any. Friends' requests are
-         answered on the Requests page (#153). -->
-    <li>
-      <button
-        type="button"
-        class="nn-stat"
-        [class.nn-stat--waiting]="c.returns > 0"
-        [attr.aria-pressed]="show === 'returns'"
-        (click)="showReturns()"
-      >
-        <i class="bi bi-box-arrow-in-down-left nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ c.returns }}</span>
-        <span class="nn-stat__label">Returns</span>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="format === 'ebook'" (click)="showFormat('ebook')">
+        <i class="bi bi-tablet nn-stat__icon" aria-hidden="true"></i>
+        <span class="nn-stat__number">{{ c.ebooks }}</span>
+        <span class="nn-stat__label"><span class="ob-label-text">E-books</span></span>
+        <span class="ob-meters">
+          @for (m of meters()?.ebooks ?? []; track m.icon) {
+            <ng-container *ngTemplateOutlet="meter; context: { $implicit: m }" />
+          }
+        </span>
       </button>
     </li>
   </ul>
@@ -60,6 +55,42 @@
     <i class="bi bi-plus-lg" aria-hidden="true"></i> Add book
   </a>
   </div>
+
+  <!-- Under Physical books: where they are. At home and Lent out are the Filter card's
+       Status, so its chip shows too; again = all physical books. -->
+  @if (showPhysicalRow()) {
+    <ul class="nn-stats ob-substats" aria-label="Your physical books">
+      <li>
+        <button type="button" class="nn-stat" [attr.aria-pressed]="status === 'shelf' && !show" (click)="showStatus('shelf')">
+          <i class="bi bi-house nn-stat__icon" aria-hidden="true"></i>
+          <span class="nn-stat__number">{{ c.onShelf }}</span>
+          <span class="nn-stat__label">At home</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="nn-stat" [attr.aria-pressed]="status === 'lent' && !show" (click)="showStatus('lent')">
+          <i class="bi bi-person nn-stat__icon" aria-hidden="true"></i>
+          <span class="nn-stat__number">{{ c.lent }}</span>
+          <span class="nn-stat__label">Lent out</span>
+        </button>
+      </li>
+      <!-- Returns wait for my answer: amber when there are any. Friends' requests are
+           answered on the Requests page (#153). -->
+      <li>
+        <button
+          type="button"
+          class="nn-stat"
+          [class.nn-stat--waiting]="c.returns > 0"
+          [attr.aria-pressed]="show === 'returns'"
+          (click)="showReturns()"
+        >
+          <i class="bi bi-box-arrow-in-down-left nn-stat__icon" aria-hidden="true"></i>
+          <span class="nn-stat__number">{{ c.returns }}</span>
+          <span class="nn-stat__label">Returns</span>
+        </button>
+      </li>
+    </ul>
+  }
 }
 
 @if (actionError(); as message) {
@@ -162,9 +193,18 @@
               <tr class="nn-table__row" [class.has-history]="isHistoryOpen(b)">
                 <td><ng-container *ngTemplateOutlet="bookInfo; context: { $implicit: b }" /></td>
                 <td class="nn-table__cell-status">
-                  <span class="nn-tag" [class]="statusClass(b)">{{ statusLabel(b) }}</span>
+                  <!-- #87: an e-book has no shelf status, only a takedown by an admin -->
+                  @if (!isEbook(b) || isWithdrawn(b)) {
+                    <span class="nn-tag" [class]="statusClass(b)">{{ statusLabel(b) }}</span>
+                  }
                   @if (loanDetail(b); as detail) {
                     <div class="nn-table__detail" [class.is-overdue]="isOverdue(b)">{{ detail }}</div>
+                  }
+                  <!-- #87: an e-book's file instead of loan details -->
+                  @if (isEbook(b)) {
+                    <div class="nn-table__detail">
+                      <i class="bi bi-file-earmark" aria-hidden="true"></i> {{ fileDetail(b) }}
+                    </div>
                   }
                   <!-- Waiting for an answer: requests on the Requests page (#153), returns in the Returns view -->
                   @if (isRequested(b)) {
@@ -223,24 +263,27 @@
                         <a [routerLink]="['/my/owned-books', b.bookId, 'edit']">
                           <i class="bi bi-pencil" aria-hidden="true"></i> Edit
                         </a>
-                        @if (isLent(b)) {
-                          <button type="button" (click)="openLoanDialog(b, 'return')">
-                            <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Mark returned
-                          </button>
-                          <!-- Not once the friend says it's back: only the return is left to confirm -->
-                          @if (!hasReportedReturn(b)) {
-                            <button type="button" (click)="openLoanDialog(b, 'due-date')">
-                              <i class="bi bi-calendar-event" aria-hidden="true"></i> Change due date
+                        <!-- E-books aren't lent or lost (#87): only Edit, History and Delete -->
+                        @if (!isEbook(b)) {
+                          @if (isLent(b)) {
+                            <button type="button" (click)="openLoanDialog(b, 'return')">
+                              <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Mark returned
+                            </button>
+                            <!-- Not once the friend says it's back: only the return is left to confirm -->
+                            @if (!hasReportedReturn(b)) {
+                              <button type="button" (click)="openLoanDialog(b, 'due-date')">
+                                <i class="bi bi-calendar-event" aria-hidden="true"></i> Change due date
+                              </button>
+                            }
+                          } @else {
+                            <button type="button" (click)="openLoanDialog(b, 'lend')">
+                              <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend
                             </button>
                           }
-                        } @else {
-                          <button type="button" (click)="openLoanDialog(b, 'lend')">
-                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Lend
+                          <button type="button" (click)="openLostDialog(b)">
+                            <i class="bi bi-question-octagon" aria-hidden="true"></i> Mark as lost
                           </button>
                         }
-                        <button type="button" (click)="openLostDialog(b)">
-                          <i class="bi bi-question-octagon" aria-hidden="true"></i> Mark as lost
-                        </button>
                       } @else if (isLostOnly(b)) {
                         <button type="button" (click)="markFound(b)">
                           <i class="bi bi-check-circle" aria-hidden="true"></i> Found it
@@ -322,6 +365,24 @@
 @if (lostDialog(); as b) {
   <app-lost-dialog [book]="b" (closed)="onLostDialogClosed($event)" />
 }
+
+<!-- A bar under a format counter (#87): an icon (sharing, storage), the theme's bar from
+     Friends' "Sharing my …" cards and a short figure. The sentence is the tooltip and what
+     screen readers hear; a dash when it couldn't be loaded. -->
+<ng-template #meter let-m>
+  <span class="ob-meter" [class.ob-meter--storage]="m.kind === 'storage'" [title]="m.label">
+    <i class="bi ob-meter__icon" [class]="m.icon" aria-hidden="true"></i>
+    @if (m.percent !== null) {
+      <span class="nn-stat__bar ob-meter__bar" aria-hidden="true">
+        <span class="nn-stat__bar-fill" [style.width.%]="m.percent"></span>
+      </span>
+      <span class="ob-meter__figure" aria-hidden="true">{{ m.figure }}</span>
+    } @else {
+      <span class="ob-meter__missing" aria-hidden="true">–</span>
+    }
+    <span class="visually-hidden">{{ m.label }}</span>
+  </span>
+</ng-template>
 
 <!-- Cover, title, author and format · genre: the first cell of both tables -->
 <ng-template #bookInfo let-b>

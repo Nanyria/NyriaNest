@@ -39,16 +39,36 @@ export function shelfStatus(b: MyBook): ShelfStatus {
   return isLentOut(b) ? 'lent' : 'shelf';
 }
 
-/** The counters above the list. A book an admin took down counts as owned, but neither
- *  at home nor lent out. */
+/** An e-book has no shelf (#87): it's never at home or lent out, only possibly taken down */
+export function hasShelfStatus(b: MyBook, status: ShelfStatus): boolean {
+  return shelfStatus(b) === status && (status === 'down' || !isEbook(b));
+}
+
+// ---------- Format (#87): the first counters split the shelf into physical books and e-books ----------
+
+/** ?format= on My owned books: physical = paperbacks and hardcovers */
+export type ShelfFormat = 'physical' | 'ebook';
+
+export const isEbook = (b: MyBook): boolean => b.bookType === BookTypeEnums.EBook;
+
+export const SHELF_FORMAT_LABELS: Record<ShelfFormat, string> = {
+  physical: 'Physical books',
+  ebook: 'E-books',
+};
+
+/** The counters above the list. At home, Lent out and Returns are about physical books only.
+ *  A book an admin took down counts as owned and in its format, but neither at home nor lent out. */
 export function shelfCounts(books: MyBook[]) {
-  const lent = books.filter(isLentOut).length;
-  const withdrawn = books.filter((b) => isWithdrawn(b) && !isLentOut(b)).length;
+  const physical = books.filter((b) => !isEbook(b));
+  const lent = physical.filter(isLentOut).length;
+  const withdrawn = physical.filter((b) => isWithdrawn(b) && !isLentOut(b)).length;
   return {
     total: books.length,
-    onShelf: books.length - lent - withdrawn,
+    physical: physical.length,
+    ebooks: books.length - physical.length,
+    onShelf: physical.length - lent - withdrawn,
     lent,
-    returns: books.filter(isReturnToConfirm).length,
+    returns: physical.filter(isReturnToConfirm).length,
   };
 }
 
@@ -58,7 +78,7 @@ export function shelfFilterOptions(books: MyBook[]) {
   return {
     genres: present(books.map((b) => b.genre)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b])),
     formats: present(books.map((b) => b.bookType)).sort((a, b) => a - b),
-    statuses: (Object.keys(SHELF_STATUS_LABELS) as ShelfStatus[]).filter((st) => books.some((b) => shelfStatus(b) === st)),
+    statuses: (Object.keys(SHELF_STATUS_LABELS) as ShelfStatus[]).filter((st) => books.some((b) => hasShelfStatus(b, st))),
   };
 }
 
@@ -76,6 +96,7 @@ export interface ShelfQuery {
   q?: string;
   genre?: GenreEnums;
   bookType?: BookTypeEnums;
+  format?: ShelfFormat; // the format counters (#87); the bar's Format filter (bookType) narrows further
   status?: ShelfStatus;
   show?: ShelfShow;
   sort: ShelfSort;
@@ -90,6 +111,7 @@ export function readShelfQuery(p: ParamMap): ShelfQuery {
     q: p.get('q') ?? undefined,
     genre: readNumber(p, 'genre'),
     bookType: readNumber(p, 'bookType'),
+    format: readChoice(p, 'format', ['physical', 'ebook']),
     status: readChoice(p, 'status', ['shelf', 'lent', 'down']),
     show: readChoice(p, 'show', ['returns']),
     sort: readChoice(p, 'sort', BOOK_SORTS, 'newest'),
@@ -97,14 +119,15 @@ export function readShelfQuery(p: ParamMap): ShelfQuery {
   };
 }
 
-/** Search (title, author), the filters and the Returns counter, then sorted (the list comes newest first) */
+/** Search (title, author), the filters and the counters, then sorted (the list comes newest first) */
 export function shownShelfBooks(books: MyBook[], q: ShelfQuery): MyBook[] {
   const rows = books.filter(
     (b) =>
       matchesText(q.q, b.title, b.author) &&
       (q.genre === undefined || b.genre === q.genre) &&
       (q.bookType === undefined || b.bookType === q.bookType) &&
-      (q.status === undefined || shelfStatus(b) === q.status) &&
+      (q.format === undefined || (q.format === 'ebook') === isEbook(b)) &&
+      (q.status === undefined || hasShelfStatus(b, q.status)) &&
       (q.show !== 'returns' || isReturnToConfirm(b)),
   );
   return sortBooks(rows, q.sort);

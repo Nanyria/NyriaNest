@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { epubFileError } from '../../../../Helpers/book-form';
+import { epubFileError, formatFileSize } from '../../../../Helpers/book-form';
 
 // The Add book page's EPUB field: a drop area, the picked or rejected file, or
 // (edit mode) the file the book already has. The form stays with the page: the
@@ -74,10 +74,7 @@ export class EpubPickerComponent {
     control.markAsDirty();
   }
 
-  formatSize(bytes: number): string {
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  }
+  readonly formatSize = formatFileSize;
 
   private take(file: File | null): void {
     if (!file) return;

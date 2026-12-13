@@ -116,27 +116,21 @@ export class BookPopupComponent {
       action: () => this.readingList.toggle(book, this.user()),
     };
 
-    // A friend's physical book (#85) gets one lending action for where I stand with it
-    const download: BookAction[] =
-      book.bookType === BookTypeEnums.EBook && book.hasEpub && user
-        ? [{ label: 'Download', icon: 'bi-download', action: () => this.downloadEpub(book) }]
-        : [];
+    // The API says who may download (#87): the owner, admins for the shared library,
+    // or every reader while Ebooks:ReadersCanDownload is on. Reading in the app is #27.
+    const download: BookAction[] = book.canDownload
+      ? [{ label: 'Download', icon: 'bi-download', action: () => this.downloadEpub(book) }]
+      : [];
     if (book.isMine) {
       return [
-        ...download, // once owners have e-books
+        ...download,
         { label: 'Manage in My owned books', icon: 'bi-bookshelf', action: () => this.manageOwnBook(book) },
         { label: 'Edit', icon: 'bi-pencil', action: () => this.editOwnBook(book) },
         readList,
       ];
     }
-    if (book.bookType === BookTypeEnums.EBook) {
-      return [
-        ...download,
-        // Placeholder until e-books can be read online (e-book epic)
-        { label: 'Read online · coming soon', icon: 'bi-book-half', action: () => {}, disabled: true },
-        readList,
-      ];
-    }
+    if (book.bookType === BookTypeEnums.EBook) return [...download, readList];
+    // A friend's physical book (#85) gets one lending action for where I stand with it
     if (book.ownerName) {
       const lending = this.friendsBookAction(book);
       return lending ? [lending, readList] : [readList];
@@ -163,15 +157,17 @@ export class BookPopupComponent {
   }
 
   // ---------- The status line: can I get it? ----------
-  // By format first: e-books are downloaded, physical books lent.
+  // By format first: e-books are read or downloaded, physical books lent.
   // Physical books are my own, or friends' who share with me (#85).
   readonly status = computed((): BookStatusLine | null => {
     const book = this.book();
     if (!book) return null;
     if (book.bookType === BookTypeEnums.EBook) {
-      // The Download button says enough; only say why it's missing
+      // The Download button says enough; only say why it's missing (#87)
       if (!book.hasEpub) return { text: 'No file yet', tone: 'muted' };
-      return this.user() ? null : { text: 'Log in to download', tone: 'muted' };
+      if (book.canDownload) return null;
+      if (book.canRead) return { text: 'Read in the app — coming soon', tone: 'muted' };
+      return this.user() ? null : { text: 'Log in to read it', tone: 'muted' };
     }
     const overdue = book.bookStatus === BookStatusEnum.Overdue;
     const lent = book.bookStatus === BookStatusEnum.CheckedOut || overdue;
