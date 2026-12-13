@@ -2,7 +2,6 @@ import {
   AfterViewInit,
   Component,
   DestroyRef,
-  HostListener,
   ViewChild,
   ChangeDetectionStrategy,
   computed,
@@ -16,15 +15,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { LibraryService } from '../../../Services/library.services';
 import { AuthService } from '../../../Services/auth.service';
-import { LibraryUiService } from '../../../Services/library-ui.service';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
-import { BookPopupComponent } from '../../books/book-popup/book-popup.component';
+import { BookPopupService } from '../../../Services/book-popup.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
-import { LibraryFilterPanelComponent, LibraryPanelFilters } from './filter-panel/library-filter-panel.component';
 import {
   FORMAT_FILTERS,
   LIBRARY_FILTERS,
@@ -32,7 +29,7 @@ import {
   LibrarySort,
   LibraryUrl,
   STATUS_FILTERS,
-  libraryFriends,
+  libraryQueryParams,
   mostReviewed,
   newArrivals,
   readLibraryUrl,
@@ -51,9 +48,7 @@ import {
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BookCoverListComponent,
-    BookPopupComponent,
     ScrollStripComponent,
-    LibraryFilterPanelComponent,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -70,8 +65,6 @@ export class LibraryComponent implements AfterViewInit {
   viewMode: 'grid' | 'list' = 'grid';
   genresExpanded = false;
 
-  // The filter panel (app-library-filter-panel) edits a draft that only takes effect on "Apply filters"
-  filtersOpen = false;
 
   readonly libraryFilters = LIBRARY_FILTERS;
   readonly statusFilters = STATUS_FILTERS;
@@ -87,16 +80,14 @@ export class LibraryComponent implements AfterViewInit {
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;
-  // The book popup (app-book-popup) is open while a book is selected
-  selectedBook: LibraryBook | null = null;
   isSuperAdmin: boolean = false;
   constructor(
     private libraryService: LibraryService,
     private authService: AuthService,
-    private libraryUi: LibraryUiService,
     private router: Router,
     private route: ActivatedRoute,
     private readingList: ReadingListService,
+    private bookPopup: BookPopupService,
   ) {}
 
   // The filters live in the URL (see readLibraryUrl), so a reload, a link or coming back keeps
@@ -108,12 +99,6 @@ export class LibraryComponent implements AfterViewInit {
   });
 
   ngOnInit(): void {
-    // The panel starts closed; tell the topbar, and again when leaving the page
-    this.libraryUi.filtersOpen.set(false);
-    this.destroyRef.onDestroy(() => this.libraryUi.filtersOpen.set(false));
-    this.libraryUi.filtersToggled$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => (this.filtersOpen ? this.closeFilters() : this.openFilters()));
     this.authService
       .getCurrentUser()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -122,22 +107,9 @@ export class LibraryComponent implements AfterViewInit {
         this.currentUserId = user?.userId ?? '';
         this.isSuperAdmin = !!user?.isSuperAdmin; // <-- Set here, after user is loaded
       });
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        // The topbar's Filters button on other pages links here with
-        // filters=open; open the panel and drop the flag from the URL
-        if (params.get('filters') === 'open') {
-          this.openFilters();
-          this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { filters: null },
-            queryParamsHandling: 'merge',
-            replaceUrl: true,
-          });
-        }
-      });
     this.getAllBooks();
+    // A request or withdraw in the book popup: the server works out the "…ByMe" flags
+    this.bookPopup.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.getAllBooks());
   }
 
   getAllBooks() {
@@ -146,11 +118,6 @@ export class LibraryComponent implements AfterViewInit {
         this.books.set(response.isSuccess && Array.isArray(response.result) ? response.result : []);
         this.loading.set(false);
         this.loadError.set(false);
-        // The "…ByMe" flags come from the server, so an open popup takes the fresh copy
-        if (this.selectedBook) {
-          const fresh = this.books().find((b) => b.bookId === this.selectedBook!.bookId);
-          if (fresh) this.selectedBook = fresh;
-        }
       },
       () => {
         this.books.set([]);
@@ -233,50 +200,12 @@ export class LibraryComponent implements AfterViewInit {
     this.setQuery({ sort });
   }
 
-  // ---------- Filter panel ----------
-  /** The friends whose books are in the library (shared with me), A → Z, with their picture */
-  readonly friendOptions = computed(() => libraryFriends(this.books()));
-
-  // The panel is created on open, so it starts from the filters in effect
-  openFilters() {
-    this.filtersOpen = true;
-    this.libraryUi.filtersOpen.set(true);
-  }
-
-  closeFilters() {
-    this.filtersOpen = false;
-    this.libraryUi.filtersOpen.set(false);
-  }
-
-  applyFilters(filters: LibraryPanelFilters) {
-    this.setQuery(filters);
-    this.closeFilters();
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape() {
-    if (this.filtersOpen) {
-      this.closeFilters();
-    }
-  }
-
   /** Changes some filters by rewriting the URL; defaults are left out. replaceUrl: picking
    *  filters doesn't add history entries. */
   private setQuery(patch: Partial<LibraryUrl>) {
-    const f = { ...this.query(), ...patch };
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: {
-        genre: f.genre === GenreEnums.All ? null : GenreEnums[f.genre],
-        q: f.q.trim() || null,
-        view: f.showAll ? 'all' : null,
-        library: f.library === 'all' ? null : f.library,
-        owner: f.owner || null,
-        format: f.format === 'all' ? null : f.format,
-        rating: f.minimumRating || null,
-        status: f.status === 'all' ? null : f.status,
-        sort: f.sort === 'title' ? null : f.sort,
-      },
+      queryParams: libraryQueryParams({ ...this.query(), ...patch }),
       replaceUrl: true,
     });
   }
@@ -286,10 +215,9 @@ export class LibraryComponent implements AfterViewInit {
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
-  // The popup (app-book-popup) loads the rest and does the actions; it says "changed"
-  // after a request or withdraw, and getAllBooks hands it the fresh copy
+  // The shell's book popup loads the rest and does the actions
   onBookRowClicked(book: LibraryBook) {
-    this.selectedBook = book;
+    this.bookPopup.open(book);
   }
 
   // The ribbon on a cover; the reading list lives on the user, so the books needn't reload
@@ -301,9 +229,6 @@ export class LibraryComponent implements AfterViewInit {
     this.loading.set(true);
     this.loadError.set(false);
     this.getAllBooks();
-  }
-  closeBook() {
-    this.selectedBook = null;
   }
 
   onGenreSelected(genre: GenreEnums) {

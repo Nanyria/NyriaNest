@@ -70,7 +70,13 @@
       <i class="bi nn-icon-search"></i>
     </button>
 
-    <form class="nn-field topbar__search" role="search" (submit)="search($event, searchInput.value)">
+    <form
+      #searchForm
+      class="nn-field topbar__search"
+      role="search"
+      (submit)="search($event, searchInput.value)"
+      (focusout)="onSearchFocusOut($event, searchForm)"
+    >
       <i class="bi nn-icon-search"></i>
       <input
         #searchInput
@@ -78,20 +84,79 @@
         type="search"
         placeholder="Search books …"
         aria-label="Search the library"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="topbar-search-results"
+        [attr.aria-expanded]="showSuggestions"
+        [attr.aria-activedescendant]="activeOption >= 0 ? 'topbar-search-option-' + activeOption : null"
         [value]="searchQuery"
-        (input)="searchQuery = searchInput.value"
+        (focus)="onSearchFocus()"
+        (input)="onSearchInput(searchInput.value)"
+        (keydown)="onSearchKeydown($event)"
       />
-      <!-- Library's filter panel; on other pages it opens Library with the panel -->
+      <!-- The Library's filter panel, opened in place on any page -->
       <button
         type="button"
         class="nn-field__action topbar__filter"
         aria-label="Filters"
-        [attr.aria-controls]="isLibraryPage ? 'library-filters' : null"
-        [attr.aria-expanded]="isLibraryPage ? filtersOpen : null"
+        aria-controls="library-filters"
+        [attr.aria-expanded]="filtersOpen"
         (click)="openFilters()"
       >
         <i class="bi bi-sliders"></i>
       </button>
+
+      <!-- The first 3 matching books as you type (#45); the bell's panel and list styles.
+           A listbox for the field (a combobox): ↑/↓ mark an option, Enter picks it -->
+      @if (showSuggestions) {
+        <div
+          id="topbar-search-results"
+          class="topbar__menu-panel topbar__search-results nn-panel"
+          [attr.role]="suggestions.length ? 'listbox' : null"
+          aria-label="Matching books"
+        >
+          @if (suggestions.length === 0) {
+            <p class="topbar__notif-state" role="status">No books found</p>
+          } @else {
+            <ul class="topbar__notif-list" role="presentation">
+              @for (book of suggestions; track book.bookId; let i = $index) {
+                <li role="presentation">
+                  <button
+                    type="button"
+                    role="option"
+                    tabindex="-1"
+                    class="topbar__search-item"
+                    [id]="'topbar-search-option-' + i"
+                    [class.is-active]="activeOption === i"
+                    [attr.aria-selected]="activeOption === i"
+                    (click)="openBook(book)"
+                  >
+                    <img class="nn-cover topbar__search-cover" [src]="book.coverImagePath || fallbackCover" alt="" />
+                    <span class="topbar__search-text">
+                      <span class="topbar__search-title">{{ book.title }}</span>
+                      <span class="topbar__search-author">{{ book.author }}</span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+            <!-- Every match on the Library, like pressing Enter; the bell's "See all" look -->
+            <hr class="topbar__menu-rule" aria-hidden="true" />
+            <button
+              type="button"
+              role="option"
+              tabindex="-1"
+              class="topbar__notif-all"
+              [id]="'topbar-search-option-' + suggestions.length"
+              [class.is-active]="activeOption === suggestions.length"
+              [attr.aria-selected]="activeOption === suggestions.length"
+              (click)="search($event, searchQuery)"
+            >
+              Show all
+            </button>
+          }
+        </div>
+      }
     </form>
 
     <button

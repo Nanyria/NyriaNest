@@ -11,7 +11,10 @@ import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
 import { NotificationService } from '../../../Services/notification.service';
 import { ToastService } from '../../../Services/toast.service';
-import { ILoggedInUser, NotificationItem } from '../../../Models/interfaces';
+import { LibraryService } from '../../../Services/library.services';
+import { BookPopupService } from '../../../Services/book-popup.service';
+import { ILoggedInUser, LibraryBook, NotificationItem } from '../../../Models/interfaces';
+import { searchSuggestions } from '../../../Helpers/library';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { notificationLink } from '../../../Helpers/notification-links';
 import {
@@ -62,6 +65,8 @@ export class TopbarComponent {
   constructor(
     private authService: AuthService,
     private libraryUi: LibraryUiService,
+    private libraryService: LibraryService,
+    private bookPopup: BookPopupService,
     private notificationService: NotificationService,
     private toast: ToastService,
     private router: Router,
@@ -77,6 +82,7 @@ export class TopbarComponent {
       .subscribe(() => {
         this.openMenu = null;
         this.searchOpen = false;
+        this.hideSuggestions();
         this.searchQuery = String(this.router.parseUrl(this.router.url).queryParams['q'] ?? '');
       });
   }
@@ -161,18 +167,104 @@ export class TopbarComponent {
     return [FRIENDS_NAV, SETTINGS_NAV].some((item) => this.router.url.startsWith(item.route!));
   }
 
+  // ---------- The search's dropdown (#45): the first 3 matching books ----------
+  // Every book available to me, as on the Library (GET api/Library), loaded each time the
+  // search gets focus; matching them as you type is the Library's own search, in the browser
+  private searchBooks: LibraryBook[] | null = null; // null until loaded
+  private searchFocused = false;
+  /** Esc, picking a book, Enter or Filters put it away; typing or ↓ brings it back */
+  private suggestionsHidden = false;
+  suggestions: LibraryBook[] = [];
+  /** The option marked with ↑/↓: a book, or suggestions.length for "Show all"; -1 none */
+  activeOption = -1;
+  readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
+
+  get showSuggestions(): boolean {
+    return this.searchFocused && !this.suggestionsHidden && this.searchBooks !== null && !!this.searchQuery.trim();
+  }
+
+  private hideSuggestions(): void {
+    this.suggestionsHidden = true;
+    this.activeOption = -1;
+  }
+
+  onSearchFocus(): void {
+    this.suggestionsHidden = false;
+    if (this.searchFocused) return;
+    this.searchFocused = true;
+    this.libraryService.getAllBooks().subscribe({
+      next: (response) => {
+        this.searchBooks = response.result ?? [];
+        this.updateSuggestions();
+      },
+      error: () => (this.searchBooks = null), // no dropdown; Enter still searches
+    });
+  }
+
+  // Leaving the search for something outside it (not for a book in the dropdown) hides it
+  onSearchFocusOut(event: FocusEvent, search: HTMLElement): void {
+    if (!search.contains(event.relatedTarget as Node | null)) this.searchFocused = false;
+  }
+
+  onSearchInput(value: string): void {
+    this.searchQuery = value;
+    this.suggestionsHidden = false;
+    this.updateSuggestions();
+  }
+
+  // The keyboard: ↓/↑ go round the books and "Show all" (focus stays in the field), Enter
+  // picks the marked one (none marked: the form searches, as before), Esc puts the list away
+  // (and keeps the field's text, which a search field would otherwise clear)
+  onSearchKeydown(event: KeyboardEvent): void {
+    const options = this.suggestions.length ? this.suggestions.length + 1 : 0;
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        if (!options) return;
+        event.preventDefault();
+        if (!this.showSuggestions) {
+          this.suggestionsHidden = false;
+          return;
+        }
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        const from = this.activeOption < 0 ? (step > 0 ? -1 : options) : this.activeOption;
+        this.activeOption = (from + step + options) % options;
+        return;
+      }
+      case 'Enter':
+        if (!this.showSuggestions || this.activeOption < 0) return;
+        event.preventDefault();
+        if (this.activeOption < this.suggestions.length) this.openBook(this.suggestions[this.activeOption]);
+        else this.search(event, this.searchQuery);
+        return;
+      case 'Escape':
+        if (!this.showSuggestions) return;
+        event.preventDefault();
+        this.hideSuggestions();
+        return;
+    }
+  }
+
+  // A book in the dropdown opens its popup in place (the shell's app-shell-book-popup)
+  openBook(book: LibraryBook): void {
+    this.hideSuggestions();
+    this.searchOpen = false;
+    this.bookPopup.open(book);
+  }
+
+  private updateSuggestions(): void {
+    this.suggestions = searchSuggestions(this.searchBooks ?? [], this.searchQuery);
+    this.activeOption = -1;
+  }
+
   // Searching from anywhere opens the library filtered by the term
   search(event: Event, term: string) {
     event.preventDefault();
     this.searchOpen = false;
+    this.hideSuggestions();
     this.router.navigate(['/library'], {
       queryParams: { q: term.trim() || null },
     });
-  }
-
-  // The Filters button only makes sense on the library page
-  get isLibraryPage(): boolean {
-    return this.router.url.startsWith('/library');
   }
 
   // Admin pages have their own search, so the library search is hidden there
@@ -190,16 +282,11 @@ export class TopbarComponent {
     return this.libraryUi.filtersOpen();
   }
 
-  // On Library the panel opens in place; elsewhere Library opens with it,
-  // keeping what's typed in the search
+  // The panel opens in place on any page (the shell's app-library-filters); off Library,
+  // "Apply filters" also searches for what's typed here
   openFilters(): void {
-    if (this.isLibraryPage) {
-      this.libraryUi.toggleFilters();
-      return;
-    }
-    this.router.navigate(['/library'], {
-      queryParams: { q: this.searchQuery.trim() || null, filters: 'open' },
-    });
+    this.hideSuggestions(); // the panel takes over from the dropdown
+    this.libraryUi.toggleFilters(this.searchQuery.trim());
   }
 
   toggleMenu(id: string) {

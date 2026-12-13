@@ -2,8 +2,8 @@
 // My books, the Reading list, Loans and Requests: the filters' choices, reading the URL, which
 // books match them, the sorts and the shelves.
 // The page keeps the chosen filters itself (some in the URL, some only on the page).
-import { ParamMap } from '@angular/router';
-import { LibraryBook } from '../Models/interfaces';
+import { ParamMap, convertToParamMap } from '@angular/router';
+import { FriendshipItem, LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
@@ -102,6 +102,22 @@ export function readLibraryUrl(p: ParamMap): LibraryUrl {
   };
 }
 
+/** The other way round: the filters as query params, with defaults left out (null), so
+ *  readLibraryUrl reads them back. Used by the Library page and the shell's filter panel (#45). */
+export function libraryQueryParams(f: LibraryUrl): Record<string, string | number | null> {
+  return {
+    genre: f.genre === GenreEnums.All ? null : GenreEnums[f.genre],
+    q: f.q.trim() || null,
+    view: f.showAll ? 'all' : null,
+    library: f.library === 'all' ? null : f.library,
+    owner: f.owner || null,
+    format: f.format === 'all' ? null : f.format,
+    rating: f.minimumRating || null,
+    status: f.status === 'all' ? null : f.status,
+    sort: f.sort === 'title' ? null : f.sort,
+  };
+}
+
 export function matchesStatus(book: LibraryBook, status: StatusFilter): boolean {
   switch (status) {
     case 'available':
@@ -187,17 +203,23 @@ export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort:
 
 // ---------- The browse view's shelves, and the friends to choose from ----------
 
-export const newArrivals = (books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
+/** The topbar search's dropdown (#45): the first few books the Library would show for this
+ *  search (no other filters, Title order), so "Show all" continues the same list; none for
+ *  an empty search */
+export function searchSuggestions(books: LibraryBook[], q: string, count = 3): LibraryBook[] {
+  if (!q.trim()) return [];
+  return shownLibraryBooks(books, readLibraryUrl(convertToParamMap({ q })), 'title').slice(0, count);
+}
+
+export const newArrivals =(books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
 
 export const mostReviewed = (books: LibraryBook[]) => [...books].sort(byMostReviewed).slice(0, 12);
 
-/** The friends whose books are in the library (shared with me), A → Z, with their picture */
-export function libraryFriends(books: LibraryBook[]): { name: string; picture: string }[] {
-  const friends = new Map<string, string>();
-  for (const b of books) {
-    if (!b.isMine && b.ownerName && !friends.has(b.ownerName)) {
-      friends.set(b.ownerName, b.ownerProfilePictureUrl || DEFAULT_PROFILE_PICTURE);
-    }
-  }
-  return [...friends].map(([name, picture]) => ({ name, picture })).sort((a, b) => byText(a.name, b.name));
+/** The friends who share their books or e-books with me (from GET api/friends), A → Z, with
+ *  their picture: the filter panel's friend picker, on any page (#45) */
+export function libraryFriends(friends: FriendshipItem[]): { name: string; picture: string }[] {
+  return friends
+    .filter((f) => f.friendSharesPhysicalLibrary || f.friendSharesEbooks)
+    .map((f) => ({ name: f.friendUserName, picture: f.friendProfilePictureUrl || DEFAULT_PROFILE_PICTURE }))
+    .sort((a, b) => byText(a.name, b.name));
 }

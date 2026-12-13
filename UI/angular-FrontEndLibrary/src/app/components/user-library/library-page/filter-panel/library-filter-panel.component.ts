@@ -19,8 +19,8 @@ import { ScrollStripComponent } from '../../../layout/scroll-strip/scroll-strip.
 export type LibraryPanelFilters = Pick<LibraryUrl, 'genre' | 'status' | 'library' | 'owner' | 'format' | 'minimumRating'>;
 
 /** The Library's "Filter" card (#162): edits a draft of the page's filters that only takes
- *  effect on "Apply filters". The page creates it on open and drops it on close, so each
- *  opening starts from the filters in effect. */
+ *  effect on "Apply filters". The shell's app-library-filters (#45) creates it on open and
+ *  drops it on close, so each opening starts from the filters it's handed. */
 @Component({
   selector: 'app-library-filter-panel',
   templateUrl: './library-filter-panel.component.html',
@@ -32,7 +32,7 @@ export type LibraryPanelFilters = Pick<LibraryUrl, 'genre' | 'status' | 'library
 export class LibraryFilterPanelComponent implements OnInit, AfterViewInit {
   /** The filters in effect when the panel opened */
   readonly filters = input.required<LibraryPanelFilters>();
-  /** The friends whose books are in the library, for "Friends' books" */
+  /** The friends who share with me, for "Friends' books" */
   readonly friends = input.required<{ name: string; picture: string }[]>();
   /** Visitors only see the shared library, so they get no Library section */
   readonly signedIn = input.required<boolean>();
