@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
-import { BookStatusDisplayNames, BookStatusEnum, GenreDisplayNames } from '../../../Helpers/Enums/enum';
+import { BookStatusDisplayNames, BookStatusEnum } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { BOOKMARK_ICONS, readingPercent } from '../../../Helpers/reading-state';
 import { ReadingStateDisplayNames } from '../../../Helpers/Enums/enum';
@@ -40,7 +40,6 @@ export class BookCoverListComponent {
   @Output() bookRowClicked = new EventEmitter<LibraryBook>();
   @Output() readListToggled = new EventEmitter<LibraryBook>();
 
-  readonly genreNames = GenreDisplayNames;
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 

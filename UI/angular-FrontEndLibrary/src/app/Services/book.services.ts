@@ -36,7 +36,9 @@ export class BookService {
   addEbook(book: SlimBookDto, file: File): Observable<any> {
     const formData = new FormData();
     Object.entries(book).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
+      // A list (genres, #136) goes as one field per value, which the API reads as a list
+      if (Array.isArray(value)) value.forEach((v) => formData.append(key, String(v)));
+      else if (value !== undefined && value !== null && value !== '') {
         formData.append(key, String(value));
       }
     });

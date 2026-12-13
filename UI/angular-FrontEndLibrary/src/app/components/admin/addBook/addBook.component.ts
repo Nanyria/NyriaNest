@@ -12,25 +12,29 @@ import { OTHER_REASON, REASON_MAX_LENGTH, REASON_PRESETS } from '../../layout/re
 import { EditBookDto, SlimBookDto } from '../../../Models/interfaces';
 import { CoverPickerComponent } from './cover-picker/cover-picker.component';
 import { EpubPickerComponent } from './epub-picker/epub-picker.component';
+import { MenuDirective } from '../../layout/menu/menu.directive';
 import {
   BookArea,
   BookControlName,
   BookForm,
   BookFormat,
   FIELDS,
+  MAX_GENRES,
   FieldRef,
   PreparedCover,
   bookFormValues,
   bookFormats,
   buildBookForm,
   epubFileValidator,
-  firstType,
+  formatOf,
   formatStorage,
   serverMessages,
   toSlimBook,
 } from '../../../Helpers/book-form';
 import {
   GenreDisplayNames,
+  GenreEnums,
+  genreNames,
   LanguageEnums,
   LanguageDisplayNames,
   BookTypeEnums,
@@ -49,7 +53,7 @@ type LoadState = 'loading' | 'error' | 'ready';
   templateUrl: './addBook.component.html',
   styleUrls: ['./addBook.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule, CoverPickerComponent, EpubPickerComponent],
+  imports: [ReactiveFormsModule, RouterModule, CoverPickerComponent, EpubPickerComponent, MenuDirective],
 })
 export class AddBookComponent implements OnInit, HasUnsavedChanges {
   addBookForm!: BookForm;
@@ -117,7 +121,11 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     const onlyFormat = !this.isEdit && this.formats.length === 1 ? this.formats[0] : null;
     this.addBookForm = buildBookForm(onlyFormat);
 
-    this.addBookForm.controls.bookType.valueChanges.subscribe((type) => this.applyEpubRule(type));
+    this.addBookForm.controls.bookType.valueChanges.subscribe((type) => {
+      // The type dropdown decides the format too (it was a separate choice)
+      this.addBookForm.controls.format.setValue(type === null ? null : formatOf(type), { emitEvent: false });
+      this.applyEpubRule(type);
+    });
     // A type picked up front (one format) needs the rule too
     if (onlyFormat) this.applyEpubRule(this.bookType);
 
@@ -162,18 +170,9 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     return this.area === 'my' ? 'Add a book to your shelf' : 'Add a shared e-book';
   }
 
-  get formatHelp(): string {
-    if (this.isEdit) return 'Select what type of book this is.';
-    if (this.area === 'admin') return 'It goes in the shared library, where every reader can read it.';
-    // E-books aren't lent (#87); friends you share e-books with read them instead
-    if (this.format === 'physical') return 'It goes on My owned books, where you can lend it and keep track of who has it.';
-    if (this.format === 'digital') return 'It goes on My owned books. If you share your e-books with friends, they can read it too.';
-    return 'It goes on My owned books.';
-  }
-
-  /** Physical/Digital is a choice only when both are possible */
-  get showFormatChoice(): boolean {
-    return this.formats.length > 1;
+  /** Hardcover and Paperback are offered only when the book may be physical */
+  get offersPhysical(): boolean {
+    return this.formats.includes('physical');
   }
 
   private loadBook(id: string): void {
@@ -297,22 +296,33 @@ export class AddBookComponent implements OnInit, HasUnsavedChanges {
     return count === 1 ? '1 field needs attention.' : `${count} fields need attention.`;
   }
 
-  // Picking a format preselects its first type.
-  // patchValue() doesn't mark anything as changed, so these do it themselves.
-  // They mark the control (which marks the form too), so detailsChanged sees it.
-  setFormat(format: BookFormat): void {
-    if (this.format === format) return;
-    this.addBookForm.patchValue({
-      format,
-      bookType: firstType(format),
-    });
-    this.addBookForm.controls.bookType.markAsDirty();
+  // ---------- Genres (#136): chips, 1 to MAX_GENRES ----------
+
+  hasGenre(genre: GenreEnums): boolean {
+    return this.addBookForm.controls.genres.value.includes(genre);
   }
 
-  setBookType(type: BookTypeEnums): void {
-    if (this.bookType === type) return;
-    this.addBookForm.patchValue({ bookType: type });
-    this.addBookForm.controls.bookType.markAsDirty();
+  get genresFull(): boolean {
+    return this.addBookForm.controls.genres.value.length >= MAX_GENRES;
+  }
+
+  /** The dropdown's text: the picked genres A→Z, or a prompt */
+  get genresLabel(): string {
+    return genreNames(this.addBookForm.controls.genres.value).join(', ') || 'Select genres';
+  }
+
+  get genresHint(): string {
+    return this.genresFull
+      ? `That's ${MAX_GENRES} genres, the most a book can have. Remove one to pick another.`
+      : `Pick 1 to ${MAX_GENRES}.`;
+  }
+
+  toggleGenre(genre: GenreEnums): void {
+    const control = this.addBookForm.controls.genres;
+    if (!this.hasGenre(genre) && this.genresFull) return;
+    control.setValue(this.hasGenre(genre) ? control.value.filter((g) => g !== genre) : [...control.value, genre]);
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   showError(name: BookControlName): boolean {

@@ -35,6 +35,7 @@ import {
   BookTypeDisplayNames,
   BookTypeEnums,
   GenreDisplayNames,
+  genreNames,
   GenreEnums,
   LanguageDisplayNames,
   bookTypeValues,
@@ -81,7 +82,10 @@ export class ManageBooksComponent {
   private myId = inject(AuthService).getUserId();
   private refresh$ = new BehaviorSubject<void>(undefined);
 
-  readonly genreNames = GenreDisplayNames;
+  /** #136: every genre of a book, A→Z, e.g. "Children & Young Adult, Fantasy" */
+  genres(b: AdminBook): string {
+    return genreNames(b.genres).join(', ');
+  }
   readonly bookTypeNames = BookTypeDisplayNames;
   readonly languageNames = LanguageDisplayNames;
   readonly Status = BookStatusEnum;

@@ -129,14 +129,14 @@
                         }
                         <!-- Shown instead of the meta columns on narrower screens -->
                         <div class="mb-meta-inline nn-muted">
-                          {{ genreNames[b.genre] }} · {{ languageNames[b.language] }} ·
+                          {{ genres(b) }} · {{ languageNames[b.language] }} ·
                           {{ bookTypeNames[b.bookType] }} · {{ b.publicationYear }}
                         </div>
                       </div>
                     </div>
                   </td>
                   <td class="mb-col-meta">
-                    {{ genreNames[b.genre] }}
+                    {{ genres(b) }}
                     <div class="nn-muted">{{ languageNames[b.language] }}</div>
                   </td>
                   <td class="mb-col-meta">

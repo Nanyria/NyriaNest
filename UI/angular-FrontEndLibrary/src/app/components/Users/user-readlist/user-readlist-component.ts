@@ -90,7 +90,7 @@ export class UserReadlistComponent {
   readonly filterDefs = computed((): FilterDef[] => {
     const books = this.books();
     const present = <T,>(values: T[]) => [...new Set(values)];
-    const genres = present(books.map((b) => b.genre)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b]));
+    const genres = present(books.flatMap((b) => b.genres)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b]));
     const formats = present(books.map((b) => b.bookType)).sort((a, b) => a - b);
     return [
       { key: 'genre', label: 'Genre', allLabel: 'Any genre', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },

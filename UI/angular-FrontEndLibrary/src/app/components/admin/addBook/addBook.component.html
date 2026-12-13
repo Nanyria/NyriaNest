@@ -26,69 +26,6 @@
       <a class="nn-btn nn-btn--outline" [routerLink]="backLink">{{ backLabel }}</a>
     </div>
   } @else {
-    <!-- Format: physical/digital first (only when both are possible), then the matching types.
-         Where the page was opened from decides the format: own books are physical,
-         the shared library has e-books, and an existing book keeps its format. -->
-    <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__format" [class.add-book__panel--invalid]="showFormatError" aria-labelledby="format-label">
-      <div class="add-book__format-head">
-        <h2 id="format-label" class="nn-section-title add-book__format-title">
-          <i class="bi bi-layers" aria-hidden="true"></i><span>{{ showFormatChoice ? 'Format' : 'Type' }}<span class="nn-required" aria-hidden="true">*</span></span>
-        </h2>
-        <p class="add-book__help">{{ formatHelp }}</p>
-      </div>
-
-      <div class="add-book__format-options">
-        @if (showFormatChoice) {
-          <div class="add-book__options" role="group" aria-label="Physical or digital">
-            <button type="button" class="add-book__option" [class.is-active]="format === 'physical'" [attr.aria-pressed]="format === 'physical'" (click)="setFormat('physical')">
-              <i class="bi bi-book" aria-hidden="true"></i>Physical
-            </button>
-            <button type="button" class="add-book__option" [class.is-active]="format === 'digital'" [attr.aria-pressed]="format === 'digital'" (click)="setFormat('digital')">
-              <i class="bi bi-laptop" aria-hidden="true"></i>Digital
-            </button>
-          </div>
-        }
-
-        @if (format === 'physical') {
-          @if (showFormatChoice) {
-            <i class="bi bi-chevron-right add-book__format-arrow" aria-hidden="true"></i>
-          }
-          <div class="add-book__options" role="group" aria-label="Physical type">
-            <button type="button" class="add-book__option" [class.is-active]="bookType === BookTypeEnums.Hardcover" [attr.aria-pressed]="bookType === BookTypeEnums.Hardcover" (click)="setBookType(BookTypeEnums.Hardcover)">
-              <i class="bi bi-journal" aria-hidden="true"></i>Hardcover
-            </button>
-            <button type="button" class="add-book__option" [class.is-active]="bookType === BookTypeEnums.Paperback" [attr.aria-pressed]="bookType === BookTypeEnums.Paperback" (click)="setBookType(BookTypeEnums.Paperback)">
-              <i class="bi bi-book-half" aria-hidden="true"></i>Paperback
-            </button>
-          </div>
-        } @else if (format === 'digital') {
-          @if (showFormatChoice) {
-            <i class="bi bi-chevron-right add-book__format-arrow" aria-hidden="true"></i>
-          }
-          <div class="add-book__options" role="group" aria-label="Digital type">
-            <button type="button" class="add-book__option" [class.is-active]="isEbook" [attr.aria-pressed]="isEbook" (click)="setBookType(BookTypeEnums.EBook)">
-              <i class="bi bi-file-earmark-text" aria-hidden="true"></i>E-book
-            </button>
-            <button type="button" class="add-book__option" disabled title="Coming soon">
-              <i class="bi bi-headphones" aria-hidden="true"></i>Audiobook <span class="add-book__soon">Soon</span>
-            </button>
-          </div>
-        }
-      </div>
-
-      @if (showFormatError) {
-        <span class="nn-field-error">Choose a format and type.</span>
-      }
-
-      <!-- Edit mode: only e-books keep their EPUB file -->
-      @if (epubWillBeDeleted) {
-        <p class="add-book__warning" role="status">
-          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-          This book has an EPUB file. Saving it as another type will delete the file.
-        </p>
-      }
-    </section>
-
     <div class="add-book__columns">
       <!-- Left: what the admin types -->
       <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__details" aria-labelledby="details-title">
@@ -115,6 +52,28 @@
         </div>
 
         <div class="add-book__row">
+          <!-- The type. Where the page was opened from decides which types are offered: own
+               books are physical or e-books, the shared library has e-books, and an existing
+               book keeps its format's choices. -->
+          <div class="nn-form-field add-book__field add-book__field--type">
+            <label class="nn-field-label" for="bookType">Type<span class="nn-required" aria-hidden="true">*</span></label>
+            <select id="bookType" class="nn-select nn-select--plain add-book__select" formControlName="bookType" required>
+              <option [ngValue]="null" disabled>Select type</option>
+              @if (offersPhysical) {
+                <optgroup label="Physical">
+                  <option [ngValue]="BookTypeEnums.Hardcover">Hardcover</option>
+                  <option [ngValue]="BookTypeEnums.Paperback">Paperback</option>
+                </optgroup>
+              }
+              <optgroup label="Digital">
+                <option [ngValue]="BookTypeEnums.EBook">E-book</option>
+                <option disabled>Audiobook (coming soon)</option>
+              </optgroup>
+            </select>
+            @if (showFormatError) {
+              <span class="nn-field-error">Choose a type.</span>
+            }
+          </div>
           <div class="nn-form-field add-book__field add-book__field--year">
             <label class="nn-field-label" for="publicationYear">Publication year<span class="nn-required" aria-hidden="true">*</span></label>
             <input id="publicationYear" class="nn-input" formControlName="publicationYear" placeholder="YYYY" inputmode="numeric" maxlength="4" required />
@@ -122,16 +81,46 @@
               <span class="nn-field-error">Enter a four-digit year.</span>
             }
           </div>
+          <!-- #136: 1 to 4 genres, picked in a dropdown with checkboxes. At the cap the others
+               are disabled, and the hint says why -->
           <div class="nn-form-field add-book__field add-book__field--select">
-            <label class="nn-field-label" for="genre">Genre<span class="nn-required" aria-hidden="true">*</span></label>
-            <select id="genre" class="nn-select nn-select--plain add-book__select" formControlName="genre" required>
-              <option [ngValue]="null" disabled>Select genre</option>
+            <label class="nn-field-label" for="genres">Genres<span class="nn-required" aria-hidden="true">*</span></label>
+            <button
+              #genreButton
+              id="genres"
+              type="button"
+              class="nn-select nn-select--plain add-book__select add-book__genre-button"
+              popovertarget="genre-menu"
+              aria-haspopup="true"
+            >
+              {{ genresLabel }}
+            </button>
+            <div
+              id="genre-menu"
+              class="nn-menu nn-panel add-book__genre-menu"
+              popover
+              role="group"
+              aria-label="Genres"
+              [nnMenu]="genreButton"
+              [nnMenuKeepOpen]="true"
+              [nnMenuRoom]="360"
+              [nnMenuFit]="true"
+            >
               @for (genre of genreOptions; track genre) {
-                <option [ngValue]="genre">{{ GenreDisplayNames[genre] }}</option>
+                <label class="add-book__genre-option" [class.is-disabled]="!hasGenre(genre) && genresFull">
+                  <input
+                    type="checkbox"
+                    [checked]="hasGenre(genre)"
+                    [disabled]="!hasGenre(genre) && genresFull"
+                    (change)="toggleGenre(genre)"
+                  />
+                  {{ GenreDisplayNames[genre] }}
+                </label>
               }
-            </select>
-            @if (showError('genre')) {
-              <span class="nn-field-error">Choose a genre.</span>
+              <span class="add-book__hint add-book__genre-hint" role="status">{{ genresHint }}</span>
+            </div>
+            @if (showError('genres')) {
+              <span class="nn-field-error">Choose at least one genre.</span>
             }
           </div>
           <div class="nn-form-field add-book__field add-book__field--select">
@@ -146,6 +135,14 @@
             }
           </div>
         </div>
+
+        <!-- Edit mode: only e-books keep their EPUB file -->
+        @if (epubWillBeDeleted) {
+          <p class="add-book__warning" role="status">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            This book has an EPUB file. Saving it as another type will delete the file.
+          </p>
+        }
 
         <div class="nn-form-field add-book__field add-book__field--grow">
           <label class="nn-field-label" for="bookDescription">Description</label>

@@ -127,6 +127,10 @@ export const languageValues = valuesOf<LanguageEnums>(LanguageEnums);
 // The genres a book can have: "None" (not set) and "All" (a filter) aren't real genres
 export const realGenres = genreValues.filter((g) => g !== GenreEnums.None && g !== GenreEnums.All);
 
+/** #136: a book's genres by name, A→Z, e.g. ["Children & Young Adult", "Fantasy"] */
+export const genreNames = (genres: GenreEnums[]): string[] =>
+    genres.map((g) => GenreDisplayNames[g]).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+
 // Travels as a number: must match the backend's NotificationType exactly.
 // Never change or reuse a number, only add at the end. Where each one leads: notification-links.ts.
 export enum NotificationType {

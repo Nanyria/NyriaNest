@@ -65,24 +65,26 @@
       <div class="book__meta">
         <h3 class="book__title" [title]="book.title">{{ book.title }}</h3>
         <p class="book__author">{{ book.author }}</p>
-        <!-- Shelves show just cover, title and author, like a book on display -->
+        <!-- Shelves show just cover, title and author, like a book on display. The tags are for the
+             list view; genres show in the popup only (#136) -->
         @if (!shelf) {
-          <div class="book__tags">
-            @if (book.isMine && viewMode === 'list') {
-              <span class="nn-tag book__mine-tag">Mine</span>
-            } @else if (book.ownerName && viewMode === 'list') {
-              <img
-                class="book__owner-avatar"
-                [src]="book.ownerProfilePictureUrl || defaultPicture"
-                [alt]="'Owned by ' + book.ownerName"
-                [title]="'Owned by ' + book.ownerName"
-              />
-            }
-            <span class="nn-tag">{{ genreNames[book.genre] }}</span>
-            @if (viewMode === 'list' && status(book); as s) {
-              <span class="nn-tag {{ s.cls }}">{{ s.text }}</span>
-            }
-          </div>
+          @if (viewMode === 'list') {
+            <div class="book__tags">
+              @if (book.isMine) {
+                <span class="nn-tag book__mine-tag">Mine</span>
+              } @else if (book.ownerName) {
+                <img
+                  class="book__owner-avatar"
+                  [src]="book.ownerProfilePictureUrl || defaultPicture"
+                  [alt]="'Owned by ' + book.ownerName"
+                  [title]="'Owned by ' + book.ownerName"
+                />
+              }
+              @if (status(book); as s) {
+                <span class="nn-tag {{ s.cls }}">{{ s.text }}</span>
+              }
+            </div>
+          }
           <p class="book__reviews">
             @if (book.reviewCount > 0) {
               <i class="bi bi-chat-left-text"></i>

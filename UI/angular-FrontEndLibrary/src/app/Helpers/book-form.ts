@@ -29,6 +29,11 @@ export function bookFormats(area: BookArea, ownerId?: string | null): BookFormat
   return area === 'my' || ownerId ? OWNED_FORMATS : SHARED_FORMATS;
 }
 
+/** The format a type belongs to */
+export function formatOf(type: BookTypeEnums): BookFormat {
+  return type === BookTypeEnums.EBook || type === BookTypeEnums.Audiobook ? 'digital' : 'physical';
+}
+
 /** The type a format starts on when it's picked */
 export function firstType(format: BookFormat): BookTypeEnums {
   return format === 'physical' ? BookTypeEnums.Hardcover : BookTypeEnums.EBook;
@@ -77,7 +82,8 @@ export type BookForm = FormGroup<{
   title: FormControl<string>;
   author: FormControl<string>;
   publicationYear: FormControl<string>;
-  genre: FormControl<GenreEnums | null>;
+  // #136: 1 to MAX_GENRES, picked in a dropdown with checkboxes
+  genres: FormControl<GenreEnums[]>;
   language: FormControl<LanguageEnums | null>;
   bookDescription: FormControl<string>;
   coverImagePath: FormControl<string>;
@@ -102,11 +108,11 @@ export interface FieldRef {
 
 // In page order. Format and type count as one field, since one choice fixes both.
 export const FIELDS: FieldRef[] = [
-  { controls: ['format', 'bookType'], focus: '.add-book__format .add-book__option' },
+  { controls: ['format', 'bookType'], focus: '#bookType' },
   { controls: ['title'], focus: '#title' },
   { controls: ['author'], focus: '#author' },
   { controls: ['publicationYear'], focus: '#publicationYear' },
-  { controls: ['genre'], focus: '#genre' },
+  { controls: ['genres'], focus: '#genres' },
   { controls: ['language'], focus: '#language' },
   { controls: ['epubFile'], focus: '.add-book__files .add-book__file-input' },
   // Only required when an admin edits someone else's book
@@ -119,6 +125,9 @@ export const FIELDS: FieldRef[] = [
  * first type are picked up front. The EPUB rule depends on the page's state,
  * so the page sets it.
  */
+/** #136: the most genres a book can have (the API checks it too) */
+export const MAX_GENRES = 4;
+
 export function buildBookForm(onlyFormat: BookFormat | null): BookForm {
   const text = (validators: ValidatorFn[] = []) => new FormControl('', { nonNullable: true, validators });
   const form: BookForm = new FormGroup({
@@ -127,7 +136,8 @@ export function buildBookForm(onlyFormat: BookFormat | null): BookForm {
     title: text([Validators.required, Validators.maxLength(100)]),
     author: text([Validators.required, Validators.maxLength(75)]),
     publicationYear: text([Validators.required, Validators.pattern('^[0-9]{4}$')]),
-    genre: new FormControl<GenreEnums | null>(null, Validators.required),
+    // required and maxLength both work on an array's length
+    genres: new FormControl<GenreEnums[]>([], { nonNullable: true, validators: [Validators.required, Validators.maxLength(MAX_GENRES)] }),
     language: new FormControl<LanguageEnums | null>(LanguageEnums.English, Validators.required),
     bookDescription: text(),
     coverImagePath: text(),
@@ -170,7 +180,7 @@ export function bookFormValues(book: Omit<EditBookDto, 'bookId'>, formats: BookF
     title: book.title,
     author: book.author,
     publicationYear: String(book.publicationYear),
-    genre: book.genre === GenreEnums.None ? null : book.genre,
+    genres: book.genres.filter((g) => g !== GenreEnums.None),
     language: book.language === LanguageEnums.Undefined ? null : book.language,
     bookDescription: book.bookDescription ?? '',
     coverImagePath: book.coverImagePath ?? '',
@@ -187,7 +197,7 @@ export function toSlimBook(value: BookFormValues, coverImagePath: string): SlimB
   return {
     title: value.title.trim(),
     author: value.author.trim(),
-    genre: Number(value.genre) as GenreEnums,
+    genres: [...value.genres],
     bookType: Number(value.bookType) as BookTypeEnums,
     language: Number(value.language) as LanguageEnums,
     publicationYear: value.publicationYear,

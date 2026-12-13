@@ -15,7 +15,7 @@ export interface Book {
   bookId: string;
   title: string;
   author: string;
-  genre: GenreEnums;
+  genres: GenreEnums[];
   language: LanguageEnums;  
   publicationYear: string;
   bookDescription?: string;
@@ -40,7 +40,7 @@ export interface UpdateBookDto {
   bookId: string;
   title: string;
   author: string;
-  genre: GenreEnums;
+  genres: GenreEnums[];
   language: LanguageEnums;  
   publicationYear: string;
   bookDescription?: string;
@@ -51,7 +51,7 @@ export interface UpdateBookDto {
 export interface SlimBookDto {
   title: string;
   author: string;
-  genre: GenreEnums;
+  genres: GenreEnums[];
   publicationYear: string;
   bookDescription?: string;
   bookType?: BookTypeEnums;
@@ -69,7 +69,7 @@ export interface EditBookDto {
   bookDescription?: string;
   publicationYear: string;
   coverImagePath?: string;
-  genre: GenreEnums;
+  genres: GenreEnums[];
   bookType: BookTypeEnums;
   language: LanguageEnums;
   hasEpub: boolean;
@@ -115,7 +115,7 @@ export interface LibraryBook {
   bookId: string;
   title: string;
   author: string;
-  genre: GenreEnums;
+  genres: GenreEnums[];
   language: LanguageEnums;
   publicationYear: string;
   bookDescription?: string;
@@ -237,7 +237,7 @@ export interface AdminBook {
   title: string;
   author: string;
   coverImagePath?: string | null;
-  genre: GenreEnums;
+  genres: GenreEnums[];
   language: LanguageEnums;
   bookType: BookTypeEnums;
   publicationYear: number;
