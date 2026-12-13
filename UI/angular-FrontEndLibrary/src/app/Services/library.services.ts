@@ -16,8 +16,4 @@ export class LibraryService {
 getAllBooks(): Observable<{ isSuccess: boolean; result: LibraryBook[] }> {
   return this.http.get<{ isSuccess: boolean; result: LibraryBook[] }>(this.apiUrl);
 }
-
-    getBookReviews(bookId: string): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/review/${bookId}`);
-  }
 }

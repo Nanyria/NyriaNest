@@ -6,11 +6,19 @@
   box-shadow: var(--nn-shadow-raised);
   color: var(--nn-ink);
   font-family: var(--nn-font-body);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
+/* A column: the scroll area takes the height that's left and scrolls inside the frame */
 .book-dialog[open] {
+  display: flex;
+  flex-direction: column;
   animation: book-dialog-in 180ms ease-out;
+}
+
+.book-dialog__scroll {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .book-dialog::backdrop {
@@ -299,4 +307,56 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* ---------- Ratings and my review (#187) ---------- */
+
+.book-dialog__rating {
+  margin: var(--nn-space-1) 0 0;
+  color: var(--nn-ink-muted);
+}
+
+.book-dialog__my-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  margin-bottom: var(--nn-space-3);
+  padding: var(--nn-space-3);
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius);
+  background-color: var(--nn-surface-sunken);
+}
+
+.book-dialog__my-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nn-space-2) var(--nn-space-3);
+}
+
+.book-dialog__my-review-hint,
+.book-dialog__my-review .book-dialog__review-header,
+.book-dialog__my-review .book-dialog__review-text {
+  margin: 0;
+}
+
+.book-dialog__my-review-actions,
+.book-dialog__words-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nn-space-2);
+}
+
+.book-dialog__words-actions {
+  justify-content: flex-end;
+}
+
+.book-dialog__words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-1);
+}
+
+.book-dialog__danger:not(:disabled) {
+  color: var(--nn-accent);
 }

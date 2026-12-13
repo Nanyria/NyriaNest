@@ -66,29 +66,17 @@ namespace NyriaNest.Application.Mapping
 
             CreateMap<ReviewItem, ReviewItemDto>()
                 .ForMember(dest => dest.Book, opt => opt.MapFrom(src => src.Book))
-                .ForMember(dest => dest.RatingItem, opt => opt.MapFrom(src => src.RatingItem))
                 .ReverseMap()
                 .ForMember(dest => dest.User, opt => opt.Ignore())
                 .ForMember(dest => dest.Book, opt => opt.Ignore())
-                .ForMember(dest => dest.RatingItem, opt => opt.Ignore());
+                .ForMember(dest => dest.Work, opt => opt.Ignore());
 
-            // ReviewItem <-> CreateReviewItemDto (if you use this for creation)
-            CreateMap<ReviewItem, CreateReviewItemDto>()
-                .ForMember(dest => dest.RatingItem, opt => opt.MapFrom(src => src.RatingItem))
-                .ReverseMap()
-                .ForMember(dest => dest.User, opt => opt.Ignore())
-                .ForMember(dest => dest.Book, opt => opt.Ignore())
-                .ForMember(dest => dest.RatingItem, opt => opt.Ignore());
             CreateMap<ReviewItem, BookReviewDto>()
-                .ForMember(dest => dest.RatingItem, opt => opt.MapFrom(src => src.RatingItem))
                 .ForMember(dest => dest.UserName, opt => opt.MapFrom(src => DeletedUsers.NameOf(src.User))) // "Deleted user" for a deleted account's rating (#90)
                 .ReverseMap()
                 .ForMember(dest => dest.User, opt => opt.Ignore())
                 .ForMember(dest => dest.Book, opt => opt.Ignore())
-                .ForMember(dest => dest.RatingItem, opt => opt.Ignore());
-            // RatingItem <-> RatingItemDto
-            CreateMap<RatingItem, RatingItemDto>().ReverseMap();
-            CreateMap<CreateRatingItemDto, RatingItem>().ReverseMap();
+                .ForMember(dest => dest.Work, opt => opt.Ignore());
             // ReadingListItem <-> ReadingListItemDto
             CreateMap<ReadingListItem, ReadingListItemDto>().ReverseMap();
 

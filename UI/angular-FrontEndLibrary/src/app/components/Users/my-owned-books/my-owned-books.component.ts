@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
@@ -14,6 +14,7 @@ import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { FriendsService } from '../../../Services/friends.service';
+import { BookPopupService } from '../../../Services/book-popup.service';
 import { barPercent } from '../../../Helpers/stat-bar';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import {
@@ -110,6 +111,7 @@ export class MyOwnedBooksComponent {
   private confirmDialog = inject(ConfirmService);
   private tabCounts = inject(MyBooksCountsService);
   private friends = inject(FriendsService);
+  private bookPopup = inject(BookPopupService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly historyPreview = HISTORY_PREVIEW;
@@ -122,6 +124,13 @@ export class MyOwnedBooksComponent {
     if (this.route.snapshot.queryParamMap.get('show') === 'requests') {
       this.router.navigate(['/my/requests'], { queryParams: { view: 'received' }, replaceUrl: true });
     }
+    // A change in the book popup (a reading state, a review) reloads the list
+    this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.refresh$.next());
+  }
+
+  // The title opens the shell's book popup (#187): ratings, reviews and the reading state
+  openBook(b: MyBook) {
+    this.bookPopup.openById(b.bookId);
   }
 
   // The books and the requests for them, loaded together so the counters, the rows'

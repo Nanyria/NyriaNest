@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse, CreateReviewItemDto, MyLoan, PastLoan, ReviewItemDto, RatingItemDto } from '../Models/interfaces';
+import { ApiResponse, MyLoan, PastLoan } from '../Models/interfaces';
 import { CreateUserDto } from '../Models/interfaces';
 
 // Every action applies to the logged-in user: the API takes the user from the
@@ -61,28 +61,9 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
     return this.http.get<any>(`${this.apiUrl}/reserved`);
   }
 
-  // Reviews
+  // Reviews: my own; writing them is in ReviewService (#187)
   getUserReviews(): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/reviews`);
-  }
-
-  addReview(review: CreateReviewItemDto): Observable<any> {
-  return this.http.post<any>(`${this.apiUrl}/newReview`, review);
-  }
-
-  editReview(reviewId: string, review: ReviewItemDto): Observable<any> {
-    return this.http.put<any>(`${this.apiUrl}/editReview/${reviewId}`, review);
-  }
-  deleteReview(reviewId: string): Observable<any> {
-    return this.http.delete<any>(`${this.apiUrl}/deleteReview/${reviewId}`);
-  }
-  // Ratings
-  editRating(reviewId: string, rating: RatingItemDto): Observable<any> {
-    return this.http.put<any>(`${this.apiUrl}/editRating/${reviewId}`, rating);
-  }
-
-  deleteRating(reviewId: string): Observable<any> {
-    return this.http.delete<any>(`${this.apiUrl}/deleteRating/${reviewId}`);
   }
 
   // Favorites

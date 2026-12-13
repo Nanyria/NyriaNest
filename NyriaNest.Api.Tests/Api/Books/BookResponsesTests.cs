@@ -136,9 +136,9 @@ public class BookResponsesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await factory.WithDbAsync(async db =>
         {
             db.ReservationItems.Add(new() { BookId = bookId, UserId = reader.Id, ReservationDate = DateTime.UtcNow });
-            db.ReviewItems.Add(new() { BookId = bookId, UserId = reader.Id, ReviewHeader = "Good", ReviewText = "Liked it" });
             await db.SaveChangesAsync(Ct);
         });
+        await factory.AddReviewAsync(reader.Id, rating: 8, bookId: bookId, header: "Good", text: "Liked it");
         return bookId;
     }
 }

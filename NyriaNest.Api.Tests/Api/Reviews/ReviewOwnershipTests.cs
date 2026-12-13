@@ -11,11 +11,13 @@ namespace NyriaNest.Api.Tests.Api.Reviews;
 /// <summary>
 /// Security finding 1 (#48): reviews and ratings are saved as the logged-in user
 /// (taken from the token, not the body), and no one, not even an admin, can change
-/// someone else's review here.
+/// someone else's review here. The URLs are REST since #187, and the stars are part of
+/// the review, so there is no separate rating endpoint.
 /// </summary>
 public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private static string ReviewUrl(int reviewId) => $"api/reviews/{reviewId}";
 
     [Fact]
     public async Task NewReview_IsSavedAsTheTokensUser_NotTheUserIdInTheBody()
@@ -24,12 +26,12 @@ public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory
         var other = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync();
 
-        var response = await client.PostAsJsonAsync("api/UserActions/newReview", new
+        var response = await client.PostAsJsonAsync($"api/books/{bookId}/reviews", new
         {
             userId = other.Id, // trying to post as someone else
-            bookId,
             reviewHeader = "Mine",
             reviewText = "Written by me",
+            rating = 6,
         }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -46,12 +48,13 @@ public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory
         var reviewId = await AddReviewAsync(owner.Id, rating: 7);
 
         // The body even claims to be the owner: the token decides, not the body
-        var response = await client.PutAsJsonAsync($"api/UserActions/editReview/{reviewId}", EditReviewBody(reviewId, owner.Id), Ct);
+        var response = await client.PutAsJsonAsync(ReviewUrl(reviewId), EditReviewBody(owner.Id), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var header = await factory.WithDbAsync(db =>
-            db.ReviewItems.Where(r => r.Id == reviewId).Select(r => r.ReviewHeader).SingleAsync(Ct));
-        header.Should().Be("Original");
+        var saved = await factory.WithDbAsync(db =>
+            db.ReviewItems.Where(r => r.Id == reviewId).Select(r => new { r.ReviewHeader, r.Rating }).SingleAsync(Ct));
+        saved.ReviewHeader.Should().Be("Original");
+        saved.Rating.Should().Be(7);
     }
 
     [Fact]
@@ -61,66 +64,33 @@ public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory
         var owner = await factory.CreateUserAsync();
         var reviewId = await AddReviewAsync(owner.Id);
 
-        var response = await client.DeleteAsync($"api/UserActions/deleteReview/{reviewId}", Ct);
+        var response = await client.DeleteAsync(ReviewUrl(reviewId), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await factory.WithDbAsync(db => db.ReviewItems.AnyAsync(r => r.Id == reviewId, Ct))).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData(Roles.Admin, "PUT", "editReview")]
-    [InlineData(Roles.Admin, "DELETE", "deleteReview")]
-    [InlineData(Roles.Admin, "PUT", "editRating")]
-    [InlineData(Roles.Admin, "DELETE", "deleteRating")]
-    [InlineData(Roles.SuperAdmin, "PUT", "editReview")]
-    [InlineData(Roles.SuperAdmin, "DELETE", "deleteReview")]
-    [InlineData(Roles.SuperAdmin, "PUT", "editRating")]
-    [InlineData(Roles.SuperAdmin, "DELETE", "deleteRating")]
-    public async Task ReviewActions_OnSomeoneElsesReview_AsAdmin_Return403(string role, string method, string action)
+    [InlineData(Roles.Admin, "PUT")]
+    [InlineData(Roles.Admin, "DELETE")]
+    [InlineData(Roles.SuperAdmin, "PUT")]
+    [InlineData(Roles.SuperAdmin, "DELETE")]
+    public async Task ReviewActions_OnSomeoneElsesReview_AsAdmin_Return403(string role, string method)
     {
         // These endpoints are own-things-only for every role. Admin moderation
         // of other people's reviews gets its own admin endpoints (#50).
         var (client, _) = await factory.LoginAsAsync(role);
         var owner = await factory.CreateUserAsync();
         var reviewId = await AddReviewAsync(owner.Id, rating: 7);
-        object body = action == "editRating" ? new { rating = 1 } : EditReviewBody(reviewId, owner.Id);
-        using var request = new HttpRequestMessage(new HttpMethod(method), $"api/UserActions/{action}/{reviewId}")
+        using var request = new HttpRequestMessage(new HttpMethod(method), ReviewUrl(reviewId))
         {
-            Content = JsonContent.Create(body)
+            Content = JsonContent.Create(EditReviewBody(owner.Id))
         };
 
         var response = await client.SendAsync(request, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await factory.WithDbAsync(db => db.RatingItems.AnyAsync(r => r.ReviewItemId == reviewId && r.Rating == 7, Ct))).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task EditRating_OfSomeoneElse_Returns403()
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var owner = await factory.CreateUserAsync();
-        var reviewId = await AddReviewAsync(owner.Id, rating: 7);
-
-        var response = await client.PutAsJsonAsync($"api/UserActions/editRating/{reviewId}", new { rating = 1 }, Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var rating = await factory.WithDbAsync(db =>
-            db.RatingItems.Where(r => r.ReviewItemId == reviewId).Select(r => r.Rating).SingleAsync(Ct));
-        rating.Should().Be(7);
-    }
-
-    [Fact]
-    public async Task DeleteRating_OfSomeoneElse_Returns403()
-    {
-        var (client, _) = await factory.LoginAsAsync();
-        var owner = await factory.CreateUserAsync();
-        var reviewId = await AddReviewAsync(owner.Id, rating: 7);
-
-        var response = await client.DeleteAsync($"api/UserActions/deleteRating/{reviewId}", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await factory.WithDbAsync(db => db.RatingItems.AnyAsync(r => r.ReviewItemId == reviewId, Ct))).Should().BeTrue();
+        (await factory.WithDbAsync(db => db.ReviewItems.AnyAsync(r => r.Id == reviewId && r.Rating == 7, Ct))).Should().BeTrue();
     }
 
     [Fact]
@@ -129,19 +99,18 @@ public class ReviewOwnershipTests(ApiFactory factory) : IClassFixture<ApiFactory
         var (client, me) = await factory.LoginAsAsync();
         var reviewId = await AddReviewAsync(me.Id, rating: 7);
 
-        var edit = await client.PutAsJsonAsync($"api/UserActions/editReview/{reviewId}", EditReviewBody(reviewId, me.Id), Ct);
-        var delete = await client.DeleteAsync($"api/UserActions/deleteReview/{reviewId}", Ct);
+        var edit = await client.PutAsJsonAsync(ReviewUrl(reviewId), EditReviewBody(me.Id), Ct);
+        var delete = await client.DeleteAsync(ReviewUrl(reviewId), Ct);
 
         edit.StatusCode.Should().Be(HttpStatusCode.OK);
         delete.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    // ReviewItemDto requires userId and book, so a valid edit request carries them
-    private static object EditReviewBody(int reviewId, string userId) => new
+    // A valid edit, with lower stars; the body even claims to be the owner (the token decides)
+    private static object EditReviewBody(string userId) => new
     {
-        id = reviewId,
         userId,
-        book = new { title = "Any", author = "Any" },
+        rating = 1,
         reviewHeader = "Changed",
         reviewText = "Changed",
     };

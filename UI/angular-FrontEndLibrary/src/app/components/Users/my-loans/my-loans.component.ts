@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
@@ -9,6 +9,7 @@ import { MyLoan, PastLoan } from '../../../Models/interfaces';
 import { UserActionsService } from '../../../Services/user-actions.service';
 import { ToastService } from '../../../Services/toast.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { BookPopupService } from '../../../Services/book-popup.service';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { ReportReturnDialogComponent } from './report-return-dialog.component';
@@ -77,6 +78,7 @@ export class MyLoansComponent {
   private userActions = inject(UserActionsService);
   private toast = inject(ToastService);
   private myBooksCounts = inject(MyBooksCountsService);
+  private bookPopup = inject(BookPopupService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
@@ -91,6 +93,16 @@ export class MyLoansComponent {
   readonly reporting = signal<MyLoan | null>(null);
   /** The loan whose Request extension dialog is open (#149) */
   readonly extending = signal<MyLoan | null>(null);
+
+  constructor() {
+    // A change in the book popup (a review, a reading state) reloads the list
+    this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.refresh$.next());
+  }
+
+  // The title opens the shell's book popup (#187), for borrowed and returned books alike
+  openBook(bookId: number) {
+    this.bookPopup.openById(bookId);
+  }
 
   readonly state = toSignal(
     this.refresh$.pipe(

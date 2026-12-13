@@ -81,14 +81,7 @@ public class BookRemovedNotificationTests(ApiFactory factory) : IClassFixture<Ap
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var reviewer = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync(title: "Reviewed Long Ago");
-        await factory.WithDbAsync(async db =>
-        {
-            var review = new Domain.Entities.ReviewItem { BookId = bookId, UserId = reviewer.Id, ReviewHeader = "Good", ReviewText = "Liked it" };
-            db.ReviewItems.Add(review);
-            await db.SaveChangesAsync(Ct);
-            db.RatingItems.Add(new() { ReviewItemId = review.Id, Rating = 4 });
-            await db.SaveChangesAsync(Ct);
-        });
+        await factory.AddReviewAsync(reviewer.Id, rating: 4, bookId: bookId, header: "Good", text: "Liked it");
 
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 

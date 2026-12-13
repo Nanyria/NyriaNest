@@ -1,0 +1,23 @@
+<span class="stars" role="group" [attr.aria-label]="label()" [attr.aria-busy]="busy()" (mouseleave)="preview.set(null)">
+  @for (star of stars; track star) {
+    <span class="stars__star">
+      <i class="bi" [class]="icons()[star - 1]" aria-hidden="true"></i>
+      @for (half of [star * 2 - 1, star * 2]; track half) {
+        <button
+          #halfButton
+          type="button"
+          class="stars__half"
+          [class.stars__half--right]="half % 2 === 0"
+          [attr.aria-label]="halfStarsLabel(half)"
+          [attr.aria-pressed]="value() === half"
+          [tabIndex]="half === tabStop() ? 0 : -1"
+          (mouseenter)="preview.set(half)"
+          (focus)="preview.set(half)"
+          (blur)="preview.set(null)"
+          (click)="pick(half)"
+          (keydown)="onKey($event, half)"
+        ></button>
+      }
+    </span>
+  }
+</span>

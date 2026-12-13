@@ -91,21 +91,44 @@ public class DeleteAccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var user = await factory.CreateUserAsync();
         var reviewId = await factory.AddReviewAsync(user.Id, rating: 4);
-        var bookId = await factory.WithDbAsync(db => db.ReviewItems.Where(r => r.Id == reviewId).Select(r => r.BookId).SingleAsync(Ct));
+        var bookId = (await factory.WithDbAsync(db => db.ReviewItems.Where(r => r.Id == reviewId).Select(r => r.BookId).SingleAsync(Ct)))!.Value;
 
         var response = await factory.DeleteAccountAsync(user, by);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        var review = await factory.WithDbAsync(db => db.ReviewItems.AsNoTracking().Include(r => r.RatingItem)
+        var review = await factory.WithDbAsync(db => db.ReviewItems.AsNoTracking()
             .SingleOrDefaultAsync(r => r.Id == reviewId, Ct));
         review.Should().NotBeNull("the review row carries the rating");
         review!.ReviewHeader.Should().BeNull();
         review.ReviewText.Should().BeNull();
-        review.RatingItem!.Rating.Should().Be(4);
+        review.Rating.Should().Be(4);
 
-        var shown = await ResultOf(await factory.CreateClient().GetAsync($"api/Library/review/{bookId}", Ct));
+        var shown = await ResultOf(await factory.CreateClient().GetAsync($"api/books/{bookId}/reviews", Ct));
         var only = shown.EnumerateArray().Should().ContainSingle().Subject;
         only.GetProperty("userName").GetString().Should().Be(AccountDeletion.DeletedUserName);
+    }
+
+    // #187: reviews belong to the work, so a review of their own book no longer goes with
+    // the book: like any other, it keeps its stars and loses its text
+    [Theory]
+    [InlineData(DeletedBy.Themselves)]
+    [InlineData(DeletedBy.Admin)]
+    public async Task Deleted_TheirRatingOfTheirOwnBook_StaysWithTheWork(DeletedBy by)
+    {
+        var user = await factory.CreateUserAsync();
+        var ownBook = await factory.AddBookAsync(user.Id, title: $"Own {Guid.NewGuid():N}");
+        var reviewId = await factory.AddReviewAsync(user.Id, rating: 9, bookId: ownBook);
+
+        var response = await factory.DeleteAccountAsync(user, by);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var review = await factory.WithDbAsync(db => db.ReviewItems.AsNoTracking()
+            .SingleOrDefaultAsync(r => r.Id == reviewId, Ct));
+        review.Should().NotBeNull("the rating belongs to the work, not to the deleted book");
+        review!.BookId.Should().BeNull();
+        review.ReviewHeader.Should().BeNull();
+        review.ReviewText.Should().BeNull();
+        review.Rating.Should().Be(9);
     }
 
     // ---- Their own books, friendships and requests ----

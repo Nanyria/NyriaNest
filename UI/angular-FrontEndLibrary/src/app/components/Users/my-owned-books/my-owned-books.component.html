@@ -407,7 +407,7 @@
   <div class="nn-table__book">
     <img class="nn-cover nn-table__cover" [src]="b.coverImagePath || fallbackCover" alt="" />
     <div>
-      <div class="nn-table__title">{{ b.title }}</div>
+      <div class="nn-table__title"><button type="button" class="nn-table__title-button" (click)="openBook(b)">{{ b.title }}</button></div>
       <div class="nn-table__author">{{ b.author }}</div>
       <div class="ob-meta nn-muted">{{ bookMeta(b) }}</div>
     </div>

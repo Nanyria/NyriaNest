@@ -2140,6 +2140,23 @@ button.nn-stat[aria-pressed='true'] {
   color: var(--nn-ink);
 }
 
+/* A title that opens the book popup (#187): looks like the title until hovered */
+.nn-table__title-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+  text-align: start;
+  cursor: pointer;
+}
+
+.nn-table__title-button:hover {
+  color: var(--nn-primary);
+  text-decoration: underline;
+}
+
 /* A small grey line under a cell's main text (a status's date, a due date);
    is-overdue makes it red */
 .nn-table__detail {

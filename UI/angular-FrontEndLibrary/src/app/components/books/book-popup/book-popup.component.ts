@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, finalize, firstValueFrom } from 'rxjs';
 import { BookReview, ILoggedInUser, LibraryBook, MyBook } from '../../../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, ReadingStateDisplayNames, ReadingStateEnum, isAvailable } from '../../../Helpers/Enums/enum';
 import { BOOKMARK_ICONS, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { formatDay } from '../../../Helpers/loan-dates';
 import { openReader } from '../../../Helpers/reader';
-import { LibraryService } from '../../../Services/library.services';
+import { halfStarsLabel } from '../../../Helpers/ratings';
+import { ReviewService } from '../../../Services/review.service';
 import { BookService } from '../../../Services/book.services';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { BorrowRequestsService } from '../../../Services/borrow-requests.service';
@@ -15,18 +16,21 @@ import { WithdrawRequestService } from '../../../Services/withdraw-request.servi
 import { ReadingListService, isOnReadingList } from '../../../Services/reading-list.service';
 import { ToastService } from '../../../Services/toast.service';
 import { AuthService } from '../../../Services/auth.service';
+import { ConfirmService } from '../../../Services/confirm.service';
 import {
   BookAction,
   BookDetailsDialogComponent,
   BookMenuItem,
   BookStatusLine,
+  ReviewRating,
+  ReviewWords,
 } from '../book-details-dialog/book-details-dialog.component';
 
 // A book's popup with everything it can do, for any page with books on it: the
 // Library and the Reading list (#85 10g; moved out of the Library page unchanged).
 // The page says which book is open and who's logged in; this works out the actions
 // and the status line by format and owner, loads the reviews, and does the actions.
-// After a request, a withdraw or a new reading state (#137) it says "changed": the page
+// After a request, a withdraw, a new reading state (#137) or a review (#187) it says "changed": the page
 // reloads its books (the server works out myRequestId, isReservedByMe and readingState)
 // and hands back the fresh copy.
 const READING_STATES = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, ReadingStateEnum.Read];
@@ -41,7 +45,12 @@ const READING_STATES = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, R
       [status]="status()"
       [reviews]="reviews()"
       [readingState]="readingState()"
+      [me]="user()?.userId ?? null"
+      [savingReview]="savingReview()"
       (closed)="closed.emit()"
+      (rate)="rate($event)"
+      (saveWords)="saveWords($event)"
+      (deleteReview)="deleteReview($event)"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +58,7 @@ const READING_STATES = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, R
 })
 export class BookPopupComponent {
   private router = inject(Router);
-  private library = inject(LibraryService);
+  private reviewService = inject(ReviewService);
   private books = inject(BookService);
   private myBooks = inject(MyBooksService);
   private borrowRequests = inject(BorrowRequestsService);
@@ -58,6 +67,7 @@ export class BookPopupComponent {
   private readingList = inject(ReadingListService);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
+  private confirm = inject(ConfirmService);
 
   /** The open book; null = closed */
   readonly book = input<LibraryBook | null>(null);
@@ -67,6 +77,7 @@ export class BookPopupComponent {
   readonly changed = output<void>();
 
   readonly reviews = signal<BookReview[] | null>(null); // null while loading
+  readonly savingReview = signal(false);
   private readonly ownBookLoan = signal<MyBook | null>(null); // my own book, with its loan
 
   // Load what the list doesn't carry when a book opens, not when its fresh copy comes in
@@ -99,9 +110,13 @@ export class BookPopupComponent {
         error: () => {},
       });
     }
-    this.library.getBookReviews(bookId).subscribe({
+    this.loadReviews(bookId);
+  }
+
+  private loadReviews(bookId: string) {
+    this.reviewService.getBookReviews(bookId).subscribe({
       // Ignore a late answer for a book that's no longer open
-      next: (response: { result?: BookReview[] }) => {
+      next: (response) => {
         if (this.book()?.bookId === bookId) this.reviews.set(response.result ?? []);
       },
       error: () => {
@@ -268,6 +283,71 @@ export class BookPopupComponent {
     return true;
   }
 
+  // ---------- My reviews (#187) ----------
+  // A click on the stars saves at once: a new review, or the new rating on mine (its words
+  // stay). Afterwards the reviews reload and "changed" brings the work's new average.
+
+  rate({ review, rating }: ReviewRating) {
+    const book = this.book();
+    if (!book) return;
+    const body = { rating, reviewHeader: review?.reviewHeader ?? null, reviewText: review?.reviewText ?? null };
+    this.writeReview(
+      book,
+      review ? this.reviewService.editReview(review.id, body) : this.reviewService.createReview(book.bookId, body),
+      `You gave "${book.title}" ${halfStarsLabel(rating)}.`,
+      'star-fill',
+      "Your rating couldn't be saved.",
+    );
+  }
+
+  saveWords({ review, reviewHeader, reviewText }: ReviewWords) {
+    const book = this.book();
+    if (!book || review.rating === null) return; // stars are required; the form says so
+    this.writeReview(
+      book,
+      this.reviewService.editReview(review.id, {
+        rating: review.rating,
+        reviewHeader: reviewHeader.trim() || null,
+        reviewText: reviewText.trim() || null,
+      }),
+      `Your review of "${book.title}" is saved.`,
+      'chat-left-text',
+      "Your review couldn't be saved.",
+    );
+  }
+
+  async deleteReview(review: BookReview) {
+    const book = this.book();
+    if (!book) return;
+    const confirmed = await this.confirm.confirm({
+      title: `Delete your review of "${book.title}"?`,
+      message: review.rating !== null ? 'Your rating goes too.' : undefined,
+      confirmLabel: 'Delete review',
+      danger: true,
+      icon: 'trash3',
+    });
+    if (!confirmed || this.book()?.bookId !== book.bookId) return;
+    this.writeReview(
+      book,
+      this.reviewService.deleteReview(review.id),
+      `Your review of "${book.title}" is deleted.`,
+      'trash3',
+      "Your review couldn't be deleted.",
+    );
+  }
+
+  // One save at a time, so a double click can't post two reviews
+  private writeReview(book: LibraryBook, action: Observable<unknown>, success: string, icon: string, failure: string) {
+    if (this.savingReview()) return;
+    this.savingReview.set(true);
+    this.runAction(
+      action.pipe(finalize(() => this.savingReview.set(false))),
+      { message: success, icon },
+      failure,
+      () => this.loadReviews(book.bookId),
+    );
+  }
+
   // ---------- Doing them ----------
 
   // Leaving for another page closes the popup first
@@ -343,11 +423,17 @@ export class BookPopupComponent {
 
   // Runs a book action and says how it went in a toast. The server's own
   // explanation (e.g. why a book can't be borrowed) follows the failure text.
-  private runAction(action: Observable<unknown>, success: { message: string; icon: string }, failure: string) {
+  // after: what else to fetch; by default the logged-in user (their loans and requests)
+  private runAction(
+    action: Observable<unknown>,
+    success: { message: string; icon: string },
+    failure: string,
+    after: () => void = () => this.auth.refreshCurrentUser(),
+  ) {
     action.subscribe({
       next: () => {
         this.toast.success(success.message, success.icon);
-        this.auth.refreshCurrentUser();
+        after();
         this.changed.emit();
       },
       error: (err) => {

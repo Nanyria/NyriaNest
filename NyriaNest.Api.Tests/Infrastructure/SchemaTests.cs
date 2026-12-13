@@ -19,7 +19,7 @@ public class SchemaTests
     private static readonly string[] LibraryTables =
     [
         "Books", "BookGenres", "CheckOutItems", "ReservationItems", "StatusHistoryItems",
-        "ReviewItems", "RatingItems", "FavoriteItems", "NotificationItems",
+        "ReviewItems", "Works", "FavoriteItems", "NotificationItems",
         "Friendships", "BorrowRequests", "ReadingProgress",
     ];
 

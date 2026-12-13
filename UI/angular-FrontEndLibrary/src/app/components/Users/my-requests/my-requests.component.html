@@ -89,7 +89,7 @@
                   <div class="nn-table__book">
                     <img class="nn-cover nn-table__cover" [src]="r.cover || fallbackCover" alt="" />
                     <div>
-                      <div class="nn-table__title">{{ r.title }}</div>
+                      <div class="nn-table__title"><button type="button" class="nn-table__title-button" (click)="openBook(r.bookId)">{{ r.title }}</button></div>
                       <div class="nn-table__author">{{ r.author }}</div>
                     </div>
                   </div>
@@ -171,7 +171,7 @@
               <div class="nn-table__book">
                 <img class="nn-cover nn-table__cover" [src]="r.cover || fallbackCover" alt="" />
                 <div>
-                  <div class="nn-table__title">{{ r.title }}</div>
+                  <div class="nn-table__title"><button type="button" class="nn-table__title-button" (click)="openBook(r.bookId)">{{ r.title }}</button></div>
                   <div class="nn-table__author">{{ r.author }}</div>
                 </div>
               </div>

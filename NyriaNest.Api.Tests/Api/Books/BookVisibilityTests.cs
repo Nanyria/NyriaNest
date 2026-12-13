@@ -18,9 +18,9 @@ namespace NyriaNest.Api.Tests.Api.Books;
 public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string LibraryUrl = "api/Library";
-    private const string NewReviewUrl = "api/UserActions/newReview";
+    private static string NewReviewUrl(int bookId) => $"api/books/{bookId}/reviews";
     private static string FavoriteUrl(int bookId) => $"api/UserActions/favorite/{bookId}";
-    private static string BookReviewsUrl(int bookId) => $"api/Library/review/{bookId}";
+    private static string BookReviewsUrl(int bookId) => $"api/books/{bookId}/reviews";
     private static string ReadingStateUrl(int bookId) => $"api/Book/{bookId}/reading-state";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -195,7 +195,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me), title: "Review me");
 
-        var response = await client.PostAsJsonAsync(NewReviewUrl, ReviewBody(bookId), Ct);
+        var response = await client.PostAsJsonAsync(NewReviewUrl(bookId), ReviewBody(), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         (await ReviewsAsync(me.Id, bookId)).Should().Be(1);
@@ -211,7 +211,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (client, me) = await factory.LoginAsAsync();
         var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me), title: "Can't review", takenDown: adminStatus);
 
-        var response = await client.PostAsJsonAsync(NewReviewUrl, ReviewBody(bookId), Ct);
+        var response = await client.PostAsJsonAsync(NewReviewUrl(bookId), ReviewBody(), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ReviewsAsync(me.Id, bookId)).Should().Be(0);
@@ -220,8 +220,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     // ---- Helpers ----
 
     // The API replaces userId with the logged-in user (see ReviewOwnershipTests)
-    private static object ReviewBody(int bookId) =>
-        new { userId = "replaced-by-the-api", bookId, reviewHeader = "Header", reviewText = "Text", ratingItem = new { rating = 7 } };
+    private static object ReviewBody() => new { reviewHeader = "Header", reviewText = "Text", rating = 7 };
 
     private async Task<string?> OwnerForAsync(Whose whose, User me)
     {
