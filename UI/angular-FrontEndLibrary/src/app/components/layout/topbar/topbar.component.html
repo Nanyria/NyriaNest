@@ -81,13 +81,13 @@
         [value]="searchQuery"
         (input)="searchQuery = searchInput.value"
       />
-      <!-- Library's filter panel; on other pages it opens Library with the panel -->
+      <!-- The Library's filter panel, opened in place on any page -->
       <button
         type="button"
         class="nn-field__action topbar__filter"
         aria-label="Filters"
-        [attr.aria-controls]="isLibraryPage ? 'library-filters' : null"
-        [attr.aria-expanded]="isLibraryPage ? filtersOpen : null"
+        aria-controls="library-filters"
+        [attr.aria-expanded]="filtersOpen"
         (click)="openFilters()"
       >
         <i class="bi bi-sliders"></i>

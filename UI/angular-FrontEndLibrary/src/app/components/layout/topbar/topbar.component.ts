@@ -170,11 +170,6 @@ export class TopbarComponent {
     });
   }
 
-  // The Filters button only makes sense on the library page
-  get isLibraryPage(): boolean {
-    return this.router.url.startsWith('/library');
-  }
-
   // Admin pages have their own search, so the library search is hidden there
   get isAdminPage(): boolean {
     return this.router.url.startsWith('/admin');
@@ -190,16 +185,10 @@ export class TopbarComponent {
     return this.libraryUi.filtersOpen();
   }
 
-  // On Library the panel opens in place; elsewhere Library opens with it,
-  // keeping what's typed in the search
+  // The panel opens in place on any page (the shell's app-library-filters); off Library,
+  // "Apply filters" also searches for what's typed here
   openFilters(): void {
-    if (this.isLibraryPage) {
-      this.libraryUi.toggleFilters();
-      return;
-    }
-    this.router.navigate(['/library'], {
-      queryParams: { q: this.searchQuery.trim() || null, filters: 'open' },
-    });
+    this.libraryUi.toggleFilters(this.searchQuery.trim());
   }
 
   toggleMenu(id: string) {

@@ -3,7 +3,7 @@
 // books match them, the sorts and the shelves.
 // The page keeps the chosen filters itself (some in the URL, some only on the page).
 import { ParamMap } from '@angular/router';
-import { LibraryBook } from '../Models/interfaces';
+import { FriendshipItem, LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
@@ -207,13 +207,11 @@ export const newArrivals = (books: LibraryBook[]) => [...books].sort(byRecentlyA
 
 export const mostReviewed = (books: LibraryBook[]) => [...books].sort(byMostReviewed).slice(0, 12);
 
-/** The friends whose books are in the library (shared with me), A → Z, with their picture */
-export function libraryFriends(books: LibraryBook[]): { name: string; picture: string }[] {
-  const friends = new Map<string, string>();
-  for (const b of books) {
-    if (!b.isMine && b.ownerName && !friends.has(b.ownerName)) {
-      friends.set(b.ownerName, b.ownerProfilePictureUrl || DEFAULT_PROFILE_PICTURE);
-    }
-  }
-  return [...friends].map(([name, picture]) => ({ name, picture })).sort((a, b) => byText(a.name, b.name));
+/** The friends who share their books or e-books with me (from GET api/friends), A → Z, with
+ *  their picture: the filter panel's friend picker, on any page (#45) */
+export function libraryFriends(friends: FriendshipItem[]): { name: string; picture: string }[] {
+  return friends
+    .filter((f) => f.friendSharesPhysicalLibrary || f.friendSharesEbooks)
+    .map((f) => ({ name: f.friendUserName, picture: f.friendProfilePictureUrl || DEFAULT_PROFILE_PICTURE }))
+    .sort((a, b) => byText(a.name, b.name));
 }

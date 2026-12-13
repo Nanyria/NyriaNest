@@ -218,16 +218,5 @@
     </section>
   }
 
-  <!-- "Filter": the panel (filter-panel/) edits a draft and hands it back on "Apply filters" -->
-  @if (filtersOpen) {
-    <app-library-filter-panel
-      [filters]="query()"
-      [friends]="friendOptions()"
-      [signedIn]="!!user"
-      (applied)="applyFilters($event)"
-      (closed)="closeFilters()"
-    />
-  }
-
   <app-book-popup [book]="selectedBook" [user]="user" (closed)="closeBook()" (changed)="getAllBooks()" />
 </div>

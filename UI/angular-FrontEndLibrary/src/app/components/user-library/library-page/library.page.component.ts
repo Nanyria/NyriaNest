@@ -2,7 +2,6 @@ import {
   AfterViewInit,
   Component,
   DestroyRef,
-  HostListener,
   ViewChild,
   ChangeDetectionStrategy,
   computed,
@@ -24,7 +23,6 @@ import { BookPopupComponent } from '../../books/book-popup/book-popup.component'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
-import { LibraryFilterPanelComponent, LibraryPanelFilters } from './filter-panel/library-filter-panel.component';
 import {
   FORMAT_FILTERS,
   LIBRARY_FILTERS,
@@ -32,7 +30,6 @@ import {
   LibrarySort,
   LibraryUrl,
   STATUS_FILTERS,
-  libraryFriends,
   libraryQueryParams,
   mostReviewed,
   newArrivals,
@@ -54,7 +51,6 @@ import {
     BookCoverListComponent,
     BookPopupComponent,
     ScrollStripComponent,
-    LibraryFilterPanelComponent,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -71,11 +67,6 @@ export class LibraryComponent implements AfterViewInit {
   viewMode: 'grid' | 'list' = 'grid';
   genresExpanded = false;
 
-  // The filter panel (app-library-filter-panel) edits a draft that only takes effect on "Apply filters";
-  // whether it's open lives in LibraryUiService, so the topbar's button can open it and show it's open
-  get filtersOpen(): boolean {
-    return this.libraryUi.filtersOpen();
-  }
 
   readonly libraryFilters = LIBRARY_FILTERS;
   readonly statusFilters = STATUS_FILTERS;
@@ -112,9 +103,6 @@ export class LibraryComponent implements AfterViewInit {
   });
 
   ngOnInit(): void {
-    // The panel starts closed, and closes when leaving the page (it lives on this page for now)
-    this.libraryUi.closeFilters();
-    this.destroyRef.onDestroy(() => this.libraryUi.closeFilters());
     this.authService
       .getCurrentUser()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -129,7 +117,7 @@ export class LibraryComponent implements AfterViewInit {
         // The topbar's Filters button on other pages links here with
         // filters=open; open the panel and drop the flag from the URL
         if (params.get('filters') === 'open') {
-          this.openFilters();
+          this.libraryUi.openFilters();
           this.router.navigate([], {
             relativeTo: this.route,
             queryParams: { filters: null },
@@ -232,31 +220,6 @@ export class LibraryComponent implements AfterViewInit {
 
   setSort(sort: LibrarySort) {
     this.setQuery({ sort });
-  }
-
-  // ---------- Filter panel ----------
-  /** The friends whose books are in the library (shared with me), A → Z, with their picture */
-  readonly friendOptions = computed(() => libraryFriends(this.books()));
-
-  // The panel is created on open, so it starts from the filters in effect
-  openFilters() {
-    this.libraryUi.openFilters();
-  }
-
-  closeFilters() {
-    this.libraryUi.closeFilters();
-  }
-
-  applyFilters(filters: LibraryPanelFilters) {
-    this.setQuery(filters);
-    this.closeFilters();
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape() {
-    if (this.filtersOpen) {
-      this.closeFilters();
-    }
   }
 
   /** Changes some filters by rewriting the URL; defaults are left out. replaceUrl: picking

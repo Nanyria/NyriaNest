@@ -10,13 +10,14 @@ import { TopbarComponent } from './components/layout/topbar/topbar.component';
 import { BottomNavComponent } from './components/layout/bottom-nav/bottom-nav.component';
 import { ToastComponent } from './components/layout/toast/toast.component';
 import { ConfirmDialogComponent } from './components/layout/confirm-dialog/confirm-dialog.component';
+import { LibraryFiltersComponent } from './components/layout/library-filters/library-filters.component';
 @Component({
   selector: 'app-root',
   standalone: true,
   templateUrl: './app.component.html', // Split into a separate HTML file
   styleUrls: ['./app.component.css'], // Split into a separate CSS file
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, FormsModule, TopbarComponent, BottomNavComponent, ToastComponent, ConfirmDialogComponent],
+  imports: [RouterModule, FormsModule, TopbarComponent, BottomNavComponent, ToastComponent, ConfirmDialogComponent, LibraryFiltersComponent],
 })
 export class AppComponent {
   title = 'angular-FrontEndLibrary';
