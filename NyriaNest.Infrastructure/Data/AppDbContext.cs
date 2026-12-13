@@ -47,6 +47,7 @@ namespace NyriaNest.Infrastructure.Data
             modelBuilder.Entity<IdentityRoleClaim<string>>().ToTable("AspNetRoleClaims", IdentitySchema);
 
             modelBuilder.Entity<Book>().ToTable("Books", LibrarySchema);
+            modelBuilder.Entity<BookGenre>().ToTable("BookGenres", LibrarySchema);
             modelBuilder.Entity<CheckedOutItem>().ToTable("CheckOutItems", LibrarySchema);
             modelBuilder.Entity<ReservationItem>().ToTable("ReservationItems", LibrarySchema);
             modelBuilder.Entity<StatusHistoryItem>().ToTable("StatusHistoryItems", LibrarySchema);
@@ -136,6 +137,15 @@ namespace NyriaNest.Infrastructure.Data
                 .WithMany(u => u.OwnBooks)
                 .HasForeignKey(b => b.OwnerId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // #136: a book's genres, one row each, deleted with the book
+            modelBuilder.Entity<BookGenre>()
+                .HasKey(g => new { g.BookId, g.Genre });
+            modelBuilder.Entity<BookGenre>()
+                .HasOne(g => g.Book)
+                .WithMany(b => b.Genres)
+                .HasForeignKey(g => g.BookId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // StatusHistoryItem relationships
             modelBuilder.Entity<StatusHistoryItem>()
@@ -306,7 +316,6 @@ namespace NyriaNest.Infrastructure.Data
                     BookId = 1004,
                     Title = "Howl's Moving Castle",
                     Author = "Diana Wynne Jones",
-                    Genre = GenreEnums.Fantasy,
                     PublicationYear = 1986,
                     BookDescription = "Sophie is turned into an old woman by a witch's curse and seeks help from the wizard Howl in his moving castle.",
                     BookType = BookTypeEnums.EBook,
@@ -316,6 +325,8 @@ namespace NyriaNest.Infrastructure.Data
                 }
 
             );
+            modelBuilder.Entity<BookGenre>().HasData(
+                new BookGenre { BookId = 1004, Genre = GenreEnums.Fantasy });
 
             modelBuilder.Entity<StatusHistoryItem>().HasData(
                 new StatusHistoryItem

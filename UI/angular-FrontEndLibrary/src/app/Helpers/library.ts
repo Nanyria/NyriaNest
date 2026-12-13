@@ -4,7 +4,7 @@
 // The page keeps the chosen filters itself (some in the URL, some only on the page).
 import { ParamMap, convertToParamMap } from '@angular/router';
 import { FriendshipItem, LibraryBook } from '../Models/interfaces';
-import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
+import { BookStatusEnum, BookTypeEnums, genreNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
 import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
@@ -200,13 +200,13 @@ export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort:
   return books
     .filter(
       (book) =>
-        (f.genre === GenreEnums.All || book.genre === f.genre) &&
+        (f.genre === GenreEnums.All || book.genres.includes(f.genre)) &&
         matchesStatus(book, f.status) &&
         matchesLibrary(book, f.library, f.owner) &&
         matchesFormat(book, f.format) &&
         matchesMinimumRating(book, f.minimumRating) &&
         (f.reading === 'all' || book.readingState === READING_FILTER_STATES[f.reading]) &&
-        matchesText(f.q, book.title, book.author, GenreDisplayNames[book.genre]),
+        matchesText(f.q, book.title, book.author, ...genreNames(book.genres)),
     )
     .sort(compareBy(sort));
 }

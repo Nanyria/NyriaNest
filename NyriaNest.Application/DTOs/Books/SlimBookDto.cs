@@ -19,7 +19,8 @@ namespace NyriaNest.Application.DTOs.Books
         public string? CoverImagePath { get; set; }
 
         // Classification
-        public GenreEnums Genre { get; set; }
+        // #136: 1 to 4, each once (checked by BookService)
+        public List<GenreEnums> Genres { get; set; } = new();
         public BookTypeEnums BookType { get; set; }
         public LanguageEnums Language { get; set; }
 

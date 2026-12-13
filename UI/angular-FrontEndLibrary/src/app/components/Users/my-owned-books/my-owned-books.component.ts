@@ -363,9 +363,9 @@ export class MyOwnedBooksComponent {
     this.refresh$.next();
   }
 
-  /** "Paperback · Science Fiction", under the author */
+  /** "Paperback", under the author. Genres show in the popup only (#136) */
   bookMeta(b: MyBook): string {
-    return `${BookTypeDisplayNames[b.bookType]} · ${GenreDisplayNames[b.genre]}`;
+    return BookTypeDisplayNames[b.bookType];
   }
 
   // ---------- Status ----------

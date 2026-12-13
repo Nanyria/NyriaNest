@@ -74,7 +74,7 @@ public class NotMyBookTests(ApiFactory factory) : IClassFixture<ApiFactory>
         bookDescription = "A description",
         publicationYear = 2020,
         coverImagePath = (string?)null,
-        genre = GenreEnums.Fiction,
+        genres = new[] { GenreEnums.Fiction },
         bookType = BookTypeEnums.Paperback,
         language = LanguageEnums.English,
     };

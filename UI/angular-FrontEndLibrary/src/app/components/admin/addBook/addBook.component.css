@@ -110,86 +110,10 @@
   font-size: 0.92rem;
 }
 
-/* ---------- Format ---------- */
-.add-book__format-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px var(--nn-space-3);
-}
-
-/* A plain nn-section-title (no rule: the help text follows it). The asterisk matches
-   the field labels, where it sits right after the word */
-.add-book__format-title .nn-required {
-  font-size: 1rem;
-}
-
-.add-book__format-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nn-space-2) var(--nn-space-3);
-}
-
-.add-book__options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nn-space-2);
-}
-
-/* Separate option buttons; the selected one is filled green */
-.add-book__option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nn-space-2);
-  min-height: 40px;
-  padding: 4px 18px;
-  border: 1px solid var(--nn-border-strong);
-  border-radius: var(--nn-radius-sm);
-  background-color: var(--nn-field);
-  color: var(--nn-ink);
-  font-family: var(--nn-font-body);
-  font-size: 1.05rem;
-  cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-
-.add-book__option .bi {
-  font-size: 1.1rem;
-}
-
-.add-book__option:hover:not(:disabled):not(.is-active) {
-  border-color: var(--nn-gold);
-  background-color: var(--nn-surface-hover);
-}
-
-.add-book__option.is-active {
-  border-color: var(--nn-primary-hover);
-  background-color: var(--nn-primary);
-  color: var(--nn-on-primary);
-}
-
-.add-book__option:disabled {
-  border-color: var(--nn-border);
-  color: var(--nn-ink-faint);
-  cursor: not-allowed;
-}
-
-.add-book__format-arrow {
-  color: var(--nn-ink-muted);
-  font-size: 1rem;
-}
-
-.add-book__soon {
-  margin-left: 4px;
-  padding: 0 5px;
-  border-radius: 4px;
-  background-color: var(--nn-surface-sunken);
-  color: var(--nn-ink-muted);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+/* ---------- Type ---------- */
+/* The type dropdown, first in the year row: about as narrow as the year */
+.add-book__field--type {
+  flex: 1 1 140px;
 }
 
 /* ---------- Columns ---------- */
@@ -233,6 +157,48 @@
   flex: 2 1 170px;
 }
 
+/* #136: the genre dropdown. The button looks like the other selects; long lists of
+   names are cut with an ellipsis (they show in full in the menu) */
+.add-book__genre-button {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-book__genre-menu {
+  min-width: 240px;
+  /* nnMenuFit sets max-height to the room there is; the rest scrolls */
+  overflow-y: auto;
+}
+
+.add-book__genre-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--nn-radius-sm);
+  cursor: pointer;
+}
+
+.add-book__genre-option:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.add-book__genre-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Stays at the bottom while the list scrolls, so the cap message is always seen */
+.add-book__genre-hint {
+  position: sticky;
+  bottom: -6px;
+  padding: 6px 8px 4px;
+  background: inherit;
+  font-size: 0.9rem;
+}
+
 /* Fills the rest of the panel so both columns end at the same height */
 .add-book__field--grow {
   flex: 1 1 auto;
@@ -249,12 +215,6 @@
   min-height: 96px;
   resize: vertical;
   line-height: 1.45;
-}
-
-/* After a save attempt with no format chosen: the gold frame turns red.
-   (The EPUB drop area's version is in epub-picker.) */
-.add-book__panel--invalid {
-  --nn-frame-color: var(--nn-danger-frame);
 }
 
 /* Edit mode: changing an e-book to another type deletes its file */

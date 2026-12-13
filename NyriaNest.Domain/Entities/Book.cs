@@ -26,7 +26,8 @@ namespace NyriaNest.Domain.Entities
         public string? CoverImageKey { get; set; }
 
         // Classification
-        public GenreEnums Genre { get; set; }
+        // #136: 1 to 4 genres, in their own table
+        public List<BookGenre> Genres { get; set; } = new();
         public BookTypeEnums BookType { get; set; }
         public LanguageEnums Language { get; set; }
 

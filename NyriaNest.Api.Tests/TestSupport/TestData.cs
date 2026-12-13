@@ -35,10 +35,14 @@ public static class TestData
             Author = "Test Author",
             BookType = type,
             BookStatus = status,
-            Genre = GenreEnums.Fiction,
+            Genres = Genres(GenreEnums.Fiction),
             Language = LanguageEnums.English,
             PublicationYear = 2020,
         };
+
+    /// <summary>#136: a book's genres, e.g. <c>b.Genres = TestData.Genres(GenreEnums.Children, GenreEnums.Fantasy)</c>.</summary>
+    public static List<BookGenre> Genres(params GenreEnums[] genres) =>
+        genres.Select(g => new BookGenre { Genre = g }).ToList();
 
     public static Book Ebook(string title = "Test e-book") =>
         Book(title, BookTypeEnums.EBook);

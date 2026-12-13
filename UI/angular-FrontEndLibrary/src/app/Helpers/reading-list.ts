@@ -116,7 +116,7 @@ export function shownReadingList(books: ReadingListBook[], q: ReadingListQuery):
   const rows = books.filter(
     (b) =>
       matchesText(q.q, b.title, b.author, ownerKey(b)) &&
-      (q.genre === undefined || b.genre === q.genre) &&
+      (q.genre === undefined || b.genres.includes(q.genre)) &&
       (q.bookType === undefined || b.bookType === q.bookType) &&
       (q.owner === undefined || ownerKey(b) === q.owner) &&
       (q.status === undefined || lendingStatus(b) === q.status) &&

@@ -31,6 +31,10 @@ public static class DbSetup
         return book.BookId;
     });
 
+    /// <summary>#136: the genres saved for a book, in no particular order.</summary>
+    public static Task<List<GenreEnums>> GenresOfAsync(this ApiFactory factory, int bookId) => factory.WithDbAsync(db =>
+        db.Books.Where(b => b.BookId == bookId).SelectMany(b => b.Genres).Select(g => g.Genre).ToListAsync(Ct));
+
     /// <summary>
     /// <paramref name="userId"/> in the book's queue since <paramref name="daysAgo"/> days ago (the queue goes
     /// by that date), expecting the book in <paramref name="availableInDays"/> days when given.

@@ -77,7 +77,7 @@ export function shelfCounts(books: MyBook[]) {
 export function shelfFilterOptions(books: MyBook[]) {
   const present = <T,>(values: T[]) => [...new Set(values)];
   return {
-    genres: present(books.map((b) => b.genre)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b])),
+    genres: present(books.flatMap((b) => b.genres)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b])),
     formats: present(books.map((b) => b.bookType)).sort((a, b) => a - b),
     statuses: (Object.keys(SHELF_STATUS_LABELS) as ShelfStatus[]).filter((st) => books.some((b) => hasShelfStatus(b, st))),
     readings: READING_FILTERS.filter((r) => books.some((b) => b.readingState === READING_FILTER_STATES[r])),
@@ -128,7 +128,7 @@ export function shownShelfBooks(books: MyBook[], q: ShelfQuery): MyBook[] {
   const rows = books.filter(
     (b) =>
       matchesText(q.q, b.title, b.author) &&
-      (q.genre === undefined || b.genre === q.genre) &&
+      (q.genre === undefined || b.genres.includes(q.genre)) &&
       (q.bookType === undefined || b.bookType === q.bookType) &&
       (q.format === undefined || (q.format === 'ebook') === isEbook(b)) &&
       (q.status === undefined || hasShelfStatus(b, q.status)) &&

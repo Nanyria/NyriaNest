@@ -15,7 +15,7 @@ import { BookReview, LibraryBook } from '../../../Models/interfaces';
 import {
   BookTypeDisplayNames,
   BookTypeEnums,
-  GenreDisplayNames,
+  genreNames,
   LanguageDisplayNames,
   LanguageEnums,
   ReadingStateEnum,
@@ -92,7 +92,7 @@ export class BookDetailsDialogComponent {
     const b = this.book();
     if (!b) return [];
     return [
-      GenreDisplayNames[b.genre],
+      ...genreNames(b.genres),
       BookTypeDisplayNames[b.bookType],
       b.publicationYear ? String(b.publicationYear) : '',
       b.language !== LanguageEnums.Undefined ? LanguageDisplayNames[b.language] : '',

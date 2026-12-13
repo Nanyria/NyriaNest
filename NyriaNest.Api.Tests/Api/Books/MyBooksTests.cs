@@ -56,6 +56,31 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.OwnerId == me.Id, Ct))).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Add_WithTwoGenres_SavesBoth()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+
+        var response = await client.PostAsJsonAsync("api/my/books", Body(genres: [GenreEnums.Children, GenreEnums.Fantasy]), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        var bookId = (await ResultOf(response)).GetInt32();
+        (await factory.GenresOfAsync(bookId)).Should().BeEquivalentTo(new[] { GenreEnums.Children, GenreEnums.Fantasy });
+    }
+
+    // #136: 1 to 4 real genres, each once (the cases are in BookEditTests)
+    [Theory]
+    [MemberData(nameof(BookEditTests.InvalidGenres), MemberType = typeof(BookEditTests))]
+    public async Task Add_WithInvalidGenres_Returns400_AndAddsNothing(GenreEnums[] genres)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+
+        var response = await client.PostAsJsonAsync("api/my/books", Body(genres: genres), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.OwnerId == me.Id, Ct))).Should().BeFalse();
+    }
+
     // ---- Read ----
 
     [Fact]
@@ -79,7 +104,7 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Get_MyBook_ReturnsIt()
     {
         var (client, me) = await factory.LoginAsAsync();
-        var bookId = await factory.AddBookAsync(me.Id, title: "Mine");
+        var bookId = await factory.AddBookAsync(me.Id, title: "Mine", setup: b => b.Genres = TestData.Genres(GenreEnums.Fantasy, GenreEnums.Children));
         var added = new DateTime(2026, 3, 14, 9, 30, 0, DateTimeKind.Utc);
         await factory.WithDbAsync(async db =>
         {
@@ -94,6 +119,10 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
         book.GetProperty("title").GetString().Should().Be("Mine");
         book.TryGetProperty("dateAdded", out var dateAdded).Should().BeTrue("the API should send dateAdded");
         dateAdded.GetDateTime().Should().BeCloseTo(added, TimeSpan.FromSeconds(1));
+        // #136: every genre, and no single genre field any more
+        book.GetProperty("genres").EnumerateArray().Select(g => (GenreEnums)g.GetInt32())
+            .Should().BeEquivalentTo(new[] { GenreEnums.Fantasy, GenreEnums.Children });
+        book.TryGetProperty("genre", out _).Should().BeFalse();
     }
 
     // ---- Loan details for My library (#83 step 8a) ----
@@ -270,14 +299,15 @@ public class MyBooksTests(ApiFactory factory) : IClassFixture<ApiFactory>
     /// <summary>What the add/edit form sends: every field.</summary>
     private static object Body(
         string title = "Test book",
-        BookTypeEnums bookType = BookTypeEnums.Paperback) => new
+        BookTypeEnums bookType = BookTypeEnums.Paperback,
+        GenreEnums[]? genres = null) => new
     {
         title,
         author = "Test Author",
         bookDescription = "A description",
         publicationYear = 2020,
         coverImagePath = (string?)null,
-        genre = GenreEnums.Fiction,
+        genres = genres ?? new[] { GenreEnums.Fiction },
         bookType,
         language = LanguageEnums.English,
     };

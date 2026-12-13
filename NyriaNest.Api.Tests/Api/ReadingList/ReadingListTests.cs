@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using NyriaNest.Api.Tests.TestSupport;
+using NyriaNest.Domain.Enums;
 using System.Net;
 using System.Text.Json;
 using static NyriaNest.Api.Tests.TestSupport.ApiResponses;
@@ -57,11 +58,11 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task List_ShowsMyBooks_WithTheirTitles_AndOnlyMine()
+    public async Task List_ShowsMyBooks_WithTheirTitlesAndGenres_AndOnlyMine()
     {
         var (client, _) = await factory.LoginAsAsync();
         var (otherClient, _) = await factory.LoginAsAsync();
-        var mine = await factory.AddBookAsync(title: "Mine");
+        var mine = await factory.AddBookAsync(title: "Mine", setup: b => b.Genres = TestData.Genres(GenreEnums.Children, GenreEnums.Fantasy));
         var theirs = await factory.AddBookAsync(title: "Theirs");
         await client.PutAsync(AddUrl(mine), null, Ct);
         await otherClient.PutAsync(AddUrl(theirs), null, Ct);
@@ -72,6 +73,8 @@ public class ReadingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var items = (await ResultOf(response)).EnumerateArray().ToList();
         items.Select(i => i.GetProperty("bookId").GetInt32()).Should().Equal(mine);
         items.Single().GetProperty("book").GetProperty("title").GetString().Should().Be("Mine");
+        items.Single().GetProperty("book").GetProperty("genres").EnumerateArray().Select(g => (GenreEnums)g.GetInt32())
+            .Should().BeEquivalentTo(new[] { GenreEnums.Children, GenreEnums.Fantasy });
     }
 
     // Today an empty list is a 404, not an empty 200. Odd, but pinned here so the move
