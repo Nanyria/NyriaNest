@@ -24,6 +24,19 @@ export const BookStatusDisplayNames: { [key in BookStatusEnum]: string } = {
     [BookStatusEnum.Ready]: 'Ready',
     [BookStatusEnum.NoFile]: 'No file',
 };
+
+// A reader's own state for a book (#137). Never null: no saved row means NotStarted.
+export enum ReadingStateEnum {
+    NotStarted = 0,
+    Reading = 1,
+    Read = 2,
+}
+
+export const ReadingStateDisplayNames: Record<ReadingStateEnum, string> = {
+    [ReadingStateEnum.NotStarted]: 'Not started',
+    [ReadingStateEnum.Reading]: 'Reading',
+    [ReadingStateEnum.Read]: 'Read',
+};
 export enum GenreEnums {
     None,
     Fantasy,

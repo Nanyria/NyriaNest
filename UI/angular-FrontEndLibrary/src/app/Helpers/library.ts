@@ -7,6 +7,7 @@ import { FriendshipItem, LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
+import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from './sort-options';
 
 // ---------- The filters' choices ----------
@@ -17,6 +18,9 @@ export type StatusFilter = 'all' | 'available' | 'reserved' | 'checkedOut';
 export type LibraryFilter = 'all' | 'mine' | 'friends' | 'shared';
 
 export type BookFormatFilter = 'physical' | 'ebook' | 'audiobook' | 'all';
+
+/** My own reading state (#137); only for logged-in readers */
+export type LibraryReadingFilter = ReadingFilter | 'all';
 
 /** Newest / oldest = added to the library (2026-12-03: the same words on every list);
  *  publication has its own sort, "Publication year" (the newest published first) */
@@ -64,6 +68,7 @@ export interface LibraryFilters {
   owner: string;
   format: BookFormatFilter;
   minimumRating: number;
+  reading: LibraryReadingFilter;
 }
 
 // ---------- The URL ----------
@@ -78,14 +83,16 @@ export interface LibraryUrl {
   format: BookFormatFilter;
   minimumRating: number;
   status: StatusFilter;
+  reading: LibraryReadingFilter;
   sort: LibrarySort;
 }
 
 /** Genre by name, search and "See all" (/library?genre=Fantasy&q=dune&view=all), so the topbar
  *  search and links can point straight at a filtered view; whose books (?library=mine|friends|shared,
  *  ?owner=<user name>), so a reload or a link (Friends' Browse) keeps them. An owner means Friends' books.
- *  Format, rating, availability and sort (?format=ebook&rating=4&status=available&sort=year); a missing
- *  or unknown value gives the default (any format, any rating, all, title). */
+ *  Format, rating, availability, my reading state (#137) and sort
+ *  (?format=ebook&rating=4&status=available&reading=read&sort=year; ?status= is availability, so
+ *  reading has its own word); a missing or unknown value gives the default (any, title). */
 export function readLibraryUrl(p: ParamMap): LibraryUrl {
   const owner = p.get('owner')?.trim() ?? '';
   const rating = readNumber(p, 'rating') ?? 0;
@@ -98,6 +105,7 @@ export function readLibraryUrl(p: ParamMap): LibraryUrl {
     format: readChoice(p, 'format', FORMAT_FILTERS.map((f) => f.value), 'all'),
     minimumRating: RATING_FILTERS.includes(rating) ? rating : 0,
     status: readChoice(p, 'status', STATUS_FILTERS.map((f) => f.value), 'all'),
+    reading: readChoice<LibraryReadingFilter>(p, 'reading', READING_FILTERS, 'all'),
     sort: readChoice(p, 'sort', LIBRARY_SORT_OPTIONS.map((s) => s.value), 'title'),
   };
 }
@@ -114,6 +122,7 @@ export function libraryQueryParams(f: LibraryUrl): Record<string, string | numbe
     format: f.format === 'all' ? null : f.format,
     rating: f.minimumRating || null,
     status: f.status === 'all' ? null : f.status,
+    reading: f.reading === 'all' ? null : f.reading,
     sort: f.sort === 'title' ? null : f.sort,
   };
 }
@@ -196,6 +205,7 @@ export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort:
         matchesLibrary(book, f.library, f.owner) &&
         matchesFormat(book, f.format) &&
         matchesMinimumRating(book, f.minimumRating) &&
+        (f.reading === 'all' || book.readingState === READING_FILTER_STATES[f.reading]) &&
         matchesText(f.q, book.title, book.author, GenreDisplayNames[book.genre]),
     )
     .sort(compareBy(sort));

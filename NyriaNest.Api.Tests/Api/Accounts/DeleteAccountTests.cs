@@ -236,11 +236,12 @@ public class DeleteAccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData(DeletedBy.Themselves)]
     [InlineData(DeletedBy.Admin)]
-    public async Task Deleted_TheirNotificationsAndReadingListAreGone(DeletedBy by)
+    public async Task Deleted_TheirNotificationsReadingListAndReadingProgressAreGone(DeletedBy by)
     {
         var user = await factory.CreateUserAsync();
         var bookId = await factory.AddBookAsync();
         await factory.AddFavoriteAsync(bookId, user.Id);
+        await factory.AddReadingProgressAsync(bookId, user.Id, cfi: "epubcfi(/6/4!/4/2/1:0)", fraction: 0.3);
         await factory.WithDbAsync(async db =>
         {
             db.NotificationItems.Add(new NotificationItem { UserId = user.Id, Message = "Something happened" });
@@ -252,6 +253,7 @@ public class DeleteAccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.NotificationsOf(user.Id)).Should().BeEmpty();
         (await factory.WithDbAsync(db => db.ReadingListItems.AnyAsync(r => r.UserId == user.Id, Ct))).Should().BeFalse();
+        (await factory.WithDbAsync(db => db.ReadingProgress.AnyAsync(p => p.UserId == user.Id, Ct))).Should().BeFalse();
     }
 
     [Theory]

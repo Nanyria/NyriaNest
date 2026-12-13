@@ -4,10 +4,12 @@ import {
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, forkJoin, of } from 'rxjs';
 import { BookService } from '../../../Services/book.services';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ReadingModeService } from '../../../Services/reading-mode.service';
 import type { ReaderState } from '../../../Helpers/reader';
+import type { ReadingPlace } from '../../../Models/interfaces';
 import type { FoliateLocation, TocItem, View } from '../../../vendor/foliate-js/view.js';
 
 type ReaderStatus = 'loading' | 'ready' | 'no-file' | 'forbidden' | 'error';
@@ -15,14 +17,22 @@ type FontSize = 'small' | 'medium' | 'large';
 
 const FONT_SIZES: Record<FontSize, number> = { small: 90, medium: 100, large: 125 };
 const FONT_SIZE_KEY = 'nn-reader-font-size';
+/** Where #27 kept the place, in this browser only: moved to the server once, then removed */
 const positionKey = (bookId: string) => `nn-reader-position:${bookId}`;
+/** Turning pages saves the place this long after the last turn */
+const SAVE_DELAY_MS = 3000;
 
 // The in-app EPUB reader (#27), at /read/:bookId. The file comes from
 // GET api/Book/{id}/epub/read through HttpClient (so the login token goes along) and is
 // shown by foliate-js (src/app/vendor/foliate-js), loaded only when this page opens.
 // Scripts inside the EPUB are blocked by the app's Content-Security-Policy (index.html):
 // foliate-js's iframes can't block them themselves.
-// Where I stopped is kept per book in this browser (localStorage); across devices is #174.
+// Where I stopped is saved on the server (#179): PUT api/Book/{id}/progress as soon as the book
+// opens (which makes a Not started book Reading), a few seconds after turning pages, on leaving the
+// reader, and with a keepalive fetch when the tab is hidden or closed. Opening reads it back
+// (GET …/progress) and goes to the CFI, or how far in when the CFI doesn't fit the file (it was
+// replaced), or the start. A place #27 left in localStorage is used when the server has none:
+// the save on opening sends it, and the copy is removed once the server has a place.
 @Component({
   selector: 'app-reader',
   standalone: true,
@@ -71,6 +81,12 @@ export class ReaderComponent {
   private view?: View;
   private destroyed = false;
 
+  // The place not saved yet, and the last one that was
+  private unsavedPlace: ReadingPlace | null = null;
+  private savedCfi: string | null = null;
+  private openingSaved = false;
+  private saveTimer?: ReturnType<typeof setTimeout>;
+
   constructor() {
     this.readingMode.start();
 
@@ -78,14 +94,19 @@ export class ReaderComponent {
     this.title.set(state.title ?? '');
     this.author.set(state.author ?? '');
 
-    const load = this.books.readEpub(this.bookId).subscribe({
-      next: (buffer) => void this.open(buffer),
+    // The place is fetched alongside the file; if that fails, the book still opens (at the start)
+    const load = forkJoin([
+      this.books.readEpub(this.bookId),
+      this.books.getReadingPlace(this.bookId).pipe(catchError(() => of(null))),
+    ]).subscribe({
+      next: ([buffer, place]) => void this.open(buffer, place),
       error: (err: HttpErrorResponse) =>
         this.status.set(err.status === 404 ? 'no-file' : err.status === 403 ? 'forbidden' : 'error'),
     });
 
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.savePlace(); // leaving the reader
       this.readingMode.stop();
       load.unsubscribe();
       this.view?.close();
@@ -149,6 +170,19 @@ export class ReaderComponent {
     this.view?.renderer.setStyles(bookCss(size));
   }
 
+  // The tab is hidden or closed: a normal request may be cut off, so keepalive.
+  // (Hidden comes first when a tab closes, and also covers a phone switching apps.)
+  @HostListener('document:visibilitychange')
+  onVisibilityChange() {
+    if (document.visibilityState === 'hidden') this.saveOnExit();
+  }
+
+  @HostListener('window:pagehide')
+  saveOnExit() {
+    const place = this.takeUnsavedPlace();
+    if (place) this.books.saveReadingPlaceOnExit(this.bookId, place);
+  }
+
   // Keys while the page (not the book) has the focus; the book's own frames are wired in open()
   @HostListener('document:keydown', ['$event'])
   onKey(event: KeyboardEvent) {
@@ -165,7 +199,7 @@ export class ReaderComponent {
     else if (event.key === 'ArrowRight') this.zone.run(() => this.next());
   }
 
-  private async open(buffer: ArrayBuffer) {
+  private async open(buffer: ArrayBuffer, place: ReadingPlace | null) {
     try {
       // foliate-js renders and listens a lot; keep that out of Angular's change detection.
       // Signals set from in there still update the page.
@@ -202,7 +236,7 @@ export class ReaderComponent {
         view.renderer.setAttribute('margin', '40px');
         view.renderer.setStyles(bookCss(this.fontSize()));
 
-        await view.init({ lastLocation: localStorage.getItem(positionKey(this.bookId)) ?? undefined });
+        await goToPlace(view, place ?? this.placeFromBrowser());
       });
       if (!this.destroyed) this.status.set('ready');
     } catch {
@@ -211,10 +245,83 @@ export class ReaderComponent {
   }
 
   private onRelocate(location: FoliateLocation) {
-    if (location.cfi) localStorage.setItem(positionKey(this.bookId), location.cfi);
+    if (location.cfi) {
+      this.placeChanged({ cfi: location.cfi, fraction: Math.min(1, Math.max(0, location.fraction ?? 0)) });
+    }
     this.chapter.set(location.tocItem?.label?.trim() ?? '');
     this.percent.set(typeof location.fraction === 'number' ? Math.round(location.fraction * 100) : null);
   }
+
+  // The first place (the book just opened) is saved at once, the rest a few seconds after the last turn
+  private placeChanged(place: ReadingPlace) {
+    this.unsavedPlace = place;
+    clearTimeout(this.saveTimer);
+    if (!this.openingSaved) {
+      this.openingSaved = true;
+      this.savePlace();
+    } else {
+      this.saveTimer = setTimeout(() => this.savePlace(), SAVE_DELAY_MS);
+    }
+  }
+
+  private savePlace() {
+    const place = this.takeUnsavedPlace();
+    if (!place) return;
+    // Nothing to tell the reader if it fails: keep it unsaved (unless they've moved on), so the
+    // next save or leaving the reader tries again
+    this.books.saveReadingPlace(this.bookId, place).subscribe({
+      // The server has my place now: #27's copy in this browser isn't needed
+      next: () => localStorage.removeItem(positionKey(this.bookId)),
+      error: () => {
+        this.savedCfi = null;
+        this.unsavedPlace ??= place;
+      },
+    });
+  }
+
+  /** #27's place in this browser, for a book the server has no place for yet. Only the CFI was
+   *  kept; how far in comes with the first save. */
+  private placeFromBrowser(): ReadingPlace | null {
+    const cfi = localStorage.getItem(positionKey(this.bookId));
+    return cfi ? { cfi, fraction: 0 } : null;
+  }
+
+  /** The place to save, if it moved since the last save; counts it as saved */
+  private takeUnsavedPlace(): ReadingPlace | null {
+    clearTimeout(this.saveTimer);
+    const place = this.unsavedPlace;
+    this.unsavedPlace = null;
+    if (!place || place.cfi === this.savedCfi) return null;
+    this.savedCfi = place.cfi;
+    return place;
+  }
+}
+
+// Open at my place: the CFI if it still fits the file, else how far in (the EPUB may have been
+// replaced), else the start. foliate-js logs a CFI it can't read and starts from the beginning, so
+// check it first; one that points past the book's sections is from another version of the file.
+async function goToPlace(view: View, place: ReadingPlace | null) {
+  if (place) {
+    const target = view.resolveNavigation(place.cfi);
+    const sections = view.book?.sections?.length ?? 0;
+    if (target && target.index >= 0 && target.index < sections) {
+      try {
+        await view.init({ lastLocation: place.cfi });
+        return;
+      } catch {
+        // Fits the spine but not the page: how far in, below
+      }
+    }
+    if (place.fraction > 0) {
+      try {
+        await view.goToFraction(place.fraction);
+        return;
+      } catch {
+        // The start, below
+      }
+    }
+  }
+  await view.init({});
 }
 
 function readFontSize(): FontSize {

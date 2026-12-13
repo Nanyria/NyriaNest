@@ -6,6 +6,7 @@ import { MyBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums } from './Enums/enum';
 import { BOOK_SORTS, BookSort, byText, sortBooks } from './sort-options';
 import { matchesText, readChoice, readNumber } from './list-query';
+import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
 
 /** One of my books is lent out (to a friend or someone by name) */
 export const isLentOut = (b: MyBook): boolean => !!b.lentTo;
@@ -79,6 +80,7 @@ export function shelfFilterOptions(books: MyBook[]) {
     genres: present(books.map((b) => b.genre)).sort((a, b) => byText(GenreDisplayNames[a], GenreDisplayNames[b])),
     formats: present(books.map((b) => b.bookType)).sort((a, b) => a - b),
     statuses: (Object.keys(SHELF_STATUS_LABELS) as ShelfStatus[]).filter((st) => books.some((b) => hasShelfStatus(b, st))),
+    readings: READING_FILTERS.filter((r) => books.some((b) => b.readingState === READING_FILTER_STATES[r])),
   };
 }
 
@@ -98,6 +100,7 @@ export interface ShelfQuery {
   bookType?: BookTypeEnums;
   format?: ShelfFormat; // the format counters (#87); the bar's Format filter (bookType) narrows further
   status?: ShelfStatus;
+  reading?: ReadingFilter; // my own reading state (#137)
   show?: ShelfShow;
   sort: ShelfSort;
   page: number;
@@ -113,6 +116,7 @@ export function readShelfQuery(p: ParamMap): ShelfQuery {
     bookType: readNumber(p, 'bookType'),
     format: readChoice(p, 'format', ['physical', 'ebook']),
     status: readChoice(p, 'status', ['shelf', 'lent', 'down']),
+    reading: readChoice(p, 'reading', READING_FILTERS),
     show: readChoice(p, 'show', ['returns']),
     sort: readChoice(p, 'sort', BOOK_SORTS, 'newest'),
     page: Math.max(1, Math.floor(readNumber(p, 'page') ?? 1) || 1),
@@ -128,6 +132,7 @@ export function shownShelfBooks(books: MyBook[], q: ShelfQuery): MyBook[] {
       (q.bookType === undefined || b.bookType === q.bookType) &&
       (q.format === undefined || (q.format === 'ebook') === isEbook(b)) &&
       (q.status === undefined || hasShelfStatus(b, q.status)) &&
+      (q.reading === undefined || b.readingState === READING_FILTER_STATES[q.reading]) &&
       (q.show !== 'returns' || isReturnToConfirm(b)),
   );
   return sortBooks(rows, q.sort);

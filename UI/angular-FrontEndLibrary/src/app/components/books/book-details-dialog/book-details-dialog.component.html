@@ -61,6 +61,22 @@
           </p>
         }
 
+        <!-- My own reading state (#137); only for logged-in readers -->
+        @if (readingState() !== null) {
+          <div class="nn-segmented book-dialog__reading" role="group" aria-label="My reading">
+            @for (s of readingStates; track s.value) {
+              <button
+                type="button"
+                [class.is-active]="readingState() === s.value"
+                [attr.aria-pressed]="readingState() === s.value"
+                (click)="readingStateChange.emit(s.value)"
+              >
+                {{ s.label }}
+              </button>
+            }
+          </div>
+        }
+
         @if (b.bookDescription?.trim()) {
           <p class="book-dialog__description">{{ b.bookDescription }}</p>
         }

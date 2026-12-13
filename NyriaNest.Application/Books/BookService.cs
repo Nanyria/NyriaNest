@@ -8,6 +8,7 @@ using NyriaNest.Application.DTOs.History;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Loans;
 using NyriaNest.Application.Notifications;
+using NyriaNest.Application.Reading;
 using NyriaNest.Domain.Entities;
 using NyriaNest.Domain.Enums;
 using NyriaNest.Domain.Rules;
@@ -54,10 +55,11 @@ namespace NyriaNest.Application.Books
         private readonly IEpubService _epubService;
         private readonly IAvailabilityService _availability;
         private readonly INotificationService _notifications;
+        private readonly IReadingProgressService _readingProgress;
 
         public BookService(IBookRepo bookRepo, IMapper mapper, IUserRepo userRepo, IAppDbContext dbContext,
             IFileStorage fileStorage, ILogger<BookService> logger, IEpubService epubService, IAvailabilityService availability,
-            INotificationService notifications)
+            INotificationService notifications, IReadingProgressService readingProgress)
         {
             _bookRepo = bookRepo;
             _mapper = mapper;
@@ -68,6 +70,7 @@ namespace NyriaNest.Application.Books
             _epubService = epubService;
             _availability = availability;
             _notifications = notifications;
+            _readingProgress = readingProgress;
         }
 
         public async Task<APIResponse<Book>> GetBookByIdAsync(int id)
@@ -492,11 +495,15 @@ namespace NyriaNest.Application.Books
         public async Task<APIResponse<List<MyBookDto>>> GetOwnBooksAsync(string ownerId)
         {
             var books = await _bookRepo.GetOwnedByAsync(ownerId);
+            var result = books.Select(ToMyBookDto).ToList();
+            var mine = await _readingProgress.GetMineAsync(ownerId);
+            foreach (var book in result)
+                (book.ReadingState, book.ReadingFraction) = mine.GetValueOrDefault(book.BookId);
             return new APIResponse<List<MyBookDto>>
             {
                 IsSuccess = true,
                 StatusCode = HttpStatusCode.OK,
-                Result = books.Select(ToMyBookDto).ToList(),
+                Result = result,
             };
         }
 
@@ -799,6 +806,10 @@ namespace NyriaNest.Application.Books
                     book.CanRead = EbookAccess.CanRead(facts);
                     book.CanDownload = EbookAccess.CanDownload(facts);
                 }
+                // #137, #179: my state and how far I've come, in one query for the whole list
+                var mine = await _readingProgress.GetMineAsync(userId);
+                foreach (var book in books)
+                    (book.ReadingState, book.ReadingFraction) = mine.GetValueOrDefault(book.BookId);
                 response.Result = books;
                 response.IsSuccess = true;
                 response.StatusCode = HttpStatusCode.OK;

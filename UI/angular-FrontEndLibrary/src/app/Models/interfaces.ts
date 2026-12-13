@@ -6,7 +6,8 @@ import {
   LanguageEnums,
   NotificationType,
   FriendshipStatus,
-  BorrowRequestStatus
+  BorrowRequestStatus,
+  ReadingStateEnum
 } from '../Helpers/Enums/enum';
 
 // Book interfaces
@@ -93,6 +94,15 @@ export interface MyBook extends Omit<EditBookDto, 'bookId'> {
   requestedDueDate: string | null; // the friend requests an extension until this day (#149); the owner answers
   waitingFriends: string[]; // the friends in the queue for it, first in the queue first (#153)
   dateAdded: string;
+  readingState: ReadingStateEnum; // my own state (#137)
+  readingFraction: number | null; // how far I am in the e-book, 0–1; null = no place saved (#179)
+}
+
+// Where I stopped in an e-book (PUT/GET api/Book/{id}/progress, #179): foliate-js's CFI, and how
+// far in (0–1) to fall back on when the CFI no longer fits the file
+export interface ReadingPlace {
+  cfi: string;
+  fraction: number;
 }
 
 // How much of my e-book storage my EPUB files use (GET api/my/books/storage, #87)
@@ -129,6 +139,10 @@ export interface LibraryBook {
   isCheckedOutByMe: boolean;
   isReservedByMe: boolean;
   myReservationAvailableDate: string | null;
+
+  // My own reading (#137, #179). NotStarted and null for visitors.
+  readingState: ReadingStateEnum;
+  readingFraction: number | null; // 0–1; null = no place saved
 
   // Friends' books (#85)
   ownerName: string | null;        // whose book it is; null for the shared library
@@ -431,6 +445,8 @@ export interface FavoriteItem {
   bookId: number;
   book: SlimBookDto;
   createdAt: string; // ISO string (DateTime in C#)
+  readingState: ReadingStateEnum; // my own state (#137)
+  readingFraction: number | null; // 0–1; null = no place saved (#179)
 }
 export interface ReviewItemDto {
   id: string;

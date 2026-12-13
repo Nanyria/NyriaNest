@@ -11,7 +11,15 @@ import {
 } from '@angular/core';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { BookReview, LibraryBook } from '../../../Models/interfaces';
-import { BookTypeDisplayNames, BookTypeEnums, GenreDisplayNames, LanguageDisplayNames, LanguageEnums } from '../../../Helpers/Enums/enum';
+import {
+  BookTypeDisplayNames,
+  BookTypeEnums,
+  GenreDisplayNames,
+  LanguageDisplayNames,
+  LanguageEnums,
+  ReadingStateDisplayNames,
+  ReadingStateEnum,
+} from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { formatMoment } from '../../../Helpers/loan-dates';
 
@@ -51,7 +59,14 @@ export class BookDetailsDialogComponent {
   readonly status = input<BookStatusLine | null>(null);
   /** null while loading */
   readonly reviews = input<BookReview[] | null>(null);
+  /** My reading state (#137); null hides the control, e.g. for visitors */
+  readonly readingState = input<ReadingStateEnum | null>(null);
+  readonly readingStateChange = output<ReadingStateEnum>();
   readonly closed = output<void>();
+
+  readonly readingStates = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, ReadingStateEnum.Read].map(
+    (value) => ({ value, label: ReadingStateDisplayNames[value] }),
+  );
 
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly allReviewsShown = signal(false);

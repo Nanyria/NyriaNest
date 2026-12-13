@@ -274,10 +274,11 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
             db.Books.AddRange(own, others, shared);
             await db.SaveChangesAsync(Ct);
 
-            // Lent by name, with a history entry that has no user, and on someone else's favourites
+            // Lent by name, with a history entry that has no user, and on someone else's favourites and reading progress
             db.CheckOutItems.Add(new() { BookId = own.BookId, BorrowerName = "Anna", CheckOutDate = DateTime.UtcNow, ReturnDate = DateTime.UtcNow.AddDays(14) });
             db.StatusHistoryItems.Add(new() { BookId = own.BookId, BookStatus = BookStatusEnum.CheckedOut, Notes = "Lent to Anna" });
             db.ReadingListItems.Add(new() { BookId = own.BookId, UserId = other.Id, CreatedAt = DateTime.UtcNow });
+            db.ReadingProgress.Add(new() { BookId = own.BookId, UserId = other.Id, State = ReadingState.Reading });
             await db.SaveChangesAsync(Ct);
             return (own.BookId, others.BookId, shared.BookId);
         });
@@ -291,6 +292,7 @@ public class UserAdminRulesTests(ApiFactory factory) : IClassFixture<ApiFactory>
             (await db.CheckOutItems.AnyAsync(c => c.BookId == ownBookId, Ct)).Should().BeFalse();
             (await db.StatusHistoryItems.AnyAsync(h => h.BookId == ownBookId, Ct)).Should().BeFalse();
             (await db.ReadingListItems.AnyAsync(f => f.BookId == ownBookId, Ct)).Should().BeFalse();
+            (await db.ReadingProgress.AnyAsync(p => p.BookId == ownBookId, Ct)).Should().BeFalse();
             (await db.Books.AnyAsync(b => b.BookId == othersBookId, Ct)).Should().BeTrue();
             (await db.Books.AnyAsync(b => b.BookId == sharedBookId, Ct)).Should().BeTrue();
         });

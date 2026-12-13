@@ -10,6 +10,8 @@ export interface TocItem {
 export interface FoliateBook {
   metadata?: { title?: string | Record<string, string>; author?: unknown };
   toc?: TocItem[];
+  /** The spine; a CFI's section index counts in it */
+  sections?: unknown[];
 }
 
 /** The `relocate` event's detail: where the reader is now. */
@@ -35,6 +37,8 @@ export class View extends HTMLElement {
   init(options: { lastLocation?: string; showTextStart?: boolean }): Promise<void>;
   goTo(target: string | number): Promise<unknown>;
   goToFraction(fraction: number): Promise<void>;
+  /** Where a CFI or href points; undefined when it can't be read (the error is logged) */
+  resolveNavigation(target: string): { index: number } | undefined;
   prev(distance?: number): Promise<void>;
   next(distance?: number): Promise<void>;
   goLeft(): Promise<void>;

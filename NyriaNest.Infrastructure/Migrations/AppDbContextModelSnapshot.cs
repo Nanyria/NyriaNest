@@ -499,6 +499,47 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.ToTable("FavoriteItems", "library");
                 });
 
+            modelBuilder.Entity("NyriaNest.Domain.Entities.ReadingProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Cfi")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<double?>("Fraction")
+                        .HasColumnType("float");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("UserId", "BookId")
+                        .IsUnique();
+
+                    b.ToTable("ReadingProgress", "library", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReadingProgress_Fraction", "[Fraction] IS NULL OR ([Fraction] >= 0 AND [Fraction] <= 1)");
+                        });
+                });
+
             modelBuilder.Entity("NyriaNest.Domain.Entities.ReservationItem", b =>
                 {
                     b.Property<int>("Id")
@@ -865,6 +906,25 @@ namespace NyriaNest.Infrastructure.Migrations
                         .WithMany("ReadingList")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.ReadingProgress", b =>
+                {
+                    b.HasOne("NyriaNest.Domain.Entities.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NyriaNest.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Book");

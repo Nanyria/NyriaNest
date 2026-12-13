@@ -183,8 +183,8 @@
             <tr>
               <th scope="col">Book</th>
               <th scope="col">Status</th>
-              <!-- Placeholder: the reader's own reading state comes later -->
-              <th scope="col" class="ob-col-reading">Reading <span class="ob-soon">Soon</span></th>
+              <!-- My own reading state (#137); set it in the book's popup -->
+              <th scope="col" class="ob-col-reading">Reading</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -239,7 +239,13 @@
                     </div>
                   }
                 </td>
-                <td class="ob-col-reading"><span class="nn-muted" aria-label="Not available yet">—</span></td>
+                <td class="ob-col-reading">
+                  <span [class.nn-muted]="!hasStarted(b)">{{ readingLabel(b) }}</span>
+                  <!-- #179: how far into the e-book -->
+                  @if (readingPercent(b); as percent) {
+                    <div class="nn-table__detail">{{ percent }}</div>
+                  }
+                </td>
                 <td class="nn-table__cell-actions">
                   <div class="nn-table__actions">
                     <button
@@ -264,6 +270,12 @@
                         @if (isEbook(b) && b.hasEpub) {
                           <button type="button" (click)="read(b)">
                             <i class="bi bi-book" aria-hidden="true"></i> Read
+                          </button>
+                        }
+                        <!-- My own reading state (#137): the two states it isn't in -->
+                        @for (s of otherReadingStates(b); track s) {
+                          <button type="button" (click)="setReadingState(b, s)">
+                            <i class="bi bi-bookmark-check" aria-hidden="true"></i> Mark as {{ readingStateLabel(s) }}
                           </button>
                         }
                         <a [routerLink]="['/my/owned-books', b.bookId, 'edit']">

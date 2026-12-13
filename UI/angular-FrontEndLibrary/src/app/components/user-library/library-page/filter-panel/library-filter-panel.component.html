@@ -118,5 +118,26 @@
         </div>
       </fieldset>
     </details>
+
+    <!-- My own reading state (#137): visitors have none -->
+    @if (signedIn()) {
+      <details app-filter-section label="Reading" [choice]="readingSummary" [isSet]="draft.reading !== 'all'" [startOpen]="openSections.reading">
+        <fieldset>
+          <legend class="visually-hidden">Reading</legend>
+          <div class="nn-filter-panel__choices nn-filter-panel__choices--grid">
+            <label>
+              <input type="radio" name="reading" value="all" [(ngModel)]="draft.reading" />
+              <span>Any</span>
+            </label>
+            @for (filter of readingFilters; track filter.value) {
+              <label>
+                <input type="radio" name="reading" [value]="filter.value" [(ngModel)]="draft.reading" />
+                <span>{{ filter.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+      </details>
+    }
   </aside>
 </div>

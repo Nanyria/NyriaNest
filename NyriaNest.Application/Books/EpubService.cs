@@ -21,6 +21,7 @@ namespace NyriaNest.Application.Books
         Task<APIResponse<bool>> DeleteAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
         Task<(HttpStatusCode Status, EpubDownload? Download)> GetForUserAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
         Task<(HttpStatusCode Status, EpubDownload? Download)> GetForReadingAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
+        Task<HttpStatusCode> CheckCanReadAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
         Task<APIResponse<EbookStorageDto>> GetStorageAsync(string userId, CancellationToken ct = default);
     }
 
@@ -152,7 +153,15 @@ namespace NyriaNest.Application.Books
             int bookId, string userId, bool isAdmin, CancellationToken ct = default) =>
             OpenFileAsync(bookId, userId, isAdmin, EbookAccess.CanRead, ct);
 
-        private async Task<(HttpStatusCode Status, EpubDownload? Download)> OpenFileAsync(
+        /// <summary>
+        /// Whether the user may read the e-book in the app, with the answers the read endpoint gives:
+        /// OK, 404 for a book they can't see or without a file, 403 for an admin on a member's e-book.
+        /// The place in the book (#179) asks here, so it can't disagree with reading the file.
+        /// </summary>
+        public async Task<HttpStatusCode> CheckCanReadAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default) =>
+            (await CheckAccessAsync(bookId, userId, isAdmin, EbookAccess.CanRead, ct)).Status;
+
+        private async Task<(HttpStatusCode Status, Book? Book)> CheckAccessAsync(
             int bookId, string userId, bool isAdmin, Func<EbookFacts, bool> allowed, CancellationToken ct)
         {
             // #83, #87: no loan is needed; who may read or download is EbookAccess. A book the user
@@ -170,7 +179,17 @@ namespace NyriaNest.Application.Books
             if (!allowed(facts))
                 return (HttpStatusCode.Forbidden, null);
 
-            var stream = await _storage.OpenReadAsync(book.EpubFileKey, ct);
+            return (HttpStatusCode.OK, book);
+        }
+
+        private async Task<(HttpStatusCode Status, EpubDownload? Download)> OpenFileAsync(
+            int bookId, string userId, bool isAdmin, Func<EbookFacts, bool> allowed, CancellationToken ct)
+        {
+            var (status, book) = await CheckAccessAsync(bookId, userId, isAdmin, allowed, ct);
+            if (book is null)
+                return (status, null);
+
+            var stream = await _storage.OpenReadAsync(book.EpubFileKey!, ct); // CheckAccessAsync made sure it has one
             if (stream is null)
             {
                 _logger.LogWarning("EPUB file {Key} for book {BookId} is missing from storage.", book.EpubFileKey, bookId);

@@ -75,6 +75,9 @@ namespace NyriaNest.Application.Accounts
                 .Where(n => n.UserId == userId).ToListAsync(ct));
             _dbContext.ReadingListItems.RemoveRange(await _dbContext.ReadingListItems
                 .Where(r => r.UserId == userId).ToListAsync(ct));
+            // #137, #179: my reading state and my place in e-books (the user link is Restrict, so on purpose)
+            _dbContext.ReadingProgress.RemoveRange(await _dbContext.ReadingProgress
+                .Where(p => p.UserId == userId).ToListAsync(ct));
 
             // The personal fields; IIdentityService clears the login, email and roles and saves
             user.FirstName = "";

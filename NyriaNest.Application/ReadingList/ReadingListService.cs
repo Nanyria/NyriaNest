@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NyriaNest.Application.Common;
 using NyriaNest.Application.DTOs.ReadingList;
 using NyriaNest.Application.Interfaces;
+using NyriaNest.Application.Reading;
 using NyriaNest.Domain.Entities;
 using System.Net;
 
@@ -25,13 +26,16 @@ namespace NyriaNest.Application.ReadingList
         private readonly IBookRepo _bookRepo;
         private readonly IAppDbContext _dbContext;
         private readonly IMapper _mapper;
+        private readonly IReadingProgressService _readingProgress;
 
-        public ReadingListService(IUserRepo userRepo, IBookRepo bookRepo, IAppDbContext dbContext, IMapper mapper)
+        public ReadingListService(IUserRepo userRepo, IBookRepo bookRepo, IAppDbContext dbContext, IMapper mapper,
+            IReadingProgressService readingProgress)
         {
             _userRepo = userRepo;
             _bookRepo = bookRepo;
             _dbContext = dbContext;
             _mapper = mapper;
+            _readingProgress = readingProgress;
         }
 
         public async Task<APIResponse<List<ReadingListItemDto>>> GetReadingListAsync(string userId)
@@ -56,6 +60,10 @@ namespace NyriaNest.Application.ReadingList
             }
 
             var favoriteDtos = _mapper.Map<List<ReadingListItemDto>>(user.ReadingList);
+            // #137, #179: my state and how far I've come with each book
+            var mine = await _readingProgress.GetMineAsync(userId);
+            foreach (var item in favoriteDtos)
+                (item.ReadingState, item.ReadingFraction) = mine.GetValueOrDefault(item.BookId);
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
             response.Result = favoriteDtos;

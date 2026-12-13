@@ -20,7 +20,7 @@ public class SchemaTests
     [
         "Books", "CheckOutItems", "ReservationItems", "StatusHistoryItems",
         "ReviewItems", "RatingItems", "FavoriteItems", "NotificationItems",
-        "Friendships", "BorrowRequests",
+        "Friendships", "BorrowRequests", "ReadingProgress",
     ];
 
     public static TheoryData<string> IdentityTableNames => new(IdentityTables);

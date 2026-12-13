@@ -57,5 +57,9 @@ namespace NyriaNest.Application.DTOs.Books
         public int? MyQueuePosition { get; set; }
         // #85: my open request to borrow it (to withdraw it); null when I haven't asked or it was answered
         public int? MyRequestId { get; set; }
+        // #137, #179: my reading state (Not started when I haven't marked it) and how far into the
+        // e-book I am, 0 to 1 (null without a saved place, and always for a physical book)
+        public ReadingState ReadingState { get; set; }
+        public double? ReadingFraction { get; set; }
     }
 }

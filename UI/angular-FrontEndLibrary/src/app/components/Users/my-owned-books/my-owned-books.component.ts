@@ -33,7 +33,9 @@ import {
   shelfFilterOptions,
   shownShelfBooks,
 } from '../../../Helpers/owned-books';
-import { BookStatusDisplayNames, BookStatusEnum, BookTypeDisplayNames, GenreDisplayNames } from '../../../Helpers/Enums/enum';
+import { BookStatusDisplayNames, BookStatusEnum, BookTypeDisplayNames, GenreDisplayNames, ReadingStateDisplayNames, ReadingStateEnum } from '../../../Helpers/Enums/enum';
+import { otherReadingStates, readingFilterLabel, readingPercent, readingStateSavedMessage } from '../../../Helpers/reading-state';
+import { BookService } from '../../../Services/book.services';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
 import { LoanDialogComponent, LoanDialogMode } from '../../layout/loan-dialog/loan-dialog.component';
@@ -102,6 +104,7 @@ export class MyOwnedBooksComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private myBooks = inject(MyBooksService);
+  private bookService = inject(BookService);
   private borrowRequests = inject(BorrowRequestsService);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmService);
@@ -232,11 +235,13 @@ export class MyOwnedBooksComponent {
 
   readonly filterDefs = computed((): FilterDef[] => {
     const s = this.state();
-    const { genres, formats, statuses } = shelfFilterOptions(s.kind === 'ready' ? s.books : []);
+    const { genres, formats, statuses, readings } = shelfFilterOptions(s.kind === 'ready' ? s.books : []);
     return [
       { key: 'genre', label: 'Genre', allLabel: 'Any genre', options: genres.map((g) => ({ value: String(g), label: GenreDisplayNames[g] })) },
       { key: 'bookType', label: 'Format', allLabel: 'Any format', options: formats.map((t) => ({ value: String(t), label: BookTypeDisplayNames[t] })) },
       { key: 'status', label: 'Status', allLabel: 'Any status', kind: 'choices', options: statuses.map((st) => ({ value: st, label: SHELF_STATUS_LABELS[st] })) },
+      // My own reading state (#137)
+      { key: 'reading', label: 'Reading', allLabel: 'Any', kind: 'choices', options: readings.map((r) => ({ value: r, label: readingFilterLabel(r) })) },
     ];
   });
 
@@ -273,7 +278,7 @@ export class MyOwnedBooksComponent {
   clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: null, genre: null, bookType: null, format: null, status: null, show: null, page: null },
+      queryParams: { q: null, genre: null, bookType: null, format: null, status: null, reading: null, show: null, page: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -382,6 +387,38 @@ export class MyOwnedBooksComponent {
 
   isWithdrawn(b: MyBook) {
     return isWithdrawn(b);
+  }
+
+  // My own reading state (#137), and how far into an e-book (#179)
+  readingLabel(b: MyBook): string {
+    return this.readingStateLabel(b.readingState);
+  }
+
+  readingStateLabel(state: ReadingStateEnum): string {
+    return ReadingStateDisplayNames[state];
+  }
+
+  otherReadingStates(b: MyBook): ReadingStateEnum[] {
+    return otherReadingStates(b.readingState);
+  }
+
+  setReadingState(b: MyBook, state: ReadingStateEnum) {
+    this.actionError.set(null);
+    this.bookService.setReadingState(b.bookId, state).subscribe({
+      next: () => {
+        this.toast.success(readingStateSavedMessage(b.title, state), 'book');
+        this.refresh$.next();
+      },
+      error: () => this.actionError.set(`Couldn't save your reading state for "${b.title}".`),
+    });
+  }
+
+  hasStarted(b: MyBook): boolean {
+    return b.readingState !== ReadingStateEnum.NotStarted;
+  }
+
+  readingPercent(b: MyBook): string | null {
+    return readingPercent(b.readingState, b.readingFraction);
   }
 
   isLent(b: MyBook) {

@@ -424,6 +424,8 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
     // it, including readers who may not download it. It is served inline, with no file name, and not
     // cached, so the app doesn't offer it as a download (this isn't copy protection).
     // A book you can't see, or one without a file, is a 404; an admin on a member's e-book a 403.
+    // My place in the book (#179, GET/PUT api/Book/{id}/progress) follows the same rule; the rest of
+    // how the place works is in ReadingProgressTests.
 
     public enum Reader { SharedLibrary, Owner, FriendSharingEbooks, AdminOfARemovedSharedEbook }
 
@@ -459,6 +461,8 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         response.Content.Headers.ContentDisposition.Should().BeNull("the file is for the reader, not a download");
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
         (await response.Content.ReadAsByteArrayAsync(Ct)).Should().Equal(content);
+        (await SavePlaceAsync(reader, book.BookId)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await reader.GetAsync(ProgressUrl(book.BookId), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     public enum Stranger { FriendSharingOnlyPhysicalBooks, FriendOfAFriend }
@@ -485,6 +489,9 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         var response = await reader.GetAsync($"api/Book/{book.BookId}/epub/read", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SavePlaceAsync(reader, book.BookId)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await reader.GetAsync(ProgressUrl(book.BookId), Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await PlacesSavedFor(book.BookId)).Should().Be(0);
     }
 
     [Fact]
@@ -499,14 +506,19 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         var response = await admin.GetAsync($"api/Book/{book.BookId}/epub/read", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await SavePlaceAsync(admin, book.BookId)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await admin.GetAsync(ProgressUrl(book.BookId), Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await PlacesSavedFor(book.BookId)).Should().Be(0);
     }
 
     [Fact]
     public async Task Read_OfABookWithoutAFile_OrAnUnknownBook_OrAFileMissingFromStorage_Returns404()
     {
-        var (reader, _) = await factory.LoginAsAsync(Roles.User);
+        var (reader, me) = await factory.LoginAsAsync(Roles.User);
         var noFile = Book(Tag(), type: BookTypeEnums.EBook);
-        await AddBooksAsync(noFile);
+        var myPaperback = Book(Tag()); // only e-books have a place (#179); a physical book has only its state
+        myPaperback.OwnerId = me.Id;
+        await AddBooksAsync(noFile, myPaperback);
         var missing = await AddEbookWithFileAsync(Tag());
         factory.FileStorage
             .Setup(s => s.OpenReadAsync(missing.EpubFileKey!, It.IsAny<CancellationToken>()))
@@ -515,6 +527,12 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
         (await reader.GetAsync($"api/Book/{noFile.BookId}/epub/read", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await reader.GetAsync("api/Book/999999/epub/read", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await reader.GetAsync($"api/Book/{missing.BookId}/epub/read", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SavePlaceAsync(reader, noFile.BookId)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SavePlaceAsync(reader, 999999)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await reader.GetAsync(ProgressUrl(noFile.BookId), Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SavePlaceAsync(reader, myPaperback.BookId)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await reader.GetAsync(ProgressUrl(myPaperback.BookId), Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await PlacesSavedFor(myPaperback.BookId)).Should().Be(0);
     }
 
     // ---- DELETE api/Book/{bookId}/epub ----
@@ -623,6 +641,14 @@ public class BookCatalogueAndEpubTests(ApiFactory factory) : IClassFixture<ApiFa
             .ReturnsAsync(() => new MemoryStream(content));
         return content;
     }
+
+    private static string ProgressUrl(int bookId) => $"api/Book/{bookId}/progress";
+
+    private static Task<HttpResponseMessage> SavePlaceAsync(HttpClient client, int bookId) =>
+        client.PutAsJsonAsync(ProgressUrl(bookId), new { cfi = "epubcfi(/6/4!/4/2/1:0)", fraction = 0.2 }, Ct);
+
+    private Task<int> PlacesSavedFor(int bookId) => factory.WithDbAsync(db =>
+        db.ReadingProgress.CountAsync(p => p.BookId == bookId, Ct));
 
     private static async Task<JsonObject> LibraryEntryAsync(HttpClient client, int bookId)
     {
