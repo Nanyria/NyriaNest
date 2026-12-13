@@ -28,6 +28,7 @@ namespace NyriaNest.Infrastructure.Data
         public DbSet<NotificationItem> NotificationItems { get; set; }
         public DbSet<Friendship> Friendships { get; set; }
         public DbSet<BorrowRequest> BorrowRequests { get; set; }
+        public DbSet<ReadingProgress> ReadingProgress { get; set; }
 
         private const string IdentitySchema = "identity";
         private const string LibrarySchema = "library";
@@ -55,6 +56,7 @@ namespace NyriaNest.Infrastructure.Data
             modelBuilder.Entity<NotificationItem>().ToTable("NotificationItems", LibrarySchema);
             modelBuilder.Entity<Friendship>().ToTable("Friendships", LibrarySchema);
             modelBuilder.Entity<BorrowRequest>().ToTable("BorrowRequests", LibrarySchema);
+            modelBuilder.Entity<ReadingProgress>().ToTable("ReadingProgress", LibrarySchema);
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -194,6 +196,30 @@ namespace NyriaNest.Infrastructure.Data
             // Lets "my requests" (the friend's side) find their rows
             modelBuilder.Entity<BorrowRequest>()
                 .HasIndex(r => r.BorrowerId);
+
+            // #137, #179: a reader's progress goes with the book (Cascade). The reader is Restrict, as for
+            // requests: deleting an account removes their rows on purpose (AccountDeletionService).
+            modelBuilder.Entity<ReadingProgress>()
+                .HasOne(p => p.Book)
+                .WithMany()
+                .HasForeignKey(p => p.BookId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ReadingProgress>()
+                .HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // One row per reader and book
+            modelBuilder.Entity<ReadingProgress>()
+                .HasIndex(p => new { p.UserId, p.BookId })
+                .IsUnique();
+
+            // How far into an e-book is 0 to 1. Written so SQL Server and SQLite both accept it.
+            modelBuilder.Entity<ReadingProgress>().ToTable(t => t.HasCheckConstraint(
+                "CK_ReadingProgress_Fraction",
+                "[Fraction] IS NULL OR ([Fraction] >= 0 AND [Fraction] <= 1)"));
 
             // #84: one row per pair of users. Both FKs are Restrict: SQL Server allows only one
             // cascade path from a table to AspNetUsers, and the user delete removes friendships

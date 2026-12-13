@@ -12,7 +12,7 @@ namespace NyriaNest.Api.Tests.Api.Books;
 /// <summary>
 /// #83 step 6a: which books a reader can see: the shared library, their own books, and the
 /// physical books of friends who share them with them (#85), not ones an admin marked Lost or
-/// Removed. The Library list, favorites and a book's reviews all follow that one rule; any other
+/// Removed. The Library list, favorites, my reading state (#137) and a book's reviews all follow that one rule; any other
 /// book looks missing (404). The details of what friends share are in FriendsBooksVisibilityTests.
 /// </summary>
 public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
@@ -21,6 +21,7 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private const string NewReviewUrl = "api/UserActions/newReview";
     private static string FavoriteUrl(int bookId) => $"api/UserActions/favorite/{bookId}";
     private static string BookReviewsUrl(int bookId) => $"api/Library/review/{bookId}";
+    private static string ReadingStateUrl(int bookId) => $"api/Book/{bookId}/reading-state";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public enum Whose { Shared, Mine, SomeoneElses, FriendSharing, FriendNotSharing }
@@ -107,6 +108,39 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await FavoritesAsync(me.Id, bookId)).Should().Be(0);
+    }
+
+    // ---- My reading state (#137) ----
+
+    [Theory]
+    [InlineData(Whose.Shared)]
+    [InlineData(Whose.Mine)]
+    [InlineData(Whose.FriendSharing)]
+    public async Task ReadingState_OfABookICanSee_Works(Whose whose)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me), title: "Reading it");
+
+        var response = await client.PutAsJsonAsync(ReadingStateUrl(bookId), new { state = (int)ReadingState.Reading }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync(Ct));
+        (await ReadingStatesAsync(me.Id, bookId)).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(Whose.SomeoneElses, null)]
+    [InlineData(Whose.FriendNotSharing, null)]
+    [InlineData(Whose.Shared, BookStatusEnum.Removed)]
+    [InlineData(Whose.Mine, BookStatusEnum.Removed)]
+    public async Task ReadingState_OfABookICantSee_Is404_AndSavesNothing(Whose whose, BookStatusEnum? adminStatus)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync(await OwnerForAsync(whose, me), title: "Can't mark", takenDown: adminStatus);
+
+        var response = await client.PutAsJsonAsync(ReadingStateUrl(bookId), new { state = (int)ReadingState.Reading }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ReadingStatesAsync(me.Id, bookId)).Should().Be(0);
     }
 
     // ---- A book's reviews ----
@@ -212,6 +246,9 @@ public class BookVisibilityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private Task<int> FavoritesAsync(string userId, int bookId) => factory.WithDbAsync(db =>
         db.ReadingListItems.CountAsync(f => f.UserId == userId && f.BookId == bookId, Ct));
+
+    private Task<int> ReadingStatesAsync(string userId, int bookId) => factory.WithDbAsync(db =>
+        db.ReadingProgress.CountAsync(p => p.UserId == userId && p.BookId == bookId, Ct));
 
     private Task<int> ReviewsAsync(string userId, int bookId) => factory.WithDbAsync(db =>
         db.ReviewItems.CountAsync(r => r.UserId == userId && r.BookId == bookId, Ct));

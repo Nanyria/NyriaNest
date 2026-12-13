@@ -20,7 +20,7 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Delete_ABookWithReservationsButNoLoan_RemovesTheBookAndItsReservations()
+    public async Task Delete_ABookWithReservationsButNoLoan_RemovesTheBookItsReservationsAndItsReadersProgress()
     {
         var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
         var first = await factory.CreateUserAsync();
@@ -28,12 +28,14 @@ public class BookDeleteTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var bookId = await factory.AddBookAsync(status: BookStatusEnum.Reserved);
         await factory.AddReservationAsync(bookId, first.Id, daysAgo: 2);
         await factory.AddReservationAsync(bookId, second.Id, daysAgo: 1);
+        await factory.AddReadingProgressAsync(bookId, first.Id, cfi: "epubcfi(/6/4!/4/2/1:0)", fraction: 0.3);
 
         var response = await admin.DeleteAsync($"api/Book/{bookId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await factory.WithDbAsync(db => db.Books.AnyAsync(b => b.BookId == bookId, Ct))).Should().BeFalse();
         (await factory.ReservationCountOf(bookId)).Should().Be(0);
+        (await factory.WithDbAsync(db => db.ReadingProgress.AnyAsync(p => p.BookId == bookId, Ct))).Should().BeFalse();
     }
 
     [Fact]

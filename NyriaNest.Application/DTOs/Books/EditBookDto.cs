@@ -27,6 +27,10 @@ namespace NyriaNest.Application.DTOs.Books
     public class MyBookDto : EditBookDto
     {
         public BookStatusEnum BookStatus { get; set; }
+        // #137, #179: my reading state (Not started when I haven't marked it) and how far into the
+        // e-book I am, 0 to 1 (null without a saved place, and always for a physical book)
+        public ReadingState ReadingState { get; set; }
+        public double? ReadingFraction { get; set; }
         // Removed by an admin: hidden everywhere else, but the owner still sees it here.
         // A lost book is BookStatus Lost instead (#134).
         public BookStatusEnum? AdminStatus { get; set; }

@@ -7,6 +7,7 @@ using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Loans;
 using NyriaNest.Application.Mapping;
 using NyriaNest.Application.Notifications;
+using NyriaNest.Application.Reading;
 using NyriaNest.Application.ReadingList;
 using NyriaNest.Application.Reviews;
 using NyriaNest.Application.Users;
@@ -27,6 +28,7 @@ namespace NyriaNest.Application
             services.AddScoped<ICoverImageService, CoverImageService>();
             services.AddScoped<IPasswordResetService, PasswordResetService>();
             services.AddScoped<IReadingListService, ReadingListService>();
+            services.AddScoped<IReadingProgressService, ReadingProgressService>();
             services.AddScoped<IReviewService, ReviewService>();
             services.AddScoped<IAvailabilityService, AvailabilityService>();
             services.AddScoped<IReservationService, ReservationService>();
