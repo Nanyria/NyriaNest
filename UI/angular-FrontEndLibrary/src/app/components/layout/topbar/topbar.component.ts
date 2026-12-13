@@ -11,7 +11,10 @@ import { AuthService } from '../../../Services/auth.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
 import { NotificationService } from '../../../Services/notification.service';
 import { ToastService } from '../../../Services/toast.service';
-import { ILoggedInUser, NotificationItem } from '../../../Models/interfaces';
+import { LibraryService } from '../../../Services/library.services';
+import { BookPopupService } from '../../../Services/book-popup.service';
+import { ILoggedInUser, LibraryBook, NotificationItem } from '../../../Models/interfaces';
+import { searchSuggestions } from '../../../Helpers/library';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { notificationLink } from '../../../Helpers/notification-links';
 import {
@@ -62,6 +65,8 @@ export class TopbarComponent {
   constructor(
     private authService: AuthService,
     private libraryUi: LibraryUiService,
+    private libraryService: LibraryService,
+    private bookPopup: BookPopupService,
     private notificationService: NotificationService,
     private toast: ToastService,
     private router: Router,
@@ -77,6 +82,7 @@ export class TopbarComponent {
       .subscribe(() => {
         this.openMenu = null;
         this.searchOpen = false;
+        this.searchFocused = false;
         this.searchQuery = String(this.router.parseUrl(this.router.url).queryParams['q'] ?? '');
       });
   }
@@ -161,10 +167,56 @@ export class TopbarComponent {
     return [FRIENDS_NAV, SETTINGS_NAV].some((item) => this.router.url.startsWith(item.route!));
   }
 
+  // ---------- The search's dropdown (#45): the first 3 matching books ----------
+  // Every book available to me, as on the Library (GET api/Library), loaded each time the
+  // search gets focus; matching them as you type is the Library's own search, in the browser
+  private searchBooks: LibraryBook[] | null = null; // null until loaded
+  private searchFocused = false;
+  suggestions: LibraryBook[] = [];
+  readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
+
+  get showSuggestions(): boolean {
+    return this.searchFocused && this.searchBooks !== null && !!this.searchQuery.trim();
+  }
+
+  onSearchFocus(): void {
+    if (this.searchFocused) return;
+    this.searchFocused = true;
+    this.libraryService.getAllBooks().subscribe({
+      next: (response) => {
+        this.searchBooks = response.result ?? [];
+        this.updateSuggestions();
+      },
+      error: () => (this.searchBooks = null), // no dropdown; Enter still searches
+    });
+  }
+
+  // Leaving the search for something outside it (not for a book in the dropdown) hides it
+  onSearchFocusOut(event: FocusEvent, search: HTMLElement): void {
+    if (!search.contains(event.relatedTarget as Node | null)) this.searchFocused = false;
+  }
+
+  onSearchInput(value: string): void {
+    this.searchQuery = value;
+    this.updateSuggestions();
+  }
+
+  // A book in the dropdown opens its popup in place (the shell's app-shell-book-popup)
+  openBook(book: LibraryBook): void {
+    this.searchFocused = false;
+    this.searchOpen = false;
+    this.bookPopup.open(book);
+  }
+
+  private updateSuggestions(): void {
+    this.suggestions = searchSuggestions(this.searchBooks ?? [], this.searchQuery);
+  }
+
   // Searching from anywhere opens the library filtered by the term
   search(event: Event, term: string) {
     event.preventDefault();
     this.searchOpen = false;
+    this.searchFocused = false;
     this.router.navigate(['/library'], {
       queryParams: { q: term.trim() || null },
     });
@@ -188,6 +240,7 @@ export class TopbarComponent {
   // The panel opens in place on any page (the shell's app-library-filters); off Library,
   // "Apply filters" also searches for what's typed here
   openFilters(): void {
+    this.searchFocused = false; // the panel takes over from the dropdown
     this.libraryUi.toggleFilters(this.searchQuery.trim());
   }
 

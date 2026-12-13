@@ -70,7 +70,13 @@
       <i class="bi nn-icon-search"></i>
     </button>
 
-    <form class="nn-field topbar__search" role="search" (submit)="search($event, searchInput.value)">
+    <form
+      #searchForm
+      class="nn-field topbar__search"
+      role="search"
+      (submit)="search($event, searchInput.value)"
+      (focusout)="onSearchFocusOut($event, searchForm)"
+    >
       <i class="bi nn-icon-search"></i>
       <input
         #searchInput
@@ -79,7 +85,8 @@
         placeholder="Search books …"
         aria-label="Search the library"
         [value]="searchQuery"
-        (input)="searchQuery = searchInput.value"
+        (focus)="onSearchFocus()"
+        (input)="onSearchInput(searchInput.value)"
       />
       <!-- The Library's filter panel, opened in place on any page -->
       <button
@@ -92,6 +99,29 @@
       >
         <i class="bi bi-sliders"></i>
       </button>
+
+      <!-- The first 3 matching books as you type (#45); the bell's panel and list styles -->
+      @if (showSuggestions) {
+        <div class="topbar__menu-panel topbar__search-results nn-panel" role="region" aria-label="Matching books">
+          @if (suggestions.length === 0) {
+            <p class="topbar__notif-state">No books found</p>
+          } @else {
+            <ul class="topbar__notif-list">
+              @for (book of suggestions; track book.bookId) {
+                <li>
+                  <button type="button" class="topbar__search-item" (click)="openBook(book)">
+                    <img class="nn-cover topbar__search-cover" [src]="book.coverImagePath || fallbackCover" alt="" />
+                    <span class="topbar__search-text">
+                      <span class="topbar__search-title">{{ book.title }}</span>
+                      <span class="topbar__search-author">{{ book.author }}</span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
     </form>
 
     <button

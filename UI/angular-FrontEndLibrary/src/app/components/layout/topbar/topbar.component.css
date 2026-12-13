@@ -440,6 +440,41 @@ button.topbar__link:hover {
   font-weight: 600;
 }
 
+/* ---------- The search's dropdown (#45) ---------- */
+/* As wide as the search field, under it */
+.topbar__search-results {
+  left: 0;
+  right: 0;
+  min-width: 0;
+}
+
+.topbar__menu-panel .topbar__search-item {
+  width: 100%;
+}
+
+.topbar__search-cover {
+  width: 36px;
+  flex-shrink: 0;
+}
+
+/* Long titles and names end in "…" */
+.topbar__search-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar__search-title,
+.topbar__search-author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__search-author {
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+}
+
 /* Phones: the bell isn't at the screen edge, so a panel hung from it would run off the
    left side. Pin it under the bar instead, with the page's 16px margins. */
 @media (max-width: 640px) {

@@ -2,7 +2,7 @@
 // My books, the Reading list, Loans and Requests: the filters' choices, reading the URL, which
 // books match them, the sorts and the shelves.
 // The page keeps the chosen filters itself (some in the URL, some only on the page).
-import { ParamMap } from '@angular/router';
+import { ParamMap, convertToParamMap } from '@angular/router';
 import { FriendshipItem, LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, GenreDisplayNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
@@ -203,7 +203,15 @@ export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort:
 
 // ---------- The browse view's shelves, and the friends to choose from ----------
 
-export const newArrivals = (books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
+/** The topbar search's dropdown (#45): the first few books the Library would show for this
+ *  search (no other filters, Title order), so "Show all" continues the same list; none for
+ *  an empty search */
+export function searchSuggestions(books: LibraryBook[], q: string, count = 3): LibraryBook[] {
+  if (!q.trim()) return [];
+  return shownLibraryBooks(books, readLibraryUrl(convertToParamMap({ q })), 'title').slice(0, count);
+}
+
+export const newArrivals =(books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
 
 export const mostReviewed = (books: LibraryBook[]) => [...books].sort(byMostReviewed).slice(0, 12);
 
