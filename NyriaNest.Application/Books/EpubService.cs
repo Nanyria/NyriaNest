@@ -20,6 +20,7 @@ namespace NyriaNest.Application.Books
         Task<APIResponse<string>> UploadAsync(int bookId, UploadedFile file, string userId, bool isAdmin, CancellationToken ct = default);
         Task<APIResponse<bool>> DeleteAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
         Task<(HttpStatusCode Status, EpubDownload? Download)> GetForUserAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
+        Task<(HttpStatusCode Status, EpubDownload? Download)> GetForReadingAsync(int bookId, string userId, bool isAdmin, CancellationToken ct = default);
         Task<APIResponse<EbookStorageDto>> GetStorageAsync(string userId, CancellationToken ct = default);
     }
 
@@ -142,12 +143,21 @@ namespace NyriaNest.Application.Books
             return response;
         }
 
-        public async Task<(HttpStatusCode Status, EpubDownload? Download)> GetForUserAsync(
-            int bookId, string userId, bool isAdmin, CancellationToken ct = default)
+        public Task<(HttpStatusCode Status, EpubDownload? Download)> GetForUserAsync(
+            int bookId, string userId, bool isAdmin, CancellationToken ct = default) =>
+            OpenFileAsync(bookId, userId, isAdmin, EbookAccess.CanDownload, ct);
+
+        /// <summary>The file for the in-app reader (#27): anyone who <see cref="EbookAccess.CanRead"/>.</summary>
+        public Task<(HttpStatusCode Status, EpubDownload? Download)> GetForReadingAsync(
+            int bookId, string userId, bool isAdmin, CancellationToken ct = default) =>
+            OpenFileAsync(bookId, userId, isAdmin, EbookAccess.CanRead, ct);
+
+        private async Task<(HttpStatusCode Status, EpubDownload? Download)> OpenFileAsync(
+            int bookId, string userId, bool isAdmin, Func<EbookFacts, bool> allowed, CancellationToken ct)
         {
-            // #83, #87: no loan is needed; who may download is EbookAccess. A book the user can't
-            // see is a 404, so its existence is never confirmed. Admins see every book, so for them
-            // (and for readers who may read but not download) a refusal is a 403.
+            // #83, #87: no loan is needed; who may read or download is EbookAccess. A book the user
+            // can't see is a 404, so its existence is never confirmed. Admins see every book, so for
+            // them (and for readers who may read but not download) a refusal is a 403.
             var book = await _db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.BookId == bookId, ct);
             if (book is null)
                 return (HttpStatusCode.NotFound, null);
@@ -157,7 +167,7 @@ namespace NyriaNest.Application.Books
 
             var facts = new EbookFacts(book.BookType, HasFile: true, IsMine: book.OwnerId == userId,
                 IsSharedLibrary: book.OwnerId == null, VisibleToMe: visible, IsAdmin: isAdmin);
-            if (!EbookAccess.CanDownload(facts, _options.ReadersCanDownload))
+            if (!allowed(facts))
                 return (HttpStatusCode.Forbidden, null);
 
             var stream = await _storage.OpenReadAsync(book.EpubFileKey, ct);

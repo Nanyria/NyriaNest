@@ -116,8 +116,8 @@ export class BookPopupComponent {
       action: () => this.readingList.toggle(book, this.user()),
     };
 
-    // The API says who may download (#87): the owner, admins for the shared library,
-    // or every reader while Ebooks:ReadersCanDownload is on. Reading in the app is #27.
+    // The API says who may download (#87): the owner, and admins for the shared library.
+    // Everyone else reads in the app (#27).
     const download: BookAction[] = book.canDownload
       ? [{ label: 'Download', icon: 'bi-download', action: () => this.downloadEpub(book) }]
       : [];

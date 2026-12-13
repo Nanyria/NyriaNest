@@ -55,5 +55,5 @@ Option 4.
 - Upload in My library (#87) has no content check. Private and friends' e-books are the owner's responsibility.
 - Approving an e-book into the shared library (#88, #89) is where these rules are applied. The admin needs to see enough to judge it: the file, the details and who offered it.
 - Removing a book that isn't allowed reuses the admin's existing removal with a reason (#83) and the notification to the owner (#75), so it needs no new flow.
-- This decision depends on reading in the app. Until the reader (#27) is done, `Ebooks:ReadersCanDownload` lets readers download in development only; it must stay off elsewhere. If friends or shared-library readers could ever download, this ADR would need to be looked at again.
+- This decision depends on reading in the app (the reader, #27, which fetches the file from `GET api/Book/{id}/epub/read`). If friends or shared-library readers could ever download, this ADR would need to be looked at again.
 - The uploader isn't asked to confirm they have the right to share an e-book when offering it. Admin approval is the only check, so a confirmation box would add a step without changing who decides. If approval ever goes away or becomes automatic, the box should be reconsidered.

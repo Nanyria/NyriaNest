@@ -13,8 +13,8 @@ namespace NyriaNest.Domain.Rules
     /// - Read: an e-book with a file that I can see (the shared library, my own, a friend's who
     ///   shares e-books with me). Admins also read every shared-library e-book, even a removed one,
     ///   to check it; a member's e-book they only see, to remove it if it isn't allowed.
-    /// - Download: only the owner, and admins for the shared library. With
-    ///   Ebooks:ReadersCanDownload on (Development, until the in-app reader #27) anyone who can read.
+    /// - Download: only the owner, and admins for the shared library. Everyone else reads in the
+    ///   app (#27), so no copy leaves it.
     /// </summary>
     public static class EbookAccess
     {
@@ -22,8 +22,7 @@ namespace NyriaNest.Domain.Rules
             book.BookType == BookTypeEnums.EBook && book.HasFile
             && (book.VisibleToMe || (book.IsAdmin && book.IsSharedLibrary));
 
-        public static bool CanDownload(EbookFacts book, bool readersCanDownload) =>
-            CanRead(book)
-            && (book.IsMine || (book.IsAdmin && book.IsSharedLibrary) || readersCanDownload);
+        public static bool CanDownload(EbookFacts book) =>
+            CanRead(book) && (book.IsMine || (book.IsAdmin && book.IsSharedLibrary));
     }
 }

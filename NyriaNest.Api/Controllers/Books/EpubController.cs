@@ -31,9 +31,9 @@ namespace NyriaNest.Api.Controllers.Books
         }
 
         /// <summary>
-        /// Download the EPUB (#87, ADR 0003): its owner, admins for the shared library, and with
-        /// Ebooks:ReadersCanDownload on anyone who can read it. 404 for a book you can't see,
-        /// 403 for one you can read but not download.
+        /// Download the EPUB (#87, ADR 0003): its owner, and admins for the shared library; everyone
+        /// else reads it in the app (#27). 404 for a book you can't see, 403 for one you can read
+        /// but not download.
         /// </summary>
         [HttpGet]
         [Authorize]
@@ -45,6 +45,24 @@ namespace NyriaNest.Api.Controllers.Books
                 return StatusCode((int)status);
 
             return File(download.Content, "application/epub+zip", download.FileName);
+        }
+
+        /// <summary>
+        /// The EPUB for the in-app reader (#27): anyone who can read it. Inline with no file name and
+        /// not cached, so the app doesn't offer it as a download; this isn't copy protection.
+        /// 404 for a book you can't see or without a file, 403 for an admin on a member's e-book.
+        /// </summary>
+        [HttpGet("read")]
+        [Authorize]
+        public async Task<IActionResult> Read(int bookId, CancellationToken ct)
+        {
+            var (status, file) = await _epubService.GetForReadingAsync(bookId, User.GetUserId(), User.IsAdmin(), ct);
+
+            if (file is null)
+                return StatusCode((int)status);
+
+            Response.Headers.CacheControl = "no-store";
+            return File(file.Content, "application/epub+zip");
         }
 
         /// <summary>Remove the EPUB file from a book: the owner for their own e-book, admins for the shared library.</summary>

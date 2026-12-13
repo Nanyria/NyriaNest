@@ -54,11 +54,10 @@ namespace NyriaNest.Application.Books
         private readonly IEpubService _epubService;
         private readonly IAvailabilityService _availability;
         private readonly INotificationService _notifications;
-        private readonly EbookOptions _ebooks;
 
         public BookService(IBookRepo bookRepo, IMapper mapper, IUserRepo userRepo, IAppDbContext dbContext,
             IFileStorage fileStorage, ILogger<BookService> logger, IEpubService epubService, IAvailabilityService availability,
-            INotificationService notifications, IOptions<EbookOptions> ebooks)
+            INotificationService notifications)
         {
             _bookRepo = bookRepo;
             _mapper = mapper;
@@ -69,7 +68,6 @@ namespace NyriaNest.Application.Books
             _epubService = epubService;
             _availability = availability;
             _notifications = notifications;
-            _ebooks = ebooks.Value;
         }
 
         public async Task<APIResponse<Book>> GetBookByIdAsync(int id)
@@ -799,7 +797,7 @@ namespace NyriaNest.Application.Books
                     var facts = new EbookFacts(book.BookType, book.HasEpub, book.IsMine, book.IsSharedLibrary,
                         VisibleToMe: true, IsAdmin: isAdmin);
                     book.CanRead = EbookAccess.CanRead(facts);
-                    book.CanDownload = EbookAccess.CanDownload(facts, _ebooks.ReadersCanDownload);
+                    book.CanDownload = EbookAccess.CanDownload(facts);
                 }
                 response.Result = books;
                 response.IsSuccess = true;
