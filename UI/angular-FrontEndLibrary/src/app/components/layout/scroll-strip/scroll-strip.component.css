@@ -39,6 +39,13 @@
   display: none;
 }
 
+/* Snap: one item at a time, no faded edges */
+.strip--snap .strip__viewport {
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  mask-image: none;
+}
+
 /* Round gold arrows over the strip's ends (their look is .nn-btn-knob, theme.css).
    A container can push them outwards with --strip-arrow-offset, e.g. to sit on a
    panel's border as in the mockup. */

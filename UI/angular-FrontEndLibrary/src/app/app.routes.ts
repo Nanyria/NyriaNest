@@ -1,4 +1,7 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { map, take } from 'rxjs';
+import { AuthService } from './Services/auth.service';
 import { LibraryComponent } from './components/user-library/library-page/library.page.component';
 import { AddBookComponent } from './components/admin/addBook/addBook.component';
 import { HomePageComponent } from './components/home/home-page/home-page.component';
@@ -52,6 +55,18 @@ export const routes: Routes = [
       { path: 'users/:userName', component: MemberPageComponent },
       // Their reviews (#188): "See all" on the user page, and My reviews in the user menu
       { path: 'users/:userName/reviews', component: UserReviewsPageComponent },
+      // A short address for my own reviews (#188)
+      {
+        path: 'reviews',
+        pathMatch: 'full',
+        redirectTo: () => {
+          const router = inject(Router);
+          return inject(AuthService).getCurrentUser().pipe(
+            take(1),
+            map((me) => (me ? router.createUrlTree(['/users', me.userName, 'reviews']) : router.createUrlTree(['/home'])))
+          );
+        }
+      },
       // The in-app EPUB reader (#27). Loaded only when opened, so foliate-js isn't in the first load
       {
         path: 'read/:bookId',

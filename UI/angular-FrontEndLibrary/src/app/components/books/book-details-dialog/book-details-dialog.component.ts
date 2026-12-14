@@ -2,11 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   afterRenderEffect,
   computed,
+  effect,
+  inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
@@ -78,6 +83,8 @@ export class BookDetailsDialogComponent {
   readonly readingState = input<ReadingStateEnum | null>(null);
   /** My user ID, to find my review (#187); null for visitors, who can't rate */
   readonly me = input<string | null>(null);
+  /** A review to bring into view once the reviews load (#188: opened from the user page) */
+  readonly focusReviewId = input<number | null>(null);
   readonly closed = output<void>();
   /** I saved or deleted a review (#187): the popup reloads the reviews */
   readonly reviewChanged = output<void>();
@@ -91,6 +98,10 @@ export class BookDetailsDialogComponent {
   });
 
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private scrollArea = viewChild(ScrollAreaComponent);
+  private injector = inject(Injector);
+  /** The review brought into view: opened and marked for a moment */
+  readonly focusedReviewId = signal<number | null>(null);
   readonly allReviewsShown = signal(false);
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
@@ -142,6 +153,28 @@ export class BookDetailsDialogComponent {
         dialog.showModal();
       }
       if (!open && dialog.open) dialog.close();
+    });
+
+    // The review it was opened for (#188), once the reviews are in: shows them all if it's
+    // hidden, then scrolls to it. My newest review is in my editor, so that's where it goes.
+    // Only once: a reload after a change leaves the list where it is.
+    effect(() => {
+      const id = this.focusReviewId();
+      const reviews = this.reviews();
+      untracked(() => {
+        if (id === null) this.focusedReviewId.set(null);
+        if (id === null || reviews === null || this.focusedReviewId() === id) return;
+        const index = this.otherReviews().findIndex((r) => r.id === id);
+        if (index >= REVIEWS_SHOWN) this.allReviewsShown.set(true);
+        this.focusedReviewId.set(id);
+        afterNextRender(
+          () => {
+            const item = this.dialog().nativeElement.querySelector<HTMLElement>(`[data-review-id="${id}"]`);
+            if (item) this.scrollArea()?.centerOn(item);
+          },
+          { injector: this.injector },
+        );
+      });
     });
   }
 

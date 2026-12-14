@@ -17,7 +17,7 @@ import { BookPopupComponent } from '../../books/book-popup/book-popup.component'
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [BookPopupComponent],
   template: `
-    <app-book-popup [book]="popup.book()" [user]="user()" (closed)="popup.close()" (changed)="refresh()" />
+    <app-book-popup [book]="popup.book()" [focusReviewId]="popup.focusReviewId()" [user]="user()" (closed)="popup.close()" (changed)="refresh()" />
   `,
 })
 export class ShellBookPopupComponent {

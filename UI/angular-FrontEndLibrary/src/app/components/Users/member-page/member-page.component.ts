@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { FriendsService } from '../../../Services/friends.service';
 import { FriendActionsService } from '../../../Services/friend-actions.service';
@@ -14,6 +14,7 @@ import { FriendshipStatus } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { onAvatarError } from '../friends-page/friends.store';
 import { MenuDirective } from '../../layout/menu/menu.directive';
+import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 
 const RECENT_REVIEWS = 5;
 
@@ -28,10 +29,11 @@ const RECENT_REVIEWS = 5;
   templateUrl: './member-page.component.html',
   styleUrls: ['./member-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, RouterLink, MenuDirective, ReviewCardComponent],
+  imports: [DatePipe, RouterLink, MenuDirective, ReviewCardComponent, ScrollStripComponent],
 })
 export class MemberPageComponent {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private friendsService = inject(FriendsService);
   private actions = inject(FriendActionsService);
   private reviewService = inject(ReviewService);
@@ -77,8 +79,11 @@ export class MemberPageComponent {
     });
   }
 
-  openBook(review: UserPageReview): void {
-    if (review.bookId !== null) this.bookPopup.openById(review.bookId);
+  /** A slide (#188): the review in the book's popup; a book I can't open (deleted, or someone's
+   *  private copy) has none, so the reviews page shows it instead */
+  openReview(review: UserPageReview): void {
+    if (review.bookId !== null) this.bookPopup.openById(review.bookId, review.id);
+    else this.router.navigate(['/users', this.userName(), 'reviews'], { queryParams: { review: review.id } });
   }
 
   // Only the first load shows "Loading…"; a reload after a change keeps the page in place

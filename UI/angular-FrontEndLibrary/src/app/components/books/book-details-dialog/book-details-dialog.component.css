@@ -215,16 +215,18 @@
   color: var(--nn-gold);
 }
 
+/* The gaps leave room for a review's round arrow, half below its border */
 .book-dialog__review-list {
   display: flex;
   flex-direction: column;
-  gap: var(--nn-space-3);
-  margin: 0 0 var(--nn-space-2);
+  gap: var(--nn-space-5);
+  margin: 0 0 var(--nn-space-5);
   padding: 0;
   list-style: none;
 }
 
 .book-dialog__review {
+  position: relative;
   padding-bottom: var(--nn-space-3);
   border-bottom: 1px solid var(--nn-border);
 }

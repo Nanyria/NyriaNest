@@ -1,26 +1,40 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
-import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { UserPageReview } from '../../../Models/interfaces';
 import { AuthService } from '../../../Services/auth.service';
 import { ReviewService } from '../../../Services/review.service';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { MyReviewActionsService } from '../../../Services/my-review-actions.service';
+import { formatDay } from '../../../Helpers/loan-dates';
 import {
+  RATING_FILTER_OPTIONS,
+  ReviewKind,
   USER_REVIEW_SORT_OPTIONS,
   WorkReviews,
   groupByWork,
+  hasWords,
   readTimesLabel,
   readUserReviewsQuery,
+  reviewCounts,
   shownWorkReviews,
 } from '../../../Helpers/user-reviews';
-import { FilterBarComponent } from '../../layout/filter-bar/filter-bar.component';
+import { FilterBarComponent, FilterDef, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { MenuDirective } from '../../layout/menu/menu.directive';
-import { ReviewCardComponent } from '../../books/review-card/review-card.component';
+import { StarsComponent } from '../../books/stars/stars.component';
 import { MyReviewEditorComponent } from '../../books/my-review-editor/my-review-editor.component';
 
 type State =
@@ -31,21 +45,22 @@ type State =
 
 const PAGE_SIZE = 10;
 
+const KIND_LABELS: Record<ReviewKind, string> = { full: 'Full reviews', stars: 'Ratings only' };
+
 // A member's reviews at /users/:userName/reviews (#188): "See all" on their user page, and
-// "My reviews" in the user menu. Everyone's reviews are visible (#187). One row per book (work):
-// the latest review, with a reread's earlier reviews folded under it. Newest first; search, sort
-// and the page are in the URL (the shared filter bar and pager). The title opens the book's
-// popup when I can see the copy; a review whose copy is gone, or that I can't see, shows the
-// work's title as plain text. Rows start closed (the stars only); the round arrow opens one to
-// its words and earlier reviews. On my own page each review has ⋮ Edit (the popup's review
-// editor, in the row) and Delete.
+// My reviews in the user menu and on the More page. Everyone's reviews are visible (#187).
+// Laid out like Owned books: counters that filter (All, Full reviews, Ratings only) and the
+// average, the shared filter bar, and a table with one row per book (work): its latest
+// review. A full review opens with the chevron to its words, and a reread's earlier reviews
+// fold under it; a ratings-only row of mine has "Add a few words" instead. On my own page
+// ⋮ has Edit review (the popup's review editor, in the row), Open book and Delete review.
 @Component({
   selector: 'app-user-reviews-page',
   standalone: true,
   templateUrl: './user-reviews-page.component.html',
   styleUrls: ['./user-reviews-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, FilterBarComponent, PagerComponent, MenuDirective, ReviewCardComponent, MyReviewEditorComponent],
+  imports: [RouterLink, FilterBarComponent, PagerComponent, MenuDirective, StarsComponent, MyReviewEditorComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other list pages
 })
 export class UserReviewsPageComponent {
@@ -55,11 +70,16 @@ export class UserReviewsPageComponent {
   private reviewService = inject(ReviewService);
   private bookPopup = inject(BookPopupService);
   private actions = inject(MyReviewActionsService);
-  private refresh$ = new BehaviorSubject<void>(undefined);
+  private injector = inject(Injector);
+  // true = quietly: after a save the list stays in place while it reloads
+  private refresh$ = new BehaviorSubject<boolean>(false);
 
   readonly sortOptions = USER_REVIEW_SORT_OPTIONS;
   readonly pageSize = PAGE_SIZE;
   readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
+  readonly formatDay = formatDay;
+  readonly hasWords = hasWords;
+  readonly readTimes = readTimesLabel;
 
   readonly userName = toSignal(this.route.paramMap.pipe(map((p) => p.get('userName') ?? '')), {
     initialValue: this.route.snapshot.paramMap.get('userName') ?? '',
@@ -69,20 +89,7 @@ export class UserReviewsPageComponent {
   /** My own page: edit and delete, and "you" in the words */
   readonly isMe = computed(() => this.user()?.userName?.toLowerCase() === this.userName().toLowerCase());
 
-  readonly state = toSignal(
-    combineLatest([this.route.paramMap, this.refresh$]).pipe(
-      switchMap(([params]) =>
-        this.reviewService.getUserReviews(params.get('userName') ?? '').pipe(
-          map((res): State =>
-            res.isSuccess && Array.isArray(res.result) ? { kind: 'ready', reviews: res.result } : { kind: 'error' },
-          ),
-          catchError((err) => of<State>(err?.status === 404 ? { kind: 'not-found' } : { kind: 'error' })),
-          startWith<State>({ kind: 'loading' }),
-        ),
-      ),
-    ),
-    { initialValue: { kind: 'loading' } as State },
-  );
+  readonly state = signal<State>({ kind: 'loading' });
 
   /** One per book (work), in the order of each one's latest review */
   readonly works = computed((): WorkReviews[] => {
@@ -90,12 +97,24 @@ export class UserReviewsPageComponent {
     return s.kind === 'ready' ? groupByWork(s.reviews) : [];
   });
 
+  readonly counts = computed(() => (this.state().kind === 'ready' ? reviewCounts(this.works()) : null));
+
   readonly query = toSignal(this.route.queryParamMap.pipe(map(readUserReviewsQuery)), {
     initialValue: readUserReviewsQuery(this.route.snapshot.queryParamMap),
   });
 
+  readonly filterDefs: FilterDef[] = [
+    { key: 'rating', label: 'Rating', allLabel: 'Any rating', kind: 'choices', options: RATING_FILTER_OPTIONS },
+    { key: 'rereads', label: 'Rereads', allLabel: 'All books', kind: 'choices', options: [{ value: 'only', label: 'Rereads only' }] },
+  ];
+
+  // The counters' filter, outside the Filter card: a chip, so the list doesn't look short
+  readonly outsideChips = computed((): OutsideChip[] => {
+    const kind = this.query().kind;
+    return kind ? [{ key: 'kind', filter: 'Show', label: KIND_LABELS[kind] }] : [];
+  });
+
   readonly rows = computed(() => shownWorkReviews(this.works(), this.query()));
-  readonly readTimes = readTimesLabel;
 
   // The page from the URL, kept inside the list: after deleting the last review on the last
   // page, or with a typed ?page=99, the last page shows instead
@@ -109,33 +128,109 @@ export class UserReviewsPageComponent {
     return this.rows().slice(start, start + PAGE_SIZE);
   });
 
-  /** The review open in its editor (⋮ Edit) */
+  /** Open rows, by work, and open earlier reviews, by review id. Not in the URL; the
+   *  filters and sorts leave them as they are. */
+  readonly openWorks = signal<ReadonlySet<number>>(new Set());
+  readonly openEarlier = signal<ReadonlySet<number>>(new Set());
+  /** The review a link came for (?review=, from the user page): opened and marked */
+  readonly focusedReviewId = signal<number | null>(null);
+  private readonly reviewParam = toSignal(this.route.queryParamMap.pipe(map((p) => Number(p.get('review')) || null)), {
+    initialValue: Number(this.route.snapshot.queryParamMap.get('review')) || null,
+  });
+  /** The review in its editor (⋮ Edit review, or "Add a few words") */
   readonly editing = signal<number | null>(null);
-  /** The rows opened with their round arrow (by the latest review's id): the words and earlier reviews */
-  readonly opened = signal<ReadonlySet<number>>(new Set());
 
   constructor() {
-    // A review saved in the popup (or a book changed there) reloads the list
-    this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.refresh$.next());
+    combineLatest([this.route.paramMap, this.refresh$])
+      .pipe(
+        switchMap(([params, quietly]) => {
+          if (!quietly) this.state.set({ kind: 'loading' });
+          return this.reviewService.getUserReviews(params.get('userName') ?? '').pipe(
+            map((res): State =>
+              res.isSuccess && Array.isArray(res.result) ? { kind: 'ready', reviews: res.result } : { kind: 'error' },
+            ),
+            catchError((err) => of<State>(err?.status === 404 ? { kind: 'not-found' } : { kind: 'error' })),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((state) => this.state.set(state));
+    // ?review= (#188: a slide on the user page whose book I can't open), once the reviews are in
+    effect(() => {
+      const id = this.reviewParam();
+      if (id !== null && this.state().kind === 'ready') untracked(() => this.focusReview(id));
+    });
+    // A review saved in the popup (or a book changed there) shows here too
+    this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.refresh$.next(true));
   }
 
-  open(review: UserPageReview) {
-    if (review.bookId !== null) this.bookPopup.openById(review.bookId);
+  // ---------- The counters: each filters the list; again = all ----------
+  showKind(kind: ReviewKind | null) {
+    const on = kind !== null && this.query().kind === kind;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { kind: on ? null : kind, page: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  /** The round arrow: when there are words or earlier reviews to show */
+  // ---------- Opening rows ----------
+  isOpen(group: WorkReviews): boolean {
+    return this.openWorks().has(group.workId);
+  }
+
+  /** The chevron: when there are words or earlier reviews to show */
   canOpen(group: WorkReviews): boolean {
-    return !!(group.latest.reviewHeader || group.latest.reviewText) || group.earlier.length > 0;
+    return hasWords(group.latest) || group.earlier.length > 0;
   }
 
-  isOpen(review: UserPageReview): boolean {
-    return this.opened().has(review.id);
+  toggle(group: WorkReviews) {
+    this.openWorks.set(flip(this.openWorks(), group.workId));
   }
 
-  toggle(review: UserPageReview) {
-    const next = new Set(this.opened());
-    if (!next.delete(review.id)) next.add(review.id);
-    this.opened.set(next);
+  isEarlierOpen(review: UserPageReview): boolean {
+    return this.openEarlier().has(review.id);
+  }
+
+  toggleEarlier(review: UserPageReview) {
+    this.openEarlier.set(flip(this.openEarlier(), review.id));
+  }
+
+  /** The second row shows while the row is open, or while its latest review is edited */
+  showsDetails(group: WorkReviews): boolean {
+    return this.isOpen(group) || this.editing() === group.latest.id;
+  }
+
+  /** Shows a review: the filters, sort and search cleared, its page, its row open (and the
+   *  earlier review, if it is one), scrolled to and marked. ?review= then leaves the URL, so
+   *  Back and a reload don't do it again. An unknown id only leaves the URL. */
+  private focusReview(id: number) {
+    const params: Record<string, string | number | null> = {
+      review: null, q: null, sort: null, kind: null, rating: null, rereads: null, page: null,
+    };
+    const group = this.works().find((g) => g.latest.id === id || g.earlier.some((e) => e.id === id));
+    if (group) {
+      const all = shownWorkReviews(this.works(), readUserReviewsQuery(convertToParamMap({})));
+      const page = Math.floor(all.findIndex((g) => g.workId === group.workId) / PAGE_SIZE) + 1;
+      params['page'] = page === 1 ? null : page;
+      if (this.canOpen(group)) this.openWorks.set(new Set([...this.openWorks(), group.workId]));
+      if (group.latest.id !== id) this.openEarlier.set(new Set([...this.openEarlier(), id]));
+      this.focusedReviewId.set(id);
+    }
+    this.router
+      .navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge', replaceUrl: true })
+      .then(() => {
+        if (!group) return;
+        afterNextRender(
+          () => document.querySelector(`[data-review-id="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+          { injector: this.injector },
+        );
+      });
+  }
+
+  // ---------- Actions ----------
+  openBook(review: UserPageReview) {
+    if (review.bookId !== null) this.bookPopup.openById(review.bookId);
   }
 
   edit(review: UserPageReview) {
@@ -143,13 +238,13 @@ export class UserReviewsPageComponent {
   }
 
   async delete(review: UserPageReview) {
-    if (await this.actions.delete(review, review.title)) this.reload();
+    if (await this.actions.delete(review, review.title)) this.saved();
   }
 
-  /** After a save in the editor: the list reloads, and the editor closes */
-  reload() {
+  /** After a save: the editor closes and the list reloads in place */
+  saved() {
     this.editing.set(null);
-    this.refresh$.next();
+    this.refresh$.next(true);
   }
 
   goToPage(page: number) {
@@ -160,17 +255,23 @@ export class UserReviewsPageComponent {
     });
   }
 
-  // "No reviews match": the search box follows the URL, so this clears it too
-  clearSearch() {
+  // "No books match": the search box follows the URL, so this clears it too
+  clearFilters() {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: null, page: null },
+      queryParams: { q: null, kind: null, rating: null, rereads: null, page: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
 
   retry() {
-    this.refresh$.next();
+    this.refresh$.next(false);
   }
+}
+
+function flip(set: ReadonlySet<number>, id: number): ReadonlySet<number> {
+  const next = new Set(set);
+  if (!next.delete(id)) next.add(id);
+  return next;
 }

@@ -40,6 +40,7 @@ const READING_STATES = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, R
       [actions]="actions()"
       [status]="status()"
       [reviews]="reviews()"
+      [focusReviewId]="focusReviewId()"
       [readingState]="readingState()"
       [me]="user()?.userId ?? null"
       (closed)="closed.emit()"
@@ -64,6 +65,8 @@ export class BookPopupComponent {
   /** The open book; null = closed */
   readonly book = input<LibraryBook | null>(null);
   readonly user = input<ILoggedInUser | null>(null);
+  /** A review to bring into view (#188) */
+  readonly focusReviewId = input<number | null>(null);
   readonly closed = output<void>();
   /** A request or withdraw went through: reload the books and pass the fresh copy back */
   readonly changed = output<void>();

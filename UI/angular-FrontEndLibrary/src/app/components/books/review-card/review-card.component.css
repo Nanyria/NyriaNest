@@ -9,8 +9,64 @@
   gap: var(--nn-space-2);
 }
 
-.review-card__stars {
-  color: var(--nn-gold);
+/* Openable: the head as one button, highlighted as a whole */
+.review-card__head--button {
+  width: 100%;
+  margin: calc(-1 * var(--nn-space-1));
+  padding: var(--nn-space-1);
+  box-sizing: content-box;
+  border: 0;
+  border-radius: var(--nn-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.review-card__head--button:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.review-card__head--button:focus-visible {
+  outline: 2px solid var(--nn-gold);
+  outline-offset: 2px;
+}
+
+/* Who (projected): in line with the rest, unless the head is a grid */
+.review-card__who {
+  display: contents;
+}
+
+/* With a cover: [cover | title, author | stars, date] */
+:host(.review-card--book) .review-card__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'cover who stars'
+    'cover who date';
+  column-gap: var(--nn-space-3);
+  row-gap: 0;
+  align-items: start;
+}
+
+:host(.review-card--book) .review-card__cover {
+  grid-area: cover;
+}
+
+:host(.review-card--book) .review-card__who {
+  display: block;
+  grid-area: who;
+}
+
+:host(.review-card--book) .review-card__stars {
+  grid-area: stars;
+  justify-self: end;
+}
+
+:host(.review-card--book) .review-card__date {
+  grid-area: date;
+  justify-self: end;
 }
 
 /* The action menu, if any, at the far end of the head */
@@ -31,4 +87,30 @@
 .review-card__text {
   margin: var(--nn-space-1) 0 0;
   white-space: pre-line;
+}
+
+/* Fit: the card fills a fixed height; the text takes what's left and fades where it's cut */
+:host(.review-card--fit) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+:host(.review-card--fit) .review-card__text {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.review-card__text.is-cut {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+}
+
+/* Collapsible: the first two lines until the round arrow opens the rest */
+.review-card__text.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }

@@ -11,6 +11,8 @@ import {
 
 // Horizontal row that scrolls sideways, with round gold arrows and faded edges
 // where more content is hidden. Used for the genre cards and the book shelves.
+// snap: one item at a time (the user page's reviews, #188); each arrow moves one whole
+// item, and the edges don't fade. Its items are full width with scroll-snap-align: start.
 @Component({
   selector: 'app-scroll-strip',
   standalone: true,
@@ -20,6 +22,7 @@ import {
 })
 export class ScrollStripComponent implements AfterViewInit, OnDestroy {
   @Input() label = ''; // accessible name of the scroll area
+  @Input() snap = false;
   @ViewChild('viewport', { static: true }) viewport!: ElementRef<HTMLElement>;
   canScrollLeft = false;
   canScrollRight = false;
@@ -57,7 +60,7 @@ export class ScrollStripComponent implements AfterViewInit, OnDestroy {
 
   scroll(direction: 1 | -1) {
     const el = this.viewport.nativeElement;
-    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: 'smooth' });
+    el.scrollBy({ left: direction * el.clientWidth * (this.snap ? 1 : 0.8), behavior: 'smooth' });
   }
 
   // Centre an item in the strip. Sets scrollLeft directly rather than

@@ -1,156 +1,315 @@
 <section class="nn-page ur">
-  <!-- The shared page header (breadcrumb, title), as on Friends and Library -->
+  <!-- The shared page header (breadcrumb, title), as on Friends -->
   <header class="nn-page-header">
     <div class="nn-page-header__heading">
       <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
-        <a routerLink="/home">Home</a> / <a [routerLink]="['/users', userName()]">{{ userName() }}</a> / Reviews
+        <a routerLink="/home">Home</a> /
+        @if (isMe()) {
+          My reviews
+        } @else {
+          <a [routerLink]="['/users', userName()]">{{ userName() }}</a> / Reviews
+        }
       </nav>
-      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>{{ isMe() ? 'Your reviews' : userName() + "'s reviews" }}</h1>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>{{ isMe() ? 'My reviews' : userName() + "'s reviews" }}</h1>
     </div>
     <span class="nn-page-header__ornament" aria-hidden="true"></span>
   </header>
 
-  @let s = state();
-  @if (s.kind === 'loading') {
-    <p class="nn-page-state" aria-busy="true">Loading reviews…</p>
-  } @else if (s.kind === 'not-found') {
-    <div class="nn-page-state">
-      <p>There's no member named "{{ userName() }}".</p>
-      <a class="nn-btn nn-btn--outline" routerLink="/friends">Go to Friends</a>
-    </div>
-  } @else if (s.kind === 'error') {
-    <div class="nn-page-state">
-      <p>Couldn't load the reviews.</p>
-      <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
-    </div>
-  } @else {
-    <!-- One review: the card, or the shared editor while it's being edited; ⋮ on my own page -->
-    <ng-template #oneReview let-r let-label="label">
-      @if (editing() === r.id) {
-        <app-my-review-editor
-          [review]="r"
-          [title]="r.title"
-          [bookId]="r.bookId"
-          [heading]="label"
-          [startEditing]="true"
-          (changed)="reload()"
-        />
-        <button type="button" class="nn-btn nn-btn--ghost ur__done" (click)="editing.set(null)">Done</button>
-      } @else {
-        <app-review-card [review]="r" [words]="label === 'Earlier review' || isOpen(r) ? 'all' : 'none'">
-          @if (label === 'Earlier review') {
-            <strong reviewCardWho class="ur__earlier">Earlier review</strong>
-          }
-          @if (isMe()) {
-            <span reviewCardActions>
-              <button
-                #menuButton
-                type="button"
-                class="nn-btn nn-btn--outline nn-btn--icon"
-                [attr.popovertarget]="'ur-review-' + r.id"
-                [attr.aria-label]="'More actions for your ' + (label === 'Earlier review' ? 'earlier review' : 'review') + ' of ' + r.title"
-              >
-                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-              </button>
-              <div class="nn-menu nn-panel" popover [id]="'ur-review-' + r.id" [nnMenu]="menuButton">
-                <button type="button" (click)="edit(r)">
-                  <i class="bi bi-pencil" aria-hidden="true"></i> Edit
-                </button>
-                <button type="button" class="is-danger" (click)="delete(r)">
-                  <i class="bi bi-trash3" aria-hidden="true"></i> Delete
-                </button>
-              </div>
-            </span>
-          }
-        </app-review-card>
-      }
-    </ng-template>
-
-    <app-filter-bar
-      [sortOptions]="sortOptions"
-      defaultSort="newest"
-      searchPlaceholder="Title, author or words…"
-      [resultCount]="rows().length"
-      [totalCount]="works().length"
-    />
-
-    @if (works().length === 0) {
+  <!-- The framed card, as on Owned books -->
+  <div class="nn-panel nn-panel--framed">
+    @let s = state();
+    @if (s.kind === 'loading') {
+      <p class="nn-page-state" aria-busy="true">Loading reviews…</p>
+    } @else if (s.kind === 'not-found') {
       <div class="nn-page-state">
-        @if (isMe()) {
-          <p>You haven't reviewed any books yet. Rate a book from its popup in the Library.</p>
-          <a class="nn-btn nn-btn--primary" routerLink="/library">
-            <i class="bi bi-book" aria-hidden="true"></i> Open the Library
-          </a>
-        } @else {
-          <p>{{ userName() }} hasn't reviewed any books yet.</p>
-        }
+        <p>There's no member named "{{ userName() }}".</p>
+        <a class="nn-btn nn-btn--outline" routerLink="/friends">Go to Friends</a>
       </div>
-    } @else if (rows().length === 0) {
+    } @else if (s.kind === 'error') {
       <div class="nn-page-state">
-        <p>No reviews match the search.</p>
-        <button type="button" class="nn-btn nn-btn--outline" (click)="clearSearch()">Clear search</button>
+        <p>Couldn't load the reviews.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
       </div>
     } @else {
-      <!-- One row per book (work): the latest review; a reread's earlier reviews fold under it -->
-      <ul class="ur__list">
-        @for (g of pageRows(); track g.workId) {
-          @let r = g.latest;
-          <li class="ur__row nn-panel">
-            <img class="nn-cover ur__cover" [src]="r.coverImagePath || fallbackCover" alt="" />
-            <div class="ur__body" [id]="'ur-work-' + g.workId">
-              <div class="ur__book">
-                @if (r.bookId !== null) {
-                  <button type="button" class="nn-table__title-button" (click)="open(r)">{{ r.title }}</button>
-                } @else {
-                  <span class="nn-table__title">{{ r.title }}</span>
-                }
-                <span class="nn-muted">{{ r.author }}</span>
-                @if (readTimes(g); as times) {
-                  <span class="nn-tag">{{ times }}</span>
-                }
-                @if (r.bookId === null && isMe()) {
-                  <span class="nn-muted ur__gone">No longer in the Library</span>
-                }
-              </div>
-
-              <ng-container *ngTemplateOutlet="oneReview; context: { $implicit: r, label: 'Your review' }" />
-
-              @if (isOpen(r)) {
-                @for (e of g.earlier; track e.id) {
-                  <div class="ur__earlier-review">
-                    <ng-container *ngTemplateOutlet="oneReview; context: { $implicit: e, label: 'Earlier review' }" />
-                  </div>
-                }
-              }
-            </div>
-
-            <!-- Round arrow on the row's bottom edge (as on Friends): the words and earlier reviews -->
-            @if (canOpen(g) && editing() !== r.id) {
-              <button
-                type="button"
-                class="nn-card-toggle"
-                [attr.aria-expanded]="isOpen(r)"
-                [attr.aria-controls]="'ur-work-' + g.workId"
-                [attr.aria-label]="(isOpen(r) ? 'Hide the review of ' : 'Show the review of ') + r.title"
-                [title]="isOpen(r) ? 'Hide the review' : 'Show the review'"
-                (click)="toggle(r)"
-              >
-                <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
-              </button>
-            }
+      <!-- The counters (Owned books' badges on the icons): each filters the list (?kind=),
+           again = all. The average isn't a filter: one per book, its latest rating. -->
+      @if (counts(); as c) {
+        @let kind = query().kind;
+        <ul class="nn-stats nn-stats--badged ur-stats" [attr.aria-label]="isMe() ? 'Your reviews at a glance' : 'Their reviews at a glance'">
+          <li>
+            <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!kind" (click)="showKind(null)">
+              <i class="bi bi-chat-square-quote nn-stat__icon" aria-hidden="true"></i>
+              <span class="nn-stat__number">{{ c.all }}</span>
+              <span class="nn-stat__label">All reviews</span>
+            </button>
           </li>
-        }
-      </ul>
+          <li>
+            <button type="button" class="nn-stat" [attr.aria-pressed]="kind === 'full'" (click)="showKind('full')">
+              <i class="bi bi-chat-left-text nn-stat__icon" aria-hidden="true"></i>
+              <span class="nn-stat__number">{{ c.full }}</span>
+              <span class="nn-stat__label">Full reviews</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nn-stat" [attr.aria-pressed]="kind === 'stars'" (click)="showKind('stars')">
+              <i class="bi bi-star nn-stat__icon" aria-hidden="true"></i>
+              <span class="nn-stat__number">{{ c.stars }}</span>
+              <span class="nn-stat__label">Ratings only</span>
+            </button>
+          </li>
+          <li>
+            <div class="nn-stat ur-average">
+              <i class="bi bi-star-half nn-stat__icon" aria-hidden="true"></i>
+              <span class="nn-stat__label">
+                Average
+                <strong class="ur-average__figure">{{ c.average === null ? '–' : c.average.toFixed(1) }}</strong>
+              </span>
+              <!-- 5★ to 1★: the theme's bars, as on Owned books' E-books card -->
+              <span class="ur-average__bars" role="list" aria-label="Ratings by stars">
+                @for (bar of c.bars; track bar.stars) {
+                  <span class="ur-average__bar" role="listitem" [attr.aria-label]="bar.stars + ' stars: ' + bar.count">
+                    <span class="ur-average__stars" aria-hidden="true">{{ bar.stars }}★</span>
+                    <span class="nn-stat__bar ur-average__track" aria-hidden="true">
+                      <span class="nn-stat__bar-fill" [style.width.%]="bar.percent"></span>
+                    </span>
+                    <span class="ur-average__count" aria-hidden="true">{{ bar.count }}</span>
+                  </span>
+                }
+              </span>
+            </div>
+          </li>
+        </ul>
+      }
 
-      @if (rows().length > pageSize) {
-        <app-pager
-          [page]="currentPage()"
-          [pageSize]="pageSize"
-          [totalCount]="rows().length"
-          [itemsOnPage]="pageRows().length"
-          (pageChange)="goToPage($event)"
-        />
+      <!-- Search, sort, Rating and Rereads, kept in the URL (the shared filter bar) -->
+      <app-filter-bar
+        [filters]="filterDefs"
+        [sortOptions]="sortOptions"
+        defaultSort="newest"
+        searchPlaceholder="Title, author or review…"
+        [resultCount]="rows().length"
+        [totalCount]="works().length"
+        [outsideChips]="outsideChips()"
+      />
+
+      @if (works().length === 0) {
+        <div class="nn-page-state">
+          @if (isMe()) {
+            <p>Rate a book from its popup in the Library and it shows up here.</p>
+            <a class="nn-btn nn-btn--primary" routerLink="/library">
+              <i class="bi bi-book" aria-hidden="true"></i> Open the Library
+            </a>
+          } @else {
+            <p>{{ userName() }} hasn't reviewed any books yet.</p>
+          }
+        </div>
+      } @else if (rows().length === 0) {
+        <div class="nn-page-state">
+          <p>No reviews match these filters.</p>
+          <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+        </div>
+      } @else {
+        @let columns = isMe() ? 4 : 3;
+        <div class="nn-table-wrap">
+          <table class="nn-table ur-table">
+            <thead>
+              <tr>
+                <th scope="col">Book</th>
+                <th scope="col" class="ur-col-meta">Rating</th>
+                <th scope="col" class="ur-col-meta">Reviewed</th>
+                @if (isMe()) {
+                  <th scope="col">Actions</th>
+                }
+              </tr>
+            </thead>
+            <!-- One tbody per book (work): its latest review, then its words and earlier reviews -->
+            @for (g of pageRows(); track g.workId) {
+              @let r = g.latest;
+              @let gone = r.bookId === null;
+              <tbody>
+                <tr class="nn-table__row" [class.nn-flash]="r.id === focusedReviewId()" [attr.data-review-id]="r.id">
+                  <td>
+                    <div class="nn-table__book">
+                      <!-- The chevron opens the words (full reviews and rereads); a spacer keeps the covers in line -->
+                      @if (canOpen(g)) {
+                        <button
+                          type="button"
+                          class="nn-btn nn-btn--ghost ur-chevron"
+                          [attr.aria-expanded]="showsDetails(g)"
+                          [attr.aria-controls]="'ur-details-' + g.workId"
+                          [attr.aria-label]="(isOpen(g) ? 'Hide the review of ' : 'Show the review of ') + r.title"
+                          (click)="toggle(g)"
+                        >
+                          <i class="bi bi-chevron-down ur-chevron__icon" aria-hidden="true"></i>
+                        </button>
+                      } @else {
+                        <span class="ur-chevron" aria-hidden="true"></span>
+                      }
+                      <img class="nn-cover nn-table__cover" [src]="r.coverImagePath || fallbackCover" alt="" />
+                      <div>
+                        <div class="nn-table__title">
+                          @if (gone) {
+                            {{ r.title }}
+                          } @else {
+                            <button type="button" class="nn-table__title-button" (click)="openBook(r)">{{ r.title }}</button>
+                          }
+                        </div>
+                        <div class="nn-table__author">{{ r.author }}</div>
+                        <!-- Narrow screens: the Rating and Reviewed columns fold in here (as Manage books) -->
+                        <div class="ur-meta-inline nn-table__detail">
+                          <app-stars [rating]="r.rating" /> · {{ formatDay(r.createdAt) }}
+                          @if (readTimes(g); as times) {
+                            <span class="nn-tag nn-tag--reserved ur-tag">{{ times }}</span>
+                          }
+                        </div>
+                        @if (gone) {
+                          <span class="nn-tag nn-tag--withdrawn ur-tag">No longer in the Library</span>
+                        }
+                        @if (isMe() && !hasWords(r) && editing() !== r.id) {
+                          <div>
+                            <button type="button" class="nn-btn nn-btn--outline ur-words" (click)="edit(r)">
+                              <i class="bi bi-pencil" aria-hidden="true"></i> Add a few words
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td class="ur-col-meta">
+                    @if (r.rating === null) {
+                      <span class="nn-muted">No stars</span>
+                    } @else {
+                      <app-stars [rating]="r.rating" />
+                    }
+                    @if (readTimes(g); as times) {
+                      <div><span class="nn-tag nn-tag--reserved ur-tag">{{ times }}</span></div>
+                    }
+                  </td>
+                  <td class="ur-col-meta">{{ formatDay(r.createdAt) }}</td>
+                  @if (isMe()) {
+                    <td class="nn-table__cell-actions">
+                      <div class="nn-table__actions">
+                        <button
+                          #menuButton
+                          type="button"
+                          class="nn-btn nn-btn--outline nn-btn--icon"
+                          [attr.popovertarget]="'ur-menu-' + r.id"
+                          [attr.aria-label]="'Actions for your review of ' + r.title"
+                        >
+                          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                        </button>
+                        <div class="nn-menu nn-panel" popover [id]="'ur-menu-' + r.id" [nnMenu]="menuButton">
+                          <button type="button" (click)="edit(r)">
+                            <i class="bi bi-pencil" aria-hidden="true"></i> Edit review
+                          </button>
+                          @if (!gone) {
+                            <button type="button" (click)="openBook(r)">
+                              <i class="bi bi-book" aria-hidden="true"></i> Open book
+                            </button>
+                          }
+                          <button type="button" class="is-danger" (click)="delete(r)">
+                            <i class="bi bi-trash3" aria-hidden="true"></i> Delete review
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  }
+                </tr>
+
+                <!-- The words in full, and a reread's earlier reviews (Owned books' history box) -->
+                @if (showsDetails(g)) {
+                  <tr class="nn-table__expand-row">
+                    <td [attr.colspan]="columns">
+                      <div class="nn-table__expand ur-details" [id]="'ur-details-' + g.workId" role="region" [attr.aria-label]="'Review of ' + r.title">
+                        @if (editing() === r.id) {
+                          <app-my-review-editor
+                            [review]="r"
+                            [title]="r.title"
+                            [bookId]="r.bookId"
+                            [startEditing]="true"
+                            (changed)="saved()"
+                          />
+                          <button type="button" class="nn-btn nn-btn--ghost ur-done" (click)="editing.set(null)">Done</button>
+                        } @else {
+                          @if (r.reviewHeader) {
+                            <p class="ur-details__header">{{ r.reviewHeader }}</p>
+                          }
+                          @if (r.reviewText) {
+                            <p class="ur-details__text">{{ r.reviewText }}</p>
+                          }
+                        }
+
+                        @for (e of g.earlier; track e.id) {
+                          <div class="ur-earlier" [class.nn-flash]="e.id === focusedReviewId()" [attr.data-review-id]="e.id">
+                            @if (editing() === e.id) {
+                              <app-my-review-editor
+                                [review]="e"
+                                [title]="e.title"
+                                [bookId]="e.bookId"
+                                heading="Earlier review"
+                                [startEditing]="true"
+                                (changed)="saved()"
+                              />
+                              <button type="button" class="nn-btn nn-btn--ghost ur-done" (click)="editing.set(null)">Done</button>
+                            } @else {
+                              <!-- Folded: date, stars and heading; opens to its text -->
+                              <div class="ur-earlier__head">
+                                @if (e.reviewText) {
+                                  <button
+                                    type="button"
+                                    class="nn-btn nn-btn--ghost ur-chevron"
+                                    [attr.aria-expanded]="isEarlierOpen(e)"
+                                    [attr.aria-controls]="'ur-earlier-' + e.id"
+                                    [attr.aria-label]="(isEarlierOpen(e) ? 'Hide' : 'Show') + ' the earlier review of ' + e.title"
+                                    (click)="toggleEarlier(e)"
+                                  >
+                                    <i class="bi bi-chevron-down ur-chevron__icon" aria-hidden="true"></i>
+                                  </button>
+                                } @else {
+                                  <span class="ur-chevron" aria-hidden="true"></span>
+                                }
+                                <strong>Earlier review</strong>
+                                <span class="nn-muted">· {{ formatDay(e.createdAt) }} ·</span>
+                                <app-stars [rating]="e.rating" />
+                                @if (e.reviewHeader) {
+                                  <span class="ur-earlier__heading">· {{ e.reviewHeader }}</span>
+                                }
+                                @if (isMe()) {
+                                  <span class="ur-earlier__actions">
+                                    <button type="button" class="nn-btn nn-btn--ghost nn-btn--icon" [attr.aria-label]="'Edit your earlier review of ' + e.title" (click)="edit(e)">
+                                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="nn-btn nn-btn--ghost nn-btn--icon ur-danger" [attr.aria-label]="'Delete your earlier review of ' + e.title" (click)="delete(e)">
+                                      <i class="bi bi-trash3" aria-hidden="true"></i>
+                                    </button>
+                                  </span>
+                                }
+                              </div>
+                              @if (isEarlierOpen(e) && e.reviewText) {
+                                <p class="ur-details__text ur-earlier__text" [id]="'ur-earlier-' + e.id">{{ e.reviewText }}</p>
+                              }
+                            }
+                          </div>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+
+        @if (rows().length > pageSize) {
+          <app-pager
+            [page]="currentPage()"
+            [pageSize]="pageSize"
+            [totalCount]="rows().length"
+            [itemsOnPage]="pageRows().length"
+            (pageChange)="goToPage($event)"
+          />
+        }
       }
     }
-  }
+  </div>
 </section>

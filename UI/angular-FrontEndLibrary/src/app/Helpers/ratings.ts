@@ -19,9 +19,18 @@ export function starIcons(halfStars: number | null): string[] {
   );
 }
 
+/** Half stars as a number of stars: 1 → "½", 2 → "1", 9 → "4½" */
+function starsNumber(halfStars: number): string {
+  const whole = Math.floor(halfStars / 2);
+  return `${whole || ''}${halfStars % 2 === 1 ? '½' : ''}` || '0';
+}
+
 /** Half stars in words: 1 → "½ star", 2 → "1 star", 9 → "4½ stars" */
 export function halfStarsLabel(halfStars: number): string {
-  const whole = Math.floor(halfStars / 2);
-  const stars = `${whole || ''}${halfStars % 2 === 1 ? '½' : ''}` || '0';
-  return `${stars} ${halfStars <= 2 ? 'star' : 'stars'}`;
+  return `${starsNumber(halfStars)} ${halfStars <= 2 ? 'star' : 'stars'}`;
+}
+
+/** What screen readers hear for shown stars (#188): 9 → "4½ of 5 stars" */
+export function outOfFiveLabel(halfStars: number): string {
+  return `${starsNumber(halfStars)} of 5 stars`;
 }

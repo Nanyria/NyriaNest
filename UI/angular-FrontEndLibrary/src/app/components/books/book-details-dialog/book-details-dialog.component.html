@@ -142,6 +142,8 @@
       } @else if (reviews() !== null) {
         <app-my-review-editor
           class="book-dialog__my-review"
+          [class.nn-flash]="myReview() !== null && myReview()?.id === focusedReviewId()"
+          [attr.data-review-id]="myReview()?.id ?? null"
           [review]="myReview()"
           [title]="b.title"
           [bookId]="b.bookId"
@@ -156,8 +158,8 @@
       } @else {
         <ul class="book-dialog__review-list">
           @for (r of shownReviews(); track r.id) {
-            <li class="book-dialog__review">
-              <app-review-card [review]="r">
+            <li class="book-dialog__review" [class.nn-flash]="r.id === focusedReviewId()" [attr.data-review-id]="r.id">
+              <app-review-card [review]="r" [collapsible]="true" [startOpen]="r.id === focusedReviewId()">
                 <!-- The name links to their page (#144); a deleted user's doesn't -->
                 <strong reviewCardWho><app-user-link [userName]="r.userName" /></strong>
               </app-review-card>

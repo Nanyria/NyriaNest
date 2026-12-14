@@ -1,18 +1,37 @@
-<div class="review-card__head">
-  <ng-content select="[reviewCardWho]" />
-  <span class="nn-muted">{{ date() }}</span>
-  @if (stars(); as s) {
-    <span class="review-card__stars" role="img" [attr.aria-label]="s.label">
-      @for (icon of s.icons; track $index) {
-        <i class="bi" [class]="icon" aria-hidden="true"></i>
-      }
-    </span>
+<!-- openable: the head is one button (the user page's slides open the review in the book's popup) -->
+@if (openable()) {
+  <button type="button" class="review-card__head review-card__head--button" (click)="headClick.emit()">
+    <ng-container *ngTemplateOutlet="head" />
+  </button>
+} @else {
+  <div class="review-card__head"><ng-container *ngTemplateOutlet="head" /></div>
+}
+<ng-template #head>
+  @if (cover() !== undefined) {
+    <img class="nn-cover nn-table__cover review-card__cover" [src]="cover() || fallbackCover" alt="" />
   }
+  <span class="review-card__who"><ng-content select="[reviewCardWho]" /></span>
+  <span class="nn-muted review-card__date">{{ date() }}</span>
+  <app-stars class="review-card__stars" [rating]="review().rating" />
   <span class="review-card__actions"><ng-content select="[reviewCardActions]" /></span>
-</div>
+</ng-template>
 @if (review().reviewHeader && words() !== 'none') {
   <p class="review-card__header">{{ review().reviewHeader }}</p>
 }
 @if (review().reviewText && words() === 'all') {
-  <p class="review-card__text">{{ review().reviewText }}</p>
+  <p #text class="review-card__text" [id]="textId" [class.is-clamped]="collapsible() && !open()" [class.is-cut]="fit() && overflows()">{{ review().reviewText }}</p>
+  <!-- Round arrow on the card's bottom border: only when the words are longer than the two lines shown -->
+  @if (collapsible() && overflows()) {
+    <button
+      type="button"
+      class="nn-card-toggle"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="textId"
+      aria-label="The whole review"
+      [title]="open() ? 'Show less' : 'Show the whole review'"
+      (click)="open.set(!open())"
+    >
+      <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
+    </button>
+  }
 }

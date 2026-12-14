@@ -20,6 +20,7 @@ import { notificationLink } from '../../../Helpers/notification-links';
 import {
   ADMIN_NAV,
   FRIENDS_NAV,
+  MY_REVIEWS_NAV,
   MAIN_NAV,
   NavGroup,
   NavItem,
@@ -55,6 +56,7 @@ export class TopbarComponent {
       : { kind: 'link', item: entry },
   );
   readonly adminGroup = ADMIN_NAV;
+  readonly myReviews = MY_REVIEWS_NAV;
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 
   // The bell's dropdown: the newest unread notifications, loaded each time it opens
@@ -162,9 +164,16 @@ export class TopbarComponent {
     );
   }
 
-  // The user menu too: its pages so far are Friends and Settings
+  // The user menu too: its pages are My reviews, Friends and Settings
   get isUserMenuActive(): boolean {
-    return [FRIENDS_NAV, SETTINGS_NAV].some((item) => this.router.url.startsWith(item.route!));
+    return this.isMyReviewsPage || [FRIENDS_NAV, SETTINGS_NAV].some((item) => this.router.url.startsWith(item.route!));
+  }
+
+  // /reviews redirects, so My reviews is the address it ends on: /users/<me>/reviews, my own only
+  get isMyReviewsPage(): boolean {
+    const me = this.currentUser?.userName;
+    const segments = this.router.parseUrl(this.router.url).root.children['primary']?.segments.map((s) => s.path);
+    return !!me && segments?.length === 3 && segments[0] === 'users' && segments[1] === me && segments[2] === 'reviews';
   }
 
   // ---------- The search's dropdown (#45): the first 3 matching books ----------

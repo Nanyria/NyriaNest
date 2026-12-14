@@ -24,52 +24,7 @@
   align-content: start;
 }
 
-/* ---------- Every counter on this page (#87) ----------
-   The icon with the number as a badge on its corner, the label under it, and the bars
-   (format counters only) to the right of both. Read out as "9 Physical books" (the icon
-   is hidden). --ob-icon is the icon's size, for placing the badge on its corner. */
-.ob-summary .nn-stat,
-.ob-substats .nn-stat {
-  --ob-icon: 36px;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'icon meters'
-    'label meters';
-  row-gap: 4px;
-}
-
-.ob-summary .nn-stat__icon,
-.ob-substats .nn-stat__icon {
-  display: grid;
-  justify-self: start;
-  width: var(--ob-icon);
-  height: var(--ob-icon);
-}
-
-.ob-summary .nn-stat__label,
-.ob-substats .nn-stat__label {
-  align-self: start;
-}
-
-/* In the icon's cell, over its top-right corner; after the icon, so on top */
-.ob-summary .nn-stat__number,
-.ob-substats .nn-stat__number {
-  grid-area: icon;
-  align-self: start;
-  justify-self: start;
-  margin: -6px 0 0 calc(var(--ob-icon) - 12px);
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: var(--nn-radius-pill);
-  background-color: var(--nn-primary);
-  color: var(--nn-on-primary);
-  font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-}
+/* Every counter on this page has its number as a badge on the icon: nn-stats--badged (theme) */
 
 .ob-add {
   white-space: nowrap;
@@ -88,7 +43,7 @@
 }
 
 .ob-substats .nn-stat {
-  --ob-icon: 28px;
+  --nn-stat-icon: 28px;
 }
 
 .ob-substats .nn-stat__icon {
@@ -161,18 +116,7 @@
 /* The table, book cell and phone cards are the theme's nn-table */
 
 /* ---------- History under a row ---------- */
-.ob-history-row td {
-  border-top: none;
-  padding-top: 0;
-}
-
-.ob-history {
-  margin-left: 50px; /* lines up with the title, past the cover */
-  padding: 10px 14px;
-  border-left: 2px solid var(--nn-gold);
-  background-color: var(--nn-surface-sunken);
-  border-radius: 0 var(--nn-radius-sm) var(--nn-radius-sm) 0;
-}
+/* The row and its box are the theme's nn-table__expand-row and nn-table__expand */
 
 .ob-history p {
   margin: 0;
@@ -258,28 +202,9 @@
     display: none;
   }
 
-  /* Too narrow for the bars beside the label: they go under it */
-  .ob-summary .nn-stat,
-  .ob-substats .nn-stat {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'icon'
-      'label'
-      'meters';
-  }
-
   /* A dash says nothing on a card */
   .nn-table td.ob-col-reading {
     display: none;
-  }
-
-  .ob-history-row {
-    display: block;
-    padding-bottom: var(--nn-space-3);
-  }
-
-  .ob-history {
-    margin-left: 0;
   }
 
   .ob-history__list li {

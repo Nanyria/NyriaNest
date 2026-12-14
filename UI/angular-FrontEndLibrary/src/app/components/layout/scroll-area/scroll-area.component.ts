@@ -67,4 +67,12 @@ export class ScrollAreaComponent implements AfterViewInit, OnDestroy {
     const el = this.viewport.nativeElement;
     el.scrollBy({ top: direction * el.clientHeight * 0.8, behavior: 'smooth' });
   }
+
+  // Bring an item of the content into the middle (its top, if it's taller than the area), as
+  // the scroll strip's centerOn. Scrolls only the area, not the page, unlike scrollIntoView.
+  centerOn(item: HTMLElement) {
+    const el = this.viewport.nativeElement;
+    const top = item.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    el.scrollTo({ top: top - Math.max(0, (el.clientHeight - item.offsetHeight) / 2), behavior: 'smooth' });
+  }
 }
