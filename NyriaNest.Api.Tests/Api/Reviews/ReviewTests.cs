@@ -505,7 +505,404 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await ReviewIdsOfAsync(admin, nextCopy)).Should().Equal(reviewId);
     }
 
+    // ---- the feed (#194): Discover > Reviews ----
+    // The feed shows everyone's reviews of books I can get, so every test's books carry a tag
+    // of their own in the title and the test searches for it (q), to leave out other tests' reviews
+
+    [Fact]
+    public async Task Feed_WhenLoggedOut_Returns401()
+    {
+        using var visitor = factory.CreateClient();
+
+        var response = await visitor.GetAsync(FeedUrl, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Feed_GivesEachReview_ItsReviewer_TheWork_AndACopyICanGet()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Shape {tag}");
+        var reviewId = await factory.AddReviewAsync(reviewer.Id, rating: 7, bookId: bookId, header: "Heading", text: "Words");
+
+        var page = await FeedAsync(client, $"q={tag}");
+
+        var review = page.GetProperty("items").EnumerateArray().Single();
+        review.GetProperty("id").GetInt32().Should().Be(reviewId);
+        review.GetProperty("workId").GetInt32().Should().Be(await factory.WorkOfAsync(bookId));
+        review.GetProperty("title").GetString().Should().Be($"Shape {tag}");
+        review.GetProperty("author").GetString().Should().Be("Test Author");
+        review.GetProperty("bookId").GetInt32().Should().Be(bookId);
+        review.TryGetProperty("coverImagePath", out _).Should().BeTrue();
+        review.GetProperty("reviewHeader").GetString().Should().Be("Heading");
+        review.GetProperty("reviewText").GetString().Should().Be("Words");
+        review.GetProperty("rating").GetInt32().Should().Be(7);
+        review.GetProperty("userId").GetString().Should().Be(reviewer.Id);
+        review.GetProperty("userName").GetString().Should().Be(reviewer.UserName);
+        review.TryGetProperty("profilePictureUrl", out _).Should().BeTrue();
+        page.GetProperty("totalCount").GetInt32().Should().Be(1);
+        page.GetProperty("anyBooksToGet").GetBoolean().Should().BeTrue();
+    }
+
+    // -- shows --
+
+    [Fact]
+    public async Task Feed_Shows_TheLibrarysEbooks_AndFriendsSharedEbooksAndPhysicalCopies_AlsoWhenLentOut()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me, requesterShares: true, requesterSharesEbooks: true);
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var libraryEbook = await factory.AddBookAsync(title: $"Library {tag}");
+        var friendsEbook = await factory.AddBookAsync(friend.Id, $"Friends ebook {tag}", type: BookTypeEnums.EBook);
+        var friendsPaperback = await factory.AddBookAsync(friend.Id, $"Friends paperback {tag}");
+        var friendsLentBook = await factory.AddLentBookAsync(friend.Id, title: $"Lent {tag}");
+        var expected = new[]
+        {
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: libraryEbook),
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: friendsEbook),
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: friendsPaperback),
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: friendsLentBook),
+        };
+
+        FeedIds(await FeedAsync(client, $"q={tag}")).Should().BeEquivalentTo(expected);
+    }
+
+    // Owning one copy leaves out only my copy: the friend's copy of the same work can be got,
+    // and it's the one the review opens
+    [Fact]
+    public async Task Feed_ShowsAWorkIOwn_WhenAFriendSharesItToo_WithTheFriendsCopy()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me);
+        var reviewer = await factory.CreateUserAsync();
+        var title = $"Both own {Tag()}";
+        var myCopy = await factory.AddBookAsync(me.Id, title);
+        var friendsCopy = await factory.AddBookAsync(friend.Id, title);
+        var reviewId = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: myCopy);
+
+        var review = (await FeedAsync(client, $"q={title}")).GetProperty("items").EnumerateArray().Single();
+
+        review.GetProperty("id").GetInt32().Should().Be(reviewId);
+        review.GetProperty("bookId").GetInt32().Should().Be(friendsCopy);
+    }
+
+    // -- doesn't show --
+
+    [Fact]
+    public async Task Feed_LeavesOut_PrivateCopies_FriendsWhoDontShare_LostCopies_AndMyOwnCopies()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var stranger = await factory.CreateUserAsync();
+        var friendWhoDoesntShare = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friendWhoDoesntShare, me, requesterShares: false);
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var strangersCopy = await factory.AddBookAsync(stranger.Id, $"Stranger {tag}");
+        var notShared = await factory.AddBookAsync(friendWhoDoesntShare.Id, $"Not shared {tag}");
+        var lost = await factory.AddBookAsync(title: $"Lost {tag}", takenDown: BookStatusEnum.Lost);
+        var myOnlyCopy = await factory.AddBookAsync(me.Id, $"Mine {tag}");
+        foreach (var bookId in new[] { strangersCopy, notShared, lost, myOnlyCopy })
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId);
+
+        FeedIds(await FeedAsync(client, $"q={tag}")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Feed_LeavesOut_MyOwnReviews()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Own review {tag}");
+        await factory.AddReviewAsync(me.Id, rating: 8, bookId: bookId);
+        var theirs = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId);
+
+        FeedIds(await FeedAsync(client, $"q={tag}")).Should().Equal(theirs);
+    }
+
+    // -- full reviews and ratings only --
+
+    [Fact]
+    public async Task Feed_ShowsFullReviewsOnly_ByDefault_AndIncludeRatingsOnly_AddsReviewsWithoutWords()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Words {tag}");
+        var full = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId, header: "Heading", text: "Text");
+        var headingOnly = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId, header: "Heading", text: null);
+        var textOnly = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId, header: null, text: "Text");
+        var starsOnly = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId, header: null, text: null);
+        var blankWords = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId, header: "  ", text: " ");
+
+        FeedIds(await FeedAsync(client, $"q={tag}")).Should().BeEquivalentTo(new[] { full, headingOnly, textOnly });
+        FeedIds(await FeedAsync(client, $"q={tag}&includeRatingsOnly=true"))
+            .Should().BeEquivalentTo(new[] { full, headingOnly, textOnly, starsOnly, blankWords });
+    }
+
+    [Fact]
+    public async Task Feed_NeverShows_AReviewWithNeitherStarsNorWords()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Empty {tag}");
+        await factory.AddReviewAsync(reviewer.Id, rating: null, bookId: bookId, header: null, text: null);
+
+        FeedIds(await FeedAsync(client, $"q={tag}&includeRatingsOnly=true")).Should().BeEmpty();
+    }
+
+    // -- books I've read --
+
+    // Reading state is per copy, reviews per work: having read any copy of the work counts
+    [Fact]
+    public async Task Feed_HidesBooksIveRead_ByDefault_AlsoWhenIReadAnotherCopy_AndIncludeReadShowsThem()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me);
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var readHere = await factory.AddBookAsync(title: $"Read here {tag}");
+        await factory.AddReadingProgressAsync(readHere, me.Id, ReadingState.Read);
+        var friendsCopy = await factory.AddBookAsync(friend.Id, $"Read my copy {tag}");
+        var myCopy = await factory.AddBookAsync(me.Id, $"Read my copy {tag}");
+        await factory.AddReadingProgressAsync(myCopy, me.Id, ReadingState.Read);
+        var reading = await factory.AddBookAsync(title: $"Reading {tag}");
+        await factory.AddReadingProgressAsync(reading, me.Id, ReadingState.Reading);
+        var ofReadHere = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: readHere);
+        var ofReadMyCopy = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: friendsCopy);
+        var ofReading = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: reading);
+
+        FeedIds(await FeedAsync(client, $"q={tag}")).Should().Equal(ofReading);
+        FeedIds(await FeedAsync(client, $"q={tag}&includeRead=true"))
+            .Should().BeEquivalentTo(new[] { ofReadHere, ofReadMyCopy, ofReading });
+    }
+
+    // -- sorts and paging --
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("&sort=rating")]
+    public async Task Feed_TopRated_IsTheDefault_HighestFirst_ThenNewest_WithNoRatingLast(string sort)
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Top {tag}");
+        var sixNewer = await factory.AddReviewAsync(reviewer.Id, rating: 6, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-1));
+        var tenOldest = await factory.AddReviewAsync(reviewer.Id, rating: 10, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-3));
+        var sixOlder = await factory.AddReviewAsync(reviewer.Id, rating: 6, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-2));
+        var noRatingNewest = await factory.AddReviewAsync(reviewer.Id, rating: null, bookId: bookId, createdAt: DateTime.UtcNow);
+
+        FeedIds(await FeedAsync(client, $"q={tag}{sort}")).Should().Equal(tenOldest, sixNewer, sixOlder, noRatingNewest);
+    }
+
+    [Fact]
+    public async Task Feed_NewestFirst_GoesByDate()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Newest {tag}");
+        var middle = await factory.AddReviewAsync(reviewer.Id, rating: 10, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-2));
+        var newest = await factory.AddReviewAsync(reviewer.Id, rating: 2, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-1));
+        var oldest = await factory.AddReviewAsync(reviewer.Id, rating: 6, bookId: bookId, createdAt: DateTime.UtcNow.AddDays(-3));
+
+        FeedIds(await FeedAsync(client, $"q={tag}&sort=newest")).Should().Equal(newest, middle, oldest);
+    }
+
+    // A work's number of reviews counts each reader once, as on the Library cards: three
+    // rereads by one reader are fewer than two readers
+    [Fact]
+    public async Task Feed_MostReviewed_PutsTheWorksWithTheMostReaders_First_ThenNewest()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var rereader = await factory.CreateUserAsync();
+        var first = await factory.CreateUserAsync();
+        var second = await factory.CreateUserAsync();
+        var tag = Tag();
+        var reread = await factory.AddBookAsync(title: $"Reread {tag}");
+        var twoReaders = await factory.AddBookAsync(title: $"Two readers {tag}");
+        var rereadOld = await factory.AddReviewAsync(rereader.Id, rating: 10, bookId: reread, createdAt: DateTime.UtcNow.AddDays(-3));
+        var rereadMiddle = await factory.AddReviewAsync(rereader.Id, rating: 10, bookId: reread, createdAt: DateTime.UtcNow.AddDays(-2));
+        var rereadNew = await factory.AddReviewAsync(rereader.Id, rating: 10, bookId: reread, createdAt: DateTime.UtcNow);
+        var firstsReview = await factory.AddReviewAsync(first.Id, rating: 4, bookId: twoReaders, createdAt: DateTime.UtcNow.AddDays(-5));
+        var secondsReview = await factory.AddReviewAsync(second.Id, rating: 4, bookId: twoReaders, createdAt: DateTime.UtcNow.AddDays(-4));
+
+        FeedIds(await FeedAsync(client, $"q={tag}&sort=reviews"))
+            .Should().Equal(secondsReview, firstsReview, rereadNew, rereadMiddle, rereadOld);
+    }
+
+    // The pager asks the server page by page: reviews that tie on every sort key must still
+    // come in one order, or one could show on two pages and another on none
+    [Theory]
+    [InlineData("rating")]
+    [InlineData("newest")]
+    [InlineData("reviews")]
+    public async Task Feed_PagingThroughReviewsThatTie_ShowsEachOneExactlyOnce(string sort)
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Ties {tag}");
+        var sameTime = DateTime.UtcNow.AddHours(-1);
+        var reviewIds = new List<int>();
+        for (var i = 0; i < 5; i++)
+        {
+            var reviewer = await factory.CreateUserAsync();
+            reviewIds.Add(await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: bookId, createdAt: sameTime));
+        }
+
+        var seen = new List<int>();
+        for (var page = 1; page <= 3; page++)
+        {
+            var result = await FeedAsync(client, $"q={tag}&sort={sort}&pageSize=2&page={page}");
+            result.GetProperty("totalCount").GetInt32().Should().Be(5);
+            seen.AddRange(FeedIds(result));
+        }
+
+        seen.Should().HaveCount(5).And.OnlyHaveUniqueItems().And.BeEquivalentTo(reviewIds);
+    }
+
+    // -- genre --
+
+    // Genres are on the copy: a review matches when any copy of its work that I can get has the genre
+    [Theory]
+    [InlineData(GenreEnums.Fiction, true)]
+    [InlineData(GenreEnums.Fantasy, true)]
+    [InlineData(GenreEnums.Horror, false)]
+    public async Task Feed_Genre_MatchesAnyCopyOfTheWorkICanGet(GenreEnums genre, bool matches)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me);
+        var reviewer = await factory.CreateUserAsync();
+        var title = $"Genres {Tag()}";
+        var libraryCopy = await factory.AddBookAsync(title: title, setup: b => b.Genres = TestData.Genres(GenreEnums.Fiction));
+        await factory.AddBookAsync(friend.Id, title, setup: b => b.Genres = TestData.Genres(GenreEnums.Fantasy));
+        var reviewId = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: libraryCopy);
+
+        var ids = FeedIds(await FeedAsync(client, $"q={title}&genre={(int)genre}"));
+
+        if (matches) ids.Should().Equal(reviewId);
+        else ids.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Feed_Genre_IgnoresTheGenresOfMyOwnCopy()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me);
+        var reviewer = await factory.CreateUserAsync();
+        var title = $"My genre {Tag()}";
+        await factory.AddBookAsync(me.Id, title, setup: b => b.Genres = TestData.Genres(GenreEnums.Horror));
+        var friendsCopy = await factory.AddBookAsync(friend.Id, title, setup: b => b.Genres = TestData.Genres(GenreEnums.Fantasy));
+        var reviewId = await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: friendsCopy);
+
+        FeedIds(await FeedAsync(client, $"q={title}&genre={(int)GenreEnums.Horror}")).Should().BeEmpty();
+        FeedIds(await FeedAsync(client, $"q={title}&genre={(int)GenreEnums.Fantasy}")).Should().Equal(reviewId);
+    }
+
+    // -- the other filters --
+
+    [Fact]
+    public async Task Feed_Search_LooksAtTheTitle_TheAuthor_AndTheReviewsWords_IgnoringCase()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var byTitle = await factory.AddBookAsync(title: $"Title {tag}");
+        var byAuthor = await factory.AddBookAsync(title: UniqueTitle(), setup: b => b.Author = $"Author {tag}");
+        var byWords = await factory.AddBookAsync(title: UniqueTitle());
+        var other = await factory.AddBookAsync(title: UniqueTitle());
+        var expected = new[]
+        {
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: byTitle),
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: byAuthor),
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: byWords, header: $"About {tag}", text: "Nice"),
+            await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: byWords, header: null, text: $"Loved {tag}"),
+        };
+        await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: other);
+
+        FeedIds(await FeedAsync(client, $"q={tag.ToUpperInvariant()}")).Should().BeEquivalentTo(expected);
+    }
+
+    // As on My reviews: "4" is 4 stars or more, "5" is 5 stars only; no rating never matches
+    [Theory]
+    [InlineData(5, new[] { 10 })]
+    [InlineData(4, new[] { 10, 8 })]
+    [InlineData(3, new[] { 10, 8, 7, 6 })]
+    public async Task Feed_Rating_IsThatManyStarsOrMore_AndFiveIsFiveOnly(int stars, int[] expectedRatings)
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Rating {tag}");
+        foreach (var rating in new int?[] { 10, 8, 7, 6, 5, null })
+            await factory.AddReviewAsync(reviewer.Id, rating: rating, bookId: bookId);
+
+        var items = (await FeedAsync(client, $"q={tag}&rating={stars}")).GetProperty("items").EnumerateArray();
+
+        items.Select(r => r.GetProperty("rating").GetInt32()).Should().BeEquivalentTo(expectedRatings);
+    }
+
+    // "Friends" are accepted friendships, whether or not they share their books with me
+    [Fact]
+    public async Task Feed_FromFriends_ShowsOnlyMyFriendsReviews_AndEveryoneIsTheDefault()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(me, friend, requesterShares: false);
+        var stranger = await factory.CreateUserAsync();
+        var pending = await factory.CreateUserAsync();
+        await factory.BefriendAsync(pending, me, status: FriendshipStatus.Pending);
+        var tag = Tag();
+        var bookId = await factory.AddBookAsync(title: $"Friends {tag}");
+        var friendsReview = await factory.AddReviewAsync(friend.Id, rating: 8, bookId: bookId);
+        var strangersReview = await factory.AddReviewAsync(stranger.Id, rating: 8, bookId: bookId);
+        var pendingsReview = await factory.AddReviewAsync(pending.Id, rating: 8, bookId: bookId);
+
+        FeedIds(await FeedAsync(client, $"q={tag}&from=friends")).Should().Equal(friendsReview);
+        FeedIds(await FeedAsync(client, $"q={tag}")).Should().BeEquivalentTo(new[] { friendsReview, strangersReview, pendingsReview });
+    }
+
+    // -- anyBooksToGet (false is in ReviewFeedWithoutBooksTests: here the library always has books) --
+
+    [Fact]
+    public async Task Feed_AnyBooksToGet_IsTrue_EvenWhenNoReviewMatches()
+    {
+        var (client, _) = await factory.LoginAsAsync();
+        await factory.AddBookAsync(title: $"Something to get {Tag()}");
+
+        var page = await FeedAsync(client, $"q={Tag()}");
+
+        FeedIds(page).Should().BeEmpty();
+        page.GetProperty("anyBooksToGet").GetBoolean().Should().BeTrue();
+    }
+
     // ---- helpers ----
+
+    private const string FeedUrl = "api/reviews";
+
+    // A tag to put in the titles of one test's books, to search for
+    private static string Tag() => "t" + Guid.NewGuid().ToString("N")[..10];
+
+    private static async Task<JsonElement> FeedAsync(HttpClient client, string query)
+    {
+        var response = await client.GetAsync($"{FeedUrl}?{query}", Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return await ResultOf(response);
+    }
+
+    private static List<int> FeedIds(JsonElement page) =>
+        page.GetProperty("items").EnumerateArray().Select(r => r.GetProperty("id").GetInt32()).ToList();
 
     private record SavedReview(int Id, int? BookId, int WorkId, string? ReviewHeader, string? ReviewText, int? Rating, DateTime CreatedAt);
 
