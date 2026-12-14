@@ -61,11 +61,6 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
     return this.http.get<any>(`${this.apiUrl}/reserved`);
   }
 
-  // Reviews: my own; writing them is in ReviewService (#187)
-  getUserReviews(): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/reviews`);
-  }
-
   // Favorites
   getUserFavorites(): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/favorites`);

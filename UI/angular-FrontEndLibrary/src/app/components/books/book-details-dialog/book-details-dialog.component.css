@@ -211,8 +211,7 @@
   font-weight: normal;
 }
 
-.book-dialog__star,
-.book-dialog__stars {
+.book-dialog__star {
   color: var(--nn-gold);
 }
 
@@ -228,23 +227,6 @@
 .book-dialog__review {
   padding-bottom: var(--nn-space-3);
   border-bottom: 1px solid var(--nn-border);
-}
-
-.book-dialog__review-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--nn-space-2);
-}
-
-.book-dialog__review-header {
-  margin: var(--nn-space-1) 0 0;
-  font-weight: 600;
-}
-
-.book-dialog__review-text {
-  margin: var(--nn-space-1) 0 0;
-  white-space: pre-line;
 }
 
 @keyframes book-dialog-in {
@@ -316,47 +298,7 @@
   color: var(--nn-ink-muted);
 }
 
+/* The box itself is app-my-review-editor (#188) */
 .book-dialog__my-review {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-2);
   margin-bottom: var(--nn-space-3);
-  padding: var(--nn-space-3);
-  border: 1px solid var(--nn-border);
-  border-radius: var(--nn-radius);
-  background-color: var(--nn-surface-sunken);
-}
-
-.book-dialog__my-review-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nn-space-2) var(--nn-space-3);
-}
-
-.book-dialog__my-review-hint,
-.book-dialog__my-review .book-dialog__review-header,
-.book-dialog__my-review .book-dialog__review-text {
-  margin: 0;
-}
-
-.book-dialog__my-review-actions,
-.book-dialog__words-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nn-space-2);
-}
-
-.book-dialog__words-actions {
-  justify-content: flex-end;
-}
-
-.book-dialog__words {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-space-1);
-}
-
-.book-dialog__danger:not(:disabled) {
-  color: var(--nn-accent);
 }

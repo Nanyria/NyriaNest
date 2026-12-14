@@ -1,0 +1,138 @@
+<section class="nn-page ur">
+  <!-- The shared page header (breadcrumb, title), as on Friends and Library -->
+  <header class="nn-page-header">
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/home">Home</a> / <a [routerLink]="['/users', userName()]">{{ userName() }}</a> / Reviews
+      </nav>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>{{ isMe() ? 'Your reviews' : userName() + "'s reviews" }}</h1>
+    </div>
+    <span class="nn-page-header__ornament" aria-hidden="true"></span>
+  </header>
+
+  @let s = state();
+  @if (s.kind === 'loading') {
+    <p class="nn-page-state" aria-busy="true">Loading reviews…</p>
+  } @else if (s.kind === 'not-found') {
+    <div class="nn-page-state">
+      <p>There's no member named "{{ userName() }}".</p>
+      <a class="nn-btn nn-btn--outline" routerLink="/friends">Go to Friends</a>
+    </div>
+  } @else if (s.kind === 'error') {
+    <div class="nn-page-state">
+      <p>Couldn't load the reviews.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <app-filter-bar
+      [sortOptions]="sortOptions"
+      defaultSort="newest"
+      searchPlaceholder="Title, author or words…"
+      [resultCount]="rows().length"
+      [totalCount]="reviews().length"
+      [resultNoun]="['review', 'reviews']"
+    />
+
+    @if (reviews().length === 0) {
+      <div class="nn-page-state">
+        @if (isMe()) {
+          <p>You haven't reviewed any books yet. Rate a book from its popup in the Library.</p>
+          <a class="nn-btn nn-btn--primary" routerLink="/library">
+            <i class="bi bi-book" aria-hidden="true"></i> Open the Library
+          </a>
+        } @else {
+          <p>{{ userName() }} hasn't reviewed any books yet.</p>
+        }
+      </div>
+    } @else if (rows().length === 0) {
+      <div class="nn-page-state">
+        <p>No reviews match the search.</p>
+        <button type="button" class="nn-btn nn-btn--outline" (click)="clearSearch()">Clear search</button>
+      </div>
+    } @else {
+      <ul class="ur__list">
+        @for (r of pageRows(); track r.id) {
+          <li class="ur__row nn-panel">
+            <img class="nn-cover ur__cover" [src]="r.coverImagePath || fallbackCover" alt="" />
+            <div class="ur__body">
+              <div class="ur__book">
+                @if (r.bookId !== null) {
+                  <button type="button" class="nn-table__title-button" (click)="open(r)">{{ r.title }}</button>
+                } @else {
+                  <span class="nn-table__title">{{ r.title }}</span>
+                }
+                <span class="nn-muted">{{ r.author }}</span>
+                @if (rereads().has(r.id)) {
+                  <span class="nn-tag">Reread</span>
+                }
+                @if (r.bookId === null && isMe()) {
+                  <span class="nn-muted ur__gone">No longer in the Library</span>
+                }
+              </div>
+
+              @if (editing() === r.id) {
+                <app-my-review-editor
+                  [review]="r"
+                  [title]="r.title"
+                  [bookId]="r.bookId"
+                  [startEditing]="true"
+                  (changed)="reload()"
+                />
+                <button type="button" class="nn-btn nn-btn--ghost ur__done" (click)="editing.set(null)">Done</button>
+              } @else {
+                <app-review-card [review]="r" [words]="isOpen(r) ? 'all' : 'none'">
+                  @if (isMe()) {
+                    <span reviewCardActions>
+                      <button
+                        #menuButton
+                        type="button"
+                        class="nn-btn nn-btn--outline nn-btn--icon"
+                        [attr.popovertarget]="'ur-review-' + r.id"
+                        [attr.aria-label]="'More actions for your review of ' + r.title"
+                      >
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                      </button>
+                      <div class="nn-menu nn-panel" popover [id]="'ur-review-' + r.id" [nnMenu]="menuButton">
+                        <button type="button" (click)="edit(r)">
+                          <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+                        </button>
+                        <button type="button" class="is-danger" (click)="delete(r)">
+                          <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+                        </button>
+                      </div>
+                    </span>
+                  }
+                </app-review-card>
+              }
+            </div>
+
+            <!-- Round arrow on the row's bottom edge (as on Friends): the heading and text -->
+            @if (hasWords(r) && editing() !== r.id) {
+              <button
+                type="button"
+                class="nn-card-toggle"
+                [attr.aria-expanded]="isOpen(r)"
+                [attr.aria-label]="(isOpen(r) ? 'Hide the review of ' : 'Show the review of ') + r.title"
+                [title]="isOpen(r) ? 'Hide the review' : 'Show the review'"
+                (click)="toggle(r)"
+              >
+                <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (rows().length > pageSize) {
+        <app-pager
+          [page]="currentPage()"
+          [pageSize]="pageSize"
+          [totalCount]="rows().length"
+          [itemsOnPage]="pageRows().length"
+          itemLabel="reviews"
+          (pageChange)="goToPage($event)"
+        />
+      }
+    }
+  }
+</section>

@@ -1,0 +1,18 @@
+<div class="review-card__head">
+  <ng-content select="[reviewCardWho]" />
+  <span class="nn-muted">{{ date() }}</span>
+  @if (stars(); as s) {
+    <span class="review-card__stars" role="img" [attr.aria-label]="s.label">
+      @for (icon of s.icons; track $index) {
+        <i class="bi" [class]="icon" aria-hidden="true"></i>
+      }
+    </span>
+  }
+  <span class="review-card__actions"><ng-content select="[reviewCardActions]" /></span>
+</div>
+@if (review().reviewHeader && words() !== 'none') {
+  <p class="review-card__header">{{ review().reviewHeader }}</p>
+}
+@if (review().reviewText && words() === 'all') {
+  <p class="review-card__text">{{ review().reviewText }}</p>
+}

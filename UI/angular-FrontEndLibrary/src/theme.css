@@ -203,6 +203,38 @@ body:has(.nn-theme) > app-root {
   padding: var(--nn-space-5);
 }
 
+/* A round arrow, centred half over a card's bottom border like a tab, that opens and closes
+   more of the card (Friends' sharing, a review's words #188). The card is position: relative
+   and leaves room below for it. aria-expanded turns the arrow. */
+.nn-card-toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--nn-border-strong);
+  border-radius: 50%;
+  background-color: var(--nn-surface);
+  color: var(--nn-gold-ink);
+  cursor: pointer;
+}
+
+.nn-card-toggle:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.nn-card-toggle__icon {
+  transition: transform 0.15s ease;
+}
+
+.nn-card-toggle[aria-expanded='true'] .nn-card-toggle__icon {
+  transform: rotate(180deg);
+}
+
 /* Thin inner gold line, used on hero panels and the login card */
 .nn-panel--ornate {
   box-shadow: inset 0 0 0 4px var(--nn-surface), inset 0 0 0 5px var(--nn-gold-soft), var(--nn-shadow);

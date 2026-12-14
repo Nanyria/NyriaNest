@@ -147,14 +147,14 @@
           <!-- Round arrow in the middle of the card's bottom: opens the switches -->
           <button
             type="button"
-            class="friends__toggle"
+            class="nn-card-toggle"
             [attr.aria-expanded]="isOpen(friend)"
             [attr.aria-controls]="'friend-sharing-' + friend.id"
             [attr.aria-label]="'Sharing with ' + friend.friendUserName"
             [title]="isOpen(friend) ? 'Hide sharing settings' : 'Show sharing settings'"
             (click)="toggleCard(friend)"
           >
-            <i class="bi bi-chevron-down friends__toggle-icon" aria-hidden="true"></i>
+            <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
           </button>
         </li>
       }

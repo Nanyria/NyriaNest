@@ -136,80 +136,17 @@
       <div class="nn-divider"><span class="nn-divider__mark"></span></div>
       <h3 id="book-dialog-reviews" class="book-dialog__reviews-title">Reviews</h3>
 
-      <!-- My review (#187): one click on the stars rates; words, delete and a reread's new review -->
+      <!-- My review (#187): one click on the stars rates; words, delete and a reread's new review (#188: shared with my reviews list) -->
       @if (me() === null) {
         <p class="nn-muted">Log in to rate and review this book.</p>
       } @else if (reviews() !== null) {
-        <div class="book-dialog__my-review">
-          @if (myReview(); as mine) {
-            @if (!reviewingAgain()) {
-              <div class="book-dialog__my-review-head">
-                <strong>Your review</strong>
-                <app-star-rating
-                  [value]="mine.rating"
-                  [busy]="savingReview()"
-                  [label]="'Your rating of ' + b.title"
-                  (rated)="rate.emit({ review: mine, rating: $event })"
-                />
-                <span class="nn-muted">{{ reviewDate(mine) }}</span>
-              </div>
-              @if (mine.rating === null) {
-                <p class="nn-muted book-dialog__my-review-hint">This review has no stars yet: pick some to count it.</p>
-              }
-
-              @if (editingWords()) {
-                <form class="book-dialog__words" (submit)="$event.preventDefault(); saveWords.emit({ review: mine, reviewHeader: header.value, reviewText: text.value })">
-                  <label class="nn-field-label" for="book-dialog-review-header">Heading <span class="nn-muted">(optional)</span></label>
-                  <input #header id="book-dialog-review-header" class="nn-input" type="text" [value]="mine.reviewHeader ?? ''" />
-                  <label class="nn-field-label" for="book-dialog-review-text">What did you think? <span class="nn-muted">(optional)</span></label>
-                  <textarea #text id="book-dialog-review-text" class="nn-input" rows="4" [value]="mine.reviewText ?? ''"></textarea>
-                  <div class="book-dialog__words-actions">
-                    <button type="button" class="nn-btn nn-btn--ghost" (click)="editingWords.set(false)">Cancel</button>
-                    <button type="submit" class="nn-btn nn-btn--primary" [disabled]="savingReview() || mine.rating === null">Save</button>
-                  </div>
-                </form>
-              } @else {
-                @if (mine.reviewHeader) {
-                  <p class="book-dialog__review-header">{{ mine.reviewHeader }}</p>
-                }
-                @if (mine.reviewText) {
-                  <p class="book-dialog__review-text">{{ mine.reviewText }}</p>
-                }
-                <div class="book-dialog__my-review-actions">
-                  <button type="button" class="nn-btn nn-btn--ghost" (click)="editingWords.set(true)">
-                    <i class="bi bi-pencil" aria-hidden="true"></i> {{ hasWords(mine) ? 'Edit your words' : 'Add a few words' }}
-                  </button>
-                  <button type="button" class="nn-btn nn-btn--ghost" (click)="reviewingAgain.set(true)">
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Add another review
-                  </button>
-                  <button type="button" class="nn-btn nn-btn--ghost book-dialog__danger" [disabled]="savingReview()" (click)="deleteReview.emit(mine)">
-                    <i class="bi bi-trash3" aria-hidden="true"></i> Delete
-                  </button>
-                </div>
-              }
-            } @else {
-              <!-- A reread: a new review; the earlier one stays -->
-              <div class="book-dialog__my-review-head">
-                <strong>Another review</strong>
-                <app-star-rating
-                  [busy]="savingReview()"
-                  [label]="'Your new rating of ' + b.title"
-                  (rated)="rate.emit({ review: null, rating: $event })"
-                />
-                <button type="button" class="nn-btn nn-btn--ghost" (click)="reviewingAgain.set(false)">Cancel</button>
-              </div>
-            }
-          } @else {
-            <div class="book-dialog__my-review-head">
-              <strong>Rate this book</strong>
-              <app-star-rating
-                [busy]="savingReview()"
-                [label]="'Your rating of ' + b.title"
-                (rated)="rate.emit({ review: null, rating: $event })"
-              />
-            </div>
-          }
-        </div>
+        <app-my-review-editor
+          class="book-dialog__my-review"
+          [review]="myReview()"
+          [title]="b.title"
+          [bookId]="b.bookId"
+          (changed)="reviewChanged.emit()"
+        />
       }
 
       @if (reviews() === null) {
@@ -220,24 +157,10 @@
         <ul class="book-dialog__review-list">
           @for (r of shownReviews(); track r.id) {
             <li class="book-dialog__review">
-              <div class="book-dialog__review-head">
+              <app-review-card [review]="r">
                 <!-- The name links to their page (#144); a deleted user's doesn't -->
-                <strong><app-user-link [userName]="r.userName" /></strong>
-                <span class="nn-muted">{{ reviewDate(r) }}</span>
-                @if (r.rating !== null) {
-                  <span class="book-dialog__stars" role="img" [attr.aria-label]="halfStarsLabel(r.rating) + ' out of 5'">
-                    @for (icon of starIcons(r.rating); track $index) {
-                      <i class="bi" [class]="icon" aria-hidden="true"></i>
-                    }
-                  </span>
-                }
-              </div>
-              @if (r.reviewHeader) {
-                <p class="book-dialog__review-header">{{ r.reviewHeader }}</p>
-              }
-              @if (r.reviewText) {
-                <p class="book-dialog__review-text">{{ r.reviewText }}</p>
-              }
+                <strong reviewCardWho><app-user-link [userName]="r.userName" /></strong>
+              </app-review-card>
             </li>
           }
         </ul>

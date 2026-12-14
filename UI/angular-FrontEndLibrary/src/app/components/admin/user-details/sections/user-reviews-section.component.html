@@ -17,37 +17,25 @@
         <ul class="ud-reviews">
           @for (r of reviews(); track r.id) {
             <li class="ud-review">
-              <div class="ud-review__head">
-                <div>
-                  <div class="nn-table__title">{{ bookTitle(r) }}</div>
-                  <div class="nn-muted">
-                    {{ formatMoment(r.createdAt) }}
-                    @if (r.rating !== null) {
-                      · <i class="bi bi-star-fill" aria-hidden="true"></i> {{ formatStars(r.rating) }}/5
-                    }
-                  </div>
-                </div>
-                <button
-                  #menuButton
-                  type="button"
-                  class="nn-btn nn-btn--outline nn-btn--icon"
-                  [attr.popovertarget]="'ud-review-' + r.id"
-                  [attr.aria-label]="'More actions for the review of ' + bookTitle(r)"
-                >
-                  <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-                </button>
-                <div class="nn-menu nn-panel" popover [id]="'ud-review-' + r.id" [nnMenu]="menuButton">
-                  <button type="button" class="is-danger" (click)="removeReview(r)">
-                    <i class="bi bi-trash3" aria-hidden="true"></i> Remove review
+              <app-review-card [review]="r">
+                <span reviewCardWho class="nn-table__title">{{ bookTitle(r) }}</span>
+                <span reviewCardActions>
+                  <button
+                    #menuButton
+                    type="button"
+                    class="nn-btn nn-btn--outline nn-btn--icon"
+                    [attr.popovertarget]="'ud-review-' + r.id"
+                    [attr.aria-label]="'More actions for the review of ' + bookTitle(r)"
+                  >
+                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                   </button>
-                </div>
-              </div>
-              @if (r.reviewHeader) {
-                <p class="ud-review__header">{{ r.reviewHeader }}</p>
-              }
-              @if (r.reviewText) {
-                <p class="ud-review__text">{{ r.reviewText }}</p>
-              }
+                  <div class="nn-menu nn-panel" popover [id]="'ud-review-' + r.id" [nnMenu]="menuButton">
+                    <button type="button" class="is-danger" (click)="removeReview(r)">
+                      <i class="bi bi-trash3" aria-hidden="true"></i> Remove review
+                    </button>
+                  </div>
+                </span>
+              </app-review-card>
             </li>
           }
         </ul>

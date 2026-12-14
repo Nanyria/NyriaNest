@@ -170,10 +170,34 @@
         </div>
         </section>
 
-        <!-- A place for reviews; none are shown yet (#144) -->
+        <!-- Their latest reviews (#188): title, stars, date and heading; "See all" has the rest -->
         <section class="member__half" aria-labelledby="member-reviews-title">
           <h2 id="member-reviews-title" class="nn-section-title"><i class="bi bi-star" aria-hidden="true"></i>Recent reviews<span class="nn-section-title__rule" aria-hidden="true"></span></h2>
-          <p class="nn-muted member__later">Coming later.</p>
+          @let recent = recentReviews();
+          @if (recent === null) {
+            <p class="nn-muted" aria-busy="true">Loading reviews…</p>
+          } @else if (recent === 'error') {
+            <p class="nn-muted">Couldn't load the reviews. <button type="button" class="nn-btn nn-btn--ghost" (click)="loadReviews()">Try again</button></p>
+          } @else if (recent.length === 0) {
+            <p class="nn-muted member__later">{{ p.isMe ? "You haven't reviewed any books yet." : p.userName + " hasn't reviewed any books yet." }}</p>
+          } @else {
+            <ul class="member__reviews">
+              @for (r of recent; track r.id) {
+                <li>
+                  <app-review-card [review]="r" words="heading">
+                    @if (r.bookId !== null) {
+                      <button reviewCardWho type="button" class="nn-table__title-button" (click)="openBook(r)">{{ r.title }}</button>
+                    } @else {
+                      <span reviewCardWho class="nn-table__title">{{ r.title }}</span>
+                    }
+                  </app-review-card>
+                </li>
+              }
+            </ul>
+            <a class="nn-btn nn-btn--outline member__see-all" [routerLink]="['/users', p.userName, 'reviews']">
+              See all {{ p.isMe ? 'your' : p.userName + "'s" }} reviews
+            </a>
+          }
         </section>
       </div>
     }

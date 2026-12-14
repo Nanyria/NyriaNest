@@ -220,6 +220,23 @@ export interface BookReview {
   createdAt: string;
 }
 
+// One review in a user's list (GET api/users/{userName}/reviews, #188): their user page and
+// my own list. Title and author are the work's, so they're there when the copy is gone.
+// bookId (and the cover) only when I can see the copy: null = nothing to open.
+// workId: rereads share it, so the later reviews of a work can be marked.
+export interface UserPageReview {
+  id: number;
+  workId: number;
+  title: string;
+  author: string;
+  bookId: number | null;
+  coverImagePath: string | null;
+  reviewHeader: string | null;
+  reviewText: string | null;
+  rating: number | null; // half stars, 1–10; null on old reviews without stars
+  createdAt: string;
+}
+
 // Writing a review (POST api/books/{bookId}/reviews, PUT api/reviews/{id}): stars required
 export interface ReviewRequest {
   rating: number;

@@ -1,0 +1,47 @@
+.ur__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-5); /* taller: the round arrow hangs over each row's bottom edge */
+  margin: var(--nn-space-3) 0;
+  padding-bottom: var(--nn-space-3); /* room for the last row's arrow */
+  padding: 0;
+  list-style: none;
+}
+
+.ur__row {
+  position: relative; /* for the round arrow on the bottom edge */
+  display: flex;
+  gap: var(--nn-space-3);
+  padding: var(--nn-space-3) var(--nn-space-3) var(--nn-space-4); /* clear of the round arrow */
+}
+
+.ur__cover {
+  flex: none;
+  width: 3.5rem;
+  height: auto;
+  align-self: flex-start;
+}
+
+.ur__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.ur__book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--nn-space-1) var(--nn-space-2);
+}
+
+.ur__gone {
+  font-size: 0.9em;
+  font-style: italic;
+}
+
+.ur__done {
+  align-self: flex-end;
+}

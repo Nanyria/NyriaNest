@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { BookReview, ILoggedInUser, LibraryBook, MyBook } from '../../../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, ReadingStateDisplayNames, ReadingStateEnum, isAvailable } from '../../../Helpers/Enums/enum';
 import { BOOKMARK_ICONS, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { formatDay } from '../../../Helpers/loan-dates';
 import { openReader } from '../../../Helpers/reader';
-import { halfStarsLabel } from '../../../Helpers/ratings';
 import { ReviewService } from '../../../Services/review.service';
 import { BookService } from '../../../Services/book.services';
 import { MyBooksService } from '../../../Services/my-books.service';
@@ -16,14 +15,11 @@ import { WithdrawRequestService } from '../../../Services/withdraw-request.servi
 import { ReadingListService, isOnReadingList } from '../../../Services/reading-list.service';
 import { ToastService } from '../../../Services/toast.service';
 import { AuthService } from '../../../Services/auth.service';
-import { ConfirmService } from '../../../Services/confirm.service';
 import {
   BookAction,
   BookDetailsDialogComponent,
   BookMenuItem,
   BookStatusLine,
-  ReviewRating,
-  ReviewWords,
 } from '../book-details-dialog/book-details-dialog.component';
 
 // A book's popup with everything it can do, for any page with books on it: the
@@ -46,11 +42,8 @@ const READING_STATES = [ReadingStateEnum.NotStarted, ReadingStateEnum.Reading, R
       [reviews]="reviews()"
       [readingState]="readingState()"
       [me]="user()?.userId ?? null"
-      [savingReview]="savingReview()"
       (closed)="closed.emit()"
-      (rate)="rate($event)"
-      (saveWords)="saveWords($event)"
-      (deleteReview)="deleteReview($event)"
+      (reviewChanged)="reviewChanged()"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,7 +60,6 @@ export class BookPopupComponent {
   private readingList = inject(ReadingListService);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
-  private confirm = inject(ConfirmService);
 
   /** The open book; null = closed */
   readonly book = input<LibraryBook | null>(null);
@@ -77,7 +69,6 @@ export class BookPopupComponent {
   readonly changed = output<void>();
 
   readonly reviews = signal<BookReview[] | null>(null); // null while loading
-  readonly savingReview = signal(false);
   private readonly ownBookLoan = signal<MyBook | null>(null); // my own book, with its loan
 
   // Load what the list doesn't carry when a book opens, not when its fresh copy comes in
@@ -284,68 +275,12 @@ export class BookPopupComponent {
   }
 
   // ---------- My reviews (#187) ----------
-  // A click on the stars saves at once: a new review, or the new rating on mine (its words
-  // stay). Afterwards the reviews reload and "changed" brings the work's new average.
-
-  rate({ review, rating }: ReviewRating) {
+  // The popup's review box saves them itself (#188: shared with my reviews list); afterwards
+  // the reviews reload and "changed" brings the work's new average.
+  reviewChanged() {
     const book = this.book();
-    if (!book) return;
-    const body = { rating, reviewHeader: review?.reviewHeader ?? null, reviewText: review?.reviewText ?? null };
-    this.writeReview(
-      book,
-      review ? this.reviewService.editReview(review.id, body) : this.reviewService.createReview(book.bookId, body),
-      `You gave "${book.title}" ${halfStarsLabel(rating)}.`,
-      'star-fill',
-      "Your rating couldn't be saved.",
-    );
-  }
-
-  saveWords({ review, reviewHeader, reviewText }: ReviewWords) {
-    const book = this.book();
-    if (!book || review.rating === null) return; // stars are required; the form says so
-    this.writeReview(
-      book,
-      this.reviewService.editReview(review.id, {
-        rating: review.rating,
-        reviewHeader: reviewHeader.trim() || null,
-        reviewText: reviewText.trim() || null,
-      }),
-      `Your review of "${book.title}" is saved.`,
-      'chat-left-text',
-      "Your review couldn't be saved.",
-    );
-  }
-
-  async deleteReview(review: BookReview) {
-    const book = this.book();
-    if (!book) return;
-    const confirmed = await this.confirm.confirm({
-      title: `Delete your review of "${book.title}"?`,
-      message: review.rating !== null ? 'Your rating goes too.' : undefined,
-      confirmLabel: 'Delete review',
-      danger: true,
-      icon: 'trash3',
-    });
-    if (!confirmed || this.book()?.bookId !== book.bookId) return;
-    this.writeReview(
-      book,
-      this.reviewService.deleteReview(review.id),
-      `Your review of "${book.title}" is deleted.`,
-      'trash3',
-      "Your review couldn't be deleted.",
-    );
-  }
-
-  // One save at a time, so a double click can't post two reviews
-  private writeReview(book: LibraryBook, action: Observable<unknown>, success: string, icon: string, failure: string) {
-    if (this.savingReview()) return;
-    this.savingReview.set(true);
-    this.runAction(
-      action.pipe(finalize(() => this.savingReview.set(false))),
-      { message: success, icon },
-      failure,
-      () => this.loadReviews(book.bookId),
-    );
+    if (book) this.loadReviews(book.bookId);
+    this.changed.emit();
   }
 
   // ---------- Doing them ----------

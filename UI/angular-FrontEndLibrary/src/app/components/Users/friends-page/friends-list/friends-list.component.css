@@ -148,36 +148,7 @@
   flex-shrink: 0;
 }
 
-/* ---------- The round arrow, centred at the bottom of every card ---------- */
-/* Half over the card's bottom border, like a tab */
-.friends__toggle {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translate(-50%, 50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--nn-border-strong);
-  border-radius: 50%;
-  background-color: var(--nn-surface);
-  color: var(--nn-gold-ink);
-  cursor: pointer;
-}
-
-.friends__toggle:hover {
-  background-color: var(--nn-surface-hover);
-}
-
-.friends__toggle-icon {
-  transition: transform 0.15s ease;
-}
-
-.friends__toggle[aria-expanded='true'] .friends__toggle-icon {
-  transform: rotate(180deg);
-}
+/* The round arrow at the bottom of every card is nn-card-toggle (theme.css) */
 
 /* One card per row once two would be too narrow for the boxes side by side */
 @media (max-width: 991px) {

@@ -221,6 +221,21 @@
 }
 
 /* ---------- Recent reviews: a place for them, none yet ---------- */
+/* Recent reviews (#188): a short list, then "See all" */
+.member__reviews {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  margin: 0 0 var(--nn-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.member__reviews > li + li {
+  padding-top: var(--nn-space-2);
+  border-top: 1px solid var(--nn-border);
+}
+
 .member__later {
   margin: 0;
   font-style: italic;
