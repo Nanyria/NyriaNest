@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.my-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  padding: var(--nn-space-3);
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius);
+  background-color: var(--nn-surface-sunken);
+}
+
+.my-review__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nn-space-2) var(--nn-space-3);
+}
+
+.my-review__hint,
+.my-review__header,
+.my-review__text {
+  margin: 0;
+}
+
+.my-review__header {
+  font-weight: 600;
+}
+
+.my-review__text {
+  white-space: pre-line;
+}
+
+.my-review__actions,
+.my-review__words-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nn-space-2);
+}
+
+.my-review__words-actions {
+  justify-content: flex-end;
+}
+
+.my-review__words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-1);
+}
+
+.my-review__danger:not(:disabled) {
+  color: var(--nn-accent);
+}

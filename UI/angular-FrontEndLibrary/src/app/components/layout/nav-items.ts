@@ -61,6 +61,13 @@ export const ADMIN_NAV: NavGroup = {
 };
 
 // The user menu (desktop) and the More page (small screens), above Settings (#84)
+// /reviews redirects to my own reviews page, /users/<me>/reviews (#188)
+export const MY_REVIEWS_NAV: NavItem = {
+  label: 'My reviews',
+  icon: 'bi-chat-square-quote',
+  route: '/reviews',
+};
+
 export const FRIENDS_NAV: NavItem = {
   label: 'Friends',
   icon: 'nn-icon-friends',

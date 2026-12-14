@@ -5,8 +5,7 @@ import { BookService } from '../../../../Services/book.services';
 import { ToastService } from '../../../../Services/toast.service';
 import { MenuDirective } from '../../../layout/menu/menu.directive';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../../layout/reason-dialog/reason-dialog.component';
-import { formatMoment } from '../../../../Helpers/loan-dates';
-import { formatStars } from '../../../../Helpers/ratings';
+import { ReviewCardComponent } from '../../../books/review-card/review-card.component';
 import { FoldPanelComponent } from '../../../layout/fold-panel/fold-panel.component';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; reviews: UserReview[] };
@@ -24,7 +23,7 @@ interface Pending {
   templateUrl: './user-reviews-section.component.html',
   styleUrls: ['./user-sections.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FoldPanelComponent, MenuDirective, ReasonDialogComponent],
+  imports: [FoldPanelComponent, MenuDirective, ReasonDialogComponent, ReviewCardComponent],
   host: { class: 'ud-section' },
 })
 export class UserReviewsSectionComponent {
@@ -38,9 +37,6 @@ export class UserReviewsSectionComponent {
 
   readonly state = signal<State>({ kind: 'loading' });
   readonly pending = signal<Pending | null>(null);
-
-  readonly formatMoment = formatMoment;
-  readonly formatStars = formatStars;
 
   constructor() {
     effect(() => {

@@ -2,15 +2,21 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { FriendsService } from '../../../Services/friends.service';
 import { FriendActionsService } from '../../../Services/friend-actions.service';
-import { UserPage } from '../../../Models/interfaces';
+import { UserPage, UserPageReview } from '../../../Models/interfaces';
+import { ReviewService } from '../../../Services/review.service';
+import { BookPopupService } from '../../../Services/book-popup.service';
+import { ReviewCardComponent } from '../../books/review-card/review-card.component';
 import { FriendshipStatus } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { onAvatarError } from '../friends-page/friends.store';
 import { MenuDirective } from '../../layout/menu/menu.directive';
+import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
+
+const RECENT_REVIEWS = 5;
 
 // A member's page at /users/:userName (#144). Any logged-in member sees the user name, picture,
 // bio, how many books they have (#176) and the friendship from my side, with its buttons; friends
@@ -23,12 +29,15 @@ import { MenuDirective } from '../../layout/menu/menu.directive';
   templateUrl: './member-page.component.html',
   styleUrls: ['./member-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, RouterLink, MenuDirective],
+  imports: [DatePipe, RouterLink, MenuDirective, ReviewCardComponent, ScrollStripComponent],
 })
 export class MemberPageComponent {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private friendsService = inject(FriendsService);
   private actions = inject(FriendActionsService);
+  private reviewService = inject(ReviewService);
+  private bookPopup = inject(BookPopupService);
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
   readonly onAvatarError = onAvatarError;
   readonly Status = FriendshipStatus;
@@ -39,6 +48,9 @@ export class MemberPageComponent {
   // The user name in the URL, also when no page loads (for "not found")
   readonly userName = signal('');
 
+  /** Recent reviews (#188): their latest few; null while loading, 'error' when they couldn't load */
+  readonly recentReviews = signal<UserPageReview[] | null | 'error'>(null);
+
   // A friendship button waiting for the server, so it can't be clicked twice
   readonly busy = signal(false);
 
@@ -48,7 +60,30 @@ export class MemberPageComponent {
       this.userName.set(params.get('userName') ?? '');
       this.page.set(null);
       this.load();
+      this.recentReviews.set(null);
+      this.loadReviews();
     });
+    // A review saved in the popup (opened from a title here) shows at once
+    this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.loadReviews());
+  }
+
+  loadReviews(): void {
+    const userName = this.userName();
+    this.reviewService.getUserReviews(userName, RECENT_REVIEWS).subscribe({
+      next: (response) => {
+        if (this.userName() === userName) this.recentReviews.set(response.result ?? []);
+      },
+      error: () => {
+        if (this.userName() === userName) this.recentReviews.set('error');
+      },
+    });
+  }
+
+  /** A slide (#188): the review in the book's popup; a book I can't open (deleted, or someone's
+   *  private copy) has none, so the reviews page shows it instead */
+  openReview(review: UserPageReview): void {
+    if (review.bookId !== null) this.bookPopup.openById(review.bookId, review.id);
+    else this.router.navigate(['/users', this.userName(), 'reviews'], { queryParams: { review: review.id } });
   }
 
   // Only the first load shows "Loading…"; a reload after a change keeps the page in place

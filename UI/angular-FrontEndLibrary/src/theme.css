@@ -203,6 +203,76 @@ body:has(.nn-theme) > app-root {
   padding: var(--nn-space-5);
 }
 
+/* A round arrow, centred half over a card's bottom border like a tab, that opens and closes
+   more of the card (Friends' sharing, a review's words #188). The card is position: relative
+   and leaves room below for it. aria-expanded turns the arrow. */
+.nn-card-toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--nn-border-strong);
+  border-radius: 50%;
+  background-color: var(--nn-surface);
+  color: var(--nn-gold-ink);
+  cursor: pointer;
+}
+
+.nn-card-toggle:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.nn-card-toggle__icon {
+  transition: transform 0.15s ease;
+}
+
+.nn-card-toggle[aria-expanded='true'] .nn-card-toggle__icon {
+  transform: rotate(180deg);
+}
+
+/* Something a link came for (#188: a review in the popup or on the reviews page): a gold
+   outline for a moment, then it fades */
+.nn-flash {
+  border-radius: var(--nn-radius-sm);
+  animation: nn-flash 2.4s ease-out;
+}
+
+@keyframes nn-flash {
+  0%,
+  40% {
+    outline: 2px solid var(--nn-gold);
+    outline-offset: 4px;
+  }
+  100% {
+    outline: 2px solid transparent;
+    outline-offset: 4px;
+  }
+}
+
+/* A table row: an outline doesn't draw well on a <tr>, so its cells get a gold tint instead */
+tr.nn-flash {
+  animation: none;
+}
+
+tr.nn-flash > td {
+  animation: nn-flash-cells 2.4s ease-out;
+}
+
+@keyframes nn-flash-cells {
+  0%,
+  40% {
+    background-color: color-mix(in srgb, var(--nn-gold) 22%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 /* Thin inner gold line, used on hero panels and the login card */
 .nn-panel--ornate {
   box-shadow: inset 0 0 0 4px var(--nn-surface), inset 0 0 0 5px var(--nn-gold-soft), var(--nn-shadow);
@@ -1755,6 +1825,60 @@ button.nn-stat[aria-pressed='true'] {
   background-color: var(--nn-primary);
 }
 
+/* ---------- Counters with the number as a badge on the icon (Owned books #87, My reviews #188) ----------
+   The icon with the number on its corner, the label under it, and anything extra (bars) in
+   the 'meters' area to the right of both. Read out as "9 Physical books" (the icon is
+   hidden). --nn-stat-icon is the icon's size, for placing the badge on its corner. */
+.nn-stats--badged .nn-stat {
+  --nn-stat-icon: 36px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'icon meters'
+    'label meters';
+  row-gap: 4px;
+}
+
+.nn-stats--badged .nn-stat__icon {
+  display: grid;
+  justify-self: start;
+  width: var(--nn-stat-icon);
+  height: var(--nn-stat-icon);
+}
+
+.nn-stats--badged .nn-stat__label {
+  align-self: start;
+}
+
+/* In the icon's cell, over its top-right corner; after the icon, so on top */
+.nn-stats--badged .nn-stat__number {
+  grid-area: icon;
+  align-self: start;
+  justify-self: start;
+  margin: -6px 0 0 calc(var(--nn-stat-icon) - 12px);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--nn-radius-pill);
+  background-color: var(--nn-primary);
+  color: var(--nn-on-primary);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* Too narrow for extras beside the label: they go under it */
+@media (max-width: 640px) {
+  .nn-stats--badged .nn-stat {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'icon'
+      'label'
+      'meters';
+  }
+}
+
 /* Phones: three narrow counters still fit side by side: label over number, no icon */
 @media (max-width: 640px) {
   .nn-stats {
@@ -2167,6 +2291,33 @@ button.nn-stat[aria-pressed='true'] {
 
 .nn-table__detail.is-overdue {
   color: var(--nn-accent);
+}
+
+/* A row's extra part, in a second row under it (Owned books' history, a review's words #188):
+   <tr class="nn-table__expand-row"><td colspan="…"><div class="nn-table__expand">…
+   A gold line on the left, lined up with the title past the cover. */
+.nn-table__expand-row td {
+  border-top: none;
+  padding-top: 0;
+}
+
+.nn-table__expand {
+  margin-left: 50px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--nn-gold);
+  background-color: var(--nn-surface-sunken);
+  border-radius: 0 var(--nn-radius-sm) var(--nn-radius-sm) 0;
+}
+
+@media (max-width: 640px) {
+  .nn-table__expand-row {
+    display: block;
+    padding-bottom: var(--nn-space-3);
+  }
+
+  .nn-table__expand {
+    margin-left: 0;
+  }
 }
 
 /* A row's buttons, side by side at the right */

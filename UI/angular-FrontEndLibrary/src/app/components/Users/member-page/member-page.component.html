@@ -120,7 +120,7 @@
       <!-- ---------- One card, two halves: Libraries and Recent reviews ---------- -->
       <div class="nn-panel member__split">
         <!-- Their books: how many (everyone), and what they share with me and their library (friends) -->
-        <section class="member__half" aria-labelledby="member-libraries-title">
+        <section class="member__half member__half--libraries" aria-labelledby="member-libraries-title">
         <h2 id="member-libraries-title" class="nn-section-title"><i class="bi bi-journals" aria-hidden="true"></i>Libraries<span class="nn-section-title__rule" aria-hidden="true"></span></h2>
         <div class="member__libraries">
           <!-- Placeholder numbers: #176 fills them in, for everyone, when the owner chooses to show them -->
@@ -162,18 +162,45 @@
                physical books, e-books (#87) or both -->
           @if (f?.friendSharesPhysicalLibrary || f?.friendSharesEbooks) {
             <div class="member__library">
-              <a class="nn-btn nn-btn--primary" routerLink="/library" [queryParams]="{ owner: p.userName }">
-                <i class="bi bi-book" aria-hidden="true"></i> Go to {{ p.userName }}'s library
+              <a class="nn-btn nn-btn--primary member__corner-button" routerLink="/library" [queryParams]="{ owner: p.userName }">
+                <i class="bi bi-book" aria-hidden="true"></i> Go to {{ p.userName }}'s library <i class="bi bi-arrow-right" aria-hidden="true"></i>
               </a>
             </div>
           }
         </div>
         </section>
 
-        <!-- A place for reviews; none are shown yet (#144) -->
-        <section class="member__half" aria-labelledby="member-reviews-title">
+        <!-- Their latest reviews (#188): one per slide, moved with the side arrows (swiped on phones). A slide
+             has a fixed height and shows as much of the words as fits; it opens the book's popup.
+             "See all" has the rest. -->
+        <section class="member__half member__half--reviews" aria-labelledby="member-reviews-title">
           <h2 id="member-reviews-title" class="nn-section-title"><i class="bi bi-star" aria-hidden="true"></i>Recent reviews<span class="nn-section-title__rule" aria-hidden="true"></span></h2>
-          <p class="nn-muted member__later">Coming later.</p>
+          @let recent = recentReviews();
+          @if (recent === null) {
+            <p class="nn-muted" aria-busy="true">Loading reviews…</p>
+          } @else if (recent === 'error') {
+            <p class="nn-muted">Couldn't load the reviews. <button type="button" class="nn-btn nn-btn--ghost" (click)="loadReviews()">Try again</button></p>
+          } @else if (recent.length === 0) {
+            <p class="nn-muted member__later">{{ p.isMe ? "You haven't reviewed any books yet." : p.userName + " hasn't reviewed any books yet." }}</p>
+          } @else {
+            <app-scroll-strip class="member__reviews" label="Recent reviews" [snap]="true">
+              @for (r of recent; track r.id; let i = $index) {
+                <article class="member__review" [attr.aria-label]="'Review ' + (i + 1) + ' of ' + recent.length">
+                  <!-- The head (cover, title, author, stars, date) is one button that opens the review: in the
+                       book's popup, or on the reviews page when I can't open the book -->
+                  <app-review-card [review]="r" [fit]="true" [cover]="r.coverImagePath ?? null" [openable]="true" (headClick)="openReview(r)">
+                    <span reviewCardWho>
+                      <span class="nn-table__title member__review-title">{{ r.title }}</span>
+                      <span class="nn-table__author member__review-title">{{ r.author }}</span>
+                    </span>
+                  </app-review-card>
+                </article>
+              }
+            </app-scroll-strip>
+            <a class="nn-btn nn-btn--outline member__corner-button" [routerLink]="['/users', p.userName, 'reviews']">
+              See all {{ p.isMe ? 'your' : p.userName + "'s" }} reviews <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          }
         </section>
       </div>
     }

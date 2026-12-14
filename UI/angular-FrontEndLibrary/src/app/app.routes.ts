@@ -1,4 +1,7 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { map, take } from 'rxjs';
+import { AuthService } from './Services/auth.service';
 import { LibraryComponent } from './components/user-library/library-page/library.page.component';
 import { AddBookComponent } from './components/admin/addBook/addBook.component';
 import { HomePageComponent } from './components/home/home-page/home-page.component';
@@ -21,6 +24,7 @@ import { FriendsPageComponent } from './components/Users/friends-page/friends-pa
 import { FriendsListComponent } from './components/Users/friends-page/friends-list/friends-list.component';
 import { FriendRequestsComponent } from './components/Users/friends-page/friend-requests/friend-requests.component';
 import { MemberPageComponent } from './components/Users/member-page/member-page.component';
+import { UserReviewsPageComponent } from './components/Users/user-reviews-page/user-reviews-page.component';
 export const routes: Routes = [
   { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // logged in: the guard sends you to /home
   // Resetting a forgotten password (#51), in the start page's card. Open to everyone:
@@ -49,6 +53,20 @@ export const routes: Routes = [
       },
       // A member's page (#144): who they are, the friendship, and for friends the sharing
       { path: 'users/:userName', component: MemberPageComponent },
+      // Their reviews (#188): "See all" on the user page, and My reviews in the user menu
+      { path: 'users/:userName/reviews', component: UserReviewsPageComponent },
+      // A short address for my own reviews (#188)
+      {
+        path: 'reviews',
+        pathMatch: 'full',
+        redirectTo: () => {
+          const router = inject(Router);
+          return inject(AuthService).getCurrentUser().pipe(
+            take(1),
+            map((me) => (me ? router.createUrlTree(['/users', me.userName, 'reviews']) : router.createUrlTree(['/home'])))
+          );
+        }
+      },
       // The in-app EPUB reader (#27). Loaded only when opened, so foliate-js isn't in the first load
       {
         path: 'read/:bookId',

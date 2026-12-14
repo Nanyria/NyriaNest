@@ -59,19 +59,4 @@
   padding-top: var(--nn-space-3);
 }
 
-.ud-review__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--nn-space-2);
-}
-
-.ud-review__header {
-  font-weight: 600;
-  margin: var(--nn-space-2) 0 0;
-}
-
-.ud-review__text {
-  margin: var(--nn-space-1) 0 0;
-  white-space: pre-line;
-}
+/* A review itself is app-review-card (#188) */

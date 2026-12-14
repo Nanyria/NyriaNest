@@ -9,7 +9,7 @@
   <!-- #87: the first row is the format. Every counter filters the list, one at a time
        (as on Loans); again = one step back. All clickable also at 0: the list then says
        nothing is there. -->
-  <ul class="nn-stats" aria-label="Your books at a glance">
+  <ul class="nn-stats nn-stats--badged" aria-label="Your books at a glance">
     <li>
       <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!format && !status && !show" (click)="showAll()">
         <i class="bi bi-book nn-stat__icon" aria-hidden="true"></i>
@@ -59,7 +59,7 @@
   <!-- Under Physical books: where they are. At home and Lent out are the Filter card's
        Status, so its chip shows too; again = all physical books. -->
   @if (showPhysicalRow()) {
-    <ul class="nn-stats ob-substats" aria-label="Your physical books">
+    <ul class="nn-stats nn-stats--badged ob-substats" aria-label="Your physical books">
       <li>
         <button type="button" class="nn-stat" [attr.aria-pressed]="status === 'shelf' && !show" (click)="showStatus('shelf')">
           <i class="bi bi-house nn-stat__icon" aria-hidden="true"></i>
@@ -322,9 +322,9 @@
               <!-- History, newest first, under its book -->
               @if (history(); as h) {
                 @if (h.bookId === b.bookId) {
-                  <tr class="ob-history-row">
+                  <tr class="ob-history-row nn-table__expand-row">
                     <td colspan="4">
-                      <div class="ob-history" [attr.aria-label]="'History of ' + b.title" role="region">
+                      <div class="ob-history nn-table__expand" [attr.aria-label]="'History of ' + b.title" role="region">
                         @if (h.kind === 'loading') {
                           <p class="nn-muted" aria-busy="true">Loading history…</p>
                         } @else if (h.kind === 'error') {

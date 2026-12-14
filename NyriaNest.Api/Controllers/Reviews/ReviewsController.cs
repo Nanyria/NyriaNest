@@ -32,10 +32,12 @@ namespace NyriaNest.Api.Controllers.Reviews
             return StatusCode((int)response.StatusCode, response);
         }
 
-        [HttpGet("api/UserActions/reviews")]
-        public async Task<IActionResult> GetUserReviews()
+        // A user's reviews, for their user page and my own list (#188; replaces
+        // api/UserActions/reviews). take = only the latest few.
+        [HttpGet("api/users/{userName}/reviews")]
+        public async Task<IActionResult> GetUserReviews([FromRoute] string userName, [FromQuery] int? take)
         {
-            var response = await _reviews.GetUserReviewsAsync(User.GetUserId());
+            var response = await _reviews.GetUserReviewsAsync(userName, User.GetUserId(), take);
             return StatusCode((int)response.StatusCode, response);
         }
 

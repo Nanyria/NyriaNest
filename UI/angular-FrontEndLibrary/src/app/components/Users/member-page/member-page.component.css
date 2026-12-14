@@ -2,7 +2,7 @@
 .member {
   display: flex;
   flex-direction: column;
-  gap: var(--nn-space-5);
+  gap: var(--nn-space-4);
 }
 
 /* ---------- Header: only the breadcrumb ---------- */
@@ -16,6 +16,11 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--nn-space-5);
+}
+
+/* The name starts level with the top of the friendship buttons on the right */
+.member__who {
+  align-self: start;
 }
 
 .member__avatar {
@@ -128,7 +133,9 @@
 }
 
 /* ---------- One card: Libraries and Recent reviews, half each, a thin rule between ---------- */
+/* 14px above and below, so the buttons at the bottom sit close to the edge */
 .member__split {
+  padding-block: 14px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--nn-space-5);
@@ -143,23 +150,34 @@
   border-left: 1px solid var(--nn-border);
 }
 
-/* Libraries: the counts, then their library centred under them */
+/* Libraries: the counts, then their library in the bottom right corner, in line with "See all" */
+.member__half--libraries {
+  display: flex;
+  flex-direction: column;
+}
+
 .member__libraries {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--nn-space-4);
 }
 
 .member__library {
-  text-align: center;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
 }
 
 /* How many books they have (placeholder until #176): a large icon, with the number,
    its label and "Shared with you" beside it */
-/* Two equal columns, each count centred in its own */
+/* Two equal columns, each count centred in its own; together they fill the half's height
+   down to the library button */
 .member__counts {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
   gap: var(--nn-space-5);
   margin: 0;
 }
@@ -168,11 +186,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--nn-space-3);
+  gap: var(--nn-space-4);
 }
 
 .member__count-icon {
-  font-size: 2.6rem;
+  font-size: 4rem;
   line-height: 1;
   color: var(--nn-gold-ink);
 }
@@ -186,7 +204,7 @@
 .member__count dt {
   order: 2;
   font-weight: 400;
-  font-size: 0.9rem;
+  font-size: 1.1rem;
   color: var(--nn-ink-muted);
   white-space: nowrap;
 }
@@ -195,7 +213,7 @@
   order: 1;
   margin: 0;
   font-family: var(--nn-font-display);
-  font-size: 1.3rem;
+  font-size: 1.9rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--nn-ink-strong);
@@ -204,7 +222,7 @@
 .member__shared {
   order: 3;
   margin: 2px 0 0;
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--nn-primary);
   white-space: nowrap;
 }
@@ -221,6 +239,49 @@
 }
 
 /* ---------- Recent reviews: a place for them, none yet ---------- */
+/* Recent reviews (#188): one slide at a time in a scroll strip (snap). The slides leave room
+   at their sides for the strip's arrows; on phones there are no arrows, so less. */
+.member__reviews {
+  --strip-pad: 0;
+  --strip-arrow-size: 32px;
+  --strip-arrow-font: 0.9rem;
+  margin-bottom: 14px;
+}
+
+/* The halves' buttons ("Go to …'s library", "See all"), small, in their bottom right corners */
+.member__half--reviews {
+  display: flex;
+  flex-direction: column;
+}
+
+.member__corner-button {
+  align-self: flex-end;
+  margin-top: auto;
+  padding: 7px 16px;
+  font-size: 0.95rem;
+}
+
+/* A fixed height, so the card doesn't jump from one review to the next */
+.member__review {
+  position: relative;
+  flex: 0 0 100%;
+  height: 10.625rem; /* 170px */
+  padding: var(--nn-space-2) 40px 0;
+  border-radius: var(--nn-radius);
+  scroll-snap-align: start;
+}
+
+/* Title and author, one under the other (spans, as they're inside the head's button) */
+.member__review-title {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .member__review {
+    padding-inline: var(--nn-space-2);
+  }
+}
+
 .member__later {
   margin: 0;
   font-style: italic;

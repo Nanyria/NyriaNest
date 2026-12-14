@@ -1,0 +1,99 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { formatMoment } from '../../../Helpers/loan-dates';
+import { StarsComponent } from '../stars/stars.component';
+
+/** What a review card shows: the fields every review type has (BookReview, UserReview, UserPageReview) */
+export interface ShownReview {
+  reviewHeader?: string | null;
+  reviewText?: string | null;
+  rating: number | null; // half stars, 1–10; null on old reviews without stars
+  createdAt: string;
+}
+
+// One review, shown (#188): who or what in the head (projected: the reviewer's name in the
+// popup, the book in a user's list), the date, the stars, the heading and the text. An
+// optional action menu goes at the end of the head. The parent gives the list and its rows.
+//   <app-review-card [review]="r">
+//     <strong reviewCardWho>…</strong>
+//     <button reviewCardActions>…</button>
+//   </app-review-card>
+// collapsible: the text shows two lines, and a round arrow (nn-card-toggle) opens the rest.
+// The arrow sits on the bottom border of the parent's row, so that row is position: relative
+// and leaves 16px below it.
+// fit: the card fills its parent's height (a fixed-height slide) and the text shows as much
+// as fits, fading out where it's cut.
+let nextId = 0;
+
+@Component({
+  selector: 'app-review-card',
+  standalone: true,
+  templateUrl: './review-card.component.html',
+  styleUrls: ['./review-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StarsComponent, NgTemplateOutlet],
+  host: { '[class.review-card--fit]': 'fit()', '[class.review-card--book]': 'cover() !== undefined' },
+})
+export class ReviewCardComponent {
+  readonly review = input.required<ShownReview>();
+  /** Which words show: all; only the heading (the user page's "Recent reviews"); none (a
+   *  closed row in a user's list, which opens with its round arrow) */
+  readonly words = input<'all' | 'heading' | 'none'>('all');
+
+  /** The popup's list: two lines of text, the rest behind a round arrow */
+  readonly collapsible = input(false);
+  /** Collapsible, but open to start with (the review the popup was opened for) */
+  readonly startOpen = input(false);
+  /** The user page's slides: the text fills the card's fixed height, and fades where it's cut */
+  readonly fit = input(false);
+  /** The book's cover, left of the head (the user page's slides). Given (null = no cover of its
+   *  own, the brown book), the head is two rows: title and author beside stars and date. */
+  readonly cover = input<string | null | undefined>(undefined);
+  readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
+  /** The head is one button that emits headClick (no actions in the head then) */
+  readonly openable = input(false);
+  readonly headClick = output<void>();
+
+  readonly date = computed(() => formatMoment(this.review().createdAt));
+  readonly textId = `review-text-${nextId++}`;
+  readonly open = linkedSignal(() => this.startOpen());
+  /** The text is longer than its space: only then is there an arrow (collapsible) or a fade (fit) */
+  readonly overflows = signal(false);
+
+  private readonly text = viewChild<ElementRef<HTMLElement>>('text');
+
+  constructor() {
+    // Measured again when the size changes (a wider popup can fit it all). Collapsible compares
+    // with two lines, so a review that starts open gets an arrow only if it's long.
+    let observer: ResizeObserver | undefined;
+    effect(() => {
+      observer?.disconnect();
+      const el = this.text()?.nativeElement;
+      if (!el || !(this.collapsible() || this.fit())) return;
+      observer = new ResizeObserver(() => {
+        if (this.fit()) {
+          this.overflows.set(el.scrollHeight > el.clientHeight + 1);
+          return;
+        }
+        const style = getComputedStyle(el);
+        const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        this.overflows.set(el.scrollHeight > line * 2 + 1);
+      });
+      observer.observe(el);
+    });
+    inject(DestroyRef).onDestroy(() => observer?.disconnect());
+  }
+}

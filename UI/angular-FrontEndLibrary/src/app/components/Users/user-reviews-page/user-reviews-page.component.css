@@ -1,0 +1,171 @@
+/* Laid out like Owned books: the theme's nn-stats--badged counters, the shared filter bar and
+   nn-table (cards on phones), with nn-table__expand-row for the words. Only what's this
+   page's own is here. */
+
+/* ---------- The counters ---------- */
+/* From the top, so the average's bars don't push the other cards' icons down (as Owned books) */
+.ur-stats .nn-stat {
+  align-content: start;
+}
+
+/* The average: the figure under the icon, and five thin, tight bars to the right
+   (5★ first, the count at the end), so the card is no taller than the others */
+.ur-average__figure {
+  margin-left: 4px;
+  font-size: 1.05rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ur-average__bars {
+  grid-area: meters;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  color: var(--nn-ink-muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ur-average__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ur-average__stars {
+  flex: 0 0 auto;
+  width: 1.8em;
+  text-align: right;
+}
+
+/* The theme's bar sits in its own row; here it shares one with the labels */
+.ur-average__track {
+  flex: 1 1 auto;
+  min-width: 40px;
+  height: 3px;
+  margin-top: 0;
+}
+
+.ur-average__count {
+  flex: 0 0 auto;
+  width: 1.5em;
+  text-align: right;
+}
+
+/* ---------- The table ---------- */
+/* The chevron before the cover; an empty one of the same size keeps the covers in line */
+.ur-chevron {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.ur-chevron__icon {
+  transition: transform 0.15s ease;
+}
+
+.ur-chevron[aria-expanded='true'] .ur-chevron__icon {
+  transform: rotate(180deg);
+}
+
+.ur-tag {
+  margin-top: 4px;
+}
+
+.ur-words {
+  margin-top: var(--nn-space-2);
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+/* Narrow screens: Rating and Reviewed fold into the book cell (as Manage books) */
+.ur-meta-inline {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .ur-col-meta {
+    display: none;
+  }
+
+  .ur-meta-inline {
+    display: block;
+  }
+}
+
+/* Phones: beat the theme's display: block for cells */
+@media (max-width: 640px) {
+  .nn-table td.ur-col-meta {
+    display: none;
+  }
+}
+
+/* ---------- A review's words, and a reread's earlier reviews ---------- */
+/* Lined up with the title, past the chevron and the cover (the theme's box starts past the cover) */
+.ur-table .nn-table__expand {
+  margin-left: calc(28px + 14px + 50px);
+}
+
+@media (max-width: 640px) {
+  .ur-table .nn-table__expand {
+    margin-left: 0;
+  }
+}
+
+.ur-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+}
+
+.ur-details__header {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ur-details__text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.ur-done {
+  align-self: flex-end;
+}
+
+.ur-earlier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-1);
+  padding-top: var(--nn-space-2);
+  border-top: 1px solid var(--nn-border);
+}
+
+.ur-earlier__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nn-space-1) var(--nn-space-2);
+}
+
+.ur-earlier__heading {
+  font-weight: 600;
+}
+
+.ur-earlier__actions {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.ur-earlier__text {
+  padding-left: calc(28px + var(--nn-space-2));
+}
+
+.ur-danger:not(:disabled) {
+  color: var(--nn-accent);
+}
