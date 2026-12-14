@@ -45,3 +45,13 @@
 .ur__done {
   align-self: flex-end;
 }
+
+/* A reread's earlier reviews, under the latest one */
+.ur__earlier-review {
+  padding-top: var(--nn-space-2);
+  border-top: 1px solid var(--nn-border);
+}
+
+.ur__earlier {
+  font-size: 0.9em;
+}

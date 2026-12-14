@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
@@ -10,9 +11,11 @@ import { BookPopupService } from '../../../Services/book-popup.service';
 import { MyReviewActionsService } from '../../../Services/my-review-actions.service';
 import {
   USER_REVIEW_SORT_OPTIONS,
+  WorkReviews,
+  groupByWork,
+  readTimesLabel,
   readUserReviewsQuery,
-  rereadIds,
-  shownUserReviews,
+  shownWorkReviews,
 } from '../../../Helpers/user-reviews';
 import { FilterBarComponent } from '../../layout/filter-bar/filter-bar.component';
 import { PagerComponent } from '../../layout/pager/pager.component';
@@ -29,19 +32,20 @@ type State =
 const PAGE_SIZE = 10;
 
 // A member's reviews at /users/:userName/reviews (#188): "See all" on their user page, and
-// "My reviews" in the user menu. Everyone's reviews are visible (#187). Newest first; search,
-// sort and the page are in the URL (the shared filter bar and pager). The title opens the
-// book's popup when I can see the copy; a review whose copy is gone, or that I can't see,
-// shows the work's title as plain text. Rows start closed (the stars only); the round arrow
-// opens one to its heading and text. On my own page each row has ⋮ Edit (the popup's
-// review editor, in the row) and Delete.
+// "My reviews" in the user menu. Everyone's reviews are visible (#187). One row per book (work):
+// the latest review, with a reread's earlier reviews folded under it. Newest first; search, sort
+// and the page are in the URL (the shared filter bar and pager). The title opens the book's
+// popup when I can see the copy; a review whose copy is gone, or that I can't see, shows the
+// work's title as plain text. Rows start closed (the stars only); the round arrow opens one to
+// its words and earlier reviews. On my own page each review has ⋮ Edit (the popup's review
+// editor, in the row) and Delete.
 @Component({
   selector: 'app-user-reviews-page',
   standalone: true,
   templateUrl: './user-reviews-page.component.html',
   styleUrls: ['./user-reviews-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FilterBarComponent, PagerComponent, MenuDirective, ReviewCardComponent, MyReviewEditorComponent],
+  imports: [NgTemplateOutlet, RouterLink, FilterBarComponent, PagerComponent, MenuDirective, ReviewCardComponent, MyReviewEditorComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other list pages
 })
 export class UserReviewsPageComponent {
@@ -80,17 +84,18 @@ export class UserReviewsPageComponent {
     { initialValue: { kind: 'loading' } as State },
   );
 
-  readonly reviews = computed(() => {
+  /** One per book (work), in the order of each one's latest review */
+  readonly works = computed((): WorkReviews[] => {
     const s = this.state();
-    return s.kind === 'ready' ? s.reviews : [];
+    return s.kind === 'ready' ? groupByWork(s.reviews) : [];
   });
 
   readonly query = toSignal(this.route.queryParamMap.pipe(map(readUserReviewsQuery)), {
     initialValue: readUserReviewsQuery(this.route.snapshot.queryParamMap),
   });
 
-  readonly rows = computed(() => shownUserReviews(this.reviews(), this.query()));
-  readonly rereads = computed(() => rereadIds(this.reviews()));
+  readonly rows = computed(() => shownWorkReviews(this.works(), this.query()));
+  readonly readTimes = readTimesLabel;
 
   // The page from the URL, kept inside the list: after deleting the last review on the last
   // page, or with a typed ?page=99, the last page shows instead
@@ -106,7 +111,7 @@ export class UserReviewsPageComponent {
 
   /** The review open in its editor (⋮ Edit) */
   readonly editing = signal<number | null>(null);
-  /** The rows opened with their round arrow, to show the words */
+  /** The rows opened with their round arrow (by the latest review's id): the words and earlier reviews */
   readonly opened = signal<ReadonlySet<number>>(new Set());
 
   constructor() {
@@ -118,8 +123,9 @@ export class UserReviewsPageComponent {
     if (review.bookId !== null) this.bookPopup.openById(review.bookId);
   }
 
-  hasWords(review: UserPageReview): boolean {
-    return !!(review.reviewHeader || review.reviewText);
+  /** The round arrow: when there are words or earlier reviews to show */
+  canOpen(group: WorkReviews): boolean {
+    return !!(group.latest.reviewHeader || group.latest.reviewText) || group.earlier.length > 0;
   }
 
   isOpen(review: UserPageReview): boolean {
