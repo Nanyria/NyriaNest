@@ -5,22 +5,36 @@ import { ParamMap } from '@angular/router';
 import { FavoriteItem, LibraryBook } from '../Models/interfaces';
 import { BookTypeEnums, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { SHARED_LIBRARY_OWNER } from './my-loans';
-import { BOOK_SORTS, BookSort, byText, sortBooks } from './sort-options';
+import {
+  BOOK_SORTS,
+  BookSort,
+  SORT_AUTHOR,
+  SORT_NEWEST,
+  SORT_OLDEST,
+  SORT_RECENTLY_READ,
+  SORT_TITLE,
+  byText,
+  sortBooks,
+} from './sort-options';
 import { matchesText, readChoice, readNumber } from './list-query';
 import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
 
-/** A book on the list: the Library's book (owner, status, my requests) and when I bookmarked it */
-export type ReadingListBook = LibraryBook & { addedToListAt: string };
+/** A book on the list: the Library's book (owner, status, my requests), when I bookmarked it
+ *  and when I last read it (#64; null = never) */
+export type ReadingListBook = LibraryBook & { addedToListAt: string; lastReadAt: string | null };
 
 /**
  * The bookmarked books, from the Library's list (only books I can still see: a friend who
  * stops sharing takes theirs off quietly), newest bookmark first. ISO dates sort as text.
  */
 export function readingListBooks(books: LibraryBook[], readList: FavoriteItem[]): ReadingListBook[] {
-  const added = new Map(readList.map((f) => [+f.bookId, f.createdAt]));
+  const entries = new Map(readList.map((f) => [+f.bookId, f]));
   return books
-    .filter((b) => added.has(+b.bookId))
-    .map((b) => ({ ...b, addedToListAt: added.get(+b.bookId)! }))
+    .filter((b) => entries.has(+b.bookId))
+    .map((b) => {
+      const entry = entries.get(+b.bookId)!;
+      return { ...b, addedToListAt: entry.createdAt, lastReadAt: entry.lastReadAt ?? null };
+    })
     .sort((a, b) => b.addedToListAt.localeCompare(a.addedToListAt) || +b.bookId - +a.bookId);
 }
 
@@ -86,8 +100,14 @@ export function readingCounts(books: LibraryBook[]): Record<ReadingFilter, numbe
 
 // ---------- The query, in the URL ----------
 
-/** The shared sort words; newest / oldest = when I bookmarked it */
-export type ReadingListSort = BookSort;
+/** The shared sort words (newest / oldest = when I bookmarked it), and Recently read (#64) */
+export type ReadingListSort = BookSort | typeof SORT_RECENTLY_READ.value;
+const READING_LIST_SORTS: readonly ReadingListSort[] = [...BOOK_SORTS, SORT_RECENTLY_READ.value];
+export const READING_LIST_SORT_OPTIONS = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT_AUTHOR, SORT_RECENTLY_READ];
+
+/** The sort when ?sort= is missing: Recently read under the "Reading" card, else newest bookmark */
+export const defaultReadingListSort = (reading?: ReadingFilter): ReadingListSort =>
+  reading === 'reading' ? SORT_RECENTLY_READ.value : SORT_NEWEST.value;
 
 export interface ReadingListQuery {
   q?: string;
@@ -100,15 +120,22 @@ export interface ReadingListQuery {
 }
 
 export function readReadingListQuery(p: ParamMap): ReadingListQuery {
+  const reading = readChoice(p, 'reading', READING_FILTERS);
   return {
     q: p.get('q') ?? undefined,
     genre: readNumber(p, 'genre'),
     bookType: readNumber(p, 'bookType'),
     owner: p.get('owner') ?? undefined,
     status: readChoice(p, 'status', Object.keys(LENDING_LABELS) as LendingStatus[]),
-    reading: readChoice(p, 'reading', READING_FILTERS),
-    sort: readChoice(p, 'sort', BOOK_SORTS, 'newest'),
+    reading,
+    sort: readChoice(p, 'sort', READING_LIST_SORTS, defaultReadingListSort(reading)),
   };
+}
+
+/** Recently read (#64): the latest read first; books I've never read last, newest bookmark first */
+export function byRecentlyRead(rows: ReadingListBook[]): ReadingListBook[] {
+  const time = (b: ReadingListBook) => (b.lastReadAt ? Date.parse(b.lastReadAt) : -Infinity);
+  return [...rows].sort((a, b) => time(b) - time(a) || b.addedToListAt.localeCompare(a.addedToListAt));
 }
 
 /** Search (title, author, owner), the filters, then sorted (the list comes newest bookmark first) */
@@ -122,5 +149,5 @@ export function shownReadingList(books: ReadingListBook[], q: ReadingListQuery):
       (q.status === undefined || lendingStatus(b) === q.status) &&
       (q.reading === undefined || b.readingState === READING_FILTER_STATES[q.reading]),
   );
-  return sortBooks(rows, q.sort);
+  return q.sort === SORT_RECENTLY_READ.value ? byRecentlyRead(rows) : sortBooks(rows, q.sort);
 }

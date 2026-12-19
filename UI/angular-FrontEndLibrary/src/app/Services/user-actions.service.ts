@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse, MyLoan, PastLoan } from '../Models/interfaces';
+import { ApiResponse, FavoriteItem, MyLoan, PastLoan } from '../Models/interfaces';
 import { CreateUserDto } from '../Models/interfaces';
 
 // Every action applies to the logged-in user: the API takes the user from the
@@ -61,9 +61,10 @@ private apiUrl = 'api/UserActions'; // Base URL for the User API
     return this.http.get<any>(`${this.apiUrl}/reserved`);
   }
 
-  // Favorites
-  getUserFavorites(): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/favorites`);
+  // Favorites: my reading list, with my state, progress and when I last read each book (#64).
+  // An empty list is an empty 200.
+  getUserFavorites(): Observable<ApiResponse<FavoriteItem[]>> {
+    return this.http.get<ApiResponse<FavoriteItem[]>>(`${this.apiUrl}/favorites`);
   }
   addToFavorites(bookId: string): Observable<any> {
     return this.http.put<any>(`${this.apiUrl}/favorite/${bookId}`, {});

@@ -184,6 +184,12 @@
   flex: 1;
 }
 
+/* Why a choice is greyed out (#64), under its label */
+.book-dialog__menu-hint {
+  display: block;
+  font-size: 0.8rem;
+}
+
 .book-dialog__menu-check {
   color: var(--nn-accent);
 }

@@ -35,7 +35,7 @@
   <app-filter-bar
     [filters]="filterDefs()"
     [sortOptions]="sortOptions"
-    defaultSort="newest"
+    [defaultSort]="defaultSort()"
     searchPlaceholder="Title, author or owner…"
     [resultCount]="rows().length"
     [totalCount]="books().length"
