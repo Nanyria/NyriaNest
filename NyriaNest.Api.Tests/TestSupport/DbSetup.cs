@@ -94,12 +94,18 @@ public static class DbSetup
 
     /// <summary>
     /// <paramref name="userId"/>'s reading state for the book (#137) and their place in it, when it's an
-    /// e-book (#179): one row per reader and book.
+    /// e-book (#179): one row per reader and book. <paramref name="updatedAt"/>: when it was last
+    /// changed (#64), now when not given.
     /// </summary>
     public static Task AddReadingProgressAsync(this ApiFactory factory, int bookId, string userId,
-        ReadingState state = ReadingState.Reading, string? cfi = null, double? fraction = null) => factory.WithDbAsync(async db =>
+        ReadingState state = ReadingState.Reading, string? cfi = null, double? fraction = null,
+        DateTime? updatedAt = null) => factory.WithDbAsync(async db =>
     {
-        db.ReadingProgress.Add(new() { BookId = bookId, UserId = userId, State = state, Cfi = cfi, Fraction = fraction });
+        db.ReadingProgress.Add(new()
+        {
+            BookId = bookId, UserId = userId, State = state, Cfi = cfi, Fraction = fraction,
+            UpdatedAt = updatedAt ?? DateTime.UtcNow,
+        });
         await db.SaveChangesAsync(Ct);
     });
 

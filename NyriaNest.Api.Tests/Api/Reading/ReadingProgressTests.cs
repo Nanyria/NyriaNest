@@ -158,6 +158,8 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
     // The lists bring my state and how far I've come along, so a list doesn't need one request per
     // book (#179). A book I haven't marked is Not started, and only an e-book with a saved place has
     // a fraction. Someone else's row for the same book isn't shown to me.
+    // The reading list also says when I last read or changed each book (#64: the Home page's
+    // "Currently reading" and the Reading list's "Recently read"); a book I haven't touched has none.
     [Fact]
     public async Task Lists_ShowMyStateAndHowFarIveCome_NotSomeoneElses()
     {
@@ -166,11 +168,13 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
         var ebook = await AddEbookWithFileAsync();
         var mine = await factory.AddBookAsync(me.Id, title: "My paperback");
         var untouched = await factory.AddBookAsync(title: "Not started by me");
-        await factory.AddReadingProgressAsync(ebook, me.Id, ReadingState.Reading, "epubcfi(/6/4!/4/2/1:0)", 0.42);
-        await factory.AddReadingProgressAsync(ebook, other.Id, ReadingState.Read, "epubcfi(/6/40!/4/2/1:0)", 1);
+        var lastRead = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        await factory.AddReadingProgressAsync(ebook, me.Id, ReadingState.Reading, "epubcfi(/6/4!/4/2/1:0)", 0.42, lastRead);
+        await factory.AddReadingProgressAsync(ebook, other.Id, ReadingState.Read, "epubcfi(/6/40!/4/2/1:0)", 1, lastRead.AddDays(5));
         await factory.AddReadingProgressAsync(mine, me.Id, ReadingState.NotStarted);
         await factory.AddReadingProgressAsync(untouched, other.Id, ReadingState.Read);
         await factory.AddFavoriteAsync(ebook, me.Id);
+        await factory.AddFavoriteAsync(untouched, me.Id);
 
         var library = await ListAsync(client, "api/Library");
         ShouldShow(library[ebook], ReadingState.Reading, 0.42);
@@ -182,6 +186,9 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         var readingList = await ListAsync(client, "api/UserActions/favorites");
         ShouldShow(readingList[ebook], ReadingState.Reading, 0.42);
+        readingList[ebook].GetProperty("lastReadAt").GetDateTime().Should().Be(lastRead);
+        ShouldShow(readingList[untouched], ReadingState.NotStarted, null);
+        readingList[untouched].GetProperty("lastReadAt").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     // ---- Helpers ----

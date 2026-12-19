@@ -111,7 +111,7 @@ namespace NyriaNest.Application.Reading
 
             return await _db.ReadingProgress.AsNoTracking()
                 .Where(p => p.UserId == userId)
-                .ToDictionaryAsync(p => p.BookId, p => new MyReading(p.State, p.Fraction), ct);
+                .ToDictionaryAsync(p => p.BookId, p => new MyReading(p.State, p.Fraction) { UpdatedAt = p.UpdatedAt }, ct);
         }
 
         /// <summary>My row for the book, added (Not started, no place) when there's none yet. Doesn't save.</summary>

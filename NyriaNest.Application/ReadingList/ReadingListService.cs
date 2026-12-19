@@ -60,10 +60,14 @@ namespace NyriaNest.Application.ReadingList
             }
 
             var favoriteDtos = _mapper.Map<List<ReadingListItemDto>>(user.ReadingList);
-            // #137, #179: my state and how far I've come with each book
+            // #137, #179, #64: my state, how far I've come and when I last read each book
             var mine = await _readingProgress.GetMineAsync(userId);
             foreach (var item in favoriteDtos)
-                (item.ReadingState, item.ReadingFraction) = mine.GetValueOrDefault(item.BookId);
+            {
+                var reading = mine.GetValueOrDefault(item.BookId);
+                (item.ReadingState, item.ReadingFraction) = reading;
+                item.LastReadAt = reading.UpdatedAt;
+            }
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
             response.Result = favoriteDtos;
