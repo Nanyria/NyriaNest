@@ -518,4 +518,110 @@ public class FriendshipServiceTests : IDisposable
         page.IsSuccess.Should().BeTrue();
         page.Result.UserName.Should().Be("anna");
     }
+
+    /// <summary>#176: gives <paramref name="owner"/> one own book of each given type.</summary>
+    private void GiveBooks(User owner, params BookTypeEnums[] types)
+    {
+        using var db = _db.CreateContext();
+        foreach (var type in types)
+        {
+            var book = TestData.Book(type: type);
+            book.OwnerId = owner.Id;
+            db.Books.Add(book);
+        }
+        db.SaveChanges();
+    }
+
+    [Fact]
+    public async Task User_page_counts_physical_books_apart_from_ebooks_and_audiobooks()
+    {
+        // #176: audiobooks are digital, so they count with the e-books
+        GiveBooks(_anna, BookTypeEnums.Paperback, BookTypeEnums.Hardcover, BookTypeEnums.Paperback,
+            BookTypeEnums.EBook, BookTypeEnums.Audiobook);
+        using var db = _db.CreateContext();
+
+        var page = await Service(db).GetUserPageAsync(_me.Id, "anna");
+
+        page.IsSuccess.Should().BeTrue(string.Join(", ", page.ErrorMessages));
+        page.Result.PhysicalBookCount.Should().Be(3);
+        page.Result.EbookCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task User_page_counts_show_to_a_stranger_a_friend_and_on_my_own_page()
+    {
+        // #176: always shown, friends or not; "Shared with you" stays friends-only
+        GiveBooks(_anna, BookTypeEnums.Paperback, BookTypeEnums.EBook);
+        await BecomeFriendsAsync(_erik, _anna);
+        using var db = _db.CreateContext();
+        var service = Service(db);
+
+        foreach (var viewer in new[] { _me, _erik, _anna })
+        {
+            var page = await service.GetUserPageAsync(viewer.Id, "anna");
+            page.IsSuccess.Should().BeTrue(string.Join(", ", page.ErrorMessages));
+            page.Result.PhysicalBookCount.Should().Be(1, $"{viewer.UserName} sees the count");
+            page.Result.EbookCount.Should().Be(1, $"{viewer.UserName} sees the count");
+        }
+    }
+
+    [Fact]
+    public async Task User_page_counts_leave_out_lost_and_removed_books()
+    {
+        // #176: only books still there count
+        using (var db = _db.CreateContext())
+        {
+            foreach (var (type, status) in new[]
+            {
+                (BookTypeEnums.Paperback, BookStatusEnum.Lost),
+                (BookTypeEnums.Paperback, BookStatusEnum.Removed),
+                (BookTypeEnums.EBook, BookStatusEnum.Removed),
+                (BookTypeEnums.Paperback, (BookStatusEnum?)null),
+            })
+            {
+                var book = TestData.Book(type: type);
+                book.OwnerId = _anna.Id;
+                TestData.TakeDown(book, status);
+                db.Books.Add(book);
+            }
+            db.SaveChanges();
+        }
+        using var assert = _db.CreateContext();
+
+        var page = await Service(assert).GetUserPageAsync(_me.Id, "anna");
+
+        page.Result.PhysicalBookCount.Should().Be(1);
+        page.Result.EbookCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task User_page_counts_leave_out_deleted_books()
+    {
+        // #176: an owner's delete removes the row, so the book no longer counts
+        GiveBooks(_anna, BookTypeEnums.Paperback, BookTypeEnums.EBook);
+        using (var db = _db.CreateContext())
+        {
+            db.Books.RemoveRange(db.Books.Where(b => b.OwnerId == _anna.Id));
+            db.SaveChanges();
+        }
+        using var assert = _db.CreateContext();
+
+        var page = await Service(assert).GetUserPageAsync(_me.Id, "anna");
+
+        page.Result.PhysicalBookCount.Should().Be(0);
+        page.Result.EbookCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task User_page_counts_leave_out_other_peoples_books_and_the_shared_library()
+    {
+        // #176: the seeded shared-library e-book (OwnerId null) and Erik's books aren't Anna's
+        GiveBooks(_erik, BookTypeEnums.Paperback, BookTypeEnums.EBook);
+        using var db = _db.CreateContext();
+
+        var page = await Service(db).GetUserPageAsync(_me.Id, "anna");
+
+        page.Result.PhysicalBookCount.Should().Be(0, "zero shows as 0");
+        page.Result.EbookCount.Should().Be(0, "zero shows as 0");
+    }
 }

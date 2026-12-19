@@ -319,6 +319,17 @@ namespace NyriaNest.Application.Friends
                 Bio = other.Bio,
                 IsMe = other.Id == userId,
             };
+
+            // #176: shown to every member. Only their own books still there count: not Lost,
+            // not Removed by an admin (a deleted book is gone). Audiobooks count as e-books.
+            var counts = await _dbContext.Books.AsNoTracking()
+                .Where(b => b.OwnerId == other.Id && b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost)
+                .GroupBy(b => b.BookType == BookTypeEnums.EBook || b.BookType == BookTypeEnums.Audiobook)
+                .Select(g => new { Digital = g.Key, Count = g.Count() })
+                .ToListAsync();
+            page.PhysicalBookCount = counts.Where(c => !c.Digital).Sum(c => c.Count);
+            page.EbookCount = counts.Where(c => c.Digital).Sum(c => c.Count);
+
             if (page.IsMe)
                 return Ok(page);
 

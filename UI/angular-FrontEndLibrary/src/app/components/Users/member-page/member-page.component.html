@@ -128,13 +128,13 @@
         <section class="member__half member__half--libraries" aria-labelledby="member-libraries-title">
         <h2 id="member-libraries-title" class="nn-section-title"><i class="bi bi-journals" aria-hidden="true"></i>Libraries<span class="nn-section-title__rule" aria-hidden="true"></span></h2>
         <div class="member__libraries">
-          <!-- Placeholder numbers: #176 fills them in, for everyone, when the owner chooses to show them -->
+          <!-- #176: their own books still there, shown to everyone; audiobooks count as e-books -->
           <dl class="member__counts">
             <div class="member__count">
               <i class="bi bi-book member__count-icon" aria-hidden="true"></i>
               <div class="member__count-text">
                 <dt>Physical books</dt>
-                <dd class="member__count-number" title="Coming later">–</dd>
+                <dd class="member__count-number">{{ p.physicalBookCount }}</dd>
                 <!-- #87: each "Shared with you" opens their books of that format in the Library -->
                 @if (f?.friendSharesPhysicalLibrary) {
                   <dd class="member__shared">
@@ -150,7 +150,7 @@
               <i class="bi bi-tablet member__count-icon" aria-hidden="true"></i>
               <div class="member__count-text">
                 <dt>E-books</dt>
-                <dd class="member__count-number" title="Coming later">–</dd>
+                <dd class="member__count-number">{{ p.ebookCount }}</dd>
                 @if (f?.friendSharesEbooks) {
                   <dd class="member__shared">
                     <a routerLink="/library" [queryParams]="{ owner: p.userName, format: 'ebook' }"
@@ -181,6 +181,8 @@
         <section class="member__half member__half--reviews" aria-labelledby="member-reviews-title">
           <h2 id="member-reviews-title" class="nn-section-title"><i class="bi bi-star" aria-hidden="true"></i>Recent reviews<span class="nn-section-title__rule" aria-hidden="true"></span></h2>
           @let recent = recentReviews();
+          <!-- Same height whether there are reviews or not, so the card doesn't shrink -->
+          <div class="member__reviews-body">
           @if (recent === null) {
             <p class="nn-muted" aria-busy="true">Loading reviews…</p>
           } @else if (recent === 'error') {
@@ -206,6 +208,7 @@
               See all {{ p.isMe ? 'your' : p.userName + "'s" }} reviews <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
           }
+          </div>
         </section>
       </div>
     }
