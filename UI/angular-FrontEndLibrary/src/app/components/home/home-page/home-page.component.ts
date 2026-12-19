@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom, forkJoin, map } from 'rxjs';
+import { Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import { AuthService } from '../../../Services/auth.service';
 import { MyBooksService } from '../../../Services/my-books.service';
 import { LibraryService } from '../../../Services/library.services';
@@ -12,13 +12,22 @@ import { ReviewService } from '../../../Services/review.service';
 import { BookService } from '../../../Services/book.services';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { ToastService } from '../../../Services/toast.service';
+import { ConfirmService } from '../../../Services/confirm.service';
+import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
+import { BorrowRequest, MyLoan } from '../../../Models/interfaces';
 import { BookTypeEnums, ReadingStateEnum } from '../../../Helpers/Enums/enum';
 import { BOOKMARK_ICONS, readingPercent, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { ReadingListBook, byRecentlyRead, readingListBooks } from '../../../Helpers/reading-list';
-import { formatDay } from '../../../Helpers/loan-dates';
+import { formatDay, todayIso } from '../../../Helpers/loan-dates';
+import { canRequestExtension, daysLeft, dueText, loanState } from '../../../Helpers/my-loans';
+import { joinNames } from '../../../Helpers/my-requests';
+import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { openReader } from '../../../Helpers/reader';
 import { apiResult, bothLoaded, loader, panelKind } from '../../../Helpers/panel-state';
 import { HomePanelComponent } from '../home-panel/home-panel.component';
+import { UserLinkComponent } from '../../layout/user-link/user-link.component';
+import { ExtendLoanDialogComponent } from '../../Users/my-loans/extend-loan-dialog.component';
+import { LendRequestDialogComponent } from '../../Users/my-requests/lend-request-dialog.component';
 
 // The Home page (#64): a welcome card, then Currently reading and To do, then Find your
 // next book, Latest reviews and Recently added. Each panel loads on its own and shows its
@@ -30,7 +39,7 @@ import { HomePanelComponent } from '../home-panel/home-panel.component';
   templateUrl: './home-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./home-page.component.css'],
-  imports: [RouterLink, HomePanelComponent],
+  imports: [RouterLink, HomePanelComponent, UserLinkComponent, ExtendLoanDialogComponent, LendRequestDialogComponent],
 })
 export class HomePageComponent {
   private auth = inject(AuthService);
@@ -44,6 +53,8 @@ export class HomePageComponent {
   private bookPopup = inject(BookPopupService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private confirmDialog = inject(ConfirmService);
+  private tabCounts = inject(MyBooksCountsService);
 
   constructor() {
     // A change in the popup (a reading state, a request) shows here without a loading flash
@@ -105,9 +116,7 @@ export class HomePageComponent {
   // ---------- The panels' states ----------
 
   readonly currentlyReadingState = computed(() => panelKind(this.currentlyReading(), (books) => !books.length));
-  readonly toDoState = computed(() =>
-    panelKind(this.toDo.state(), (t) => !t.loans.length && !t.borrowRequests.length && !t.friendRequests.length),
-  );
+  readonly toDoState = computed(() => panelKind(this.toDo.state(), () => this.toDoCount() === 0));
   readonly nextBookState = computed(() => panelKind(this.libraryBooks.state(), (books) => !books.length));
   readonly latestReviewsState = computed(() => panelKind(this.latestReviews.state(), (items) => !items.length));
   readonly recentlyAddedState = computed(() => panelKind(this.libraryBooks.state(), (books) => !books.length));
@@ -189,6 +198,114 @@ export class HomePageComponent {
         next.delete(id);
         return next;
       });
+    }
+  }
+
+  // ---------- To do ----------
+
+  readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
+
+  /** What waits for me: loans overdue or due soon (as My loans counts them, soonest first),
+   *  borrow requests to answer and friend requests; null until loaded */
+  readonly toDoItems = computed(() => {
+    const s = this.toDo.state();
+    if (s.kind !== 'ready') return null;
+    const today = todayIso();
+    const loans = s.value.loans
+      .filter((l) => ['overdue', 'dueSoon'].includes(loanState(l, today)))
+      .sort((a, b) => daysLeft(a, today) - daysLeft(b, today));
+    return { loans, borrowRequests: s.value.borrowRequests, friendRequests: s.value.friendRequests };
+  });
+
+  /** The badge on the title */
+  readonly toDoCount = computed(() => {
+    const t = this.toDoItems();
+    return t ? t.loans.length + t.borrowRequests.length + t.friendRequests.length : 0;
+  });
+
+  isOverdue(loan: MyLoan): boolean {
+    return loanState(loan) === 'overdue';
+  }
+
+  /** "Loan 2 days overdue", "Loan due tomorrow" */
+  loanText(loan: MyLoan): string {
+    return `Loan ${dueText(loan)}`;
+  }
+
+  /** Extend: only a friend's book, and only while I haven't asked already (#149) */
+  canExtend(loan: MyLoan): boolean {
+    return canRequestExtension(loan) && !loan.requestedDueDate;
+  }
+
+  readonly formatDay = formatDay;
+  readonly canRequestExtension = canRequestExtension;
+
+  /** The extension dialog is open for this loan */
+  readonly extending = signal<MyLoan | null>(null);
+
+  onExtendClosed(requested: string | null): void {
+    const loan = this.extending();
+    this.extending.set(null);
+    if (!requested || !loan) return;
+    this.toast.success(`Requested an extension from ${loan.ownerUserName} until ${formatDay(requested)}.`);
+    this.toDo.refresh();
+  }
+
+  /** The request being answered: its buttons wait */
+  readonly answering = signal<number | null>(null);
+  /** The lend dialog is open for this request: I pick the due date (#133) */
+  readonly lending = signal<BorrowRequest | null>(null);
+
+  /** The lend dialog says who else asked for the book: they keep waiting */
+  othersText(r: BorrowRequest): string {
+    const others = (this.toDoItems()?.borrowRequests ?? [])
+      .filter((o) => o.bookId === r.bookId && o.id !== r.id)
+      .map((o) => o.borrowerUserName);
+    return others.length
+      ? `${joinNames(others)} ${others.length === 1 ? 'keeps' : 'keep'} waiting; when it's back you choose again.`
+      : '';
+  }
+
+  async onLendClosed(dueDate: string | null): Promise<void> {
+    const r = this.lending();
+    this.lending.set(null);
+    if (!r || !dueDate) return;
+    await this.answer(r, this.borrowRequests.accept(r.id, dueDate), {
+      done: `"${r.bookTitle}" is lent to ${r.borrowerUserName}.`,
+      icon: 'box-arrow-up-right',
+      failure: `Couldn't lend "${r.bookTitle}" to ${r.borrowerUserName}.`,
+    });
+  }
+
+  async decline(r: BorrowRequest): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: `Decline ${r.borrowerUserName}'s request?`,
+      message: `${r.borrowerUserName} is told you won't lend them "${r.bookTitle}" this time. They can ask again later.`,
+      confirmLabel: 'Decline',
+      danger: true,
+    });
+    if (!confirmed) return;
+    await this.answer(r, this.borrowRequests.decline(r.id), {
+      done: `You declined ${r.borrowerUserName}'s request for "${r.bookTitle}".`,
+      icon: 'x-circle',
+      failure: `Couldn't decline ${r.borrowerUserName}'s request for "${r.bookTitle}".`,
+    });
+  }
+
+  // As on My requests: a toast says how it went; the panel loads again either way (if it failed
+  // because something changed meanwhile, it shows that), and so do the My books tabs' counts
+  private async answer(r: BorrowRequest, call: Observable<unknown>, text: { done: string; icon: string; failure: string }) {
+    this.answering.set(r.id);
+    try {
+      await firstValueFrom(call);
+      this.toast.success(text.done, text.icon);
+    } catch (err: any) {
+      const reason: string | undefined = err?.error?.errorMessages?.[0];
+      this.toast.error(reason ? `${text.failure} ${reason}` : text.failure);
+    } finally {
+      this.answering.set(null);
+      this.tabCounts.refresh();
+      this.toDo.refresh();
     }
   }
 }

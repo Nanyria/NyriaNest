@@ -129,7 +129,79 @@
       emptyText="Nothing to do right now!"
       (retry)="toDo.reload()"
     >
-      <p class="nn-muted">Loans, borrow requests and friend requests will show here.</p>
+      @if (toDoCount()) {
+        <span panelBadge class="home-todo__badge" [attr.aria-label]="toDoCount() + (toDoCount() === 1 ? ' thing' : ' things') + ' to do'">{{ toDoCount() }}</span>
+      }
+      @if (toDoItems(); as t) {
+        <div class="home-todo">
+          <!-- Loans overdue or due soon, soonest first; Extend only on a friend's book (#149) -->
+          @if (t.loans.length) {
+            <section class="home-todo__group" aria-labelledby="home-todo-loans">
+              <h3 id="home-todo-loans" class="home-todo__heading">Loans</h3>
+              <ul class="home-todo__list">
+                @for (l of t.loans; track l.id) {
+                  <li class="home-todo__item" [class.home-todo__item--overdue]="isOverdue(l)">
+                    <p class="home-todo__text">
+                      <span class="home-todo__title" [title]="l.book.title">{{ l.book.title }}</span>
+                      <span class="home-todo__detail home-todo__due">
+                        @if (isOverdue(l)) {
+                          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                        }
+                        {{ loanText(l) }}
+                      </span>
+                      @if (l.requestedDueDate && canRequestExtension(l)) {
+                        <span class="home-todo__detail nn-muted">Extension requested until {{ formatDay(l.requestedDueDate) }}</span>
+                      }
+                    </p>
+                    @if (canExtend(l)) {
+                      <button type="button" class="nn-btn nn-btn--outline home-todo__btn" (click)="extending.set(l)" [attr.aria-label]="'Ask for more time with ' + l.book.title">Extend</button>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <!-- Friends asking to borrow my books: Accept picks the due date, Decline asks first -->
+          @if (t.borrowRequests.length) {
+            <section class="home-todo__group" aria-labelledby="home-todo-borrow">
+              <h3 id="home-todo-borrow" class="home-todo__heading">Borrow requests</h3>
+              <ul class="home-todo__list">
+                @for (r of t.borrowRequests; track r.id) {
+                  <li class="home-todo__item">
+                    <p class="home-todo__text">
+                      <span class="home-todo__title" [title]="r.bookTitle">{{ r.bookTitle }}</span>
+                      <span class="home-todo__detail">from <app-user-link [userName]="r.borrowerUserName" /></span>
+                    </p>
+                    <div class="home-todo__actions home-todo__actions--stacked">
+                      <button type="button" class="nn-btn nn-btn--primary home-todo__btn" [disabled]="answering() === r.id" (click)="lending.set(r)" [attr.aria-label]="'Lend ' + r.bookTitle + ' to ' + r.borrowerUserName">Accept</button>
+                      <button type="button" class="nn-btn nn-btn--outline home-todo__btn" [disabled]="answering() === r.id" (click)="decline(r)" [attr.aria-label]="'Decline ' + r.borrowerUserName + '\'s request for ' + r.bookTitle">Decline</button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <!-- Friend requests: answered on Friends > Requests -->
+          @if (t.friendRequests.length) {
+            <section class="home-todo__group" aria-labelledby="home-todo-friends">
+              <h3 id="home-todo-friends" class="home-todo__heading">Friend requests</h3>
+              <ul class="home-todo__list">
+                @for (f of t.friendRequests; track f.id) {
+                  <li class="home-todo__item">
+                    <img class="home-todo__picture" [src]="f.friendProfilePictureUrl || defaultPicture" alt="" />
+                    <p class="home-todo__text">
+                      <span class="home-todo__title"><app-user-link [userName]="f.friendUserName" /></span>
+                    </p>
+                    <a class="nn-btn nn-btn--outline home-todo__btn" routerLink="/friends/requests" [attr.aria-label]="'View the friend request from ' + f.friendUserName">View</a>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      }
     </app-home-panel>
 
     <app-home-panel
@@ -173,3 +245,11 @@
     </app-home-panel>
   </div>
 </div>
+
+@if (extending(); as loan) {
+  <app-extend-loan-dialog [loan]="loan" (closed)="onExtendClosed($event)" />
+}
+
+@if (lending(); as r) {
+  <app-lend-request-dialog [bookTitle]="r.bookTitle" [borrowerName]="r.borrowerUserName" [othersText]="othersText(r)" (closed)="onLendClosed($event)" />
+}

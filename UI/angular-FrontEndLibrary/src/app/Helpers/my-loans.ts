@@ -71,6 +71,22 @@ export function loanState(loan: MyLoan, today = todayIso()): LoanState {
   return left <= DUE_SOON_DAYS ? 'dueSoon' : 'active';
 }
 
+/** A friend's book I haven't reported returned: I can still ask for more time (#149) */
+export function canRequestExtension(loan: MyLoan): boolean {
+  return !!loan.ownerUserName && !isWaitingForOwner(loan);
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** "2 days overdue", "due today", "due tomorrow", "due in 3 days"; '' for a loan that's neither overdue nor due soon */
+export function dueText(loan: MyLoan, today = todayIso()): string {
+  const state = loanState(loan, today);
+  const left = daysLeft(loan, today);
+  if (state === 'overdue') return `${plural(-left, 'day')} overdue`;
+  if (state !== 'dueSoon') return '';
+  return left === 0 ? 'due today' : left === 1 ? 'due tomorrow' : `due in ${left} days`;
+}
+
 /** Active counts every current loan; a reported return is in neither Due soon nor Overdue */
 export function loanCounts(loans: MyLoan[], today = todayIso()): LoanCounts {
   const states = loans.map((l) => loanState(l, today));
