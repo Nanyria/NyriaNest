@@ -359,8 +359,14 @@ namespace NyriaNest.Application.Reviews
                 CreatedAt = DateTime.UtcNow,
             };
             Apply(request, review);
+            // The friends' notifications keep the review's id (#189), so they're saved after the
+            // review, in one transaction: both happen or neither does
+            await using var transaction = await _dbContext.BeginTransactionAsync();
             _dbContext.ReviewItems.Add(review);
             await _dbContext.SaveChangesAsync();
+            await _notifications.NotifyFriendReviewedAsync(review, user.UserName!);
+            await _dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.Created;

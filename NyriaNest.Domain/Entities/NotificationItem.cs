@@ -37,5 +37,10 @@ namespace NyriaNest.Domain.Entities
 
         [ForeignKey("RelatedUserId")]
         public User? RelatedUser { get; set; }
+
+        // The review this is about, if any (#189: the popup opens on it). No foreign key: SQL Server
+        // allows only one cascading path from Users to this table, and without a cascade deleting a
+        // review would fail. A deleted review leaves the id behind, and the popup just doesn't find it.
+        public int? ReviewId { get; set; }
     }
 }

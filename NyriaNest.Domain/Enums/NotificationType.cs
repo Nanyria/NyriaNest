@@ -81,5 +81,9 @@
 
         /// <summary>The friend who had the user's book deleted their account, so the loan ended (#90).</summary>
         LoanEndedAccountDeleted = 22,
+
+        /// <summary>A friend reviewed a work the user owns a copy of (#189). Opens the book's popup on the
+        /// friend's review. Can be turned off in Settings.</summary>
+        FriendReviewed = 23,
     }
 }

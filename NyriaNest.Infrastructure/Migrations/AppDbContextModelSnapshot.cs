@@ -451,6 +451,9 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Property<string>("RelatedUserId")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int?>("ReviewId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
@@ -467,6 +470,22 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("NotificationItems", "library");
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.NotificationPreference", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.HasKey("UserId", "Type");
+
+                    b.ToTable("NotificationPreferences", "library");
                 });
 
             modelBuilder.Entity("NyriaNest.Domain.Entities.ReadingListItem", b =>
@@ -949,6 +968,17 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Navigation("Book");
 
                     b.Navigation("RelatedUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.NotificationPreference", b =>
+                {
+                    b.HasOne("NyriaNest.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

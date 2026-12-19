@@ -54,7 +54,7 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task GetNotifications_ReturnsTypeAndBookId_AndIncludesReadOnes()
+    public async Task GetNotifications_ReturnsTypeAndBook_AndIncludesReadOnes()
     {
         var (client, me) = await factory.LoginAsAsync();
         var bookId = await factory.AddBookAsync(title: "Linked Book");
@@ -66,6 +66,7 @@ public class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         item.GetProperty("isRead").GetBoolean().Should().BeTrue();
         item.GetProperty("type").GetInt32().Should().Be((int)NotificationType.BookRemoved);
         item.GetProperty("bookId").GetInt32().Should().Be(bookId);
+        item.GetProperty("bookTitle").GetString().Should().Be("Linked Book"); // #189
         item.GetProperty("relatedUserName").ValueKind.Should().Be(JsonValueKind.Null); // #144: not about a person
     }
 
