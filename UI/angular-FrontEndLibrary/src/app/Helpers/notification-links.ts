@@ -28,6 +28,10 @@ export function notificationLink(
   if (item.type === NotificationType.FriendReviewed && item.bookId != null) {
     return { popup: { bookId: item.bookId, reviewId: item.reviewId }, label: 'Open review' };
   }
+  // A friend added a book I can see (#189): the popup on their book
+  if (item.type === NotificationType.FriendAddedBook && item.bookId != null) {
+    return { popup: { bookId: item.bookId, reviewId: null }, label: 'Open book' };
+  }
   // A friend request (#144) opens the person's page. Without a name (older notifications) or for
   // a deleted account ("Deleted user"), it opens Friends as before.
   if ((item.type === NotificationType.FriendRequestReceived || item.type === NotificationType.FriendRequestAccepted)

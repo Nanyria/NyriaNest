@@ -461,6 +461,12 @@ export interface NotificationItem {
   reviewId: number | null; // #189: the review it's about, for the book's popup
 }
 
+// #189: a notification type the user can turn on and off in Settings
+export interface NotificationSetting {
+  type: NotificationType;
+  enabled: boolean;
+}
+
 //Joint interfaces
 export interface StatusHistoryItem {
   statusHistoryItemId: string;

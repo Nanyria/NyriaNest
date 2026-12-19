@@ -5,7 +5,8 @@ import { notBlank } from './validators';
 // Settings: the account page's types and form rules
 
 export type LoadState = 'loading' | 'ready' | 'error';
-export type SectionId = 'profile' | 'security';
+export type SectionId = 'profile' | 'security' | 'notifications';
+export const SECTIONS: readonly SectionId[] = ['profile', 'security', 'notifications'];
 
 // Same limit as the API (UserLimits.BioMaxLength)
 export const BIO_MAX_LENGTH = 300;

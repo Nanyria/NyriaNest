@@ -1,6 +1,6 @@
 <div class="nn-page settings">
-  <!-- Same header as Library and Add book (compass, breadcrumb, title), with Profile and
-       Security as tabs on its row, standing on the card, as on My books (nn-page-header--tabs).
+  <!-- Same header as Library and Add book (compass, breadcrumb, title), with Profile,
+       Security and Notifications as tabs on its row, standing on the card, as on My books (nn-page-header--tabs).
        The tabs are hidden on phones, which show both on one page. -->
   <header class="nn-page-header nn-page-header--tabs">
     <div class="nn-page-header__heading">
@@ -58,6 +58,16 @@
           [currentEmail]="currentEmail"
           (emailChanged)="emailChanged($event)"
           (passwordChanged)="passwordChanged()"
+        ></section>
+
+        <!-- ===== Notifications: which ones come (#189); each switch saves at once ===== -->
+        <section
+          id="notifications"
+          class="nn-panel nn-panel--framed nn-panel--titled settings__card settings__section"
+          [class.is-current]="activeSection === 'notifications'"
+          aria-labelledby="notifications-title"
+          app-settings-notifications
+          (loaded)="showSectionOnPhone()"
         ></section>
       </div>
     }
