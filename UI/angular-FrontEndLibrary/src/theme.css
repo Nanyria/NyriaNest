@@ -690,6 +690,22 @@ dialog.nn-panel--framed {
   color: var(--nn-on-primary);
 }
 
+/* A count beside a menu item: things waiting for me (#190, the admin menu's reported reviews),
+   in the theme's waiting amber as the page tabs' waiting counts */
+.nn-nav-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: var(--nn-space-2);
+  padding: 0 6px;
+  border-radius: 10px;
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
 .nn-tag {
   display: inline-block;
   padding: 2px 12px;

@@ -81,6 +81,17 @@ namespace NyriaNest.Application.Reviews
                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
                 .ToListAsync();
             response.Result = _mapper.Map<List<BookReviewDto>>(reviews);
+            // #190: which of them I've reported, for the card's "Reported"
+            if (userId != null)
+            {
+                var ids = reviews.Select(r => r.Id).ToList();
+                var reported = await _dbContext.ReviewReports
+                    .Where(x => x.ReporterId == userId && ids.Contains(x.ReviewId))
+                    .Select(x => x.ReviewId)
+                    .ToListAsync();
+                foreach (var dto in response.Result)
+                    dto.ReportedByMe = reported.Contains(dto.Id);
+            }
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
             return response;
@@ -136,6 +147,8 @@ namespace NyriaNest.Application.Reviews
                         .OrderBy(b => b.BookId)
                         .Select(b => b.CoverImagePath)
                         .FirstOrDefault(),
+                    // #190: the viewer reported it
+                    ReportedByMe = _dbContext.ReviewReports.Any(x => x.ReviewId == r.Id && x.ReporterId == viewerId),
                 });
             if (take is > 0)
                 query = query.Take(take.Value);
@@ -153,6 +166,7 @@ namespace NyriaNest.Application.Reviews
                 ReviewText = row.Review.ReviewText,
                 Rating = row.Review.Rating,
                 CreatedAt = row.Review.CreatedAt,
+                ReportedByMe = row.ReportedByMe,
             }).ToList();
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
@@ -270,6 +284,8 @@ namespace NyriaNest.Application.Reviews
                         .ThenBy(b => b.BookId)
                         .Select(b => new { b.BookId, b.CoverImagePath })
                         .FirstOrDefault(),
+                    // #190: the viewer reported it
+                    ReportedByMe = _dbContext.ReviewReports.Any(x => x.ReviewId == r.Id && x.ReporterId == viewerId),
                 })
                 .ToListAsync();
 
@@ -290,6 +306,7 @@ namespace NyriaNest.Application.Reviews
                     UserId = row.Review.UserId,
                     UserName = row.UserName!,
                     ProfilePictureUrl = row.ProfilePictureUrl,
+                    ReportedByMe = row.ReportedByMe,
                 }).ToList(),
                 TotalCount = total,
                 Page = page,
@@ -436,6 +453,7 @@ namespace NyriaNest.Application.Reviews
             var reviewToDelete = await _dbContext.ReviewItems
                 .Include(r => r.User)
                 .Include(r => r.Book)
+                .Include(r => r.Work)
                 .FirstOrDefaultAsync(r => r.Id == reviewId);
             if (reviewToDelete != null && reviewToDelete.UserId != userId && !isModerator)
             {
@@ -448,12 +466,11 @@ namespace NyriaNest.Application.Reviews
                     reviewToDelete.User.Reviews.Remove(reviewToDelete);
 
                 // Remove from Book's Reviews
-                if (reviewToDelete.Book != null)
-                {
-                    reviewToDelete.Book?.Reviews.Remove(reviewToDelete);
-                    if (moderatorReason != null)
-                        _notifications.NotifyReviewRemovedByAdmin(reviewToDelete.UserId, reviewToDelete.Book, onlyTheRating: false, moderatorReason);
-                }
+                reviewToDelete.Book?.Reviews.Remove(reviewToDelete);
+
+                // The author is told also when the copy is gone (#190); the review's reports go with it (cascade)
+                if (moderatorReason != null)
+                    _notifications.NotifyReviewRemovedByAdmin(reviewToDelete, moderatorReason);
 
                 // Remove from DbContext
                 _dbContext.ReviewItems.Remove(reviewToDelete);

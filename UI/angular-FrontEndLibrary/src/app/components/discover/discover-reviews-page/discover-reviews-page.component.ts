@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
@@ -15,6 +15,10 @@ import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.com
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { ReviewCardComponent } from '../../books/review-card/review-card.component';
+import { MenuDirective } from '../../layout/menu/menu.directive';
+import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
+import { ToastService } from '../../../Services/toast.service';
+import { REPORTED_TOAST, reportReviewOptions } from '../../../Helpers/review-reports';
 
 /** Discover's pages as tabs on the card, as in the main menu; Recommendations is still to come */
 const DISCOVER_TABS: PageTab[] = [
@@ -38,7 +42,10 @@ type EmptyKind = 'past-last-page' | 'no-books' | 'no-friends-reviews' | 'all-rea
   templateUrl: './discover-reviews-page.component.html',
   styleUrls: ['./discover-reviews-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageTabsComponent, FilterBarComponent, ReviewCardComponent, UserLinkComponent, PagerComponent],
+  imports: [
+    RouterLink, PageTabsComponent, FilterBarComponent, ReviewCardComponent, UserLinkComponent, PagerComponent,
+    MenuDirective, ReasonDialogComponent,
+  ],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other list pages
 })
 export class DiscoverReviewsPageComponent {
@@ -46,6 +53,12 @@ export class DiscoverReviewsPageComponent {
   private router = inject(Router);
   private reviewService = inject(ReviewService);
   private bookPopup = inject(BookPopupService);
+  private toast = inject(ToastService);
+
+  /** #190: reviews I've reported since the page loaded ("Reported" at once), and the open dialog.
+   *  The feed only has other people's reviews, so every card can be reported. */
+  private readonly reportedNow = signal<ReadonlySet<number>>(new Set());
+  readonly reporting = signal<{ reviewId: number; options: ReasonDialogOptions } | null>(null);
 
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 
@@ -197,6 +210,22 @@ export class DiscoverReviewsPageComponent {
   }
 
   /** The head opens the book I can get, in its popup, with this review open and flashing */
+  isReported(review: FeedReview): boolean {
+    return review.reportedByMe || this.reportedNow().has(review.id);
+  }
+
+  report(review: FeedReview) {
+    this.reporting.set({ reviewId: review.id, options: reportReviewOptions(this.reviewService, review.id, review.userName) });
+  }
+
+  onReportClosed(done: boolean) {
+    const r = this.reporting();
+    this.reporting.set(null);
+    if (!done || !r) return;
+    this.reportedNow.update((ids) => new Set(ids).add(r.reviewId));
+    this.toast.success(REPORTED_TOAST);
+  }
+
   open(review: FeedReview) {
     this.bookPopup.openById(review.bookId, review.id);
   }

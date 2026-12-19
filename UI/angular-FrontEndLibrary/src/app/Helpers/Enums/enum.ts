@@ -160,6 +160,15 @@ export enum NotificationType {
     FriendReviewed = 23,
 }
 
+// Travels as a number: must match the backend's ReviewReportReason (#190). 0 = none.
+export enum ReviewReportReason {
+    Spam = 1,
+    RudeOrHurtful = 2,
+    OffTopic = 3,
+    Spoilers = 4,
+    Other = 5,
+}
+
 // Travels as a number: must match the backend's FriendshipStatus (#84).
 export enum FriendshipStatus {
     Pending = 0,

@@ -73,6 +73,7 @@ namespace NyriaNest.Application.Mapping
 
             CreateMap<ReviewItem, BookReviewDto>()
                 .ForMember(dest => dest.UserName, opt => opt.MapFrom(src => DeletedUsers.NameOf(src.User))) // "Deleted user" for a deleted account's rating (#90)
+                .ForMember(dest => dest.ReportedByMe, opt => opt.Ignore()) // set by GetBookReviewsAsync (#190)
                 .ReverseMap()
                 .ForMember(dest => dest.User, opt => opt.Ignore())
                 .ForMember(dest => dest.Book, opt => opt.Ignore())

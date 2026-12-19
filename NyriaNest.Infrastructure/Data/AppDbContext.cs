@@ -55,6 +55,7 @@ namespace NyriaNest.Infrastructure.Data
 
         public DbSet<Book> Books { get; set; }
         public DbSet<ReviewItem> ReviewItems { get; set; }
+        public DbSet<ReviewReport> ReviewReports { get; set; }
         public DbSet<Work> Works { get; set; }
         public DbSet<ReadingListItem> ReadingListItems { get; set; }
         public DbSet<StatusHistoryItem> StatusHistoryItems { get; set; }
@@ -88,6 +89,7 @@ namespace NyriaNest.Infrastructure.Data
             modelBuilder.Entity<ReservationItem>().ToTable("ReservationItems", LibrarySchema);
             modelBuilder.Entity<StatusHistoryItem>().ToTable("StatusHistoryItems", LibrarySchema);
             modelBuilder.Entity<ReviewItem>().ToTable("ReviewItems", LibrarySchema);
+            modelBuilder.Entity<ReviewReport>().ToTable("ReviewReports", LibrarySchema);
             modelBuilder.Entity<Work>().ToTable("Works", LibrarySchema);
             modelBuilder.Entity<ReadingListItem>().ToTable("FavoriteItems", LibrarySchema); // the old name, kept: no migration
             modelBuilder.Entity<NotificationItem>().ToTable("NotificationItems", LibrarySchema);
@@ -117,6 +119,31 @@ namespace NyriaNest.Infrastructure.Data
                 .HasForeignKey(r => r.BookId)
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // #190: a reader's report of a review. Deleting the review deletes its reports. The
+            // reporter is Restrict: SQL Server allows one cascade path from AspNetUsers, which goes
+            // through ReviewItems already (accounts are anonymised, never deleted). KeptById is a
+            // plain column: it only records which admin kept the review.
+            modelBuilder.Entity<ReviewReport>()
+                .HasOne(r => r.Review)
+                .WithMany()
+                .HasForeignKey(r => r.ReviewId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<ReviewReport>()
+                .HasOne(r => r.Reporter)
+                .WithMany()
+                .HasForeignKey(r => r.ReporterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            // Once per reader and review
+            modelBuilder.Entity<ReviewReport>()
+                .HasIndex(r => new { r.ReviewId, r.ReporterId })
+                .IsUnique();
+            modelBuilder.Entity<ReviewReport>()
+                .Property(r => r.Details)
+                .HasMaxLength(ReviewReport.DetailsMaxLength);
+            modelBuilder.Entity<ReviewReport>()
+                .Property(r => r.KeptById)
+                .HasMaxLength(450);
 
             // #187: a work, its copies and its reviews. Works aren't deleted, so Restrict.
             modelBuilder.Entity<ReviewItem>()

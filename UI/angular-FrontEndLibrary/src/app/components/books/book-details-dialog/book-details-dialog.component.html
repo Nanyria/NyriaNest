@@ -162,6 +162,31 @@
               <app-review-card [review]="r" [collapsible]="true" [startOpen]="r.id === focusedReviewId()">
                 <!-- The name links to their page (#144); a deleted user's doesn't -->
                 <strong reviewCardWho><app-user-link [userName]="r.userName" /></strong>
+                <!-- #190: report someone else's review, once -->
+                @if (canReport(r)) {
+                  <span reviewCardActions>
+                    <button
+                      #menuButton
+                      type="button"
+                      class="nn-btn nn-btn--ghost nn-btn--icon"
+                      [attr.popovertarget]="'book-review-' + r.id"
+                      [attr.aria-label]="'More actions for the review by ' + r.userName"
+                    >
+                      <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    </button>
+                    <div class="nn-menu nn-panel" popover [id]="'book-review-' + r.id" [nnMenu]="menuButton">
+                      @if (isReported(r)) {
+                        <button type="button" disabled>
+                          <i class="bi bi-flag-fill" aria-hidden="true"></i> Reported
+                        </button>
+                      } @else {
+                        <button type="button" (click)="report(r)">
+                          <i class="bi bi-flag" aria-hidden="true"></i> Report review
+                        </button>
+                      }
+                    </div>
+                  </span>
+                }
               </app-review-card>
             </li>
           }
@@ -176,3 +201,7 @@
     </app-scroll-area>
   }
 </dialog>
+
+@if (reporting(); as r) {
+  <app-reason-dialog [options]="r.options" (closed)="onReportClosed($event)" />
+}

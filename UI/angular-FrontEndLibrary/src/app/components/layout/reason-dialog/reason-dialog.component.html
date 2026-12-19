@@ -55,9 +55,9 @@
         }
       </label>
 
-      @if (isOther()) {
+      @if (showsText()) {
         <label class="nn-form-field reason__field">
-          <span class="nn-field-label">Your reason</span>
+          <span class="nn-field-label">{{ o.details && !isOther() ? o.details.label : 'Your reason' }}</span>
           <textarea
             class="nn-input"
             rows="2"

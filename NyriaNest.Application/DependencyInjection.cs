@@ -30,6 +30,7 @@ namespace NyriaNest.Application
             services.AddScoped<IReadingListService, ReadingListService>();
             services.AddScoped<IReadingProgressService, ReadingProgressService>();
             services.AddScoped<IReviewService, ReviewService>();
+            services.AddScoped<IReviewReportService, ReviewReportService>();
             services.AddScoped<IAvailabilityService, AvailabilityService>();
             services.AddScoped<IReservationService, ReservationService>();
             services.AddScoped<ILoanService, LoanService>();

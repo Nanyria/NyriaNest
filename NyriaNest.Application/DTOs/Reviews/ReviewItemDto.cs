@@ -39,6 +39,8 @@ namespace NyriaNest.Application.DTOs.Reviews
         // Half stars, 1-10; null only on old reviews without stars
         public int? Rating { get; set; }
         public DateTime CreatedAt { get; set; }
+        // #190: the one asking has reported it (the card's menu shows "Reported")
+        public bool ReportedByMe { get; set; }
     }
 
     /// <summary>
@@ -114,5 +116,7 @@ namespace NyriaNest.Application.DTOs.Reviews
         public string? ReviewText { get; set; }
         public int? Rating { get; set; }
         public DateTime CreatedAt { get; set; }
+        // #190: the one asking has reported it (the card shows "Reported")
+        public bool ReportedByMe { get; set; }
     }
 }

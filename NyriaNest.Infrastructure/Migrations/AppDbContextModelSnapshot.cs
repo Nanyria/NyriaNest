@@ -630,6 +630,48 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.ToTable("ReviewItems", "library");
                 });
 
+            modelBuilder.Entity("NyriaNest.Domain.Entities.ReviewReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("KeptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("KeptById")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReporterId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ReviewId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReporterId");
+
+                    b.HasIndex("ReviewId", "ReporterId")
+                        .IsUnique();
+
+                    b.ToTable("ReviewReports", "library");
+                });
+
             modelBuilder.Entity("NyriaNest.Domain.Entities.StatusHistoryItem", b =>
                 {
                     b.Property<int>("StatusHistoryItemId")
@@ -1064,6 +1106,25 @@ namespace NyriaNest.Infrastructure.Migrations
                     b.Navigation("User");
 
                     b.Navigation("Work");
+                });
+
+            modelBuilder.Entity("NyriaNest.Domain.Entities.ReviewReport", b =>
+                {
+                    b.HasOne("NyriaNest.Domain.Entities.User", "Reporter")
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NyriaNest.Domain.Entities.ReviewItem", "Review")
+                        .WithMany()
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reporter");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("NyriaNest.Domain.Entities.StatusHistoryItem", b =>

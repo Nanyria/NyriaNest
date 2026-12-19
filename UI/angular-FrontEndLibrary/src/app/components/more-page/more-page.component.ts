@@ -2,8 +2,9 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../Services/auth.service';
+import { ReportedReviewsCountService } from '../../Services/reported-reviews-count.service';
 import { ILoggedInUser } from '../../Models/interfaces';
-import { ADMIN_NAV, FRIENDS_NAV, MORE_LINKS, MY_REVIEWS_NAV, SETTINGS_NAV } from '../layout/nav-items';
+import { ADMIN_NAV, FRIENDS_NAV, MORE_LINKS, MY_REVIEWS_NAV, NavItem, SETTINGS_NAV } from '../layout/nav-items';
 
 // The bottom bar's More tab on small screens: everything without its own tab
 @Component({
@@ -26,10 +27,21 @@ export class MorePageComponent {
   constructor(
     private authService: AuthService,
     private router: Router,
+    private reportedCount: ReportedReviewsCountService,
   ) {
     this.authService.getCurrentUser().subscribe((user) => {
       this.currentUser = user;
     });
+    if (this.isAdmin) this.reportedCount.refresh();
+  }
+
+  /** The number beside a menu item (#190); 0 = none shown */
+  countOf(item: NavItem): number {
+    return item.count === 'reportedReviews' ? this.reportedCount.count() : 0;
+  }
+
+  get adminCount(): number {
+    return this.adminGroup.items.reduce((sum, item) => sum + this.countOf(item), 0);
   }
 
   get isAdmin(): boolean {

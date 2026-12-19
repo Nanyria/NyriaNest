@@ -1,0 +1,88 @@
+/* Reported reviews (#190): one row per review, as the user details page's review list */
+.rr-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rr-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+}
+
+.rr-item + .rr-item {
+  padding-top: var(--nn-space-5);
+  border-top: 1px solid var(--nn-border);
+}
+
+.rr-item > .nn-tag {
+  align-self: flex-start;
+}
+
+.rr-line {
+  display: block;
+}
+
+/* The writer, between the book and the stars: as Discover's reviewer */
+.rr-writer {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  width: 6.5rem;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.rr-writer__name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The reports: the theme's history-box look, under the review */
+.rr-reports {
+  padding: var(--nn-space-3);
+  border: 1px solid var(--nn-border);
+  border-radius: var(--nn-radius);
+  background-color: var(--nn-field);
+}
+
+.rr-reports__summary {
+  margin: 0 0 var(--nn-space-2);
+}
+
+.rr-reports__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rr-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--nn-space-2);
+}
+
+.rr-report__details {
+  flex-basis: 100%;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.rr-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nn-space-2);
+}

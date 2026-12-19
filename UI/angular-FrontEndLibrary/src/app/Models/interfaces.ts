@@ -7,8 +7,7 @@ import {
   NotificationType,
   FriendshipStatus,
   BorrowRequestStatus,
-  ReadingStateEnum
-} from '../Helpers/Enums/enum';
+  ReadingStateEnum, ReviewReportReason } from '../Helpers/Enums/enum';
 
 // Book interfaces
 export interface Book {
@@ -218,6 +217,7 @@ export interface BookReview {
   reviewText: string | null;
   rating: number | null;
   createdAt: string;
+  reportedByMe: boolean; // #190: I've reported it (the menu shows "Reported")
 }
 
 // One review in a user's list (GET api/users/{userName}/reviews, #188): their user page and
@@ -235,6 +235,7 @@ export interface UserPageReview {
   reviewText: string | null;
   rating: number | null; // half stars, 1–10; null on old reviews without stars
   createdAt: string;
+  reportedByMe: boolean; // #190: I've reported it (false in the feed)
 }
 
 // Discover > Reviews (#194, GET api/reviews): other readers' reviews of books I can get.
@@ -244,6 +245,23 @@ export interface FeedReview extends UserPageReview {
   userId: string;
   userName: string;
   profilePictureUrl: string | null;
+}
+
+// Reported reviews (#190, GET api/admin/reported-reviews, admins only): the review as the feed
+// shows it (bookId null when no copy of the work is left), and its open reports, oldest first
+export interface ReportedReview {
+  review: Omit<FeedReview, 'bookId'> & { bookId: number | null };
+  reportCount: number;
+  reports: ReviewReport[];
+}
+
+export interface ReviewReport {
+  id: number;
+  reason: ReviewReportReason;
+  details: string | null;
+  reporterId: string;
+  reporterUserName: string;
+  createdAt: string;
 }
 
 export type ReviewFeedSort = 'rating' | 'newest' | 'reviews';
