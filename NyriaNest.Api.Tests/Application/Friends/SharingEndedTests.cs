@@ -115,6 +115,32 @@ public class SharingEndedTests : IDisposable
         (await db.NotificationItems.AnyAsync(Ct)).Should().BeFalse();
     }
 
+    // #189: the friend can turn this notification off in Settings; their requests are cancelled all the same
+    [Fact]
+    public async Task A_friend_who_turned_the_notification_off_is_not_told_but_their_requests_are_still_cancelled()
+    {
+        var withAnna = await FriendsAsync(_me, _anna, meShares: true);
+        var book = await BookAsync(_me, "My free book");
+        await OpenRequestAsync(book, _anna);
+        using (var setup = _db.CreateContext())
+        {
+            setup.NotificationPreferences.Add(new NotificationPreference
+            {
+                UserId = _anna.Id,
+                Type = NotificationType.SharingEnded,
+                Enabled = false,
+            });
+            await setup.SaveChangesAsync(Ct);
+        }
+
+        var result = await SetPhysicalSharingAsync(_me, withAnna, on: false);
+
+        result.IsSuccess.Should().BeTrue(string.Join(", ", result.ErrorMessages));
+        using var db = _db.CreateContext();
+        (await db.BorrowRequests.SingleAsync(r => r.BorrowerId == _anna.Id, Ct)).Status.Should().Be(BorrowRequestStatus.Cancelled);
+        (await db.NotificationItems.AnyAsync(Ct)).Should().BeFalse();
+    }
+
     [Fact]
     public async Task A_loan_the_friend_already_has_stays_until_it_is_returned()
     {

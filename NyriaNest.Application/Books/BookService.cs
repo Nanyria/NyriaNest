@@ -548,9 +548,26 @@ namespace NyriaNest.Application.Books
         }
 
         // The type is checked in CreateBookAsync / UpdateBookInfoAsync (TypeProblem)
-        public Task<APIResponse<int>> AddOwnBookAsync(SlimBookDto bookDto, string ownerId) =>
+        public async Task<APIResponse<int>> AddOwnBookAsync(SlimBookDto bookDto, string ownerId)
+        {
             // The owner is also the one who added it, in the history
-            CreateBookAsync(bookDto, userId: ownerId, ownerId: ownerId);
+            var response = await CreateBookAsync(bookDto, userId: ownerId, ownerId: ownerId);
+            if (!response.IsSuccess)
+                return response;
+
+            // #189: the friends who can see it and turned this on are told. The book is saved
+            // already, so a failure here is logged and doesn't undo adding it.
+            try
+            {
+                await _notifications.NotifyFriendAddedBookAsync(response.Result);
+                await _dbContext.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Couldn't tell the friends about book {BookId}", response.Result);
+            }
+            return response;
+        }
 
         public async Task<APIResponse<bool>> UpdateOwnBookAsync(int id, string ownerId, SlimBookDto bookDto)
         {
