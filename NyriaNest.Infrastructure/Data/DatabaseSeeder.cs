@@ -114,11 +114,70 @@ namespace NyriaNest.Infrastructure.Data
             new("Pride and Prejudice", "Jane Austen", 1813, GenreEnums.Romance, BookTypeEnums.EBook),
             new("Frankenstein", "Mary Shelley", 1818, GenreEnums.Horror, BookTypeEnums.EBook),
             new("Alice's Adventures in Wonderland", "Lewis Carroll", 1865, GenreEnums.Children, BookTypeEnums.EBook),
+            new("Jane Eyre", "Charlotte Brontë", 1847, GenreEnums.Romance, BookTypeEnums.EBook),
+            new("Dracula", "Bram Stoker", 1897, GenreEnums.Horror, BookTypeEnums.EBook),
+            new("The Adventures of Sherlock Holmes", "Arthur Conan Doyle", 1892, GenreEnums.Mystery, BookTypeEnums.EBook),
+        ];
+
+        private sealed record DemoReview(string UserName, string Title, int Rating, string? Header, string? Text, int DaysAgo);
+
+        // #194: reviews of the shared library's e-books (everyone can get them, so they show on
+        // Discover > Reviews for every other user). Each demo user has 7 with words, so the other two
+        // see 14 of them, two pages of 10; two older reads are stars only; Frankenstein has one
+        // reviewer fewer, so Most reviewed has an order.
+        // Ratings are half stars, 1-10.
+        private static readonly DemoReview[] DemoReviews =
+        [
+            new("alma.reads", "Howl's Moving Castle", 9, "Pure comfort reading",
+                "Sophie is grumpy and wonderful, and Howl is the most dramatic wizard I have ever met. The last third gets a little tangled, but I smiled through all of it.", 2),
+            new("alma.reads", "Pride and Prejudice", 10, "Better every time",
+                "I keep finding new jokes in it. Mr Collins's proposal made me laugh out loud on the bus, and the letter after Hunsford still gets me. Elizabeth is sharp without ever being cruel, and the slow turn in how she sees Darcy is done so quietly that you only notice it when it has already happened. Worth reading for the dialogue alone.", 6),
+            new("alma.reads", "Pride and Prejudice", 8, null, null, 400),
+            new("alma.reads", "Frankenstein", 7, "Not the monster I expected",
+                "The creature is so much more eloquent than in the films. Victor is exhausting, though: he faints every time something goes wrong.", 12),
+            new("alma.reads", "Alice's Adventures in Wonderland", 8, "Nonsense in the best way",
+                "Read it aloud to my niece. The Mad Tea-Party works even better spoken than on the page.", 20),
+            new("boris.books", "Howl's Moving Castle", 8, "A castle with legs",
+                "Funny and warm. The fire demon steals every scene he is in.", 1),
+            new("boris.books", "Pride and Prejudice", 5, "Not really my thing",
+                "Well written, and I see why people love it, but four hundred pages of who will marry whom is a lot for me.", 9),
+            new("boris.books", "Frankenstein", 10, "Still the best science fiction",
+                "Two hundred years old and still asking the right questions: what do you owe the things you make? The frame of letters from the Arctic is brilliant, and the creature's chapters in the middle are the heart of the book. Read it in two evenings and kept thinking about it for a week.", 4),
+            new("boris.books", "Alice's Adventures in Wonderland", 6, "Fun, but thin",
+                "Lovely wordplay, but it is a string of scenes more than a story.", 30),
+            new("boris.books", "Alice's Adventures in Wonderland", 7, null, null, 700),
+            new("cleo.shelf", "Howl's Moving Castle", 10, "My favourite book, again",
+                "Fifth time reading it and it still feels like coming home. The ending clicks into place every single time.", 3),
+            new("cleo.shelf", "Howl's Moving Castle", 9, "First read, years ago",
+                "Picked it up because of the film and found something stranger and better.", 900),
+            new("cleo.shelf", "Pride and Prejudice", 7, "Witty and slow",
+                "The middle drags a little, but the last hundred pages fly.", 15),
+            new("cleo.shelf", "Alice's Adventures in Wonderland", 9, "Read it in one sitting",
+                "Short, odd and full of lines I already knew without knowing where they came from.", 8),
+            new("alma.reads", "Jane Eyre", 9, "Reader, I loved it",
+                "Jane is stubborn and honest in a way that still feels modern. The Lowood chapters are hard to read, and the house at Thornfield is properly eerie. I could have done with fewer pages of St John at the end, but the last chapters make up for it.", 5),
+            new("alma.reads", "Dracula", 6, "Spooky, then slow",
+                "The opening at the castle is wonderful. Once everyone is in England it turns into a lot of letters about train times.", 25),
+            new("alma.reads", "The Adventures of Sherlock Holmes", 8, "Perfect for short evenings",
+                "One story a night before bed. A Scandal in Bohemia is still the best of them.", 11),
+            new("boris.books", "Jane Eyre", 7, "More gothic than I expected",
+                "I thought it would be a quiet love story. It has a fire, a madwoman in the attic and a lot of weather.", 14),
+            new("boris.books", "Dracula", 9, "The original and still creepy",
+                "Told through diaries and letters, so you always know a little less than you want to. Lucy's chapters gave me real chills.", 2),
+            new("boris.books", "The Adventures of Sherlock Holmes", 10, "Holmes at his best",
+                "Twelve stories and hardly a weak one among them. The Red-Headed League made me laugh, and The Speckled Band is properly tense. Watson is a better narrator than he gets credit for: he notices people, not clues, and that is what makes Holmes shine.", 7),
+            new("cleo.shelf", "Jane Eyre", 10, "A favourite for life",
+                "Read it at fifteen and again now, and it hit even harder the second time.", 4),
+            new("cleo.shelf", "Dracula", 5, "Not for me",
+                "I wanted more of the count and less of the vampire hunters planning things.", 18),
+            new("cleo.shelf", "The Adventures of Sherlock Holmes", 7, "Clever little puzzles",
+                "Fun to read one at a time. Some of the solutions feel like cheating, but Holmes is great company.", 10),
         ];
 
         /// <summary>
         /// Fills a development database with demo users who own physical books (one lent to a name),
-        /// a friendship and a friend request between them (#84), and a few shared-library e-books.
+        /// friendships and a friend request between them (#84, #194), a few shared-library e-books, and
+        /// the demo users' reviews of those e-books (#194).
         /// Startup runs it only when SeedDemoData:Enabled is true.
         /// Safe to run again: users, friendships and shared e-books that already exist are skipped.
         /// </summary>
@@ -177,12 +236,62 @@ namespace NyriaNest.Infrastructure.Data
                 db.StatusHistoryItems.Add(new StatusHistoryItem { Book = book, BookStatus = BookStatusEnum.Added, Notes = "Added by the demo seeder" });
             }
             await db.SaveChangesAsync();
+
+            await SeedReviewsAsync(db, logger);
+        }
+
+        /// <summary>
+        /// #194: the demo users' reviews of the shared e-books. A review that is already there (same
+        /// user, work, stars and heading) is skipped, so running again adds nothing, and a database
+        /// seeded before this gets them on the next start.
+        /// </summary>
+        private static async Task SeedReviewsAsync(AppDbContext db, ILogger logger)
+        {
+            var userNames = DemoUsers.Select(u => u.UserName).ToList();
+            var userIds = await db.Users
+                .Where(u => userNames.Contains(u.UserName!))
+                .ToDictionaryAsync(u => u.UserName!, u => u.Id);
+
+            var titles = DemoReviews.Select(r => r.Title).Distinct().ToList();
+            var copies = (await db.Books
+                    .Where(b => b.OwnerId == null && titles.Contains(b.Title))
+                    .Select(b => new { b.Title, b.BookId, b.WorkId })
+                    .ToListAsync())
+                .GroupBy(b => b.Title)
+                .ToDictionary(g => g.Key, g => g.OrderBy(b => b.BookId).First());
+
+            var added = 0;
+            foreach (var review in DemoReviews)
+            {
+                if (!userIds.TryGetValue(review.UserName, out var userId) || !copies.TryGetValue(review.Title, out var copy))
+                    continue;
+                if (await db.ReviewItems.AnyAsync(r => r.UserId == userId && r.WorkId == copy.WorkId
+                        && r.Rating == review.Rating && r.ReviewHeader == review.Header))
+                    continue;
+
+                db.ReviewItems.Add(new ReviewItem
+                {
+                    UserId = userId,
+                    WorkId = copy.WorkId,
+                    BookId = copy.BookId,
+                    Rating = review.Rating,
+                    ReviewHeader = review.Header,
+                    ReviewText = review.Text,
+                    CreatedAt = DateTime.UtcNow.AddDays(-review.DaysAgo),
+                });
+                added++;
+            }
+            await db.SaveChangesAsync();
+            if (added > 0)
+                logger.LogInformation("Seeded {Count} demo reviews.", added);
         }
 
         /// <summary>
         /// #84: alma and boris are friends, and alma shares her physical library with boris but not
-        /// the other way round (sharing is per direction). cleo has asked alma and is waiting.
-        /// A pair that already has a row is skipped, so running again adds nothing.
+        /// the other way round (sharing is per direction). #194: cleo and alma are friends too, sharing
+        /// nothing; cleo has asked boris and is waiting.
+        /// A pair that already has a row is skipped, so running again adds nothing (cleo's old pending
+        /// request to alma is accepted instead).
         /// </summary>
         private static async Task SeedFriendshipsAsync(AppDbContext db, ILogger logger)
         {
@@ -210,16 +319,39 @@ namespace NyriaNest.Infrastructure.Data
                 logger.LogInformation("Seeded the friendship alma.reads - boris.books.");
             }
 
-            if (!await HasRowAsync(db, cleo, alma))
+            // #194: cleo and alma are friends too, sharing nothing, so alma has two friends for
+            // "From friends". Seeded before, this was a pending request: accept it.
+            var cleoAndAlma = await db.Friendships.FirstOrDefaultAsync(f =>
+                (f.RequesterId == cleo && f.AddresseeId == alma) || (f.RequesterId == alma && f.AddresseeId == cleo));
+            if (cleoAndAlma is null)
             {
                 db.Friendships.Add(new Friendship
                 {
                     RequesterId = cleo,
                     AddresseeId = alma,
+                    Status = FriendshipStatus.Accepted,
+                    RequestedAt = DateTime.UtcNow.AddDays(-10),
+                    AcceptedAt = DateTime.UtcNow.AddDays(-9),
+                });
+                logger.LogInformation("Seeded the friendship cleo.shelf - alma.reads.");
+            }
+            else if (cleoAndAlma.Status == FriendshipStatus.Pending)
+            {
+                cleoAndAlma.Status = FriendshipStatus.Accepted;
+                cleoAndAlma.AcceptedAt = DateTime.UtcNow;
+                logger.LogInformation("Accepted the demo request from cleo.shelf to alma.reads.");
+            }
+
+            if (!await HasRowAsync(db, cleo, boris))
+            {
+                db.Friendships.Add(new Friendship
+                {
+                    RequesterId = cleo,
+                    AddresseeId = boris,
                     Status = FriendshipStatus.Pending,
                     RequestedAt = DateTime.UtcNow.AddDays(-1),
                 });
-                logger.LogInformation("Seeded a friend request from cleo.shelf to alma.reads.");
+                logger.LogInformation("Seeded a friend request from cleo.shelf to boris.books.");
             }
 
             await db.SaveChangesAsync();

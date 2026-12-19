@@ -30,6 +30,14 @@ export interface OutsideChip {
   key: string;
   filter: string; // names the chip for screen readers
   label: string;
+  /** A default the page states rather than a filter that is on (Discover > Reviews: "Hiding
+   *  books you have read"): x sets ?{key}= to this instead of clearing it. Dashed, and not
+   *  counted for Clear all. */
+  removeTo?: string;
+  /** What x does, for screen readers ("Show books you have read"); defaults to Remove filter */
+  removeLabel?: string;
+  /** A bootstrap icon before the label, e.g. bi-eye-slash */
+  icon?: string;
 }
 
 let nextId = 0;
@@ -163,9 +171,11 @@ export class FilterBarComponent {
   });
 
   /** Every chip in the row: the page's own first, then the card's */
-  readonly allChips = computed(() => [...this.outsideChips(), ...this.chips()]);
+  readonly allChips = computed((): OutsideChip[] => [...this.outsideChips(), ...this.chips()]);
 
-  readonly hasAnything = computed(() => this.allChips().length > 0 || !!this.params().get('q'));
+  readonly hasAnything = computed(
+    () => this.allChips().some((c) => c.removeTo === undefined) || !!this.params().get('q'),
+  );
 
   constructor() {
     // Wait for a pause in typing before filtering
@@ -199,8 +209,8 @@ export class FilterBarComponent {
     this.set({ sort: value === this.defaultSort() ? null : value });
   }
 
-  remove(key: string) {
-    this.set({ [key]: null });
+  remove(key: string, to: string | null = null) {
+    this.set({ [key]: to });
   }
 
   clearAll() {

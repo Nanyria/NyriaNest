@@ -41,7 +41,7 @@ export const MAIN_NAV: NavEntry[] = [
     icon: 'nn-icon-explore',
     items: [
       { label: 'Recommendations', icon: 'bi-stars' },
-      { label: 'Reviews', icon: 'bi-chat-left-text' },
+      { label: 'Reviews', icon: 'bi-chat-left-text', route: '/discover/reviews' },
     ],
   },
   { label: 'Challenges', icon: 'nn-icon-challenges' },

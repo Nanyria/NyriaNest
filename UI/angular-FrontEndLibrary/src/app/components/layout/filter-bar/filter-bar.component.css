@@ -161,6 +161,18 @@
   background-color: var(--nn-surface-hover);
 }
 
+/* A default the page states (Hiding books you've read): dashed on the sunken surface, so it
+   doesn't read as a filter you turned on */
+.fb__chip--notice {
+  border-style: dashed;
+  background-color: var(--nn-surface-sunken);
+  color: var(--nn-ink-muted);
+}
+
+.fb__chip .fb__chip-icon {
+  font-size: 0.95em;
+}
+
 .fb__clear {
   font-size: 0.9rem;
 }

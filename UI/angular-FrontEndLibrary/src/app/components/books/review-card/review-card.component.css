@@ -69,6 +69,28 @@
   justify-self: end;
 }
 
+/* Openable with an aside (the reviewer): the button takes the room the aside leaves */
+.review-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nn-space-3);
+}
+
+.review-card__top > .review-card__head--button {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+/* withAside: the stars over the date at the far right, as in the head's grid (the date comes
+   first in the markup, so the column is reversed) */
+.review-card__meta {
+  display: flex;
+  flex-direction: column-reverse;
+  flex-shrink: 0;
+  align-items: flex-end;
+}
+
 /* The action menu, if any, at the far end of the head */
 .review-card__actions {
   margin-left: auto;

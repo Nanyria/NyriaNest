@@ -25,6 +25,7 @@ import { FriendsListComponent } from './components/Users/friends-page/friends-li
 import { FriendRequestsComponent } from './components/Users/friends-page/friend-requests/friend-requests.component';
 import { MemberPageComponent } from './components/Users/member-page/member-page.component';
 import { UserReviewsPageComponent } from './components/Users/user-reviews-page/user-reviews-page.component';
+import { DiscoverReviewsPageComponent } from './components/discover/discover-reviews-page/discover-reviews-page.component';
 export const routes: Routes = [
   { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // logged in: the guard sends you to /home
   // Resetting a forgotten password (#51), in the start page's card. Open to everyone:
@@ -55,6 +56,8 @@ export const routes: Routes = [
       { path: 'users/:userName', component: MemberPageComponent },
       // Their reviews (#188): "See all" on the user page, and My reviews in the user menu
       { path: 'users/:userName/reviews', component: UserReviewsPageComponent },
+      // Discover > Reviews (#194): other readers' reviews of books I can get
+      { path: 'discover/reviews', component: DiscoverReviewsPageComponent },
       // A short address for my own reviews (#188)
       {
         path: 'reviews',

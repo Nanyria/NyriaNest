@@ -1,8 +1,15 @@
 <!-- openable: the head is one button (the user page's slides open the review in the book's popup) -->
 @if (openable()) {
-  <button type="button" class="review-card__head review-card__head--button" (click)="headClick.emit()">
-    <ng-container *ngTemplateOutlet="head" />
-  </button>
+  <div class="review-card__top">
+    <button type="button" class="review-card__head review-card__head--button" (click)="headClick.emit()">
+      <ng-container *ngTemplateOutlet="head" />
+    </button>
+    <!-- withAside: the aside (the reviewer), then the stars and date, outside the button -->
+    <ng-content select="[reviewCardAside]" />
+    @if (withAside()) {
+      <span class="review-card__meta"><ng-container *ngTemplateOutlet="meta" /></span>
+    }
+  </div>
 } @else {
   <div class="review-card__head"><ng-container *ngTemplateOutlet="head" /></div>
 }
@@ -11,9 +18,14 @@
     <img class="nn-cover nn-table__cover review-card__cover" [src]="cover() || fallbackCover" alt="" />
   }
   <span class="review-card__who"><ng-content select="[reviewCardWho]" /></span>
+  @if (!withAside()) {
+    <ng-container *ngTemplateOutlet="meta" />
+  }
+  <span class="review-card__actions"><ng-content select="[reviewCardActions]" /></span>
+</ng-template>
+<ng-template #meta>
   <span class="nn-muted review-card__date">{{ date() }}</span>
   <app-stars class="review-card__stars" [rating]="review().rating" />
-  <span class="review-card__actions"><ng-content select="[reviewCardActions]" /></span>
 </ng-template>
 @if (review().reviewHeader && words() !== 'none') {
   <p class="review-card__header">{{ review().reviewHeader }}</p>
@@ -29,7 +41,7 @@
       [attr.aria-controls]="textId"
       aria-label="The whole review"
       [title]="open() ? 'Show less' : 'Show the whole review'"
-      (click)="open.set(!open())"
+      (click)="toggle()"
     >
       <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
     </button>
