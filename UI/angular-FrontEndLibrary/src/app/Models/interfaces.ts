@@ -519,6 +519,7 @@ export interface FavoriteItem {
   createdAt: string; // ISO string (DateTime in C#)
   readingState: ReadingStateEnum; // my own state (#137)
   readingFraction: number | null; // 0–1; null = no place saved (#179)
+  lastReadAt: string | null; // when I last read or changed my state; null = never (#64)
 }
 
 export interface INavlink {

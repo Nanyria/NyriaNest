@@ -1,0 +1,56 @@
+/* The panel fills its grid cell (panels in a row share its height) and keeps the
+   minimum height the page gives it, also while loading or empty */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.home-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+  min-height: var(--home-panel-min, 0);
+  /* The other pages' framed card (parchment, gold corners). Less room above than the
+     frame gives, the same on every Home card; below it keeps the frame's, which
+     clears the bottom star */
+  padding-top: var(--nn-space-4);
+  /* Scroll arrows in the card's side padding, their outer edge on the card's edge */
+  --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x));
+}
+
+/* The panels' titles: smaller than the theme's section titles, in capitals, the same on
+   every panel (the welcome card keeps its big title). The body font, whose capitals read
+   better small than the display font's (as the eyebrow's) */
+.home-panel .nn-section-title {
+  font-family: var(--nn-font-body);
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.home-panel .nn-section-title > .bi {
+  font-size: 1rem;
+}
+
+.home-panel__head .nn-section-head__action:empty {
+  display: none;
+}
+
+.home-panel__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* clip: the panel takes the height it's given; what doesn't fit is cut */
+.home-panel--clip {
+  min-height: 0;
+}
+
+.home-panel--clip .home-panel__body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Loading, empty and error messages: the theme's nn-page-state */

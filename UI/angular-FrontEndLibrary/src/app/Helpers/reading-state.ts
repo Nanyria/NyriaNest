@@ -32,6 +32,10 @@ export function readingPercent(state: ReadingStateEnum, fraction: number | null)
 /** The bookmark's icon by my reading state, while the book is on the reading list (#67): the
  *  popup's bookmark and its menu, the covers' ribbon and the Reading list's cards. Reading is
  *  amber and Read green (the theme's nn-reading--…) */
+/** #64: a book I'm reading or have read stays on my reading list; only a To read one can be taken off */
+export const keepsOnReadingList = (state: ReadingStateEnum | null | undefined): boolean =>
+  state === ReadingStateEnum.Reading || state === ReadingStateEnum.Read;
+
 export const BOOKMARK_ICONS: Record<ReadingStateEnum, string> = {
   [ReadingStateEnum.NotStarted]: 'bi-bookmark-fill',
   [ReadingStateEnum.Reading]: 'bi-bookmark-star-fill nn-reading--reading',

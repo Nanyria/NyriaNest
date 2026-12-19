@@ -42,77 +42,12 @@
 }
 
 /* ---------- Search and filters on small screens ---------- */
-/* ---------- Genre cards: tinted tile with an illustration and the name ---------- */
+/* ---------- Genre cards: the grid when expanded (the cards are app-genre-card) ---------- */
 .genre-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: var(--nn-space-3);
   padding: 4px 2px 10px;
-}
-
-.genre-grid .genre-card {
-  width: auto;
-}
-
-.genre-card {
-  flex: 0 0 auto;
-  width: 128px;
-  height: 136px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--nn-space-3) var(--nn-space-2) var(--nn-space-2);
-  border: 1px solid color-mix(in srgb, var(--genre-ink) 45%, var(--genre-tint));
-  border-radius: var(--nn-radius);
-  background:
-    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.6), transparent 65%),
-    var(--genre-tint);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35), var(--nn-shadow);
-  color: var(--nn-ink-strong);
-  font-family: var(--nn-font-body);
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.genre-card:hover {
-  transform: translateY(-3px);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35), var(--nn-shadow-raised);
-}
-
-.genre-card.is-active {
-  border-color: var(--nn-primary);
-  box-shadow: inset 0 0 0 2px var(--nn-primary), var(--nn-shadow-raised);
-}
-
-.genre-card__art {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--genre-ink);
-  font-size: 2.6rem;
-  line-height: 1;
-}
-
-.genre-card__art img {
-  width: 100%;
-  height: 100%;
-  max-width: 84px;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--nn-ink-strong) 20%, transparent));
-}
-
-.genre-card__label {
-  font-size: 0.98rem;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.genre-card.is-active .genre-card__label {
-  font-weight: 600;
 }
 
 /* ---------- Results ---------- */
@@ -152,19 +87,6 @@
 }
 
 @media (max-width: 600px) {
-  .genre-card {
-    width: 100px;
-    height: 112px;
-  }
-
-  .genre-grid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  }
-
-  .genre-card__art {
-    font-size: 2rem;
-  }
-
   .library__toolbar .nn-select-field {
     flex: 1 1 140px;
   }

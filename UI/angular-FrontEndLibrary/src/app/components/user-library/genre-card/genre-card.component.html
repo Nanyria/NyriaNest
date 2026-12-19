@@ -1,0 +1,35 @@
+@let c = card();
+<ng-template #content>
+  <span class="genre-card__emblem" aria-hidden="true">
+    <span class="genre-card__ring"></span>
+    @if (c.image) {
+      <img class="genre-card__art" [src]="c.image" [style.--art-width]="c.artWidth" alt="" loading="lazy" />
+    } @else {
+      <i class="bi genre-card__icon {{ c.icon }}" [style.color]="c.ink"></i>
+    }
+  </span>
+  <span class="genre-card__label">{{ c.label }}</span>
+  <span class="genre-card__ornament" aria-hidden="true"></span>
+</ng-template>
+
+@if (queryParams(); as params) {
+  <a
+    class="genre-card"
+    routerLink="/library"
+    [queryParams]="params"
+    [attr.data-genre]="c.value"
+  >
+    <ng-container *ngTemplateOutlet="content" />
+  </a>
+} @else {
+  <button
+    type="button"
+    class="genre-card"
+    [class.is-active]="active()"
+    [attr.aria-pressed]="active()"
+    [attr.data-genre]="c.value"
+    (click)="picked.emit(c.value)"
+  >
+    <ng-container *ngTemplateOutlet="content" />
+  </button>
+}

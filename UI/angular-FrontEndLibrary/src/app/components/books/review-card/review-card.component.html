@@ -4,14 +4,23 @@
     <button type="button" class="review-card__head review-card__head--button" (click)="headClick.emit()">
       <ng-container *ngTemplateOutlet="head" />
     </button>
-    <!-- withAside: the aside (the reviewer), then the stars and date, outside the button -->
-    <ng-content select="[reviewCardAside]" />
-    @if (withAside()) {
+    <!-- withAside: the aside (the reviewer), then the stars and date, outside the button.
+         byline: the aside over the date; the stars go under the head. -->
+    <span class="review-card__side" [class.review-card__side--byline]="byline()">
+      <ng-content select="[reviewCardAside]" />
+      @if (byline()) {
+        <span class="nn-muted review-card__date">{{ date() }}</span>
+      }
+    </span>
+    @if (withAside() && !byline()) {
       <span class="review-card__meta"><ng-container *ngTemplateOutlet="meta" /></span>
     }
     <!-- Actions of an openable card: they can't go in the head, which is a button (#190) -->
     <span class="review-card__actions"><ng-content select="[reviewCardEnd]" /></span>
   </div>
+  @if (byline()) {
+    <app-stars class="review-card__stars review-card__stars--below" [rating]="review().rating" />
+  }
 } @else {
   <div class="review-card__head"><ng-container *ngTemplateOutlet="head" /></div>
 }

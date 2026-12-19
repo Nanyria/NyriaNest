@@ -61,7 +61,7 @@ export const GenreDisplayNames: Record<GenreEnums, string> = {
     [GenreEnums.All]: 'All books',
     [GenreEnums.None]: 'Not set',
     [GenreEnums.Fantasy]: 'Fantasy',
-    [GenreEnums.Children]: 'Children & Young Adult',
+    [GenreEnums.Children]: "Children's",
     [GenreEnums.Romance]: 'Romance',
     [GenreEnums.Horror]: 'Horror',
     [GenreEnums.Thriller]: 'Thriller',
@@ -127,7 +127,7 @@ export const languageValues = valuesOf<LanguageEnums>(LanguageEnums);
 // The genres a book can have: "None" (not set) and "All" (a filter) aren't real genres
 export const realGenres = genreValues.filter((g) => g !== GenreEnums.None && g !== GenreEnums.All);
 
-/** #136: a book's genres by name, A→Z, e.g. ["Children & Young Adult", "Fantasy"] */
+/** #136: a book's genres by name, A→Z, e.g. ["Children's", "Fantasy"] */
 export const genreNames = (genres: GenreEnums[]): string[] =>
     genres.map((g) => GenreDisplayNames[g]).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 

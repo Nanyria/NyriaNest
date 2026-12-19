@@ -7,6 +7,8 @@ export const SORT_NEWEST = { value: 'newest', label: 'Newest first' } as const;
 export const SORT_OLDEST = { value: 'oldest', label: 'Oldest first' } as const;
 export const SORT_TITLE = { value: 'title', label: 'Title A → Z' } as const;
 export const SORT_AUTHOR = { value: 'author', label: 'Author A → Z' } as const;
+// The Reading list (#64): by when I last read the book
+export const SORT_RECENTLY_READ = { value: 'recent', label: 'Recently read' } as const;
 // Lists of people (Friends): by user name
 export const SORT_NAME = { value: 'name', label: 'Name A → Z' } as const;
 export const SORT_NAME_DESC = { value: 'name-desc', label: 'Name Z → A' } as const;

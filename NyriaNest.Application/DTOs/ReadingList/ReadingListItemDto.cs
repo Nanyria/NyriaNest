@@ -14,5 +14,8 @@ namespace NyriaNest.Application.DTOs.ReadingList
         // e-book I am, 0 to 1 (null without a saved place, and always for a physical book)
         public ReadingState ReadingState { get; set; }
         public double? ReadingFraction { get; set; }
+        // #64: when I last read or changed my state of the book (null when I haven't), for the Home
+        // page's "Currently reading" and the Reading list's "Recently read"
+        public DateTime? LastReadAt { get; set; }
     }
 }

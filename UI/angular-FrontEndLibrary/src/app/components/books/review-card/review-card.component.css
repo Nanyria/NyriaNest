@@ -38,6 +38,11 @@
   display: contents;
 }
 
+/* The date: the text's size, unless the page sets --review-date-size (Home: smaller) */
+.review-card__date {
+  font-size: var(--review-date-size, inherit);
+}
+
 /* With a cover: [cover | title, author | stars, date] */
 :host(.review-card--book) .review-card__head {
   display: grid;
@@ -82,6 +87,26 @@
   width: auto;
 }
 
+/* The aside as it was (no box of its own), unless byline */
+.review-card__side {
+  display: contents;
+}
+
+/* byline: the aside over the date at the right; the stars under the head */
+.review-card__side--byline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  max-width: 50%;
+  text-align: right;
+}
+
+.review-card__stars--below {
+  display: block;
+  margin-top: 2px;
+}
+
 /* withAside: the stars over the date at the far right, as in the head's grid (the date comes
    first in the markup, so the column is reversed) */
 .review-card__meta {
@@ -101,13 +126,17 @@
   display: none;
 }
 
+/* The heading and text: the card's size, unless the page sets --review-header-size /
+   --review-text-size (Home: smaller) */
 .review-card__header {
   margin: var(--nn-space-1) 0 0;
+  font-size: var(--review-header-size, inherit);
   font-weight: 600;
 }
 
 .review-card__text {
   margin: var(--nn-space-1) 0 0;
+  font-size: var(--review-text-size, inherit);
   white-space: pre-line;
 }
 

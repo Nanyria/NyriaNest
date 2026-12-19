@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { BookReview, ILoggedInUser, LibraryBook, MyBook } from '../../../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, ReadingStateDisplayNames, ReadingStateEnum, isAvailable } from '../../../Helpers/Enums/enum';
-import { BOOKMARK_ICONS, readingStateSavedMessage } from '../../../Helpers/reading-state';
+import { BOOKMARK_ICONS, keepsOnReadingList, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { formatDay } from '../../../Helpers/loan-dates';
 import { openReader } from '../../../Helpers/reader';
 import { ReviewService } from '../../../Services/review.service';
@@ -202,7 +202,8 @@ export class BookPopupComponent {
   // ---------- The bookmark: the reading list and my reading state (#67) ----------
   // Visitors get the plain toggle. Logged in, it opens a menu: To read / Reading / Read, which
   // also bookmark the book, and Remove from reading list, which keeps the state. While the
-  // book is on the list, its icon shows the state.
+  // book is on the list, its icon shows the state. A book I'm reading or have read stays on the
+  // list (#64): Remove is greyed out until it's To read again.
   private bookmarkAction(book: LibraryBook, user: ILoggedInUser | null): BookAction {
     const onList = isOnReadingList(user, book.bookId);
     const state = this.readingState();
@@ -221,10 +222,13 @@ export class BookPopupComponent {
       action: () => this.pickReadingState(book, s),
     }));
     if (onList) {
+      const kept = keepsOnReadingList(state);
       menu.push({
         label: 'Remove from reading list',
         icon: 'bi-bookmark-x',
         danger: true,
+        disabled: kept,
+        hint: kept ? 'Set it to To read to remove it' : undefined,
         action: () => this.readingList.toggle(book, user),
       });
     }
@@ -237,13 +241,17 @@ export class BookPopupComponent {
     };
   }
 
-  /** A state from the bookmark's menu: bookmarks the book if it isn't yet, then sets the state; one toast */
+  /** A state from the bookmark's menu: bookmarks the book if it isn't yet, then sets the state; one toast.
+   *  Reading and Read put the book on the list on the server (#64), so only To read bookmarks it here;
+   *  then the user is fetched again, as their reading list has changed. */
   private async pickReadingState(book: LibraryBook, state: ReadingStateEnum) {
     const user = this.user();
     const onList = isOnReadingList(user, book.bookId);
     if (onList && state === this.readingState()) return;
-    if (!onList && !(await this.readingList.toggle(book, user, { quiet: true }))) return;
+    const listedByServer = keepsOnReadingList(state);
+    if (!onList && !listedByServer && !(await this.readingList.toggle(book, user, { quiet: true }))) return;
     if (state !== this.readingState() && !(await this.saveReadingState(book, state))) return;
+    if (!onList && listedByServer) this.auth.refreshCurrentUser();
     this.toast.success(
       onList
         ? readingStateSavedMessage(book.title, state)

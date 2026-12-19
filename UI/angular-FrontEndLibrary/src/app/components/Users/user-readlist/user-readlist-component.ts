@@ -1,16 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, forkJoin, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
-import { LibraryBook } from '../../../Models/interfaces';
+import { FavoriteItem, LibraryBook } from '../../../Models/interfaces';
 import { AuthService } from '../../../Services/auth.service';
 import { LibraryService } from '../../../Services/library.services';
 import { ReadingListService } from '../../../Services/reading-list.service';
+import { UserActionsService } from '../../../Services/user-actions.service';
 import { BookTypeDisplayNames, GenreDisplayNames } from '../../../Helpers/Enums/enum';
-import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, byText } from '../../../Helpers/sort-options';
+import { byText } from '../../../Helpers/sort-options';
 import {
+  READING_LIST_SORT_OPTIONS,
   ReadingListBook,
+  defaultReadingListSort,
   lendingOptions,
   ownerOptions,
   readReadingListQuery,
@@ -26,9 +29,7 @@ import { BOOKMARK_ICONS, READING_FILTERS, READING_FILTER_STATES, ReadingFilter, 
 type LibraryState =
   | { kind: 'loading' }
   | { kind: 'error' }
-  | { kind: 'ready'; books: LibraryBook[] };
-
-const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT_AUTHOR];
+  | { kind: 'ready'; books: LibraryBook[]; readList: FavoriteItem[] };
 
 
 // The Reading list (#85 10g, #67): the books I've bookmarked, as covers like the Library's,
@@ -51,27 +52,35 @@ export class UserReadlistComponent {
   private auth = inject(AuthService);
   private library = inject(LibraryService);
   private readingList = inject(ReadingListService);
+  private userActions = inject(UserActionsService);
   private bookPopup = inject(BookPopupService);
   private refresh$ = new BehaviorSubject<void>(undefined);
+  /** Taken off with the ribbon since the last load: hidden without loading the list again */
+  private readonly removed = signal<ReadonlySet<number>>(new Set());
 
-  readonly sortOptions = SORT_OPTIONS;
+  readonly sortOptions: FilterOption[] = READING_LIST_SORT_OPTIONS;
 
   readonly readingCards = READING_FILTERS.map((value) => ({ value, label: readingFilterLabel(value), icon: BOOKMARK_ICONS[READING_FILTER_STATES[value]] }));
 
   readonly user = toSignal(this.auth.getCurrentUser(), { initialValue: null });
 
-  // The Library's list; reloaded after a request or withdraw in the popup
+  // The Library's list (covers, owners, lending) and my reading list (which books, when bookmarked,
+  // when last read: #64), both loaded on each visit, so a book I started elsewhere is here too.
+  // Reloaded after a request or withdraw in the popup.
   readonly state = toSignal(
     this.refresh$.pipe(
-      switchMap(() =>
-        this.library.getAllBooks().pipe(
-          map((res): LibraryState =>
-            res.isSuccess && Array.isArray(res.result) ? { kind: 'ready', books: res.result } : { kind: 'error' },
+      switchMap(() => {
+        this.removed.set(new Set());
+        return forkJoin({ library: this.library.getAllBooks(), list: this.userActions.getUserFavorites() }).pipe(
+          map(({ library, list }): LibraryState =>
+            library.isSuccess && Array.isArray(library.result) && list.isSuccess && Array.isArray(list.result)
+              ? { kind: 'ready', books: library.result, readList: list.result }
+              : { kind: 'error' },
           ),
           catchError(() => of<LibraryState>({ kind: 'error' })),
           startWith<LibraryState>({ kind: 'loading' }),
-        ),
-      ),
+        );
+      }),
     ),
     { initialValue: { kind: 'loading' } as LibraryState },
   );
@@ -79,12 +88,16 @@ export class UserReadlistComponent {
   /** The bookmarked books I can see, newest bookmark first */
   readonly books = computed((): ReadingListBook[] => {
     const s = this.state();
-    return s.kind === 'ready' ? readingListBooks(s.books, this.user()?.readList ?? []) : [];
+    if (s.kind !== 'ready') return [];
+    const removed = this.removed();
+    return readingListBooks(s.books, s.readList.filter((f) => !removed.has(+f.bookId)));
   });
 
   readonly query = toSignal(this.route.queryParamMap.pipe(map(readReadingListQuery)), {
     initialValue: readReadingListQuery(this.route.snapshot.queryParamMap),
   });
+  /** Recently read under the "Reading" card (#64), else newest bookmark: left out of the URL */
+  readonly defaultSort = computed(() => defaultReadingListSort(this.query().reading));
 
   // Only what the list has, so a filter is never a list of empty choices
   readonly filterDefs = computed((): FilterDef[] => {
@@ -141,9 +154,10 @@ export class UserReadlistComponent {
     this.bookPopup.open(book);
   }
 
-  // The ribbon: off the list at once (a toast says so); the bookmarks live on the user
-  toggle(book: LibraryBook) {
-    this.readingList.toggle(book, this.user());
+  // The ribbon: every book here is on the list, so it takes it off, at once (a toast says so).
+  // A book I'm reading or have read stays: the API refuses and the toast says why (#64).
+  async toggle(book: LibraryBook) {
+    if (await this.readingList.toggle(book, this.user())) this.removed.update((s) => new Set(s).add(+book.bookId));
   }
 
   retry() {

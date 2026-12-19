@@ -23,7 +23,8 @@ import {
   LoanStatusFilter,
   LoansView,
   shownPastLoans,
-  daysLeft,
+  canRequestExtension,
+  dueText,
   isWaitingForOwner,
   loanCounts,
   loanState,
@@ -57,7 +58,6 @@ const TAGS: Record<LoanState, { text: string; cls: string }> = {
   reported: { text: 'Reported returned', cls: 'nn-tag--withdrawn' },
 };
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Loans (#65, #85 10d): the books I've borrowed, from friends and the shared library.
 // The counters filter the list (Due soon, Overdue); search, Owner and sort are in the
@@ -227,9 +227,7 @@ export class MyLoansComponent {
 
   // ---------- Request extension (a friend's book; the owner approves or declines, #149) ----------
   /** A friend's book I haven't reported returned: I can still ask for more time */
-  canRequestExtension(loan: MyLoan): boolean {
-    return !!loan.ownerUserName && !isWaitingForOwner(loan);
-  }
+  readonly canRequestExtension = canRequestExtension;
 
   // Sent: say so and reload the list (the row now shows the requested day)
   onExtendClosed(requested: string | null) {
@@ -250,14 +248,8 @@ export class MyLoansComponent {
     switch (loanState(loan)) {
       case 'reported':
         return `on ${formatDay(loan.reportedReturnedDate)} · waiting for ${loan.ownerUserName} to confirm`;
-      case 'overdue':
-        return `${plural(-daysLeft(loan), 'day')} overdue`;
-      case 'dueSoon': {
-        const left = daysLeft(loan);
-        return left === 0 ? 'due today' : left === 1 ? 'due tomorrow' : `due in ${left} days`;
-      }
       default:
-        return '';
+        return dueText(loan);
     }
   }
 }

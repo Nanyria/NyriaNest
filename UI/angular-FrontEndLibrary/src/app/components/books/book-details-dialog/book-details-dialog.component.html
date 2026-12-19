@@ -61,10 +61,16 @@
                       [attr.role]="m.checked === undefined ? 'menuitem' : 'menuitemradio'"
                       [attr.aria-checked]="m.checked ?? null"
                       [class.is-danger]="m.danger"
+                      [disabled]="m.disabled"
                       (click)="m.action()"
                     >
                       <i class="bi" [class]="m.icon" aria-hidden="true"></i>
-                      <span class="book-dialog__menu-label">{{ m.label }}</span>
+                      <span class="book-dialog__menu-label">
+                        {{ m.label }}
+                        @if (m.hint) {
+                          <small class="book-dialog__menu-hint">{{ m.hint }}</small>
+                        }
+                      </span>
                       @if (m.checked) {
                         <i class="bi bi-check-lg book-dialog__menu-check" aria-hidden="true"></i>
                       }

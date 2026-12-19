@@ -54,6 +54,9 @@ export interface BookMenuItem {
   action: () => void;
   checked?: boolean;
   danger?: boolean;
+  /** Greyed out, with why under the label (#64: Remove while Reading or Read) */
+  disabled?: boolean;
+  hint?: string;
 }
 
 /** Can I get this book? In words, e.g. "On your shelf" or "No file yet" */

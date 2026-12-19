@@ -26,6 +26,8 @@ namespace NyriaNest.Application.Reading
     ///   the EPUB service so the answers match the read endpoint). Physical books have no place.
     /// The state and the place share the row. Saving a place makes Not started Reading (opening the
     /// book saves one); otherwise neither overwrites the other, and reaching the end never sets Read.
+    /// A book that becomes Reading or Read is put on the reader's reading list, if it isn't there
+    /// (#64); the reading list keeps it there until it's To read again.
     /// </summary>
     public class ReadingProgressService : IReadingProgressService
     {
@@ -51,6 +53,7 @@ namespace NyriaNest.Application.Reading
                 return Result(HttpStatusCode.NotFound, "Book not found.");
 
             var row = await RowForAsync(bookId, userId, ct);
+            await PutOnReadingListIfStartedAsync(row, state.Value, ct);
             row.State = state.Value;
             row.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
@@ -94,7 +97,10 @@ namespace NyriaNest.Application.Reading
             // The reader saves the place when the book opens: a book I open is one I'm reading.
             // Read stays Read: only the person reading marks a book Read.
             if (row.State == ReadingState.NotStarted)
+            {
+                await PutOnReadingListIfStartedAsync(row, ReadingState.Reading, ct);
                 row.State = ReadingState.Reading;
+            }
             row.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
             return Result(HttpStatusCode.NoContent);
@@ -111,7 +117,7 @@ namespace NyriaNest.Application.Reading
 
             return await _db.ReadingProgress.AsNoTracking()
                 .Where(p => p.UserId == userId)
-                .ToDictionaryAsync(p => p.BookId, p => new MyReading(p.State, p.Fraction), ct);
+                .ToDictionaryAsync(p => p.BookId, p => new MyReading(p.State, p.Fraction) { UpdatedAt = p.UpdatedAt }, ct);
         }
 
         /// <summary>My row for the book, added (Not started, no place) when there's none yet. Doesn't save.</summary>
@@ -124,6 +130,20 @@ namespace NyriaNest.Application.Reading
                 _db.ReadingProgress.Add(row);
             }
             return row;
+        }
+
+        /// <summary>
+        /// #64: when the row's state changes into Reading or Read, the book goes on the reader's reading
+        /// list, unless it's there already. Only on the change: saving the place on every page turn
+        /// doesn't look again. Call before setting the new state. Doesn't save.
+        /// </summary>
+        private async Task PutOnReadingListIfStartedAsync(ReadingProgress row, ReadingState newState, CancellationToken ct)
+        {
+            if (newState == row.State || newState == ReadingState.NotStarted)
+                return;
+            var onList = await _db.ReadingListItems.AnyAsync(f => f.UserId == row.UserId && f.BookId == row.BookId, ct);
+            if (!onList)
+                _db.ReadingListItems.Add(new ReadingListItem { UserId = row.UserId, BookId = row.BookId });
         }
 
         private static string AccessMessage(HttpStatusCode status) =>
