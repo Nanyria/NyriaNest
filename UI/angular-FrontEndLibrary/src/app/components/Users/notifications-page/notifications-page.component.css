@@ -37,6 +37,16 @@
   overflow-wrap: anywhere;
 }
 
+/* #189: the book's title, a button that opens its popup; looks like the text around it
+   until hovered, as a member's name does (nn-name-link) */
+.notifications__book-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
 .notifications__item.is-unread .notifications__message {
   font-weight: 600;
 }

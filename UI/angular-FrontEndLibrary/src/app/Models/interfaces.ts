@@ -457,6 +457,8 @@ export interface NotificationItem {
   type: NotificationType;
   bookId: number | null; // null when the notification has no book, or the book is gone
   relatedUserName: string | null; // #144: the person it's about (friend requests); "Deleted user" once deleted
+  bookTitle: string | null; // #189: the book's title as it is now, null with bookId
+  reviewId: number | null; // #189: the review it's about, for the book's popup
 }
 
 //Joint interfaces

@@ -2,9 +2,11 @@ import { NotificationType } from './Enums/enum';
 import { NotificationItem } from '../Models/interfaces';
 import { hasUserPage } from './deleted-users';
 
+// Either a page (route) or the book's popup (#189), never both
 export interface NotificationLink {
-  route: string;
+  route?: string;
   queryParams?: Record<string, string>;
+  popup?: { bookId: number; reviewId: number | null };
   label: string;
 }
 
@@ -18,8 +20,14 @@ const ABOUT_A_PERSON = new Set<NotificationType>([
 // Where a notification leads when clicked. null = nowhere to go (the notification is only read).
 // A notification about a book whose book is gone (deleted: bookId is cleared, #91) leads nowhere
 // either (#155): every page it would open has lost the book with it.
-export function notificationLink(item: Pick<NotificationItem, 'type' | 'bookId' | 'relatedUserName'>): NotificationLink | null {
+export function notificationLink(
+  item: Pick<NotificationItem, 'type' | 'bookId' | 'relatedUserName' | 'reviewId'>,
+): NotificationLink | null {
   if (item.bookId == null && !ABOUT_A_PERSON.has(item.type)) return null;
+  // A friend reviewed a book I own (#189): the popup on my copy, on their review
+  if (item.type === NotificationType.FriendReviewed && item.bookId != null) {
+    return { popup: { bookId: item.bookId, reviewId: item.reviewId }, label: 'Open review' };
+  }
   // A friend request (#144) opens the person's page. Without a name (older notifications) or for
   // a deleted account ("Deleted user"), it opens Friends as before.
   if ((item.type === NotificationType.FriendRequestReceived || item.type === NotificationType.FriendRequestAccepted)
@@ -86,15 +94,42 @@ function linkForType(type: NotificationType): NotificationLink | null {
   }
 }
 
-// The message split around the first time it names the related person (#144), so the page can
-// make that name a link. null = nobody to link (no related person, a deleted account, or the
-// name isn't in the text): show the message as it is.
-export interface MessageParts { before: string; name: string; after: string; }
+// The message in parts, so the page can make some of them links: the first time it names the
+// related person (#144) opens their page, and, when the notification opens the book's popup,
+// the first time it names the book (#189) opens that. A name or title that isn't in the text,
+// or a deleted account, stays plain text. Without either, it's the whole message as one part.
+export interface MessagePart { text: string; kind: 'text' | 'user' | 'book'; }
 
-export function messageParts(item: Pick<NotificationItem, 'message' | 'relatedUserName'>): MessageParts | null {
+type Linked = { at: number; text: string; kind: 'user' | 'book' };
+
+export function messageParts(
+  item: Pick<NotificationItem, 'message' | 'type' | 'bookId' | 'bookTitle' | 'relatedUserName' | 'reviewId'>,
+): MessagePart[] {
+  const message = item.message;
+  const linked: Linked[] = [];
   const name = item.relatedUserName;
-  if (!hasUserPage(name)) return null;
-  const at = item.message.indexOf(name);
-  if (at < 0) return null;
-  return { before: item.message.slice(0, at), name, after: item.message.slice(at + name.length) };
+  if (hasUserPage(name)) {
+    const at = message.indexOf(name);
+    if (at >= 0) linked.push({ at, text: name, kind: 'user' });
+  }
+  const title = item.bookTitle;
+  if (title && notificationLink(item)?.popup) {
+    const user = linked[0];
+    let at = message.indexOf(title);
+    // A title that overlaps the name (it contains it, say) is looked for after the name
+    if (user && at >= 0 && at < user.at + user.text.length && user.at < at + title.length) {
+      at = message.indexOf(title, user.at + user.text.length);
+    }
+    if (at >= 0) linked.push({ at, text: title, kind: 'book' });
+  }
+
+  const parts: MessagePart[] = [];
+  let from = 0;
+  for (const part of linked.sort((a, b) => a.at - b.at)) {
+    if (part.at > from) parts.push({ text: message.slice(from, part.at), kind: 'text' });
+    parts.push({ text: part.text, kind: part.kind });
+    from = part.at + part.text.length;
+  }
+  if (from < message.length) parts.push({ text: message.slice(from), kind: 'text' });
+  return parts;
 }

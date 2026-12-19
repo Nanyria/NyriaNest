@@ -127,10 +127,11 @@ export class TopbarComponent {
   openNotification(item: NotificationItem): void {
     this.markAsRead(item);
     const link = notificationLink(item);
-    if (link) {
-      this.openMenu = null;
-      this.router.navigate([link.route], { queryParams: link.queryParams });
-    }
+    if (!link) return;
+    this.openMenu = null;
+    // #189: a friend's review opens the book's popup on it, not a page
+    if (link.popup) this.bookPopup.openById(link.popup.bookId, link.popup.reviewId);
+    else this.router.navigate([link.route], { queryParams: link.queryParams });
   }
 
   // Stays in the list, shown as read, so the list doesn't jump under the pointer
