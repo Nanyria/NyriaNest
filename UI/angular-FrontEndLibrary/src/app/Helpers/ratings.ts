@@ -34,3 +34,10 @@ export function halfStarsLabel(halfStars: number): string {
 export function outOfFiveLabel(halfStars: number): string {
   return `${starsNumber(halfStars)} of 5 stars`;
 }
+
+/** A work's average for screen readers (#187): "Rated 4.5 out of 5, 12 ratings", or "No ratings yet" */
+export function workRatingLabel(ratingCount: number, averageRating: number | null): string {
+  return ratingCount > 0 && averageRating !== null
+    ? `Rated ${formatStars(averageRating)} out of 5, ${ratingCountLabel(ratingCount)}`
+    : 'No ratings yet';
+}

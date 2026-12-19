@@ -40,4 +40,14 @@
   min-width: 0;
 }
 
+/* clip: the panel takes the height it's given; what doesn't fit is cut */
+.home-panel--clip {
+  min-height: 0;
+}
+
+.home-panel--clip .home-panel__body {
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* Loading, empty and error messages: the theme's nn-page-state */

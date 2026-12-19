@@ -250,6 +250,7 @@
 
     <app-home-panel
       class="home__reviews"
+      [clip]="true"
       heading="Latest reviews"
       icon="bi-chat-square-text"
       [state]="latestReviewsState()"
@@ -278,6 +279,7 @@
 
     <app-home-panel
       class="home__recent"
+      [clip]="true"
       heading="Recently added"
       icon="bi-plus-lg"
       [state]="recentlyAddedState()"
@@ -286,8 +288,40 @@
       emptyText="There are no books in the Library yet."
       (retry)="libraryBooks.reload()"
     >
-      <a panelAction class="nn-link" routerLink="/library">View all →</a>
-      <p class="nn-muted">The newest books will show here.</p>
+      <a panelAction class="nn-link" routerLink="/library" [queryParams]="newestLink">View all →</a>
+      <!-- The Library's six newest: a row opens the book's popup; the bookmark works as the covers' ribbon -->
+      <ul class="home-recent">
+        @for (b of recentBooks(); track b.bookId) {
+          <li class="home-recent__item">
+            <button type="button" class="home-recent__open" (click)="openBook(b)">
+              <img class="nn-cover home-recent__cover" [src]="b.coverImagePath || fallbackCover" alt="" loading="lazy" />
+              <span class="home-recent__text">
+                <span class="home-recent__title" [title]="b.title">{{ b.title }}</span>
+                <span class="home-recent__meta">{{ metaLine(b) }}</span>
+                <span class="home-recent__stars" role="img" [attr.aria-label]="ratingLabel(b)">
+                  @for (icon of stars(b); track $index) {
+                    <i class="bi" [class]="icon" aria-hidden="true"></i>
+                  }
+                  @if (b.ratingCount > 0) {
+                    <span class="home-recent__count" aria-hidden="true">({{ b.ratingCount }})</span>
+                  }
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="nn-btn nn-btn--ghost nn-btn--icon home-recent__bookmark"
+              [class.is-saved]="isBookmarked(b)"
+              [attr.aria-pressed]="isKept(b) ? null : isBookmarked(b)"
+              [attr.aria-label]="bookmarkLabel(b) + ': ' + b.title"
+              [title]="bookmarkTitle(b)"
+              (click)="bookmarkClicked(b)"
+            >
+              <i class="bi" [class]="bookmarkIcon(b)" aria-hidden="true"></i>
+            </button>
+          </li>
+        }
+      </ul>
     </app-home-panel>
   </div>
 </div>

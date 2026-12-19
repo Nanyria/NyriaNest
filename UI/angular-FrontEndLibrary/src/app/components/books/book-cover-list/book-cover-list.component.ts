@@ -9,9 +9,9 @@ import {
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { BookStatusDisplayNames, BookStatusEnum } from '../../../Helpers/Enums/enum';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
-import { BOOKMARK_ICONS, keepsOnReadingList, readingPercent } from '../../../Helpers/reading-state';
-import { formatStars, ratingCountLabel, starIcons } from '../../../Helpers/ratings';
-import { ReadingStateDisplayNames } from '../../../Helpers/Enums/enum';
+import { readingPercent } from '../../../Helpers/reading-state';
+import { bookmarkIcon, bookmarkLabel, bookmarkTitle, isBookmarked, isKept } from '../../../Helpers/bookmark';
+import { starIcons, workRatingLabel } from '../../../Helpers/ratings';
 
 // A card's status: the words, the theme's nn-tag--… colour and a Bootstrap icon
 interface CardStatus {
@@ -47,38 +47,28 @@ export class BookCoverListComponent {
 
   /** What the stars say to a screen reader: "Rated 4.5 out of 5, 12 ratings" */
   ratingLabel(book: LibraryBook): string {
-    return book.ratingCount > 0 && book.averageRating !== null
-      ? `Rated ${formatStars(book.averageRating)} out of 5, ${ratingCountLabel(book.ratingCount)}`
-      : 'No ratings yet';
+    return workRatingLabel(book.ratingCount, book.averageRating);
   }
 
-  /** On my list; a book I'm reading or have read always is (#64), even before the user is fetched again */
+  // The ribbon: the bookmark's rules (Helpers/bookmark.ts, shared with Home's Recently added)
   isInReadList(book: LibraryBook): boolean {
-    return this.isKept(book) || (this.user?.readList?.some((item) => +item.bookId === +book.bookId) ?? false);
+    return isBookmarked(book, this.user);
   }
 
-  /** #64: Reading or Read: it stays on the list, so the ribbon opens the book (its menu changes the state) */
   isKept(book: LibraryBook): boolean {
-    return !!this.user && keepsOnReadingList(book.readingState);
+    return isKept(book, this.user);
   }
 
-  /** The ribbon's icon (#67): an outline off the list, on it my reading state's bookmark */
   ribbonIcon(book: LibraryBook): string {
-    return this.isInReadList(book) ? BOOKMARK_ICONS[book.readingState] : 'bi-bookmark';
+    return bookmarkIcon(book, this.user);
   }
 
-  /** On hover: on the list, which state it's in */
   ribbonTitle(book: LibraryBook): string {
-    if (this.isKept(book)) return `On your reading list: ${ReadingStateDisplayNames[book.readingState]}. Click to change`;
-    return this.isInReadList(book)
-      ? `On your reading list: ${ReadingStateDisplayNames[book.readingState]}`
-      : 'Add to reading list';
+    return bookmarkTitle(book, this.user);
   }
 
-  /** For screen readers: what a click does */
   ribbonLabel(book: LibraryBook): string {
-    if (this.isKept(book)) return `Reading list: ${ReadingStateDisplayNames[book.readingState]}. Open the book to change it`;
-    return (this.isInReadList(book) ? 'Remove from' : 'Add to') + ' reading list';
+    return bookmarkLabel(book, this.user);
   }
 
   // Only flag books that can't be borrowed right now; "Available" is the norm.

@@ -16,7 +16,7 @@ import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { BorrowRequest, FeedReview, LibraryBook, MyLoan } from '../../../Models/interfaces';
 import { ReadingListService } from '../../../Services/reading-list.service';
-import { BookTypeEnums, ReadingStateEnum } from '../../../Helpers/Enums/enum';
+import { BookTypeDisplayNames, BookTypeEnums, ReadingStateEnum } from '../../../Helpers/Enums/enum';
 import { BOOKMARK_ICONS, readingPercent, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { ReadingListBook, byRecentlyRead, readingListBooks } from '../../../Helpers/reading-list';
 import { formatDay, todayIso } from '../../../Helpers/loan-dates';
@@ -25,7 +25,9 @@ import { joinNames } from '../../../Helpers/my-requests';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { openReader } from '../../../Helpers/reader';
 import { apiResult, bothLoaded, loader, panelKind } from '../../../Helpers/panel-state';
-import { highestRated, libraryLinkParams } from '../../../Helpers/library';
+import { highestRated, libraryLinkParams, newArrivals } from '../../../Helpers/library';
+import { bookmarkIcon, bookmarkLabel, bookmarkTitle, isBookmarked, isKept } from '../../../Helpers/bookmark';
+import { starIcons, workRatingLabel } from '../../../Helpers/ratings';
 import { GENRE_CARDS, GenreCard } from '../../../Helpers/genre-styles/genre-cards';
 import { HomePanelComponent } from '../home-panel/home-panel.component';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
@@ -358,5 +360,50 @@ export class HomePageComponent {
   /** A review opens in its book's popup, at the review (as on Discover > Reviews) */
   openReview(review: FeedReview): void {
     this.bookPopup.openById(review.bookId, review.id);
+  }
+
+  // ---------- Recently added ----------
+
+  /** The Library's six newest books (its New arrivals) */
+  readonly recentBooks = computed(() => {
+    const s = this.libraryBooks.state();
+    return s.kind === 'ready' ? newArrivals(s.value).slice(0, 6) : [];
+  });
+  readonly newestLink = libraryLinkParams({ sort: 'newest', showAll: true });
+
+  /** "Author · E-book", "Author · Hardcover"; just the author when the format isn't given */
+  metaLine(b: LibraryBook): string {
+    return b.bookType === BookTypeEnums.Undefined ? b.author : `${b.author} · ${BookTypeDisplayNames[b.bookType]}`;
+  }
+
+  /** The work's average in half stars, as under the covers; empty stars when no one has rated it */
+  stars(b: LibraryBook): string[] {
+    return starIcons(b.ratingCount > 0 ? b.averageRating : null);
+  }
+  ratingLabel(b: LibraryBook): string {
+    return workRatingLabel(b.ratingCount, b.averageRating);
+  }
+
+  // The bookmark, as the covers' ribbon (Helpers/bookmark.ts)
+  isBookmarked(b: LibraryBook): boolean {
+    return isBookmarked(b, this.user());
+  }
+  isKept(b: LibraryBook): boolean {
+    return isKept(b, this.user());
+  }
+  bookmarkIcon(b: LibraryBook): string {
+    return bookmarkIcon(b, this.user());
+  }
+  bookmarkTitle(b: LibraryBook): string {
+    return bookmarkTitle(b, this.user());
+  }
+  bookmarkLabel(b: LibraryBook): string {
+    return bookmarkLabel(b, this.user());
+  }
+
+  /** Reading or Read: opens the book (the popup changes the state); otherwise adds or removes it */
+  bookmarkClicked(b: LibraryBook): void {
+    if (isKept(b, this.user())) this.openBook(b);
+    else this.toggleReadingList(b);
   }
 }

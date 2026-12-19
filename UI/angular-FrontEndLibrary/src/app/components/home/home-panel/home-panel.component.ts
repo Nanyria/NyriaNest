@@ -24,6 +24,8 @@ export class HomePanelComponent {
   readonly loadingText = input('Loading…');
   readonly errorText = input("Couldn't load this.");
   readonly emptyText = input('Nothing here yet.');
+  /** Its content is cut at the panel's height instead of growing it (the page sets the height) */
+  readonly clip = input(false);
 
   /** Try again after an error */
   readonly retry = output<void>();

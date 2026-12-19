@@ -15,9 +15,18 @@
 .home__welcome { grid-area: welcome; }
 .home__current { grid-area: current; --home-panel-min: 260px; }
 .home__todo    { grid-area: todo;    --home-panel-min: 260px; }
-.home__next    { grid-area: next;    --home-panel-min: 520px; }
-.home__reviews { grid-area: reviews; --home-panel-min: 520px; }
-.home__recent  { grid-area: recent;  --home-panel-min: 520px; }
+.home__next    { grid-area: next;    --home-panel-min: 320px; }
+.home__reviews { grid-area: reviews; --home-panel-min: 320px; }
+.home__recent  { grid-area: recent;  --home-panel-min: 320px; }
+
+/* Three columns: the bottom row is as tall as Find your next book. Latest reviews and Recently
+   added don't add to its height (size containment) and cut what doesn't fit (home-panel's clip). */
+@media (min-width: 1101px) {
+  .home__reviews,
+  .home__recent {
+    contain: size;
+  }
+}
 
 /* ---------- Welcome card ----------
    The name and tagline on the left, then the counts, then the dragon at the right end.
@@ -423,6 +432,97 @@
   display: block;
   max-width: 100%;
   font-size: 0.9rem;
+}
+
+/* ---------- Recently added ----------
+   Rows: a small cover, the title over "author · format", the bookmark at the right */
+.home-recent {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-recent__item {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-2);
+  padding: var(--nn-space-2) 0;
+}
+
+.home-recent__item + .home-recent__item {
+  border-top: 1px solid var(--nn-border);
+}
+
+.home-recent__open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  padding: 2px;
+  border: 0;
+  border-radius: var(--nn-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-recent__open:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.home-recent__cover {
+  flex: 0 0 auto;
+  width: 40px;
+}
+
+.home-recent__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-recent__title,
+.home-recent__meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.home-recent__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+
+.home-recent__meta {
+  font-size: 0.8rem;
+  color: var(--nn-ink-muted);
+}
+
+/* The work's stars, as under the covers */
+.home-recent__stars {
+  font-size: 0.75rem;
+  color: var(--nn-ink-faint);
+  line-height: 1.4;
+}
+
+.home-recent__stars .bi {
+  color: var(--nn-star);
+  margin-right: 1px;
+}
+
+.home-recent__count {
+  margin-left: 3px;
+}
+
+.home-recent__bookmark {
+  flex-shrink: 0;
+  color: var(--nn-gold-ink);
 }
 
 /* Tablets: two columns; Currently reading (its own two columns) and Find your next book
