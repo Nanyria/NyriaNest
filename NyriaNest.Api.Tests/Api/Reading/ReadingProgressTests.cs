@@ -17,6 +17,8 @@ namespace NyriaNest.Api.Tests.Api.Reading;
 /// - GET / PUT api/Book/{id}/progress: my place in an e-book I can read. Only e-books have a place;
 ///   physical books have only the state.
 /// - the Library list, My owned books and the reading list show my state and how far I've come
+/// - #64: a book that becomes Reading or Read is put on my reading list, once (ReadingListTests has
+///   the other half: only a To read book can be taken off it)
 /// Who may use them is in BookVisibilityTests (the state) and BookCatalogueAndEpubTests (the place);
 /// that the rows go with the book and the account is in BookDeleteTests, DeleteAccountTests and
 /// UserAdminRulesTests.
@@ -37,12 +39,40 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         (await SetStateAsync(client, bookId, ReadingState.Reading)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await StatesOf(me.Id, bookId)).Should().Equal(ReadingState.Reading);
+        (await BooksOnListOf(me.Id)).Should().Equal([bookId], "a book I start is put on my reading list (#64)");
 
         (await SetStateAsync(client, bookId, ReadingState.Read)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await StatesOf(me.Id, bookId)).Should().Equal(ReadingState.Read);
+        (await BooksOnListOf(me.Id)).Should().Equal([bookId], "it's on the list already: not added twice");
 
         (await SetStateAsync(client, bookId, ReadingState.NotStarted)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await StatesOf(me.Id, bookId)).Should().Equal(ReadingState.NotStarted);
+        (await BooksOnListOf(me.Id)).Should().Equal([bookId], "back to To read keeps it on the list; I can take it off myself");
+    }
+
+    // #64: a book I finish without having started it in the app goes on the list too
+    [Fact]
+    public async Task State_Read_OnABookNotOnMyList_PutsItOnTheList()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync();
+
+        (await SetStateAsync(client, bookId, ReadingState.Read)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await BooksOnListOf(me.Id)).Should().Equal(bookId);
+    }
+
+    // #64: a book that's on my list already, bookmarked by hand, isn't added a second time
+    [Fact]
+    public async Task State_Reading_OnABookOnMyList_KeepsOneEntry()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var bookId = await factory.AddBookAsync();
+        await factory.AddFavoriteAsync(bookId, me.Id);
+
+        (await SetStateAsync(client, bookId, ReadingState.Reading)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await BooksOnListOf(me.Id)).Should().Equal(bookId);
     }
 
     [Theory]
@@ -58,6 +88,7 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await StatesOf(me.Id, bookId)).Should().BeEmpty();
+        (await BooksOnListOf(me.Id)).Should().BeEmpty();
     }
 
     // ---- My place in an e-book (#179) ----
@@ -109,6 +140,7 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await StatesOf(me.Id, bookId)).Should().BeEmpty();
+        (await BooksOnListOf(me.Id)).Should().BeEmpty();
     }
 
     // ---- The state and the place share the row. Saving a place on a book that's Not started makes it
@@ -122,10 +154,18 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         await SavePlaceAsync(client, bookId, "epubcfi(/6/4!/4/2/1:0)", 0);
         (await StatesOf(me.Id, bookId)).Should().Equal([ReadingState.Reading], "no row is Not started");
+        (await BooksOnListOf(me.Id)).Should().Equal([bookId], "opening a book puts it on my reading list (#64)");
 
+        // Set back to To read and taken off the list, then opened again: it goes back on
         await SetStateAsync(client, bookId, ReadingState.NotStarted);
+        (await client.DeleteAsync($"api/UserActions/unfavorite/{bookId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         await SavePlaceAsync(client, bookId, "epubcfi(/6/8!/4/2/1:0)", 0.1);
         (await StatesOf(me.Id, bookId)).Should().Equal([ReadingState.Reading], "set back to Not started, then opened again");
+        (await BooksOnListOf(me.Id)).Should().Equal([bookId], "opened again: back on the list");
+
+        // Reading on (the reader saves on every page turn) doesn't add it twice
+        await SavePlaceAsync(client, bookId, "epubcfi(/6/10!/4/2/1:0)", 0.2);
+        (await BooksOnListOf(me.Id)).Should().Equal(bookId);
     }
 
     [Fact]
@@ -218,6 +258,10 @@ public class ReadingProgressTests(ApiFactory factory) : IClassFixture<ApiFactory
     /// <summary>The state in each of the reader's rows for the book (there should be at most one).</summary>
     private Task<List<ReadingState>> StatesOf(string userId, int bookId) => factory.WithDbAsync(db =>
         db.ReadingProgress.Where(p => p.UserId == userId && p.BookId == bookId).Select(p => p.State).ToListAsync(Ct));
+
+    /// <summary>The books on the reader's reading list (#64), one entry each</summary>
+    private Task<List<int>> BooksOnListOf(string userId) => factory.WithDbAsync(db =>
+        db.ReadingListItems.Where(f => f.UserId == userId).Select(f => f.BookId).ToListAsync(Ct));
 
     /// <summary>The list's entries by book id. A reading-list entry carries the ids of the book it holds.</summary>
     private static async Task<Dictionary<int, JsonElement>> ListAsync(HttpClient client, string url)

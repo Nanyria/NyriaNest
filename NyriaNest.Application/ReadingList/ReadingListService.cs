@@ -5,6 +5,7 @@ using NyriaNest.Application.DTOs.ReadingList;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Reading;
 using NyriaNest.Domain.Entities;
+using NyriaNest.Domain.Enums;
 using System.Net;
 
 namespace NyriaNest.Application.ReadingList
@@ -19,6 +20,8 @@ namespace NyriaNest.Application.ReadingList
     /// <summary>
     /// The user's reading list (ReadingListItems, in the FavoriteItems table): list, add and remove books.
     /// Moved out of UserActionsService unchanged (#116).
+    /// #64: an empty list is an empty 200; a book I'm reading or have read can't be taken off (409),
+    /// only a To read one (ReadingProgressService puts started and finished books on the list).
     /// </summary>
     public class ReadingListService : IReadingListService
     {
@@ -52,14 +55,7 @@ namespace NyriaNest.Application.ReadingList
                 response.StatusCode = HttpStatusCode.NotFound;
                 return response;
             }
-            if (user.ReadingList == null || !user.ReadingList.Any())
-            {
-                response.ErrorMessages.Add("No favorites found for this user.");
-                response.StatusCode = HttpStatusCode.NotFound;
-                return response;
-            }
-
-            var favoriteDtos = _mapper.Map<List<ReadingListItemDto>>(user.ReadingList);
+            var favoriteDtos = _mapper.Map<List<ReadingListItemDto>>(user.ReadingList ?? []);
             // #137, #179, #64: my state, how far I've come and when I last read each book
             var mine = await _readingProgress.GetMineAsync(userId);
             foreach (var item in favoriteDtos)
@@ -132,6 +128,16 @@ namespace NyriaNest.Application.ReadingList
             {
                 response.ErrorMessages.Add("Favorite item not found.");
                 response.StatusCode = HttpStatusCode.NotFound;
+                return response;
+            }
+
+            // #64: a book I'm reading or have read stays on my list
+            var started = await _dbContext.ReadingProgress.AnyAsync(p => p.UserId == userId && p.BookId == bookId
+                && (p.State == ReadingState.Reading || p.State == ReadingState.Read));
+            if (started)
+            {
+                response.ErrorMessages.Add("A book you're reading or have read stays on your reading list. Set it to To read to take it off.");
+                response.StatusCode = HttpStatusCode.Conflict;
                 return response;
             }
 
