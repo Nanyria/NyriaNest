@@ -15,26 +15,28 @@
 
       </div>
       @let c = welcomeCounts();
-      <ul class="nn-stats nn-stats--badged home__counts" aria-label="Your books at a glance">
+      <!-- Gold medallions (assets/images/home-page/badge-*.webp): the number over the picture,
+           the label above the ornament; each a link -->
+      <ul class="home__counts" aria-label="Your books at a glance">
         <li>
-          <a class="nn-stat nn-stat--lead" routerLink="/my/owned-books">
-            <i class="bi bi-book nn-stat__icon" aria-hidden="true"></i>
-            <span class="nn-stat__number">{{ c.owned ?? '–' }}</span>
-            <span class="nn-stat__label">Owned books</span>
+          <a class="home-badge home-badge--owned" routerLink="/my/owned-books">
+            <img class="home-badge__art" src="assets/images/home-page/badge-open-book.webp" alt="" />
+            <span class="home-badge__number">{{ c.owned ?? '–' }}</span>
+            <span class="home-badge__label">Owned books</span>
           </a>
         </li>
         <li>
-          <a class="nn-stat" routerLink="/my/reading-list" [queryParams]="{ reading: 'reading' }">
-            <i class="bi nn-stat__icon" [class]="readingIcon" aria-hidden="true"></i>
-            <span class="nn-stat__number">{{ c.reading ?? '–' }}</span>
-            <span class="nn-stat__label">Reading</span>
+          <a class="home-badge home-badge--reading" routerLink="/my/reading-list" [queryParams]="{ reading: 'reading' }">
+            <img class="home-badge__art" src="assets/images/home-page/badge-closed-book.webp" alt="" />
+            <span class="home-badge__number">{{ c.reading ?? '–' }}</span>
+            <span class="home-badge__label">Reading</span>
           </a>
         </li>
         <li>
-          <a class="nn-stat" routerLink="/my/reading-list" [queryParams]="{ reading: 'to-read' }">
-            <i class="bi nn-stat__icon" [class]="toReadIcon" aria-hidden="true"></i>
-            <span class="nn-stat__number">{{ c.toRead ?? '–' }}</span>
-            <span class="nn-stat__label">To read</span>
+          <a class="home-badge home-badge--to-read" routerLink="/my/reading-list" [queryParams]="{ reading: 'to-read' }">
+            <img class="home-badge__art" src="assets/images/home-page/badge-banner.webp" alt="" />
+            <span class="home-badge__number">{{ c.toRead ?? '–' }}</span>
+            <span class="home-badge__label">To read</span>
           </a>
         </li>
       </ul>
@@ -62,7 +64,7 @@
               <img class="nn-cover" [src]="b.coverImagePath || fallbackCover" alt="" />
             </button>
             <div class="home-reading__details">
-              <h3 class="home-reading__title">{{ b.title }}</h3>
+              <h3 class="home-reading__title" [appFitText]="b.title" [title]="b.title">{{ b.title }}</h3>
               <p class="home-reading__author">{{ b.author }}</p>
               @if (progress(b); as percent) {
                 <div class="home-reading__progress">
@@ -95,7 +97,7 @@
                   <img class="nn-cover" [src]="b.coverImagePath || fallbackCover" alt="" />
                 </button>
                 <div class="home-reading__details">
-                  <h3 class="home-reading__title home-reading__title--small">{{ b.title }}</h3>
+                  <h3 class="home-reading__title home-reading__title--small" [appFitText]="b.title" [title]="b.title">{{ b.title }}</h3>
                   <p class="home-reading__author home-reading__author--small">{{ b.author }} · {{ copyLabel(b) }}</p>
                   @if (progress(b); as percent) {
                     <div class="home-reading__progress">
@@ -218,10 +220,7 @@
       (retry)="libraryBooks.reload()"
     >
       <!-- Genres, each a link into the Library filtered to it -->
-      <section class="home-next__part" aria-labelledby="home-next-genres">
-        <div class="home-next__head">
-          <h3 id="home-next-genres" class="home-next__title">By genre</h3>
-        </div>
+      <section class="home-next__part" aria-label="Genres">
         <app-scroll-strip class="nn-genre-strip" label="Genres">
           @for (genre of genreCards; track genre.value) {
             <app-genre-card [card]="genre" [queryParams]="genreLink(genre)" />

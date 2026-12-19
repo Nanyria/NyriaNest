@@ -12,9 +12,10 @@
   flex-direction: column;
   gap: var(--nn-space-3);
   min-height: var(--home-panel-min, 0);
-  /* Less room above and below than the theme's panel; the same on every Home card */
+  /* The other pages' framed card (parchment, gold corners). Less room above than the
+     frame gives, the same on every Home card; below it keeps the frame's, which
+     clears the bottom star */
   padding-top: var(--nn-space-4);
-  padding-bottom: var(--nn-space-4);
 }
 
 /* The panels' titles: smaller than the theme's section titles, in capitals, the same on

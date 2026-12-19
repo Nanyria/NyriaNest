@@ -17,7 +17,7 @@ import { MyBooksCountsService } from '../../../Services/my-books-counts.service'
 import { BorrowRequest, FeedReview, LibraryBook, MyLoan } from '../../../Models/interfaces';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookTypeDisplayNames, BookTypeEnums, ReadingStateEnum } from '../../../Helpers/Enums/enum';
-import { BOOKMARK_ICONS, readingPercent, readingStateSavedMessage } from '../../../Helpers/reading-state';
+import { readingPercent, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { ReadingListBook, byRecentlyRead, readingListBooks } from '../../../Helpers/reading-list';
 import { formatDay, todayIso } from '../../../Helpers/loan-dates';
 import { canRequestExtension, daysLeft, dueText, loanState } from '../../../Helpers/my-loans';
@@ -37,6 +37,7 @@ import { GenreCardComponent } from '../../user-library/genre-card/genre-card.com
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { ReviewCardComponent } from '../../books/review-card/review-card.component';
+import { FitTextDirective } from '../../layout/fit-text/fit-text.directive';
 
 // The Home page (#64): a welcome card, then Currently reading and To do, then Find your
 // next book, Latest reviews and Recently added. Each panel loads on its own and shows its
@@ -58,6 +59,7 @@ import { ReviewCardComponent } from '../../books/review-card/review-card.compone
     ScrollStripComponent,
     BookCoverListComponent,
     ReviewCardComponent,
+    FitTextDirective,
   ],
 })
 export class HomePageComponent {
@@ -113,8 +115,6 @@ export class HomePageComponent {
 
   readonly user = toSignal(this.auth.getCurrentUser(), { initialValue: null });
 
-  readonly readingIcon = BOOKMARK_ICONS[ReadingStateEnum.Reading];
-  readonly toReadIcon = BOOKMARK_ICONS[ReadingStateEnum.NotStarted];
 
   /** Owned books, Reading now and To read (my reading list by state); null while loading or after an error ("–") */
   readonly welcomeCounts = computed(() => {
