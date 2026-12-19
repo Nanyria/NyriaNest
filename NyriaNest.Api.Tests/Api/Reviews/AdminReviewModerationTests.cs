@@ -116,19 +116,22 @@ public class AdminReviewModerationTests(ApiFactory factory) : IClassFixture<ApiF
         (await factory.NotificationsOf(author.Id)).Should().BeEmpty("the writer isn't told about reports");
     }
 
-    // In the book's reviews and on the writer's page
+    // In the book's reviews, on the writer's page and in Discover > Reviews
     [Fact]
     public async Task Only_the_reader_who_reported_sees_it_as_reported()
     {
         var (reader, _) = await factory.LoginAsAsync();
         var (other, _) = await factory.LoginAsAsync();
         var author = await factory.CreateUserAsync();
-        var reviewId = await factory.AddReviewAsync(author.Id);
+        var title = $"Reported {Guid.NewGuid():N}";
+        var reviewId = await factory.AddReviewAsync(author.Id, rating: 6, bookId: await factory.AddBookAsync(title: title));
         await ShouldReportAsync(reader, reviewId);
 
         (await BookReviewAsync(other, reviewId)).GetProperty("reportedByMe").GetBoolean().Should().BeFalse();
         (await UserPageReviewAsync(reader, author.UserName!, reviewId)).GetProperty("reportedByMe").GetBoolean().Should().BeTrue();
         (await UserPageReviewAsync(other, author.UserName!, reviewId)).GetProperty("reportedByMe").GetBoolean().Should().BeFalse();
+        (await FeedReviewAsync(reader, title, reviewId)).GetProperty("reportedByMe").GetBoolean().Should().BeTrue();
+        (await FeedReviewAsync(other, title, reviewId)).GetProperty("reportedByMe").GetBoolean().Should().BeFalse();
     }
 
     [Fact]
@@ -311,14 +314,15 @@ public class AdminReviewModerationTests(ApiFactory factory) : IClassFixture<ApiF
     [Theory]
     [InlineData(Roles.Admin)]
     [InlineData(Roles.SuperAdmin)]
-    public async Task Admins_dont_report_they_remove(string role)
+    public async Task Admins_can_report_too_and_it_is_on_the_list(string role)
     {
         var (admin, _) = await factory.LoginAsAsync(role);
         var reviewId = await factory.AddReviewAsync((await factory.CreateUserAsync()).Id);
 
         var response = await ReportAsync(admin, reviewId, Spam);
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await ReportedRowAsync(reviewId)).GetProperty("reportCount").GetInt32().Should().Be(1);
     }
 
     [Fact]
@@ -372,6 +376,15 @@ public class AdminReviewModerationTests(ApiFactory factory) : IClassFixture<ApiF
         var response = await client.GetAsync($"api/users/{userName}/reviews", Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await ResultOf(response)).EnumerateArray().Single(r => r.GetProperty("id").GetInt32() == reviewId);
+    }
+
+    /// <summary>The review in Discover > Reviews, found by its book's title</summary>
+    private static async Task<JsonElement> FeedReviewAsync(HttpClient client, string title, int reviewId)
+    {
+        var response = await client.GetAsync($"api/reviews?q={title}", Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await ResultOf(response)).GetProperty("items").EnumerateArray()
+            .Single(r => r.GetProperty("id").GetInt32() == reviewId);
     }
 
     /// <summary>The admin list of reviews with open reports.</summary>

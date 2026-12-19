@@ -284,6 +284,8 @@ namespace NyriaNest.Application.Reviews
                         .ThenBy(b => b.BookId)
                         .Select(b => new { b.BookId, b.CoverImagePath })
                         .FirstOrDefault(),
+                    // #190: the viewer reported it
+                    ReportedByMe = _dbContext.ReviewReports.Any(x => x.ReviewId == r.Id && x.ReporterId == viewerId),
                 })
                 .ToListAsync();
 
@@ -304,6 +306,7 @@ namespace NyriaNest.Application.Reviews
                     UserId = row.Review.UserId,
                     UserName = row.UserName!,
                     ProfilePictureUrl = row.ProfilePictureUrl,
+                    ReportedByMe = row.ReportedByMe,
                 }).ToList(),
                 TotalCount = total,
                 Page = page,

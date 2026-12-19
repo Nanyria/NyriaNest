@@ -11,8 +11,8 @@ namespace NyriaNest.Application.Reviews
 {
     public interface IReviewReportService
     {
-        // A reader reports someone else's review, once. isAdmin: admins don't report, they remove.
-        Task<APIResponse<object>> ReportAsync(string reporterId, bool isAdmin, int reviewId, ReportReviewRequestDto request);
+        // A reader reports someone else's review, once. Admins may too, for another admin to decide.
+        Task<APIResponse<object>> ReportAsync(string reporterId, int reviewId, ReportReviewRequestDto request);
         // The reviews with open reports: most reported first, then the oldest report first
         Task<APIResponse<List<ReportedReviewDto>>> GetReportedAsync();
         // Keep the review: closes its open reports. Nobody is told; others can report it again.
@@ -33,11 +33,8 @@ namespace NyriaNest.Application.Reviews
             _dbContext = dbContext;
         }
 
-        public async Task<APIResponse<object>> ReportAsync(string reporterId, bool isAdmin, int reviewId, ReportReviewRequestDto request)
+        public async Task<APIResponse<object>> ReportAsync(string reporterId, int reviewId, ReportReviewRequestDto request)
         {
-            if (isAdmin)
-                return Failed(HttpStatusCode.Forbidden, "Admins don't report reviews: remove it instead.");
-
             var review = await _dbContext.ReviewItems
                 .Where(r => r.Id == reviewId)
                 .Select(r => new { r.UserId })

@@ -7,7 +7,7 @@ using NyriaNest.Domain.Constants;
 
 namespace NyriaNest.Api.Controllers.Reviews
 {
-    // Reported reviews (#190). Readers report a review; admins see the reported ones and keep
+    // Reported reviews (#190). Readers (admins too) report a review; admins see the reported ones and keep
     // them. Deleting one uses the admin delete in ReviewsController (DELETE api/Book/reviews/{id}).
     [Authorize]
     [ApiController]
@@ -23,7 +23,7 @@ namespace NyriaNest.Api.Controllers.Reviews
         [HttpPost("api/reviews/{reviewId:int}/reports")]
         public async Task<IActionResult> Report(int reviewId, [FromBody] ReportReviewRequestDto request)
         {
-            var response = await _reports.ReportAsync(User.GetUserId(), User.IsAdmin(), reviewId, request);
+            var response = await _reports.ReportAsync(User.GetUserId(), reviewId, request);
             return StatusCode((int)response.StatusCode, response);
         }
 
