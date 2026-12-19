@@ -7,8 +7,7 @@ import {
   NotificationType,
   FriendshipStatus,
   BorrowRequestStatus,
-  ReadingStateEnum
-} from '../Helpers/Enums/enum';
+  ReadingStateEnum, ReviewReportReason } from '../Helpers/Enums/enum';
 
 // Book interfaces
 export interface Book {
@@ -246,6 +245,23 @@ export interface FeedReview extends UserPageReview {
   userId: string;
   userName: string;
   profilePictureUrl: string | null;
+}
+
+// Reported reviews (#190, GET api/admin/reported-reviews, admins only): the review as the feed
+// shows it (bookId null when no copy of the work is left), and its open reports, oldest first
+export interface ReportedReview {
+  review: Omit<FeedReview, 'bookId'> & { bookId: number | null };
+  reportCount: number;
+  reports: ReviewReport[];
+}
+
+export interface ReviewReport {
+  id: number;
+  reason: ReviewReportReason;
+  details: string | null;
+  reporterId: string;
+  reporterUserName: string;
+  createdAt: string;
 }
 
 export type ReviewFeedSort = 'rating' | 'newest' | 'reviews';

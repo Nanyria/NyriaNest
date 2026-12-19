@@ -4,6 +4,7 @@ export interface NavItem {
   label: string;
   icon: string;
   route?: string; // No route = placeholder for a feature without backend support
+  count?: 'reportedReviews'; // A number beside the label, things waiting for an admin (#190)
 }
 
 export interface NavGroup {
@@ -57,6 +58,7 @@ export const ADMIN_NAV: NavGroup = {
     { label: 'Manage books', icon: 'bi-journals', route: '/admin/manage-books' },
     { label: 'Add e-book', icon: 'bi-journal-plus', route: '/admin/manage-books/add' },
     { label: 'Manage users', icon: 'bi-people', route: '/admin/manage-users' },
+    { label: 'Reported reviews', icon: 'bi-flag', route: '/admin/reported-reviews', count: 'reportedReviews' }, // #190
   ],
 };
 

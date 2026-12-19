@@ -7,6 +7,7 @@ import { MenuDirective } from '../../../layout/menu/menu.directive';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../../layout/reason-dialog/reason-dialog.component';
 import { ReviewCardComponent } from '../../../books/review-card/review-card.component';
 import { FoldPanelComponent } from '../../../layout/fold-panel/fold-panel.component';
+import { removeReviewOptions } from '../../../../Helpers/review-reports';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; reviews: UserReview[] };
 
@@ -66,17 +67,7 @@ export class UserReviewsSectionComponent {
 
   removeReview(r: UserReview) {
     this.pending.set({
-      options: {
-        kind: 'remove-review',
-        title: `Remove the review of "${this.bookTitle(r)}"?`,
-        message: r.rating !== null ? 'The review and its rating are removed.' : 'The review is removed.',
-        reasonLabel: 'Reason (the author sees it)',
-        confirmLabel: 'Remove review',
-        icon: 'chat-square-x',
-        danger: true,
-        action: (reason) => this.bookService.removeReviewAsAdmin(r.id, reason),
-        fallbackError: "The review couldn't be removed.",
-      },
+      options: removeReviewOptions(this.bookService, r.id, this.bookTitle(r), r.rating !== null),
       success: `The review of "${this.bookTitle(r)}" is removed.`,
     });
   }

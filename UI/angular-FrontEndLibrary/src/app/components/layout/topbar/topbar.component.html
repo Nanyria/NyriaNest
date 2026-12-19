@@ -17,6 +17,9 @@
         (click)="toggleMenu(group.id)"
       >
         <i class="bi {{ group.icon }}"></i><span class="topbar__label">{{ group.label }}</span>
+        @if (groupCount(group); as n) {
+          <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>
+        }
         <i class="bi bi-chevron-down topbar__chevron" [class.is-open]="openMenu === group.id"></i>
       </button>
 
@@ -26,6 +29,9 @@
             @if (item.route) {
               <a role="menuitem" [routerLink]="item.route" routerLinkActive="is-current" (click)="openMenu = null">
                 <i class="bi {{ item.icon }}"></i>{{ item.label }}
+                @if (countOf(item); as n) {
+                  <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>
+                }
               </a>
             } @else {
               <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">

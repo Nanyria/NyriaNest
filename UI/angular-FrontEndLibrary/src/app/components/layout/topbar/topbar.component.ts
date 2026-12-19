@@ -13,6 +13,7 @@ import { NotificationService } from '../../../Services/notification.service';
 import { ToastService } from '../../../Services/toast.service';
 import { LibraryService } from '../../../Services/library.services';
 import { BookPopupService } from '../../../Services/book-popup.service';
+import { ReportedReviewsCountService } from '../../../Services/reported-reviews-count.service';
 import { ILoggedInUser, LibraryBook, NotificationItem } from '../../../Models/interfaces';
 import { searchSuggestions } from '../../../Helpers/library';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
@@ -70,13 +71,16 @@ export class TopbarComponent {
     private libraryService: LibraryService,
     private bookPopup: BookPopupService,
     private notificationService: NotificationService,
+    private reportedCount: ReportedReviewsCountService,
     private toast: ToastService,
     private router: Router,
     private elementRef: ElementRef,
   ) {
     this.searchQuery = String(this.router.parseUrl(this.router.url).queryParams['q'] ?? '');
     this.authService.getCurrentUser().subscribe((user) => {
+      const wasAdmin = this.isAdmin;
       this.currentUser = user;
+      if (this.isAdmin && !wasAdmin) this.reportedCount.refresh();
     });
 
     this.router.events
@@ -299,8 +303,19 @@ export class TopbarComponent {
     this.libraryUi.toggleFilters(this.searchQuery.trim());
   }
 
+  /** The number beside a menu item (#190); 0 = none shown */
+  countOf(item: NavItem): number {
+    return item.count === 'reportedReviews' ? this.reportedCount.count() : 0;
+  }
+
+  /** All of a group's counts, beside its name in the bar */
+  groupCount(group: NavGroup): number {
+    return group.items.reduce((sum, item) => sum + this.countOf(item), 0);
+  }
+
   toggleMenu(id: string) {
     this.openMenu = this.openMenu === id ? null : id;
+    if (id === ADMIN_NAV.id && this.openMenu === id) this.reportedCount.refresh();
   }
 
   // Close any open menu when clicking anywhere outside the topbar
