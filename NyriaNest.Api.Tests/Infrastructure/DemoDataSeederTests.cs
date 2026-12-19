@@ -97,10 +97,11 @@ public class DemoDataSeederTests
     }
 
     [Fact]
-    public async Task SeedsAFriendshipSharedOneWay_AndAPendingRequest()
+    public async Task SeedsAlmasFriendships_OneSharedOneWay_AndAPendingRequest()
     {
         // #84: alma and boris are friends and alma shares her physical library with boris, not the
-        // other way round (sharing is per direction). cleo has asked alma and is waiting.
+        // other way round (sharing is per direction). #194: cleo and alma are friends too, sharing
+        // nothing, so alma has two friends for "From friends". cleo has asked boris and is waiting.
         using var factory = new ApiFactory();
         var api = WithPassword(factory, DemoPassword);
 
@@ -119,18 +120,82 @@ public class DemoDataSeederTests
                 f.AddresseeSharesEbooks,
             })
             .ToListAsync(Ct));
-        rows.Should().HaveCount(2);
+        rows.Should().HaveCount(3);
 
-        var friends = rows.Should().ContainSingle(r => r.Status == FriendshipStatus.Accepted).Subject;
-        (friends.Requester, friends.Addressee).Should().Be(("alma.reads", "boris.books"));
+        var friends = rows.Should().ContainSingle(r => r.Status == FriendshipStatus.Accepted && r.Addressee == "boris.books").Subject;
+        friends.Requester.Should().Be("alma.reads");
         friends.AcceptedAt.Should().NotBeNull();
         friends.RequesterSharesPhysicalLibrary.Should().BeTrue();
         friends.RequesterSharesEbooks.Should().BeFalse();
         friends.AddresseeSharesPhysicalLibrary.Should().BeFalse();
         friends.AddresseeSharesEbooks.Should().BeFalse();
 
+        var cleoAndAlma = rows.Should().ContainSingle(r => r.Requester == "cleo.shelf" && r.Addressee == "alma.reads").Subject;
+        cleoAndAlma.Status.Should().Be(FriendshipStatus.Accepted);
+        cleoAndAlma.AcceptedAt.Should().NotBeNull();
+        (cleoAndAlma.RequesterSharesPhysicalLibrary || cleoAndAlma.RequesterSharesEbooks
+            || cleoAndAlma.AddresseeSharesPhysicalLibrary || cleoAndAlma.AddresseeSharesEbooks).Should().BeFalse();
+
         var pending = rows.Should().ContainSingle(r => r.Status == FriendshipStatus.Pending).Subject;
-        (pending.Requester, pending.Addressee).Should().Be(("cleo.shelf", "alma.reads"));
+        (pending.Requester, pending.Addressee).Should().Be(("cleo.shelf", "boris.books"));
+    }
+
+    [Fact]
+    public async Task SeedsReviews_ByTheDemoUsers_OfSharedEbooks_MoreThanOnePageOfThem()
+    {
+        // #194: Discover > Reviews shows others' reviews of books I can get. Everyone can get the
+        // shared library, so its e-books get the reviews. Each demo user sees the other two's: more
+        // than 10 full ones fill two pages for every one of them.
+        using var factory = new ApiFactory();
+        var api = WithPassword(factory, DemoPassword);
+
+        await RunSeederAsync(api);
+
+        var reviews = await WithDbAsync(api, db => db.ReviewItems
+            .Select(r => new
+            {
+                r.User.UserName,
+                r.WorkId,
+                r.Rating,
+                HasWords = r.ReviewHeader != null || r.ReviewText != null,
+                Shared = r.Work.Books.Any(b => b.OwnerId == null),
+            })
+            .ToListAsync(Ct));
+        reviews.Should().OnlyContain(r => r.UserName != null && r.UserName != "Nanyria", "the demo users write them");
+        reviews.Select(r => r.UserName).Distinct().Should().HaveCount(3);
+        reviews.Should().OnlyContain(r => r.Shared, "everyone can get the shared library's e-books");
+        reviews.Should().OnlyContain(r => r.Rating >= 1 && r.Rating <= 10);
+        foreach (var me in reviews.Select(r => r.UserName).Distinct())
+            reviews.Count(r => r.HasWords && r.UserName != me).Should().BeGreaterThan(10,
+                $"{me} sees the others' reviews, not their own: two pages of 10");
+        reviews.Should().Contain(r => !r.HasWords, "a few ratings without words");
+        reviews.GroupBy(r => r.WorkId).Select(g => g.Select(r => r.UserName).Distinct().Count()).Distinct()
+            .Should().HaveCountGreaterThan(1, "Most reviewed has something to sort");
+    }
+
+    [Fact]
+    public async Task ADatabaseSeededBefore_GetsCleosRequestToAlmaAccepted()
+    {
+        // Seeded before #194, cleo's request to alma is pending; the next run accepts it
+        using var factory = new ApiFactory();
+        var api = WithPassword(factory, DemoPassword);
+        await RunSeederAsync(api);
+        await WithDbAsync(api, async db =>
+        {
+            var row = await db.Friendships.SingleAsync(f => f.Requester.UserName == "cleo.shelf" && f.Addressee.UserName == "alma.reads", Ct);
+            row.Status = FriendshipStatus.Pending;
+            row.AcceptedAt = null;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        await RunSeederAsync(api);
+
+        var status = await WithDbAsync(api, db => db.Friendships
+            .Where(f => f.Requester.UserName == "cleo.shelf" && f.Addressee.UserName == "alma.reads")
+            .Select(f => new { f.Status, f.AcceptedAt })
+            .SingleAsync(Ct));
+        status.Status.Should().Be(FriendshipStatus.Accepted);
+        status.AcceptedAt.Should().NotBeNull();
     }
 
     [Fact]
@@ -141,11 +206,13 @@ public class DemoDataSeederTests
         await RunSeederAsync(api);
         var before = await CountsAsync(api);
         var friendshipsBefore = await WithDbAsync(api, db => db.Friendships.CountAsync(Ct));
+        var reviewsBefore = await WithDbAsync(api, db => db.ReviewItems.CountAsync(Ct));
 
         await RunSeederAsync(api);
 
         (await CountsAsync(api)).Should().Be(before);
         (await WithDbAsync(api, db => db.Friendships.CountAsync(Ct))).Should().Be(friendshipsBefore);
+        (await WithDbAsync(api, db => db.ReviewItems.CountAsync(Ct))).Should().Be(reviewsBefore);
     }
 
     [Fact]

@@ -5,12 +5,15 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 export interface PageTab {
   label: string;
   icon: string; // a bootstrap icon class, e.g. 'bi-bookshelf'
-  route: string;
+  /** Left out on a tab that is still to come (soon) */
+  route?: string;
   count?: number | null; // null or 0: no badge
   /** The count waits for my answer: amber, also on the current tab */
   waiting?: boolean;
   /** Current only on exactly this route: for a tab whose route the others start with (/friends) */
   exact?: boolean;
+  /** Still to come: shown greyed out with "Soon", not a link (Recommendations on Discover) */
+  soon?: boolean;
 }
 
 // The folder tabs that tie a section's pages together (#85 10b), standing on the top

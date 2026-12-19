@@ -237,6 +237,35 @@ export interface UserPageReview {
   createdAt: string;
 }
 
+// Discover > Reviews (#194, GET api/reviews): other readers' reviews of books I can get.
+// bookId is always set: the reviewed copy if I can get it, else another copy I can get.
+export interface FeedReview extends UserPageReview {
+  bookId: number;
+  userId: string;
+  userName: string;
+  profilePictureUrl: string | null;
+}
+
+export type ReviewFeedSort = 'rating' | 'newest' | 'reviews';
+
+// Left out = the server's default: everyone, full reviews only, read books hidden, Top rated
+export interface ReviewFeedQuery {
+  q?: string;
+  rating?: number; // whole stars, 1–5: N or more (5 means 5 only)
+  genre?: GenreEnums;
+  from?: 'friends';
+  includeRatingsOnly?: boolean;
+  includeRead?: boolean;
+  sort?: ReviewFeedSort;
+  page?: number;
+  pageSize?: number; // 1–50, default 10
+}
+
+// anyBooksToGet false: nothing I can get at all, so the feed can never fill
+export interface ReviewFeed extends PagedResult<FeedReview> {
+  anyBooksToGet: boolean;
+}
+
 // Writing a review (POST api/books/{bookId}/reviews, PUT api/reviews/{id}): stars required
 export interface ReviewRequest {
   rating: number;

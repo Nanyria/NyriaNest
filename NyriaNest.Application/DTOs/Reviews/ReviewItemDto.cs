@@ -1,4 +1,6 @@
-﻿using NyriaNest.Application.DTOs.Books;
+﻿using NyriaNest.Application.Common;
+using NyriaNest.Application.DTOs.Books;
+using NyriaNest.Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace NyriaNest.Application.DTOs.Reviews
@@ -37,6 +39,54 @@ namespace NyriaNest.Application.DTOs.Reviews
         // Half stars, 1-10; null only on old reviews without stars
         public int? Rating { get; set; }
         public DateTime CreatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// One review in the feed (#194), GET api/reviews: a user's review as in their list, with who
+    /// wrote it for the card's picture and link to their page (#144). BookId is always set: the
+    /// feed only has reviews of works with a copy the viewer can get.
+    /// </summary>
+    public class FeedReviewDto : UserReviewDto
+    {
+        public string UserId { get; set; } = null!;
+        public string UserName { get; set; } = null!;
+        public string? ProfilePictureUrl { get; set; }
+    }
+
+    /// <summary>
+    /// A page of the feed (#194). AnyBooksToGet tells an empty page apart: no books I can get
+    /// at all ("No books I can get yet"), or only none that match the filters.
+    /// </summary>
+    public class ReviewFeedDto : PagedResult<FeedReviewDto>
+    {
+        public bool AnyBooksToGet { get; set; }
+    }
+
+    /// <summary>The feed's search, filters, sort and page, from the URL (#194).</summary>
+    public class ReviewFeedQuery
+    {
+        public string? Q { get; set; }                  // title, author, heading or text
+        public int? Rating { get; set; }                // whole stars: that many or more; 5 = 5 only
+        public GenreEnums? Genre { get; set; }          // one genre, on any copy I can get
+        public ReviewFeedFrom From { get; set; } = ReviewFeedFrom.Everyone;
+        public bool IncludeRatingsOnly { get; set; }    // also reviews with stars and no words
+        public bool IncludeRead { get; set; }           // also works I've marked Read
+        public ReviewFeedSort Sort { get; set; } = ReviewFeedSort.Rating;
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+    }
+
+    public enum ReviewFeedFrom
+    {
+        Everyone,
+        Friends,
+    }
+
+    public enum ReviewFeedSort
+    {
+        Rating,     // Top rated: the review's stars, then newest
+        Newest,
+        Reviews,    // Most reviewed: the work's number of readers who reviewed it, then newest
     }
 
     /// <summary>

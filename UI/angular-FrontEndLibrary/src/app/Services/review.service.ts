@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse, BookReview, ReviewRequest, UserPageReview } from '../Models/interfaces';
+import { ApiResponse, BookReview, ReviewFeed, ReviewFeedQuery, ReviewRequest, UserPageReview } from '../Models/interfaces';
 
 // Reviews and ratings (#187). They belong to the book's work (same title and author), so every
 // copy of a book shows the same reviews. Ratings are half stars, 1–10.
@@ -22,6 +22,17 @@ export class ReviewService {
     const params: Record<string, number> = take ? { take } : {};
     return this.http.get<ApiResponse<UserPageReview[]>>(
       `api/users/${encodeURIComponent(userName)}/reviews`, { params });
+  }
+
+  /** Discover > Reviews (#194): filtered, sorted and paged on the server. Unset values are left out. */
+  getFeed(query: ReviewFeedQuery): Observable<ApiResponse<ReviewFeed>> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '' && value !== false) {
+        params = params.set(key, String(value));
+      }
+    }
+    return this.http.get<ApiResponse<ReviewFeed>>('api/reviews', { params });
   }
 
   /** A new review by me (a reread gets one more): stars required, words optional */

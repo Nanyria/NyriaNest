@@ -94,6 +94,21 @@
    clear the ornament in the header's middle (measured: the worded tabs reach it below
    about 1280px); the title says which page this is, and the words stay for screen
    readers */
+/* A tab still to come (Recommendations on Discover): faded, no hover, a "Soon" badge */
+.tabs__tab--soon {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.tabs__tab--soon:hover {
+  background-color: transparent;
+}
+
+.tabs__soon {
+  padding: 0 8px;
+  font-weight: 500;
+}
+
 @media (max-width: 1299px) {
   .tabs {
     gap: 4px;

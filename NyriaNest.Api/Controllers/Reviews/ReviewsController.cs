@@ -41,6 +41,16 @@ namespace NyriaNest.Api.Controllers.Reviews
             return StatusCode((int)response.StatusCode, response);
         }
 
+        // Discover > Reviews (#194): other people's reviews of books I can get, paged. The filters
+        // and sort come from the page's URL: q, rating, genre, from, includeRatingsOnly,
+        // includeRead, sort (rating, newest, reviews), page, pageSize.
+        [HttpGet("api/reviews")]
+        public async Task<IActionResult> GetFeed([FromQuery] ReviewFeedQuery query)
+        {
+            var response = await _reviews.GetFeedAsync(User.GetUserId(), query);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
         [HttpPost("api/books/{bookId:int}/reviews")]
         public async Task<IActionResult> CreateReview(int bookId, [FromBody] ReviewRequestDto request)
         {

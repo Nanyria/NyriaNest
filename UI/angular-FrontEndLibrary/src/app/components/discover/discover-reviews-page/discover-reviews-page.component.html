@@ -1,0 +1,124 @@
+<section class="nn-page discover">
+  <!-- The shared page header with Discover's tabs on its row, as on Friends and My books -->
+  <header class="nn-page-header nn-page-header--tabs">
+    <div class="nn-page-header__heading">
+      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/home">Home</a> / Discover / Reviews
+      </nav>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Reviews</h1>
+    </div>
+    <span class="nn-page-header__ornament" aria-hidden="true"></span>
+    <app-page-tabs class="nn-page-header__tabs" label="Discover" [tabs]="tabs" />
+  </header>
+
+  <div class="nn-panel nn-panel--framed">
+    <!-- Sort, search and the Filter card, all in the URL; the API filters and pages. The
+         server only counts what the filters leave, so the bar says "48 reviews", not "x of y". -->
+    <app-filter-bar
+      [sortOptions]="sortOptions"
+      defaultSort="rating"
+      [filters]="filterDefs"
+      [totalCount]="feed()?.totalCount ?? null"
+      [resultNoun]="['review', 'reviews']"
+      [outsideChips]="outsideChips()"
+      searchPlaceholder="Title, author or review…"
+    />
+
+    <!-- The filter bar stays while loading, on an error and when nothing is found, so the
+         filters can always be changed -->
+    @switch (state().kind) {
+      @case ('loading') {
+        <p class="nn-page-state" aria-busy="true">Loading reviews…</p>
+      }
+      @case ('error') {
+        <div class="nn-page-state">
+          <p>Couldn't load the reviews.</p>
+          <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
+        </div>
+      }
+      @default {
+        @if (feed(); as f) {
+          <!-- Nothing found: why, checked in this order (empty() in the component) -->
+          @switch (empty()) {
+            @case ('past-last-page') {
+              <div class="nn-page-state">
+                <p>There are no reviews on this page.</p>
+                <button type="button" class="nn-btn nn-btn--outline" (click)="setParam('page', null)">Go to page 1</button>
+              </div>
+            }
+            @case ('no-books') {
+              <div class="nn-page-state">
+                <p>No books you can get yet. Reviews show here for books in the Library and books your friends share.</p>
+                <a class="nn-btn nn-btn--primary" routerLink="/library"><i class="bi bi-book" aria-hidden="true"></i> Open the Library</a>
+              </div>
+            }
+            @case ('no-friends-reviews') {
+              <div class="nn-page-state">
+                <p>Your friends haven't reviewed anything that matches.</p>
+                <button type="button" class="nn-btn nn-btn--outline" (click)="setParam('from', null)">Show everyone</button>
+              </div>
+            }
+            @case ('all-read') {
+              <div class="nn-page-state">
+                <p>Every review that matches is of a book you've read.</p>
+                <button type="button" class="nn-btn nn-btn--outline" (click)="setParam('includeRead', 'true')">Show books I've read</button>
+              </div>
+            }
+            @case ('no-match') {
+              <div class="nn-page-state">
+                <p>No reviews match the filters.</p>
+                <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
+              </div>
+            }
+            @case ('no-reviews') {
+              <p class="nn-page-state">No one else has reviewed the books you can get yet.</p>
+            }
+            @default {
+              <!-- Two columns of cards (one on narrow screens). The head (cover, title,
+                   author) opens the book's popup; the reviewer sits to its right, left of the stars and date.
+                   An open card keeps its cell's height and reaches down over the next row (is-open). -->
+              <ul class="feed">
+                @for (r of f.items; track r.id) {
+                  @let height = openHeights().get(r.id);
+                  <li #item class="feed__item" [class.is-open]="height !== undefined" [style.height.px]="height ?? null">
+                    <div class="feed__card">
+                      <app-review-card
+                        [review]="r"
+                        [cover]="r.coverImagePath ?? null"
+                        [withAside]="true"
+                        [collapsible]="true"
+                        [openable]="true"
+                        (headClick)="open(r)"
+                        (openChange)="toggled(r.id, $event, item)"
+                      >
+                        <span reviewCardWho>
+                          <span class="nn-table__title feed__line">{{ r.title }}</span>
+                          <span class="nn-table__author feed__line">{{ r.author }}</span>
+                        </span>
+                        <!-- Picture centred over the name; a long name ends in … (the whole name on hover) -->
+                        <span reviewCardAside class="feed__reviewer" [title]="r.userName">
+                          <img class="nn-avatar nn-avatar--small" [src]="r.profilePictureUrl || defaultPicture" alt="" />
+                          <app-user-link class="feed__reviewer-name" [userName]="r.userName" />
+                        </span>
+                      </app-review-card>
+                    </div>
+                  </li>
+                }
+              </ul>
+
+              <!-- "Showing 1–10 of 48 reviews" and the page buttons; the page is in the URL (?page=) -->
+              <app-pager
+                [page]="f.page"
+                [pageSize]="f.pageSize"
+                [totalCount]="f.totalCount"
+                [itemsOnPage]="f.items.length"
+                itemLabel="reviews"
+                (pageChange)="goToPage($event)"
+              />
+            }
+          }
+        }
+      }
+    }
+  </div>
+</section>

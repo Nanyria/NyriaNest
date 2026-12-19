@@ -5,6 +5,7 @@ using NyriaNest.Application.DTOs.Reviews;
 using NyriaNest.Application.Interfaces;
 using NyriaNest.Application.Notifications;
 using NyriaNest.Domain.Entities;
+using NyriaNest.Domain.Enums;
 using NyriaNest.Domain.Rules;
 using System.Net;
 
@@ -16,6 +17,9 @@ namespace NyriaNest.Application.Reviews
         // #188: a user's reviews for their user page (and mine), newest first; take = only the
         // latest few. viewerId = who is asking: a copy they can't see has no book id.
         Task<APIResponse<List<UserReviewDto>>> GetUserReviewsAsync(string userName, string viewerId, int? take);
+        // #194: Discover > Reviews. Other people's reviews of works the viewer can get, filtered,
+        // sorted and paged in the database.
+        Task<APIResponse<ReviewFeedDto>> GetFeedAsync(string viewerId, ReviewFeedQuery query);
         // #50: any user's reviews for admins, newest first; none is an empty list
         Task<APIResponse<List<ReviewItemDto>>> GetUserReviewsAsAdminAsync(string userId);
         // userId = who is asking, from the token. Reviews are of the book's work (#187).
@@ -133,6 +137,145 @@ namespace NyriaNest.Application.Reviews
                 Rating = row.Review.Rating,
                 CreatedAt = row.Review.CreatedAt,
             }).ToList();
+            response.IsSuccess = true;
+            response.StatusCode = HttpStatusCode.OK;
+            return response;
+        }
+
+        // #194, Discover > Reviews: other people's reviews of works with a copy I can get, each on
+        // its own. Everything is worked out in the database, and the page is one query plus a count.
+        public async Task<APIResponse<ReviewFeedDto>> GetFeedAsync(string viewerId, ReviewFeedQuery q)
+        {
+            var response = new APIResponse<ReviewFeedDto>
+            {
+                IsSuccess = false,
+                StatusCode = HttpStatusCode.BadRequest
+            };
+            if (q.Rating is < 1 or > 5)
+            {
+                response.ErrorMessages.Add("A rating filter is 1 to 5 stars.");
+                return response;
+            }
+
+            // The copies I can get: ones I can see (the Library's rule, #83) that aren't mine. This
+            // one set decides which works show, which genres count, and which copy a card opens.
+            var toGet = _dbContext.Books
+                .Where(BookVisibility.VisibleTo(viewerId, _dbContext.Friendships))
+                .Where(b => b.OwnerId != viewerId);
+
+            var reviews = _dbContext.ReviewItems.AsNoTracking()
+                .Where(r => r.UserId != viewerId)
+                .Where(r => toGet.Any(b => b.WorkId == r.WorkId));
+
+            // "Words" are a heading or text, as on My reviews. One with neither words nor stars
+            // never shows; one with stars only shows when asked for.
+            reviews = q.IncludeRatingsOnly
+                ? reviews.Where(r => r.Rating != null
+                    || (r.ReviewHeader != null && r.ReviewHeader.Trim() != "")
+                    || (r.ReviewText != null && r.ReviewText.Trim() != ""))
+                : reviews.Where(r => (r.ReviewHeader != null && r.ReviewHeader.Trim() != "")
+                    || (r.ReviewText != null && r.ReviewText.Trim() != ""));
+
+            // Reading state is per copy, reviews per work: having read any copy counts
+            if (!q.IncludeRead)
+            {
+                var readWorks = _dbContext.ReadingProgress
+                    .Where(p => p.UserId == viewerId && p.State == ReadingState.Read)
+                    .Select(p => p.Book.WorkId);
+                reviews = reviews.Where(r => !readWorks.Contains(r.WorkId));
+            }
+
+            if (q.From == ReviewFeedFrom.Friends)
+            {
+                var friendIds = _dbContext.Friendships
+                    .Where(f => f.Status == FriendshipStatus.Accepted && (f.RequesterId == viewerId || f.AddresseeId == viewerId))
+                    .Select(f => f.RequesterId == viewerId ? f.AddresseeId : f.RequesterId);
+                reviews = reviews.Where(r => friendIds.Contains(r.UserId));
+            }
+
+            if (q.Genre is GenreEnums genre)
+                reviews = reviews.Where(r => toGet.Any(b => b.WorkId == r.WorkId && b.Genres.Any(g => g.Genre == genre)));
+
+            // Half stars in the database: 4 stars or more is 8 or more; 5 stars is 5 only
+            if (q.Rating is int stars)
+                reviews = stars == 5
+                    ? reviews.Where(r => r.Rating == 10)
+                    : reviews.Where(r => r.Rating >= stars * 2);
+
+            if (!string.IsNullOrWhiteSpace(q.Q))
+            {
+                var term = q.Q.Trim().ToLower();
+                reviews = reviews.Where(r => r.Work.Title.ToLower().Contains(term)
+                    || r.Work.Author.ToLower().Contains(term)
+                    || (r.ReviewHeader != null && r.ReviewHeader.ToLower().Contains(term))
+                    || (r.ReviewText != null && r.ReviewText.ToLower().Contains(term)));
+            }
+
+            // Each sort ends with the review id, so reviews that tie keep one order from page to
+            // page. No rating goes last in Top rated on every database, not by its null order.
+            // Most reviewed counts each reader once, so rereads don't push a work up.
+            reviews = q.Sort switch
+            {
+                ReviewFeedSort.Newest => reviews.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id),
+                ReviewFeedSort.Reviews => reviews
+                    .OrderByDescending(r => _dbContext.ReviewItems.Where(o => o.WorkId == r.WorkId).Select(o => o.UserId).Distinct().Count())
+                    .ThenByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id),
+                _ => reviews
+                    .OrderBy(r => r.Rating == null ? 1 : 0)
+                    .ThenByDescending(r => r.Rating)
+                    .ThenByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id),
+            };
+
+            var total = await reviews.CountAsync();
+            var pageSize = Math.Clamp(q.PageSize, 1, 50);
+            var page = Math.Max(1, q.Page);
+
+            var rows = await reviews
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(r => new
+                {
+                    Review = r,
+                    r.Work.Title,
+                    r.Work.Author,
+                    r.User.UserName,
+                    r.User.ProfilePictureUrl,
+                    // The copy the review was written on when I can get it, otherwise another
+                    // one. Two lookups, as one ordered by the review's copy needs SQL APPLY,
+                    // which SQLite (the tests' database) doesn't have.
+                    ReviewedCopy = toGet.Where(b => b.BookId == r.BookId)
+                        .Select(b => new { b.BookId, b.CoverImagePath })
+                        .FirstOrDefault(),
+                    OtherCopy = toGet.Where(b => b.WorkId == r.WorkId)
+                        .OrderBy(b => b.BookId)
+                        .Select(b => new { b.BookId, b.CoverImagePath })
+                        .FirstOrDefault(),
+                })
+                .ToListAsync();
+
+            response.Result = new ReviewFeedDto
+            {
+                Items = rows.Select(row => new FeedReviewDto
+                {
+                    Id = row.Review.Id,
+                    WorkId = row.Review.WorkId,
+                    Title = row.Title,
+                    Author = row.Author,
+                    BookId = (row.ReviewedCopy ?? row.OtherCopy)?.BookId,
+                    CoverImagePath = (row.ReviewedCopy ?? row.OtherCopy)?.CoverImagePath,
+                    ReviewHeader = row.Review.ReviewHeader,
+                    ReviewText = row.Review.ReviewText,
+                    Rating = row.Review.Rating,
+                    CreatedAt = row.Review.CreatedAt,
+                    UserId = row.Review.UserId,
+                    UserName = row.UserName!,
+                    ProfilePictureUrl = row.ProfilePictureUrl,
+                }).ToList(),
+                TotalCount = total,
+                Page = page,
+                PageSize = pageSize,
+                AnyBooksToGet = await toGet.AnyAsync(),
+            };
             response.IsSuccess = true;
             response.StatusCode = HttpStatusCode.OK;
             return response;

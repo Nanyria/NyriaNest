@@ -44,7 +44,16 @@
         <span class="fb__sorted">· {{ sortLabel() }}</span>
       }
       @for (c of allChips(); track c.key) {
-        <button type="button" class="fb__chip" [attr.aria-label]="'Remove filter ' + c.filter + ': ' + c.label" (click)="remove(c.key)">
+        <button
+          type="button"
+          class="fb__chip"
+          [class.fb__chip--notice]="c.removeTo !== undefined"
+          [attr.aria-label]="c.removeLabel ?? 'Remove filter ' + c.filter + ': ' + c.label"
+          (click)="remove(c.key, c.removeTo ?? null)"
+        >
+          @if (c.icon; as icon) {
+            <i class="bi {{ icon }} fb__chip-icon" aria-hidden="true"></i>
+          }
           {{ c.label }} <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       }
