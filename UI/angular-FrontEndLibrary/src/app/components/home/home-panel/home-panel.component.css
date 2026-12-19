@@ -16,6 +16,8 @@
      frame gives, the same on every Home card; below it keeps the frame's, which
      clears the bottom star */
   padding-top: var(--nn-space-4);
+  /* Scroll arrows in the card's side padding, their outer edge on the card's edge */
+  --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x));
 }
 
 /* The panels' titles: smaller than the theme's section titles, in capitals, the same on
