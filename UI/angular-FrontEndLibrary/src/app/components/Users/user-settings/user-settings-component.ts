@@ -20,12 +20,14 @@ import { HasUnsavedChanges } from '../../../Services/unsaved-changes.guard';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import {
   LoadState,
+  SECTIONS,
   SectionId,
   buildProfileForm,
 } from '../../../Helpers/user-settings';
 import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
 import { SettingsProfileComponent } from './profile/settings-profile.component';
 import { SettingsAccountComponent } from './account/settings-account.component';
+import { SettingsNotificationsComponent } from './notifications/settings-notifications.component';
 
 // The user's own account: profile, email and password, each saved on its own
 @Component({
@@ -34,16 +36,24 @@ import { SettingsAccountComponent } from './account/settings-account.component';
   templateUrl: './user-settings-component.html',
   styleUrls: ['./user-settings-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule, PageTabsComponent, SettingsProfileComponent, SettingsAccountComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterModule,
+    PageTabsComponent,
+    SettingsProfileComponent,
+    SettingsAccountComponent,
+    SettingsNotificationsComponent,
+  ],
 })
 export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
 
-  // Two pages on wider screens, /settings/profile and /settings/security, as tabs (the
-  // shared page tabs) on the card's top edge. Phones show both on one page. Delete account
-  // is a row under Account & security.
+  // Three pages on wider screens, /settings/profile, /settings/security and
+  // /settings/notifications (#189), as tabs (the shared page tabs) on the card's top edge.
+  // Phones show them all on one page. Delete account is a row under Account & security.
   readonly tabs: PageTab[] = [
     { label: 'Profile', icon: 'bi-person', route: '/settings/profile' },
     { label: 'Security', icon: 'bi-shield-lock', route: '/settings/security' },
+    { label: 'Notifications', icon: 'bi-bell', route: '/settings/notifications' },
   ];
   activeSection: SectionId = 'profile';
   private readonly destroyRef = inject(DestroyRef);
@@ -77,12 +87,12 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
     // The page follows the URL; switching between the two keeps this component (and edits)
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const section = params.get('section');
-      if (section !== 'profile' && section !== 'security') {
+      if (!SECTIONS.includes(section as SectionId)) {
         this.router.navigate(['/settings/profile'], { replaceUrl: true });
         return;
       }
       const switched = section !== this.activeSection;
-      this.activeSection = section;
+      this.activeSection = section as SectionId;
       if (this.loadState === 'ready' && switched && !this.isPhone()) {
         window.scrollTo({ top: 0 });
       }
@@ -90,10 +100,11 @@ export class UserSettingsComponent implements OnInit, HasUnsavedChanges {
     this.load();
   }
 
-  // Phones show both sections on one page, so a link to Security scrolls down to it
-  private showSectionOnPhone(): void {
-    if (this.activeSection === 'security' && this.isPhone()) {
-      document.getElementById('security')?.scrollIntoView({ block: 'start' });
+  // Phones show every section on one page, so a link to a later one scrolls down to it. Also
+  // when the Notifications card has loaded its switches, which makes the page longer.
+  showSectionOnPhone(): void {
+    if (this.activeSection !== 'profile' && this.isPhone()) {
+      document.getElementById(this.activeSection)?.scrollIntoView({ block: 'start' });
     }
   }
 

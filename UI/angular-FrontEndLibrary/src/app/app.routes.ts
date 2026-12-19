@@ -102,15 +102,15 @@ export const routes: Routes = [
           { path: '', redirectTo: 'owned-books', pathMatch: 'full' }
         ]
       },
-      // Settings: /settings/profile and /settings/security. One route with a parameter, so
-      // switching between them keeps the same page (and any unsaved edits). Phones show both
-      // on one scrolling page. Lays itself out, so it isn't framed by UserPageComponent.
+      // Settings: /settings/profile, /settings/security and /settings/notifications (#189). One
+      // route with a parameter, so switching between them keeps the same page (and any unsaved
+      // edits). Phones show them all on one scrolling page. Lays itself out, so it isn't framed by UserPageComponent.
       { path: 'settings', redirectTo: 'settings/profile', pathMatch: 'full' },
       {
         path: 'settings/:section',
         component: UserSettingsComponent,
         canDeactivate: [unsavedChangesGuard],
-        // Profile <-> Security keeps the page (and edits), so don't ask then; leaving Settings still asks
+        // Switching sections keeps the page (and edits), so don't ask then; leaving Settings still asks
         runGuardsAndResolvers: () => false,
       },
       // Old My page URLs, so existing links and bookmarks still work

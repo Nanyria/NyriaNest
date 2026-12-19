@@ -1,0 +1,94 @@
+/* Settings: the Notifications section (#189), a switch for each type that can be turned off */
+
+.settings__notifications-intro {
+  margin: 0 0 var(--nn-space-2);
+  color: var(--nn-ink-muted);
+}
+
+.settings__notifications {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings__notifications-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nn-space-3);
+  min-height: 44px;
+  padding: var(--nn-space-2) 0;
+}
+
+/* A thin line between the rows, as in Account & security */
+.settings__notifications-row:not(:first-child) {
+  border-top: 1px solid var(--nn-gold-soft);
+}
+
+.settings__notifications-label {
+  color: var(--nn-ink);
+  cursor: pointer;
+}
+
+.settings__notifications-state p {
+  margin: 0 0 var(--nn-space-2);
+}
+
+.settings__notifications-error {
+  margin: var(--nn-space-2) 0 0;
+}
+
+/* ---------- The switch: a checkbox drawn as a track with a knob, in the site's colours ---------- */
+.settings__switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.8em;
+  height: 1.5em;
+  margin: 0;
+  border: 1px solid var(--nn-border-strong);
+  border-radius: 999px;
+  background: var(--nn-surface-sunken);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.settings__switch::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.2em;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  background: var(--nn-border-strong);
+  transform: translateY(-50%);
+  transition: left 0.15s, background-color 0.15s;
+}
+
+.settings__switch:checked {
+  background: var(--nn-primary);
+  border-color: var(--nn-primary);
+}
+
+.settings__switch:checked::before {
+  left: calc(100% - 1.25em);
+  background: var(--nn-surface);
+}
+
+.settings__switch:focus-visible {
+  outline: none;
+  border-color: var(--nn-gold);
+  box-shadow: var(--nn-focus);
+}
+
+.settings__switch:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings__switch,
+  .settings__switch::before {
+    transition: none;
+  }
+}

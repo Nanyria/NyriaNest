@@ -1,0 +1,43 @@
+<h2 id="notifications-title" class="nn-section-title">
+  <i class="bi bi-bell" aria-hidden="true"></i>Notifications
+  <span class="nn-section-title__rule" aria-hidden="true"></span>
+</h2>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="settings__notifications-state" aria-busy="true">Loading…</p>
+  }
+  @case ('error') {
+    <div class="settings__notifications-state" role="alert">
+      <p>Your notification settings couldn't be loaded.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="load()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Try again
+      </button>
+    </div>
+  }
+  @default {
+    <p class="settings__notifications-intro">Choose which notifications you get.</p>
+    <div class="settings__notifications">
+      @for (setting of settings(); track setting.type) {
+        <div class="settings__notifications-row">
+          <label class="settings__notifications-label" [for]="'notify-' + setting.type">{{ setting.label }}</label>
+          <input
+            class="settings__switch"
+            type="checkbox"
+            role="switch"
+            [id]="'notify-' + setting.type"
+            [checked]="setting.enabled"
+            [disabled]="busy() === setting.type"
+            (change)="set(setting.type, $any($event.target))"
+          />
+        </div>
+      }
+    </div>
+    @if (error(); as message) {
+      <p class="nn-alert settings__notifications-error" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        {{ message }}
+      </p>
+    }
+  }
+}

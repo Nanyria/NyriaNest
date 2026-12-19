@@ -43,7 +43,8 @@
         /// <summary>Someone accepted the user's friend request (#82/#84).</summary>
         FriendRequestAccepted = 10,
 
-        /// <summary>A friend added a new book; will be possible to turn off (#82/#84).</summary>
+        /// <summary>A friend added a book of their own that the user can see (#189). Off until the user
+        /// turns it on in Settings. Opens the book's popup.</summary>
         FriendAddedBook = 11,
 
         /// <summary>An admin lent or returned the user's own book, with a reason (#83).</summary>
@@ -52,7 +53,8 @@
         /// <summary>An admin marked the user's own book as lost or removed, or restored it, with a reason (#83).</summary>
         BookStatusChangedByAdmin = 13,
 
-        /// <summary>A friend stopped sharing their physical library (or the friendship ended), so the user's requests for their books were cancelled (#85).</summary>
+        /// <summary>A friend stopped sharing their physical library (or the friendship ended), so the user's requests for their books were cancelled (#85).
+        /// Can be turned off in Settings (#189).</summary>
         SharingEnded = 14,
 
         /// <summary>The owner lent the user the book they asked for (#85): it's on the user's loans now.
@@ -81,5 +83,9 @@
 
         /// <summary>The friend who had the user's book deleted their account, so the loan ended (#90).</summary>
         LoanEndedAccountDeleted = 22,
+
+        /// <summary>A friend reviewed a work the user owns a copy of (#189). Opens the book's popup on the
+        /// friend's review. Can be turned off in Settings.</summary>
+        FriendReviewed = 23,
     }
 }

@@ -61,6 +61,7 @@ namespace NyriaNest.Infrastructure.Data
         public DbSet<CheckedOutItem> CheckOutItems { get; set; }
         public DbSet<ReservationItem> ReservationItems { get; set; }
         public DbSet<NotificationItem> NotificationItems { get; set; }
+        public DbSet<NotificationPreference> NotificationPreferences { get; set; }
         public DbSet<Friendship> Friendships { get; set; }
         public DbSet<BorrowRequest> BorrowRequests { get; set; }
         public DbSet<ReadingProgress> ReadingProgress { get; set; }
@@ -90,6 +91,7 @@ namespace NyriaNest.Infrastructure.Data
             modelBuilder.Entity<Work>().ToTable("Works", LibrarySchema);
             modelBuilder.Entity<ReadingListItem>().ToTable("FavoriteItems", LibrarySchema); // the old name, kept: no migration
             modelBuilder.Entity<NotificationItem>().ToTable("NotificationItems", LibrarySchema);
+            modelBuilder.Entity<NotificationPreference>().ToTable("NotificationPreferences", LibrarySchema);
             modelBuilder.Entity<Friendship>().ToTable("Friendships", LibrarySchema);
             modelBuilder.Entity<BorrowRequest>().ToTable("BorrowRequests", LibrarySchema);
             modelBuilder.Entity<ReadingProgress>().ToTable("ReadingProgress", LibrarySchema);
@@ -228,6 +230,15 @@ namespace NyriaNest.Infrastructure.Data
                 .WithMany()
                 .HasForeignKey(n => n.RelatedUserId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+            // #189: the user's choice for each notification type they changed in Settings
+            modelBuilder.Entity<NotificationPreference>()
+                .HasKey(p => new { p.UserId, p.Type });
+            modelBuilder.Entity<NotificationPreference>()
+                .HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // #85: a request is part of the book's history, so it goes with the book (Cascade).
             // The borrower is Restrict, as for friendships: accounts are dealt with on purpose.

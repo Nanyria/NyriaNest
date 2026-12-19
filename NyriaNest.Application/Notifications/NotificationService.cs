@@ -123,8 +123,29 @@ namespace NyriaNest.Application.Notifications
         /// <summary>Tells the owner an admin declined a friend's request to extend the loan of their book, and why (#149). Doesn't save.</summary>
         void NotifyOwnerOfAdminExtensionDecline(Book book, string? borrowerId, string borrowerUserName, string reason);
 
-        /// <summary>Tells a friend their requests for the owner's books were cancelled, once (#85). Doesn't save.</summary>
-        void NotifySharingEnded(string friendId, string ownerId, string ownerUserName);
+        /// <summary>Tells a friend their requests for the owner's books were cancelled, once (#85), unless
+        /// they turned it off (#189). Doesn't save.</summary>
+        Task NotifySharingEndedAsync(string friendId, string ownerId, string ownerUserName);
+
+        /// <summary>
+        /// Tells the owner's accepted friends who can see this new book of theirs, and turned this on
+        /// (#189): physical books need "physical books" shared, e-books "e-books"; audiobooks aren't
+        /// shared. Doesn't save.
+        /// </summary>
+        Task NotifyFriendAddedBookAsync(int bookId);
+
+        /// <summary>
+        /// Tells each accepted friend of the reviewer who owns a copy of the reviewed work, apart from
+        /// lost and removed ones, once, on their lowest copy (#189). Not those who turned it off.
+        /// Doesn't save. The review must be saved already: the notification keeps its id.
+        /// </summary>
+        Task NotifyFriendReviewedAsync(ReviewItem review, string reviewerUserName);
+
+        /// <summary>The types the user can turn off, each with whether it's on (#189).</summary>
+        Task<APIResponse<List<NotificationSettingDto>>> GetSettingsAsync(string userId);
+
+        /// <summary>Turns one type on or off for the user (#189). A type that can't be turned off is a 400.</summary>
+        Task<APIResponse<NotificationSettingDto>> SetSettingAsync(string userId, NotificationType type, bool enabled);
 
         /// <summary>The user's notifications, newest first, one page at a time; optionally unread only.</summary>
         Task<APIResponse<PagedResult<NotificationItemDto>>> GetMyNotificationsAsync(string userId, bool unreadOnly, int page, int pageSize);
@@ -153,9 +174,11 @@ namespace NyriaNest.Application.Notifications
             CreatedAt = n.CreatedAt,
             Type = n.Type,
             BookId = n.BookId,
+            BookTitle = n.Book == null ? null : n.Book.Title,
             // As DeletedUsers.NameOf, written out so it runs inside the query
             RelatedUserName = n.RelatedUser == null ? null
                 : n.RelatedUser.DeletedAt == null ? n.RelatedUser.UserName : DeletedUsers.DisplayName,
+            ReviewId = n.ReviewId,
         };
         private static readonly Func<NotificationItem, NotificationItemDto> ToDto = ToDtoExpression.Compile();
 
@@ -380,7 +403,10 @@ namespace NyriaNest.Application.Notifications
                 NotificationType.BookLoanChangedByAdmin, borrowerId);
 
         // About several books, so it points at none
-        public void NotifySharingEnded(string friendId, string ownerId, string ownerUserName) =>
+        public async Task NotifySharingEndedAsync(string friendId, string ownerId, string ownerUserName)
+        {
+            if (!await WantsAsync(friendId, NotificationType.SharingEnded))
+                return;
             _dbContext.NotificationItems.Add(new NotificationItem
             {
                 UserId = friendId,
@@ -388,6 +414,126 @@ namespace NyriaNest.Application.Notifications
                 Type = NotificationType.SharingEnded,
                 RelatedUserId = ownerId,
             });
+        }
+
+        public async Task NotifyFriendAddedBookAsync(int bookId)
+        {
+            var book = await _dbContext.Books
+                .Where(b => b.BookId == bookId && b.OwnerId != null)
+                .Select(b => new { b.BookId, b.Title, b.BookType, OwnerId = b.OwnerId!, OwnerUserName = b.Owner!.UserName })
+                .FirstOrDefaultAsync();
+            // Which sharing setting lets a friend see it, as in BookVisibility
+            SharingSetting? setting = book?.BookType switch
+            {
+                BookTypeEnums.Paperback or BookTypeEnums.Hardcover => SharingSetting.PhysicalLibrary,
+                BookTypeEnums.EBook => SharingSetting.Ebooks,
+                _ => null,
+            };
+            if (book == null || setting == null)
+                return;
+
+            var ownerId = book.OwnerId;
+            var turnedOnBy = Chose(NotificationType.FriendAddedBook, enabled: true);
+            var friendIds = await _dbContext.Friendships
+                .Where(FriendSharing.SharedBy(ownerId, setting.Value))
+                .Select(f => f.RequesterId == ownerId ? f.AddresseeId : f.RequesterId)
+                .Where(id => turnedOnBy.Contains(id))
+                .ToListAsync();
+            foreach (var friendId in friendIds)
+            {
+                _dbContext.NotificationItems.Add(new NotificationItem
+                {
+                    UserId = friendId,
+                    Message = $"{book.OwnerUserName} added {book.Title}.",
+                    Type = NotificationType.FriendAddedBook,
+                    BookId = book.BookId,
+                    RelatedUserId = ownerId,
+                });
+            }
+        }
+
+        public async Task NotifyFriendReviewedAsync(ReviewItem review, string reviewerUserName)
+        {
+            var reviewerId = review.UserId;
+            var friendIds = _dbContext.Friendships
+                .Where(f => f.Status == FriendshipStatus.Accepted && (f.RequesterId == reviewerId || f.AddresseeId == reviewerId))
+                .Select(f => f.RequesterId == reviewerId ? f.AddresseeId : f.RequesterId);
+            var turnedOffBy = Chose(NotificationType.FriendReviewed, enabled: false);
+
+            // Lost and removed copies don't count, as in BookVisibility
+            var copies = await _dbContext.Books
+                .Where(b => b.WorkId == review.WorkId && b.OwnerId != null
+                    && b.AdminStatus == null && b.BookStatus != BookStatusEnum.Lost
+                    && friendIds.Contains(b.OwnerId) && !turnedOffBy.Contains(b.OwnerId))
+                .Select(b => new { OwnerId = b.OwnerId!, b.BookId, b.Title })
+                .ToListAsync();
+
+            // One per owner, on their lowest copy
+            foreach (var copy in copies.GroupBy(c => c.OwnerId).Select(g => g.MinBy(c => c.BookId)!))
+            {
+                _dbContext.NotificationItems.Add(new NotificationItem
+                {
+                    UserId = copy.OwnerId,
+                    Message = $"{reviewerUserName} reviewed {copy.Title}.",
+                    Type = NotificationType.FriendReviewed,
+                    BookId = copy.BookId,
+                    RelatedUserId = reviewerId,
+                    ReviewId = review.Id,
+                });
+            }
+        }
+
+        public async Task<APIResponse<List<NotificationSettingDto>>> GetSettingsAsync(string userId)
+        {
+            var chosen = await _dbContext.NotificationPreferences
+                .Where(p => p.UserId == userId)
+                .ToDictionaryAsync(p => p.Type, p => p.Enabled);
+            // No row is the type's default
+            return Ok(NotificationSettings.CanBeTurnedOff
+                .Select(type => new NotificationSettingDto
+                {
+                    Type = type,
+                    Enabled = chosen.TryGetValue(type, out var enabled) ? enabled : NotificationSettings.IsOnByDefault(type),
+                })
+                .ToList());
+        }
+
+        public async Task<APIResponse<NotificationSettingDto>> SetSettingAsync(string userId, NotificationType type, bool enabled)
+        {
+            if (!NotificationSettings.CanBeTurnedOff.Contains(type))
+            {
+                return new APIResponse<NotificationSettingDto>
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.BadRequest,
+                    ErrorMessages = { "This notification can't be turned off." },
+                };
+            }
+
+            var preference = await _dbContext.NotificationPreferences
+                .FirstOrDefaultAsync(p => p.UserId == userId && p.Type == type);
+            if (preference == null)
+                _dbContext.NotificationPreferences.Add(new NotificationPreference { UserId = userId, Type = type, Enabled = enabled });
+            else
+                preference.Enabled = enabled;
+            await _dbContext.SaveChangesAsync();
+
+            return Ok(new NotificationSettingDto { Type = type, Enabled = enabled });
+        }
+
+        // #189: the users who turned this type on (enabled) or off in Settings. A subquery, so the
+        // check runs in the same SQL statement. Users without a row get the type's default.
+        private IQueryable<string> Chose(NotificationType type, bool enabled) =>
+            _dbContext.NotificationPreferences
+                .Where(p => p.Type == type && p.Enabled == enabled)
+                .Select(p => p.UserId);
+
+        // #189: whether this user gets this type: their choice, or the type's default
+        private async Task<bool> WantsAsync(string userId, NotificationType type) =>
+            await _dbContext.NotificationPreferences
+                .Where(p => p.UserId == userId && p.Type == type)
+                .Select(p => (bool?)p.Enabled)
+                .FirstOrDefaultAsync() ?? NotificationSettings.IsOnByDefault(type);
 
         // relatedUserId: the person named in the message, for a link to their page (#144)
         private void AddBookNotification(string userId, Book book, string message, NotificationType type, string? relatedUserId = null) =>

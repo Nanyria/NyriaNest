@@ -2,7 +2,8 @@ import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { EMPTY, Observable, Subject, filter, fromEvent, merge, switchMap, tap, catchError } from 'rxjs';
-import { ApiResponse, NotificationItem, PagedResult } from '../Models/interfaces';
+import { ApiResponse, NotificationItem, NotificationSetting, PagedResult } from '../Models/interfaces';
+import { NotificationType } from '../Helpers/Enums/enum';
 import { AuthService } from './auth.service';
 
 // The logged-in user's notifications (#91). The user comes from the token.
@@ -79,5 +80,15 @@ export class NotificationService {
     return this.http
       .put<ApiResponse<number>>(`${this.apiUrl}/read-all`, {})
       .pipe(tap(() => this.refreshUnreadCount()));
+  }
+
+  // #189: the types the user can turn on and off in Settings, each with whether it's on
+  getSettings(): Observable<ApiResponse<NotificationSetting[]>> {
+    return this.http.get<ApiResponse<NotificationSetting[]>>(`${this.apiUrl}/settings`);
+  }
+
+  // A type that can't be turned off gives a 400
+  setSetting(type: NotificationType, enabled: boolean): Observable<ApiResponse<NotificationSetting>> {
+    return this.http.put<ApiResponse<NotificationSetting>>(`${this.apiUrl}/settings/${type}`, { enabled });
   }
 }

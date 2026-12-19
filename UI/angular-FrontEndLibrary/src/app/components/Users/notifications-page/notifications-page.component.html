@@ -43,12 +43,15 @@
                 @if (!item.isRead) {
                   <span class="visually-hidden">Unread: </span>
                 }
-                @let parts = messageParts(item);
-                <p class="notifications__message">@if (parts) {{{ parts.before }}<app-user-link [userName]="parts.name" />{{ parts.after }}} @else {{{ item.message }}}</p>
+                <p class="notifications__message">@for (part of messageParts(item); track $index) {@switch (part.kind) {@case ('user') {<app-user-link [userName]="part.text" />} @case ('book') {<button type="button" class="nn-name-link notifications__book-link" (click)="open(item)">{{ part.text }}</button>} @default {{{ part.text }}}}}</p>
                 <span class="notifications__date">{{ item.createdAt | date: 'yyyy-MM-dd' }}</span>
               </div>
               @let link = notificationLink(item);
-              @if (link) {
+              @if (link?.popup) {
+                <button type="button" class="nn-btn nn-btn--outline notifications__mark" (click)="open(item)">
+                  {{ link!.label }}
+                </button>
+              } @else if (link) {
                 <a class="nn-btn nn-btn--outline notifications__mark" [routerLink]="link.route" [queryParams]="link.queryParams" (click)="markAsRead(item)">
                   {{ link.label }}
                 </a>

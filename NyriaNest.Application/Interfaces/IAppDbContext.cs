@@ -22,6 +22,7 @@ namespace NyriaNest.Application.Interfaces
         DbSet<CheckedOutItem> CheckOutItems { get; }
         DbSet<ReservationItem> ReservationItems { get; }
         DbSet<NotificationItem> NotificationItems { get; }
+        DbSet<NotificationPreference> NotificationPreferences { get; }
         DbSet<Friendship> Friendships { get; }
         DbSet<BorrowRequest> BorrowRequests { get; }
 
