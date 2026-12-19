@@ -282,6 +282,114 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
         forReviewer.GetProperty("bookId").GetInt32().Should().Be(ownCopy);
     }
 
+    // -- #193: a review opens any copy of the work the viewer can see --
+
+    // The reviewed copy is private, but the viewer can see another copy of the same work: the
+    // review opens that one, and keeps the reviewed copy's cover
+    [Theory]
+    [InlineData("friend")]
+    [InlineData("own")]
+    [InlineData("library")]
+    public async Task UserReviews_OfACopyTheViewerCantSee_OpenAnotherCopyOfTheWork_ThatTheyCanSee(string whose)
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me);
+        var reviewer = await factory.CreateUserAsync();
+        var title = UniqueTitle();
+        var otherCopy = whose switch
+        {
+            "friend" => await factory.AddBookAsync(friend.Id, title),
+            "own" => await factory.AddBookAsync(me.Id, title),
+            _ => await factory.AddBookAsync(title: title),
+        };
+        var reviewedCopy = await factory.AddBookAsync(reviewer.Id, title, setup: b => b.CoverImagePath = "covers/reviewed.jpg");
+        await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: reviewedCopy);
+
+        var review = await UserReviewForAsync(client, reviewer.UserName!);
+
+        review.GetProperty("bookId").GetInt32().Should().Be(otherCopy);
+        review.GetProperty("coverImagePath").GetString().Should().Be("covers/reviewed.jpg");
+    }
+
+    // Only copies the viewer can't see: no book id, neither the reviewed copy's nor another
+    // one's, but the cover still shows
+    [Fact]
+    public async Task UserReviews_WhenTheViewerCanSeeNoCopyOfTheWork_HaveNoBook_ButTheCover()
+    {
+        var (client, me) = await factory.LoginAsAsync();
+        var stranger = await factory.CreateUserAsync();
+        var friendWhoDoesntShare = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friendWhoDoesntShare, me, requesterShares: false);
+        var reviewer = await factory.CreateUserAsync();
+        var title = UniqueTitle();
+        await factory.AddBookAsync(stranger.Id, title);
+        await factory.AddBookAsync(friendWhoDoesntShare.Id, title);
+        await factory.AddBookAsync(title: title, takenDown: BookStatusEnum.Lost);
+        var reviewedCopy = await factory.AddBookAsync(reviewer.Id, title, setup: b => b.CoverImagePath = "covers/reviewed.jpg");
+        await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: reviewedCopy);
+
+        var review = await UserReviewForAsync(client, reviewer.UserName!);
+
+        review.GetProperty("bookId").ValueKind.Should().Be(JsonValueKind.Null);
+        review.GetProperty("coverImagePath").GetString().Should().Be("covers/reviewed.jpg");
+    }
+
+    // The reviewed copy is gone: the cover comes from another copy of the work, even one the
+    // viewer can't open (only its picture is sent, never its id)
+    [Fact]
+    public async Task UserReviews_OfADeletedCopy_TakeTheCover_FromAnotherCopyOfTheWork()
+    {
+        var (admin, _) = await factory.LoginAsAsync(Roles.Admin);
+        var (client, _) = await factory.LoginAsAsync();
+        var stranger = await factory.CreateUserAsync();
+        var reviewer = await factory.CreateUserAsync();
+        var title = UniqueTitle();
+        await factory.AddBookAsync(stranger.Id, title, setup: b => b.CoverImagePath = "covers/strangers.jpg");
+        var reviewedCopy = await factory.AddBookAsync(title: title, setup: b => b.CoverImagePath = "covers/deleted.jpg");
+        await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: reviewedCopy);
+        (await admin.DeleteAsync($"api/Book/{reviewedCopy}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var review = await UserReviewForAsync(client, reviewer.UserName!);
+
+        review.GetProperty("bookId").ValueKind.Should().Be(JsonValueKind.Null);
+        review.GetProperty("coverImagePath").GetString().Should().Be("covers/strangers.jpg");
+    }
+
+    // With several copies to open: the reviewed copy, then the viewer's own, then the library's
+    // e-book, then a friend's, the lowest id first. Each case has the best copy and every copy
+    // below it in that order. They're added from the last in the order to the first, so going by
+    // the lowest id alone would pick the wrong one
+    [Theory]
+    [InlineData("reviewed")]
+    [InlineData("own")]
+    [InlineData("library")]
+    [InlineData("friend")]
+    public async Task UserReviews_OpenTheReviewedCopy_ThenMine_ThenTheLibrarysEbook_ThenAFriends(string best)
+    {
+        string[] order = ["reviewed", "own", "library", "friend"];
+        var present = order[Array.IndexOf(order, best)..];
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me);
+        var reviewer = await factory.CreateUserAsync();
+        if (present.Contains("reviewed"))
+            await factory.BefriendAsync(reviewer, me);
+        var title = UniqueTitle();
+        var copies = new Dictionary<string, int> { ["friend"] = await factory.AddBookAsync(friend.Id, title) };
+        await factory.AddBookAsync(friend.Id, title);
+        if (present.Contains("library"))
+            copies["library"] = await factory.AddBookAsync(title: title);
+        if (present.Contains("own"))
+            copies["own"] = await factory.AddBookAsync(me.Id, title);
+        copies["reviewed"] = await factory.AddBookAsync(reviewer.Id, title);
+        await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: copies["reviewed"]);
+
+        var review = await UserReviewForAsync(client, reviewer.UserName!);
+
+        review.GetProperty("bookId").GetInt32().Should().Be(copies[best]);
+    }
+
     // ---- a book's reviews ----
 
     [Fact]
@@ -590,6 +698,36 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         review.GetProperty("id").GetInt32().Should().Be(reviewId);
         review.GetProperty("bookId").GetInt32().Should().Be(friendsCopy);
+    }
+
+    // #193: the same order as a user's reviews, without my own copies (the feed leaves them
+    // out): the reviewed copy, then the library's e-book, then a friend's, the lowest id first.
+    // Added from the last in the order to the first, as in the user's reviews test
+    [Theory]
+    [InlineData("reviewed")]
+    [InlineData("library")]
+    [InlineData("friend")]
+    public async Task Feed_OpensTheReviewedCopy_ThenTheLibrarysEbook_ThenAFriends(string best)
+    {
+        string[] order = ["reviewed", "library", "friend"];
+        var present = order[Array.IndexOf(order, best)..];
+        var (client, me) = await factory.LoginAsAsync();
+        var friend = await factory.CreateUserAsync();
+        await factory.BefriendAsync(friend, me);
+        var reviewer = await factory.CreateUserAsync();
+        if (present.Contains("reviewed"))
+            await factory.BefriendAsync(reviewer, me);
+        var title = $"Order {Tag()}";
+        var copies = new Dictionary<string, int> { ["friend"] = await factory.AddBookAsync(friend.Id, title) };
+        await factory.AddBookAsync(friend.Id, title);
+        if (present.Contains("library"))
+            copies["library"] = await factory.AddBookAsync(title: title);
+        copies["reviewed"] = await factory.AddBookAsync(reviewer.Id, title);
+        await factory.AddReviewAsync(reviewer.Id, rating: 8, bookId: copies["reviewed"]);
+
+        var review = (await FeedAsync(client, $"q={title}")).GetProperty("items").EnumerateArray().Single();
+
+        review.GetProperty("bookId").GetInt32().Should().Be(copies[best]);
     }
 
     // -- doesn't show --
@@ -903,6 +1041,10 @@ public class ReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static List<int> FeedIds(JsonElement page) =>
         page.GetProperty("items").EnumerateArray().Select(r => r.GetProperty("id").GetInt32()).ToList();
+
+    // The only review on a user's reviews page, as the viewer sees it
+    private static async Task<JsonElement> UserReviewForAsync(HttpClient viewer, string reviewerUserName) =>
+        (await ResultOf(await viewer.GetAsync(UserReviewsUrl(reviewerUserName), Ct))).EnumerateArray().Single();
 
     private record SavedReview(int Id, int? BookId, int WorkId, string? ReviewHeader, string? ReviewText, int? Rating, DateTime CreatedAt);
 

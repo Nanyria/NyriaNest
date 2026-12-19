@@ -125,7 +125,7 @@
             <!-- One tbody per book (work): its latest review, then its words and earlier reviews -->
             @for (g of pageRows(); track g.workId) {
               @let r = g.latest;
-              @let gone = r.bookId === null;
+              @let cantOpen = r.bookId === null;
               <tbody>
                 <tr class="nn-table__row" [class.nn-flash]="r.id === focusedReviewId()" [attr.data-review-id]="r.id">
                   <td>
@@ -148,7 +148,7 @@
                       <img class="nn-cover nn-table__cover" [src]="r.coverImagePath || fallbackCover" alt="" />
                       <div>
                         <div class="nn-table__title">
-                          @if (gone) {
+                          @if (cantOpen) {
                             {{ r.title }}
                           } @else {
                             <button type="button" class="nn-table__title-button" (click)="openBook(r)">{{ r.title }}</button>
@@ -162,8 +162,8 @@
                             <span class="nn-tag nn-tag--reserved ur-tag">{{ times }}</span>
                           }
                         </div>
-                        @if (gone) {
-                          <span class="nn-tag nn-tag--withdrawn ur-tag">No longer in the Library</span>
+                        @if (cantOpen) {
+                          <span class="nn-tag nn-tag--withdrawn ur-tag">Not in your library</span>
                         }
                         @if (isMe() && !hasWords(r) && editing() !== r.id) {
                           <div>
@@ -202,7 +202,7 @@
                           <button type="button" (click)="edit(r)">
                             <i class="bi bi-pencil" aria-hidden="true"></i> Edit review
                           </button>
-                          @if (!gone) {
+                          @if (!cantOpen) {
                             <button type="button" (click)="openBook(r)">
                               <i class="bi bi-book" aria-hidden="true"></i> Open book
                             </button>

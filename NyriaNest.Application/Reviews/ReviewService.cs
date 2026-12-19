@@ -106,7 +106,7 @@ namespace NyriaNest.Application.Reviews
                 return response;
             }
 
-            // The copies the viewer can see, by the Library's own rule (#83)
+            // The copies the viewer can see, by the Library's own rule (#83), own copies included
             var visibleBooks = _dbContext.Books.Where(BookVisibility.VisibleTo(viewerId, _dbContext.Friendships));
             var query = _dbContext.ReviewItems
                 .Where(r => r.UserId == userId)
@@ -116,8 +116,25 @@ namespace NyriaNest.Application.Reviews
                     Review = r,
                     r.Work.Title,
                     r.Work.Author,
-                    Book = visibleBooks.Where(b => b.BookId == r.BookId)
+                    // #193: the review opens any copy of the work the viewer can see. The reviewed
+                    // copy first, then by the order in GetFeedAsync, with the viewer's own first.
+                    // Two lookups for the same reason as there.
+                    ReviewedCopy = visibleBooks.Where(b => b.BookId == r.BookId)
                         .Select(b => new { b.BookId, b.CoverImagePath })
+                        .FirstOrDefault(),
+                    OtherCopy = visibleBooks.Where(b => b.WorkId == r.WorkId)
+                        .OrderBy(b => b.OwnerId == viewerId ? 0 : b.OwnerId == null ? 1 : 2)
+                        .ThenBy(b => b.BookId)
+                        .Select(b => new { b.BookId, b.CoverImagePath })
+                        .FirstOrDefault(),
+                    // The cover shows even without a copy to open: the reviewed copy's, else any
+                    // copy's, seen or not. Only the picture is sent, never a copy's id.
+                    ReviewedCover = _dbContext.Books.Where(b => b.BookId == r.BookId)
+                        .Select(b => b.CoverImagePath)
+                        .FirstOrDefault(),
+                    AnyCover = _dbContext.Books.Where(b => b.WorkId == r.WorkId && b.CoverImagePath != null)
+                        .OrderBy(b => b.BookId)
+                        .Select(b => b.CoverImagePath)
                         .FirstOrDefault(),
                 });
             if (take is > 0)
@@ -130,8 +147,8 @@ namespace NyriaNest.Application.Reviews
                 WorkId = row.Review.WorkId,
                 Title = row.Title,
                 Author = row.Author,
-                BookId = row.Book?.BookId,
-                CoverImagePath = row.Book?.CoverImagePath,
+                BookId = (row.ReviewedCopy ?? row.OtherCopy)?.BookId,
+                CoverImagePath = row.ReviewedCover ?? row.OtherCopy?.CoverImagePath ?? row.AnyCover,
                 ReviewHeader = row.Review.ReviewHeader,
                 ReviewText = row.Review.ReviewText,
                 Rating = row.Review.Rating,
@@ -241,13 +258,16 @@ namespace NyriaNest.Application.Reviews
                     r.User.UserName,
                     r.User.ProfilePictureUrl,
                     // The copy the review was written on when I can get it, otherwise another
-                    // one. Two lookups, as one ordered by the review's copy needs SQL APPLY,
-                    // which SQLite (the tests' database) doesn't have.
+                    // one (#193): my own (only in a user's reviews, as toGet leaves mine out),
+                    // then the library's e-book, then a friend's, the lowest id first. Two
+                    // lookups, as one ordered by the review's copy needs SQL APPLY, which SQLite
+                    // (the tests' database) doesn't have.
                     ReviewedCopy = toGet.Where(b => b.BookId == r.BookId)
                         .Select(b => new { b.BookId, b.CoverImagePath })
                         .FirstOrDefault(),
                     OtherCopy = toGet.Where(b => b.WorkId == r.WorkId)
-                        .OrderBy(b => b.BookId)
+                        .OrderBy(b => b.OwnerId == viewerId ? 0 : b.OwnerId == null ? 1 : 2)
+                        .ThenBy(b => b.BookId)
                         .Select(b => new { b.BookId, b.CoverImagePath })
                         .FirstOrDefault(),
                 })

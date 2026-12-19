@@ -25,13 +25,12 @@
   display: flex;
 }
 
-/* The card. Its round arrow sits on its bottom border, so it's position: relative and
-   leaves room below the text. */
+/* The card. Its round arrow sits on its bottom border, so it's position: relative */
 .feed__card {
   position: relative;
   flex: 1;
   min-width: 0;
-  padding: var(--nn-space-4) var(--nn-space-4) var(--nn-space-5);
+  padding: var(--nn-space-4);
   border: 1px solid var(--nn-border);
   border-radius: var(--nn-radius);
   background-color: var(--nn-surface);
