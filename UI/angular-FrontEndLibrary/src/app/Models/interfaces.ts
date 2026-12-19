@@ -567,6 +567,8 @@ export interface UserPage {
   friendshipId: number | null;      // the request or friendship to act on
   status: FriendshipStatus | null;  // null = none (also after a decline)
   sentByMe: boolean;                // a pending request I sent
+  physicalBookCount: number;        // #176: their own non-digital books still there, for everyone
+  ebookCount: number;               // #176: their own e-books and audiobooks still there, for everyone
   friend: UserPageFriend | null;
 }
 

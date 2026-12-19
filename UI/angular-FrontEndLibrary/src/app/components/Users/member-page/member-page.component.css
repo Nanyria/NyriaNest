@@ -169,7 +169,7 @@
   margin-top: auto;
 }
 
-/* How many books they have (placeholder until #176): a large icon, with the number,
+/* How many books they have (#176): a large icon, with the number,
    its label and "Shared with you" beside it */
 /* Two equal columns, each count centred in its own; together they fill the half's height
    down to the library button */
@@ -252,6 +252,15 @@
 .member__half--reviews {
   display: flex;
   flex-direction: column;
+}
+
+/* The room a review, the strip's margin and "See all" take, kept when there are no reviews
+   (or while they load), so the card is the same size either way */
+.member__reviews-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: calc(10.625rem + 14px + 0.95rem * 1.2 + 16px); /* review + margin + button (padding 7px, border 1px) */
 }
 
 .member__corner-button {
