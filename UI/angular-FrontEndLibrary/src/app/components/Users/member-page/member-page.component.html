@@ -1,7 +1,12 @@
 <section class="nn-page member">
   <!-- Only the breadcrumb, no title row: the top card names the person (its name is the page's h1) -->
   <nav class="nn-eyebrow member__breadcrumb" aria-label="Breadcrumb">
-    <a routerLink="/home">Home</a> / <a routerLink="/friends">Friends</a> / {{ page()?.userName ?? userName() }}
+    <!-- The page I came from as the step before the name (#197), none after a reload or a pasted link -->
+    <a routerLink="/home">Home</a> /
+    @if (from(); as step) {
+      <a [routerLink]="step.path" [queryParams]="step.queryParams">{{ step.label }}</a> /
+    }
+    {{ page()?.userName ?? userName() }}
   </nav>
 
   @switch (state()) {

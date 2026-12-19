@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, PRIMARY_OUTLET, Router, RouterLink, UrlTree } from '@angular/router';
 import { Observable } from 'rxjs';
 import { FriendsService } from '../../../Services/friends.service';
 import { FriendActionsService } from '../../../Services/friend-actions.service';
@@ -17,6 +17,32 @@ import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 
 const RECENT_REVIEWS = 5;
+
+/** The breadcrumb step before the name (#197): the page I came from, as a link back */
+export interface BreadcrumbStep {
+  label: string;
+  path: string[];
+  queryParams: Params;
+}
+
+// The pages a member page can name as where I came from; any other page (Home too) gives none
+function stepFrom(url: UrlTree | undefined, userName: string): BreadcrumbStep | null {
+  const segments = url?.root.children[PRIMARY_OUTLET]?.segments.map((s) => s.path) ?? [];
+  const path = ['/', ...segments];
+  const at = (label: string): BreadcrumbStep => ({ label, path, queryParams: url?.queryParams ?? {} });
+  switch (segments.join('/')) {
+    case 'friends': return at('Friends');
+    case 'friends/requests': return at('Friend requests');
+    case 'discover/reviews': return at('Discover');
+    case 'notifications': return at('Notifications');
+    case 'library': return at('Library');
+  }
+  const [users, name, reviews, ...rest] = segments;
+  if (users !== 'users' || !name || rest.length) return null;
+  if (!reviews) return name === userName ? null : at(name); // another member's page
+  // A reviews page, but not this member's own: going up from it adds no step
+  return reviews === 'reviews' && name !== userName ? at(`${name}'s reviews`) : null;
+}
 
 // A member's page at /users/:userName (#144). Any logged-in member sees the user name, picture,
 // bio, how many books they have (#176) and the friendship from my side, with its buttons; friends
@@ -48,6 +74,9 @@ export class MemberPageComponent {
   // The user name in the URL, also when no page loads (for "not found")
   readonly userName = signal('');
 
+  // The breadcrumb's step before the name (#197), set on arriving; null = Home / name
+  readonly from = signal<BreadcrumbStep | null>(null);
+
   /** Recent reviews (#188): their latest few; null while loading, 'error' when they couldn't load */
   readonly recentReviews = signal<UserPageReview[] | null | 'error'>(null);
 
@@ -58,6 +87,9 @@ export class MemberPageComponent {
     // Another member's page (e.g. from a link on this one) reuses the component
     this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
       this.userName.set(params.get('userName') ?? '');
+      // Read while the navigation here runs; a reload or a pasted link has no previous one
+      const previous = this.router.currentNavigation()?.previousNavigation?.finalUrl;
+      this.from.set(stepFrom(previous, this.userName()));
       this.page.set(null);
       this.load();
       this.recentReviews.set(null);
