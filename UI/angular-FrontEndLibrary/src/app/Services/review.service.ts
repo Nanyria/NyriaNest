@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ApiResponse, BookReview, ReviewFeed, ReviewFeedQuery, ReviewRequest, UserPageReview } from '../Models/interfaces';
+import { ReviewReportReason } from '../Helpers/Enums/enum';
 
 // Reviews and ratings (#187). They belong to the book's work (same title and author), so every
 // copy of a book shows the same reviews. Ratings are half stars, 1–10.
@@ -48,5 +49,10 @@ export class ReviewService {
   /** Delete one of my reviews (author only) */
   deleteReview(reviewId: number): Observable<ApiResponse<unknown>> {
     return this.http.delete<ApiResponse<unknown>>(`api/reviews/${reviewId}`);
+  }
+
+  /** #190: report someone else's review, once. Details are required for Other, at most 300 characters. */
+  reportReview(reviewId: number, reason: ReviewReportReason, details?: string): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(`api/reviews/${reviewId}/reports`, { reason, details: details ?? null });
   }
 }

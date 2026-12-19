@@ -15,6 +15,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
+import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
+import { ReviewService } from '../../../Services/review.service';
+import { ToastService } from '../../../Services/toast.service';
+import { REPORTED_TOAST, reportReviewOptions } from '../../../Helpers/review-reports';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ReviewCardComponent } from '../review-card/review-card.component';
 import { MyReviewEditorComponent } from '../my-review-editor/my-review-editor.component';
@@ -70,7 +74,7 @@ const REVIEWS_SHOWN = 3;
   templateUrl: './book-details-dialog.component.html',
   styleUrls: ['./book-details-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UserLinkComponent, MenuDirective, ScrollAreaComponent, ReviewCardComponent, MyReviewEditorComponent],
+  imports: [UserLinkComponent, MenuDirective, ScrollAreaComponent, ReviewCardComponent, MyReviewEditorComponent, ReasonDialogComponent],
 })
 export class BookDetailsDialogComponent {
   /** The book to show; null closes the dialog */
@@ -100,6 +104,12 @@ export class BookDetailsDialogComponent {
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private scrollArea = viewChild(ScrollAreaComponent);
   private injector = inject(Injector);
+  private reviewService = inject(ReviewService);
+  private toast = inject(ToastService);
+  /** Reviews I've reported since the list loaded: the menu shows "Reported" at once */
+  private readonly reportedNow = signal<ReadonlySet<number>>(new Set());
+  /** The report dialog, while it's open, and the review it's for */
+  readonly reporting = signal<{ reviewId: number; options: ReasonDialogOptions } | null>(null);
   /** The review brought into view: opened and marked for a moment */
   readonly focusedReviewId = signal<number | null>(null);
   readonly allReviewsShown = signal(false);
@@ -139,6 +149,28 @@ export class BookDetailsDialogComponent {
     const all = this.otherReviews();
     return this.allReviewsShown() ? all : all.slice(0, REVIEWS_SHOWN);
   });
+
+  /** #190: any logged-in reader, admins too, may report someone else's review */
+  canReport(r: BookReview): boolean {
+    const me = this.me();
+    return !!me && r.userId !== me;
+  }
+
+  isReported(r: BookReview): boolean {
+    return r.reportedByMe || this.reportedNow().has(r.id);
+  }
+
+  report(r: BookReview) {
+    this.reporting.set({ reviewId: r.id, options: reportReviewOptions(this.reviewService, r.id, r.userName) });
+  }
+
+  onReportClosed(done: boolean) {
+    const r = this.reporting();
+    this.reporting.set(null);
+    if (!done || !r) return;
+    this.reportedNow.update((ids) => new Set(ids).add(r.reviewId));
+    this.toast.success(REPORTED_TOAST);
+  }
 
   readonly hiddenReviewCount = computed(
     () => this.otherReviews().length - this.shownReviews().length,

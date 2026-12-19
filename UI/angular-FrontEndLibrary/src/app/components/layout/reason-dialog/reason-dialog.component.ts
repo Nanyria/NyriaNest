@@ -13,7 +13,7 @@ import { ModalDialog } from '../modal-dialog/modal-dialog';
 export type ReasonKind =
   | 'edit' | 'delete' | 'removed' | 'lost' | 'restore'
   | 'return' | 'due-date' | 'extension-approve' | 'extension-decline'
-  | 'cancel-request' | 'remove-review';
+  | 'cancel-request' | 'remove-review' | 'report-review';
 
 export const OTHER_REASON = 'Other';
 
@@ -28,6 +28,8 @@ export const REASON_PRESETS: Record<ReasonKind, string[]> = {
   // A user's loans, requests and reviews, from the user details page (#63)
   'cancel-request': ['The request is no longer needed', 'Asked by the user'],
   'remove-review': ['Inappropriate content', 'Spam', 'Spoilers'],
+  // A reader reports a review (#190): the API takes these as ReviewReportReason, see REPORT_REASONS
+  'report-review': ['Spam', 'Rude or hurtful', 'Off topic', 'Spoilers'],
   return: ['The owner asked for help', 'The book is back but was never marked'],
   'due-date': ['Agreed with the owner and the borrower', 'Wrong date set'],
   'extension-approve': ['The owner asked for help', 'The owner is away'],
@@ -46,17 +48,26 @@ export interface ReasonDialogDate {
   hint?: string;
 }
 
+/** Words beside any reason, not only Other (#190: reporting a review). Optional, except for Other. */
+export interface ReasonDialogDetails {
+  label: string;
+  maxLength: number;
+}
+
 export interface ReasonDialogOptions {
   kind: ReasonKind;
   title: string;
   message?: string;
   reasonLabel?: string; // default: "Reason (the owner sees it)"
   date?: ReasonDialogDate;
+  // Given: a text field under every reason, and the action gets the reason picked ("Other" too)
+  // and the words apart. Not given: Other's words are the reason.
+  details?: ReasonDialogDetails;
   confirmLabel: string;
   icon: string; // Bootstrap icon name without "bi-"
   danger?: boolean;
   // Runs with the chosen reason. The dialog stays open on failure and shows the API's message.
-  action: (reason: string, date?: string) => Observable<unknown>;
+  action: (reason: string, date?: string, details?: string) => Observable<unknown>;
   fallbackError: string;
 }
 
@@ -82,7 +93,7 @@ export class ReasonDialogComponent extends ModalDialog<boolean> implements OnIni
   readonly closed = output<boolean>();
 
   readonly other = OTHER_REASON;
-  readonly maxLength = REASON_MAX_LENGTH;
+  maxLength = REASON_MAX_LENGTH;
   readonly saving = signal(false);
   readonly submitted = signal(false);
   readonly error = signal<string | null>(null);
@@ -99,6 +110,16 @@ export class ReasonDialogComponent extends ModalDialog<boolean> implements OnIni
 
   ngOnInit(): void {
     this.date.setValue(this.options().date?.initial ?? '');
+    const details = this.options().details;
+    if (details) {
+      this.maxLength = details.maxLength;
+      this.otherText.setValidators(Validators.maxLength(details.maxLength));
+    }
+  }
+
+  /** The text field: always with details, otherwise only for Other */
+  showsText(): boolean {
+    return !!this.options().details || this.isOther();
   }
 
   dateMissing(): boolean {
@@ -123,9 +144,11 @@ export class ReasonDialogComponent extends ModalDialog<boolean> implements OnIni
     this.error.set(null);
     if (this.preset.invalid || this.otherMissing() || this.otherText.invalid || this.dateMissing()) return;
 
-    const reason = this.isOther() ? this.otherText.value.trim() : this.preset.value;
+    const words = this.otherText.value.trim();
+    const withDetails = !!this.options().details;
+    const reason = withDetails || !this.isOther() ? this.preset.value : words;
     this.saving.set(true);
-    this.options().action(reason, this.date.value || undefined).subscribe({
+    this.options().action(reason, this.date.value || undefined, withDetails ? words || undefined : undefined).subscribe({
       next: () => this.close(true),
       error: (err) => {
         this.saving.set(false);

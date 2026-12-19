@@ -109,7 +109,7 @@
           <button type="button" class="nn-btn nn-btn--outline" (click)="clearFilters()">Clear filters</button>
         </div>
       } @else {
-        @let columns = isMe() ? 4 : 3;
+        @let columns = hasActions() ? 4 : 3;
         <div class="nn-table-wrap">
           <table class="nn-table ur-table">
             <thead>
@@ -117,7 +117,7 @@
                 <th scope="col">Book</th>
                 <th scope="col" class="ur-col-meta">Rating</th>
                 <th scope="col" class="ur-col-meta">Reviewed</th>
-                @if (isMe()) {
+                @if (hasActions()) {
                   <th scope="col">Actions</th>
                 }
               </tr>
@@ -213,6 +213,37 @@
                         </div>
                       </div>
                     </td>
+                  } @else if (canReport()) {
+                    <!-- #190: someone else's review: open the book, or report the review once -->
+                    <td class="nn-table__cell-actions">
+                      <div class="nn-table__actions">
+                        <button
+                          #menuButton
+                          type="button"
+                          class="nn-btn nn-btn--outline nn-btn--icon"
+                          [attr.popovertarget]="'ur-menu-' + r.id"
+                          [attr.aria-label]="'Actions for the review of ' + r.title + ' by ' + userName()"
+                        >
+                          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                        </button>
+                        <div class="nn-menu nn-panel" popover [id]="'ur-menu-' + r.id" [nnMenu]="menuButton">
+                          @if (!cantOpen) {
+                            <button type="button" (click)="openBook(r)">
+                              <i class="bi bi-book" aria-hidden="true"></i> Open book
+                            </button>
+                          }
+                          @if (isReported(r)) {
+                            <button type="button" disabled>
+                              <i class="bi bi-flag-fill" aria-hidden="true"></i> Reported
+                            </button>
+                          } @else {
+                            <button type="button" (click)="report(r)">
+                              <i class="bi bi-flag" aria-hidden="true"></i> Report review
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    </td>
                   }
                 </tr>
 
@@ -283,6 +314,19 @@
                                       <i class="bi bi-trash3" aria-hidden="true"></i>
                                     </button>
                                   </span>
+                                } @else if (canReport()) {
+                                  <!-- #190: report an earlier review; a flag, as mine have a pencil and a bin -->
+                                  <span class="ur-earlier__actions">
+                                    @if (isReported(e)) {
+                                      <button type="button" class="nn-btn nn-btn--ghost nn-btn--icon" disabled title="Reported" [attr.aria-label]="'You reported the earlier review of ' + e.title">
+                                        <i class="bi bi-flag-fill" aria-hidden="true"></i>
+                                      </button>
+                                    } @else {
+                                      <button type="button" class="nn-btn nn-btn--ghost nn-btn--icon" title="Report review" [attr.aria-label]="'Report the earlier review of ' + e.title" (click)="report(e)">
+                                        <i class="bi bi-flag" aria-hidden="true"></i>
+                                      </button>
+                                    }
+                                  </span>
                                 }
                               </div>
                               @if (isEarlierOpen(e) && e.reviewText) {
@@ -313,3 +357,7 @@
     }
   </div>
 </section>
+
+@if (reporting(); as rep) {
+  <app-reason-dialog [options]="rep.options" (closed)="onReportClosed($event)" />
+}

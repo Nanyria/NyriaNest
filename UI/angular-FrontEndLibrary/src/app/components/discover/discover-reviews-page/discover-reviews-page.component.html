@@ -100,6 +100,29 @@
                           <img class="nn-avatar nn-avatar--small" [src]="r.profilePictureUrl || defaultPicture" alt="" />
                           <app-user-link class="feed__reviewer-name" [userName]="r.userName" />
                         </span>
+                        <!-- #190: report the review, once -->
+                        <span reviewCardEnd>
+                          <button
+                            #menuButton
+                            type="button"
+                            class="nn-btn nn-btn--ghost nn-btn--icon"
+                            [attr.popovertarget]="'feed-review-' + r.id"
+                            [attr.aria-label]="'More actions for the review by ' + r.userName"
+                          >
+                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                          </button>
+                          <div class="nn-menu nn-panel" popover [id]="'feed-review-' + r.id" [nnMenu]="menuButton">
+                            @if (isReported(r)) {
+                              <button type="button" disabled>
+                                <i class="bi bi-flag-fill" aria-hidden="true"></i> Reported
+                              </button>
+                            } @else {
+                              <button type="button" (click)="report(r)">
+                                <i class="bi bi-flag" aria-hidden="true"></i> Report review
+                              </button>
+                            }
+                          </div>
+                        </span>
                       </app-review-card>
                     </div>
                   </li>
@@ -122,3 +145,7 @@
     }
   </div>
 </section>
+
+@if (reporting(); as rep) {
+  <app-reason-dialog [options]="rep.options" (closed)="onReportClosed($event)" />
+}

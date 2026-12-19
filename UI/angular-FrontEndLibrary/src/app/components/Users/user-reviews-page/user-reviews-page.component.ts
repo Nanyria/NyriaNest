@@ -36,6 +36,9 @@ import { PagerComponent } from '../../layout/pager/pager.component';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { StarsComponent } from '../../books/stars/stars.component';
 import { MyReviewEditorComponent } from '../../books/my-review-editor/my-review-editor.component';
+import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
+import { ToastService } from '../../../Services/toast.service';
+import { REPORTED_TOAST, reportReviewOptions } from '../../../Helpers/review-reports';
 
 type State =
   | { kind: 'loading' }
@@ -54,13 +57,15 @@ const KIND_LABELS: Record<ReviewKind, string> = { full: 'Full reviews', stars: '
 // review. A full review opens with the chevron to its words, and a reread's earlier reviews
 // fold under it; a ratings-only row of mine has "Add a few words" instead. On my own page
 // ⋮ has Edit review (the popup's review editor, in the row), Open book and Delete review.
+// On someone else's page a reader's ⋮ has Open book and Report review, and an earlier review
+// has a flag (#190), for admins too.
 @Component({
   selector: 'app-user-reviews-page',
   standalone: true,
   templateUrl: './user-reviews-page.component.html',
   styleUrls: ['./user-reviews-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FilterBarComponent, PagerComponent, MenuDirective, StarsComponent, MyReviewEditorComponent],
+  imports: [RouterLink, FilterBarComponent, PagerComponent, MenuDirective, StarsComponent, MyReviewEditorComponent, ReasonDialogComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other list pages
 })
 export class UserReviewsPageComponent {
@@ -71,6 +76,7 @@ export class UserReviewsPageComponent {
   private bookPopup = inject(BookPopupService);
   private actions = inject(MyReviewActionsService);
   private injector = inject(Injector);
+  private toast = inject(ToastService);
   // true = quietly: after a save the list stays in place while it reloads
   private refresh$ = new BehaviorSubject<boolean>(false);
 
@@ -88,6 +94,17 @@ export class UserReviewsPageComponent {
 
   /** My own page: edit and delete, and "you" in the words */
   readonly isMe = computed(() => this.user()?.userName?.toLowerCase() === this.userName().toLowerCase());
+
+  /** #190: a logged-in reader (admins too) on someone else's page may report their reviews */
+  readonly canReport = computed(() => !!this.user() && !this.isMe());
+
+  /** The Actions column: mine (edit, delete) or theirs to report */
+  readonly hasActions = computed(() => this.isMe() || this.canReport());
+
+  /** Reviews I've reported since the list loaded: "Reported" at once */
+  private readonly reportedNow = signal<ReadonlySet<number>>(new Set());
+  /** The report dialog, while it's open, and the review it's for */
+  readonly reporting = signal<{ reviewId: number; options: ReasonDialogOptions } | null>(null);
 
   readonly state = signal<State>({ kind: 'loading' });
 
@@ -239,6 +256,22 @@ export class UserReviewsPageComponent {
 
   async delete(review: UserPageReview) {
     if (await this.actions.delete(review, review.title)) this.saved();
+  }
+
+  isReported(review: UserPageReview): boolean {
+    return review.reportedByMe || this.reportedNow().has(review.id);
+  }
+
+  report(review: UserPageReview) {
+    this.reporting.set({ reviewId: review.id, options: reportReviewOptions(this.reviewService, review.id, this.userName()) });
+  }
+
+  onReportClosed(done: boolean) {
+    const r = this.reporting();
+    this.reporting.set(null);
+    if (!done || !r) return;
+    this.reportedNow.update((ids) => new Set(ids).add(r.reviewId));
+    this.toast.success(REPORTED_TOAST);
   }
 
   /** After a save: the editor closes and the list reloads in place */

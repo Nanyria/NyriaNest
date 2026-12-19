@@ -32,7 +32,8 @@ export interface ShownReview {
 //     <button reviewCardActions>…</button>
 //   </app-review-card>
 // openable: the head is one button, so actions can't go in it. With withAside, [reviewCardAside]
-// goes beside the button, left of the stars and date (Discover > Reviews: the reviewer, a link).
+// goes beside the button, left of the stars and date (Discover > Reviews: the reviewer, a link),
+// and [reviewCardEnd] goes last, outside the button (Discover's ⋯ menu, #190).
 // collapsible: the text shows two lines, and a round arrow (nn-card-toggle) opens the rest.
 // The arrow sits on the bottom border of the parent's row, so that row is position: relative
 // and leaves 16px below it.

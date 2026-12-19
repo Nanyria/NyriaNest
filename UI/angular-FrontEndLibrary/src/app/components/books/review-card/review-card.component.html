@@ -9,6 +9,8 @@
     @if (withAside()) {
       <span class="review-card__meta"><ng-container *ngTemplateOutlet="meta" /></span>
     }
+    <!-- Actions of an openable card: they can't go in the head, which is a button (#190) -->
+    <span class="review-card__actions"><ng-content select="[reviewCardEnd]" /></span>
   </div>
 } @else {
   <div class="review-card__head"><ng-container *ngTemplateOutlet="head" /></div>

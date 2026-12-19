@@ -218,6 +218,7 @@ export interface BookReview {
   reviewText: string | null;
   rating: number | null;
   createdAt: string;
+  reportedByMe: boolean; // #190: I've reported it (the menu shows "Reported")
 }
 
 // One review in a user's list (GET api/users/{userName}/reviews, #188): their user page and
@@ -235,6 +236,7 @@ export interface UserPageReview {
   reviewText: string | null;
   rating: number | null; // half stars, 1–10; null on old reviews without stars
   createdAt: string;
+  reportedByMe: boolean; // #190: I've reported it (false in the feed)
 }
 
 // Discover > Reviews (#194, GET api/reviews): other readers' reviews of books I can get.
