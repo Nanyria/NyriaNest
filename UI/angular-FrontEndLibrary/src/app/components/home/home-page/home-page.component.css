@@ -1,9 +1,279 @@
-.home__panels {
+/* The picture's grid (#64): the welcome card full width; Currently reading over two
+   columns with To do beside it; then Find your next book, Latest reviews and Recently
+   added. Each row's panels share its height; --home-panel-min keeps a panel's size
+   while it loads or is empty, so the page doesn't jump. */
+.home__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'welcome welcome welcome'
+    'current current todo'
+    'next reviews recent';
   gap: var(--nn-space-4);
 }
 
-.home__panels .nn-section-title {
+.home__welcome { grid-area: welcome; }
+.home__current { grid-area: current; --home-panel-min: 260px; }
+.home__todo    { grid-area: todo;    --home-panel-min: 260px; }
+.home__next    { grid-area: next;    --home-panel-min: 520px; }
+.home__reviews { grid-area: reviews; --home-panel-min: 520px; }
+.home__recent  { grid-area: recent;  --home-panel-min: 520px; }
+
+/* ---------- Welcome card ----------
+   The name and tagline on the left, then the counts, then the dragon at the right end.
+   Narrower, the counts get a row of their own under the name. */
+.home__welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'text counts dragon';
+  align-items: center;
+  gap: var(--nn-space-5);
+}
+
+.home__welcome-text {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+}
+
+.home__welcome-header {
+  margin-bottom: 0;
+}
+
+.home__welcome-title {
+  font-size: 2rem;
+}
+
+/* Lined up with the title, past the compass */
+.home__tagline {
+  margin-left: calc(46px + var(--nn-space-3));
+}
+
+.home__tagline {
+  margin-top: 0;
   margin-bottom: var(--nn-space-2);
+  font-style: italic;
+  color: var(--nn-ink-muted);
+}
+
+.home__counts {
+  grid-area: counts;
+}
+
+/* Box counters, wider than tall, each a link: the icon with its number as a badge on
+   the corner (the theme's nn-stats--badged), the label under it, centred. They shrink
+   together on a narrow phone. */
+.home__counts > li {
+  /* A width, not a flex-basis: the column sizes to its content, and Chrome measures a
+     flex row by its items' text, not their basis */
+  flex: 0 1 auto;
+  width: 152px;
+  height: 112px;
+}
+
+.home__counts .nn-stat {
+  --nn-stat-icon: 52px;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'icon' 'label';
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  padding: var(--nn-space-2);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.home__counts .nn-stat:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.home__counts .nn-stat__icon {
+  justify-self: center;
+  font-size: 1.6rem;
+}
+
+/* The badge over the centred icon's top-right corner */
+.home__counts .nn-stat__number {
+  justify-self: center;
+  margin: -6px 0 0;
+  transform: translateX(calc(var(--nn-stat-icon) / 2 - 2px));
+}
+
+.home__dragon {
+  grid-area: dragon;
+  width: 130px;
+  height: auto;
+}
+
+/* ---------- Currently reading ----------
+   The most recently read book big on the left; up to two more on the right, past a line */
+.home-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--nn-space-5);
+}
+
+.home-reading--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-reading__featured {
+  display: flex;
+  gap: var(--nn-space-4);
+  min-width: 0;
+}
+
+.home-reading__cover-button {
+  flex: 0 0 auto;
+  width: 120px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.home-reading__cover-button--small {
+  width: 56px;
+}
+
+.home-reading__cover-button:hover .nn-cover,
+.home-reading__cover-button:focus-visible .nn-cover {
+  box-shadow: var(--nn-cover-shadow-raised);
+}
+
+.home-reading__details {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nn-space-2);
+}
+
+.home-reading__title {
+  margin: 0;
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
+.home-reading__title--small {
+  font-size: 1.05rem;
+}
+
+.home-reading__author {
+  margin: 0;
+  color: var(--nn-ink-muted);
+}
+
+.home-reading__author--small {
+  font-size: 0.9rem;
+}
+
+.home-reading__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+.home-reading__progress .nn-progress {
+  flex: 1 1 auto;
+}
+
+.home-reading__loan {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.home-reading__actions {
+  margin-top: auto;
+  padding-top: var(--nn-space-2);
+}
+
+.home-reading__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-4);
+  margin: 0;
+  padding: 0 0 0 var(--nn-space-5);
+  list-style: none;
+  border-left: 1px solid var(--nn-border);
+}
+
+.home-reading__item {
+  display: flex;
+  gap: var(--nn-space-3);
+  min-width: 0;
+}
+
+.home-reading__item .home-reading__details {
+  gap: var(--nn-space-1);
+}
+
+/* Tablets: two columns; Find your next book gets a row of its own */
+@media (max-width: 1100px) {
+  .home__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'welcome welcome'
+      'current todo'
+      'next next'
+      'reviews recent';
+  }
+
+  .home__next { --home-panel-min: 0; }
+
+  .home__welcome {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'text dragon'
+      'counts counts';
+    row-gap: var(--nn-space-3);
+  }
+
+  .home__dragon { width: 110px; }
+
+  /* Currently reading has half the width: the small books go under the big one */
+  .home-reading { grid-template-columns: minmax(0, 1fr); }
+
+  .home-reading__more {
+    padding: var(--nn-space-4) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--nn-border);
+  }
+}
+
+/* Phones: one column, in the same order */
+@media (max-width: 720px) {
+  .home__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'welcome' 'current' 'todo' 'next' 'reviews' 'recent';
+    gap: var(--nn-space-3);
+  }
+
+  /* No room for the dragon; the tagline and counts go under the compass */
+  .home__dragon { display: none; }
+
+  .home__welcome {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'text' 'counts';
+  }
+
+  .home__tagline { margin-left: 0; }
+
+  .home-reading__cover-button { width: 96px; }
+
+  .home__current,
+  .home__todo,
+  .home__next,
+  .home__reviews,
+  .home__recent {
+    --home-panel-min: 200px;
+  }
 }

@@ -1,0 +1,37 @@
+<section class="nn-panel nn-panel--titled home-panel" [attr.aria-labelledby]="headingId" [attr.aria-busy]="state() === 'loading'">
+  <div class="nn-section-head home-panel__head">
+    <h2 class="nn-section-title" [id]="headingId">
+      @if (icon(); as icon) {
+        <i class="bi {{ icon }}" aria-hidden="true"></i>
+      }
+      {{ heading() }}
+      <ng-content select="[panelBadge]" />
+    </h2>
+    <div class="nn-section-head__action">
+      <ng-content select="[panelAction]" />
+    </div>
+  </div>
+
+  <div class="home-panel__body">
+    @switch (state()) {
+      @case ('loading') {
+        <p class="nn-page-state nn-muted">{{ loadingText() }}</p>
+      }
+      @case ('error') {
+        <div class="nn-page-state" role="alert">
+          <p>{{ errorText() }}</p>
+          <button type="button" class="nn-btn nn-btn--outline" (click)="retry.emit()">Try again</button>
+        </div>
+      }
+      @case ('empty') {
+        <div class="nn-page-state">
+          <p class="nn-muted">{{ emptyText() }}</p>
+          <ng-content select="[panelEmpty]" />
+        </div>
+      }
+      @default {
+        <ng-content />
+      }
+    }
+  </div>
+</section>

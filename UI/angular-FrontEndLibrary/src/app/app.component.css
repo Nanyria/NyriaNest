@@ -23,7 +23,9 @@
 
 .nn-shell__main {
   min-width: 0;
-  padding: 0 var(--nn-space-6) var(--nn-space-6);
+  /* The sides grow with the window: a tenth of its width (144px on a 1440px screen, plus
+     nn-page's 16px), at least 32px and at most 160px */
+  padding: 0 clamp(var(--nn-space-6), 10vw, 160px) var(--nn-space-6);
 }
 
 @media (max-width: 991px) {

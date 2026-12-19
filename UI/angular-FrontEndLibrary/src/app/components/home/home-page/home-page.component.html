@@ -1,26 +1,175 @@
 <div class="nn-page">
-  <!-- Same header as the other pages; the breadcrumb is just Home, so the title lines up with theirs -->
-  <header class="nn-page-header">
-    <div class="nn-page-header__heading">
-      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">Home</nav>
-      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Welcome to your bookshelf</h1>
-    </div>
-    <span class="nn-page-header__divider" aria-hidden="true"></span>
-  </header>
+  <div class="home__grid">
+    <!-- Welcome: my name and the tagline, then my counts and the dragon on the right -->
+    <section class="nn-panel home__welcome" aria-labelledby="home-title">
+      <div class="home__welcome-text">
+        <header class="nn-page-header home__welcome-header">
+          <div class="nn-page-header__heading">
+            <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">Home</nav>
+            <h1 id="home-title" class="nn-page-header__title home__welcome-title">
+              <span class="nn-page-header__compass" aria-hidden="true"></span>Welcome back{{ user()?.userName ? ', ' + user()!.userName : '' }}
+            </h1>
+          </div>
+        </header>
+        <p class="home__tagline">Ready for your next adventure?</p>
 
-  <!-- Placeholders until Home gets its own content -->
-  <div class="home__panels">
-    <section class="nn-panel nn-panel--titled" aria-labelledby="home-recommendation">
-      <h2 id="home-recommendation" class="nn-section-title">Recommendation</h2>
-      <p class="nn-muted">A book picked for you will show here.</p>
+      </div>
+      @let c = welcomeCounts();
+      <ul class="nn-stats nn-stats--badged home__counts" aria-label="Your books at a glance">
+        <li>
+          <a class="nn-stat nn-stat--lead" routerLink="/my/owned-books">
+            <i class="bi bi-book nn-stat__icon" aria-hidden="true"></i>
+            <span class="nn-stat__number">{{ c.owned ?? '–' }}</span>
+            <span class="nn-stat__label">Owned books</span>
+          </a>
+        </li>
+        <li>
+          <a class="nn-stat" routerLink="/my/reading-list" [queryParams]="{ reading: 'reading' }">
+            <i class="bi nn-stat__icon" [class]="readingIcon" aria-hidden="true"></i>
+            <span class="nn-stat__number">{{ c.reading ?? '–' }}</span>
+            <span class="nn-stat__label">Reading</span>
+          </a>
+        </li>
+        <li>
+          <a class="nn-stat" routerLink="/my/reading-list" [queryParams]="{ reading: 'to-read' }">
+            <i class="bi nn-stat__icon" [class]="toReadIcon" aria-hidden="true"></i>
+            <span class="nn-stat__number">{{ c.toRead ?? '–' }}</span>
+            <span class="nn-stat__label">To read</span>
+          </a>
+        </li>
+      </ul>
+      <img class="home__dragon" src="assets/images/login-page/dragon-on-books-ivy.png" alt="" width="478" height="508" />
     </section>
-    <section class="nn-panel nn-panel--titled" aria-labelledby="home-reviews">
-      <h2 id="home-reviews" class="nn-section-title">Latest reviews</h2>
+
+    <app-home-panel
+      class="home__current"
+      heading="Currently reading"
+      icon="bi-book"
+      [state]="currentlyReadingState()"
+      loadingText="Loading your reading list…"
+      errorText="Couldn't load your reading list."
+      emptyText="You're not reading anything right now."
+      (retry)="retryCurrentlyReading()"
+    >
+      <a panelAction class="nn-link" routerLink="/my/reading-list" [queryParams]="{ reading: 'reading' }">Reading list →</a>
+      <a panelEmpty class="nn-link" routerLink="/library">Find a book in the Library →</a>
+      <!-- The most recently read book big; up to two more beside it. A cover opens the book's
+           popup; a book I can't open in the reader (a physical one) gets Mark as read. -->
+      <div class="home-reading" [class.home-reading--single]="!alsoReading().length">
+        @if (featured(); as b) {
+          <article class="home-reading__featured">
+            <button type="button" class="home-reading__cover-button" (click)="openBook(b)" [attr.aria-label]="'Open ' + b.title">
+              <img class="nn-cover" [src]="b.coverImagePath || fallbackCover" alt="" />
+            </button>
+            <div class="home-reading__details">
+              <h3 class="home-reading__title">{{ b.title }}</h3>
+              <p class="home-reading__author">{{ b.author }}</p>
+              @if (progress(b); as percent) {
+                <div class="home-reading__progress">
+                  <div class="nn-progress" role="progressbar" [attr.aria-valuenow]="b.readingFraction! * 100" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'How far you are in ' + b.title">
+                    <div class="nn-progress__bar" [style.width]="percent"></div>
+                  </div>
+                  <span class="nn-muted">{{ percent }}</span>
+                </div>
+              }
+              @if (loanDue(b); as due) {
+                <p class="nn-muted home-reading__loan">Loan due {{ due }}</p>
+              }
+              <div class="home-reading__actions">
+                @if (b.canRead) {
+                  <button type="button" class="nn-btn nn-btn--primary" (click)="continueReading(b)">Continue reading →</button>
+                } @else {
+                  <button type="button" class="nn-btn nn-btn--primary" [disabled]="saving().has('' + b.bookId)" (click)="markAsRead(b)">Mark as read</button>
+                }
+              </div>
+            </div>
+          </article>
+        }
+
+        @if (alsoReading().length) {
+          <ul class="home-reading__more">
+            @for (b of alsoReading(); track b.bookId) {
+              <li class="home-reading__item">
+                <button type="button" class="home-reading__cover-button home-reading__cover-button--small" (click)="openBook(b)" [attr.aria-label]="'Open ' + b.title">
+                  <img class="nn-cover" [src]="b.coverImagePath || fallbackCover" alt="" />
+                </button>
+                <div class="home-reading__details">
+                  <h3 class="home-reading__title home-reading__title--small">{{ b.title }}</h3>
+                  <p class="home-reading__author home-reading__author--small">{{ b.author }} · {{ copyLabel(b) }}</p>
+                  @if (progress(b); as percent) {
+                    <div class="home-reading__progress">
+                      <div class="nn-progress" role="progressbar" [attr.aria-valuenow]="b.readingFraction! * 100" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'How far you are in ' + b.title">
+                        <div class="nn-progress__bar" [style.width]="percent"></div>
+                      </div>
+                      <span class="nn-muted">{{ percent }}</span>
+                    </div>
+                  } @else if (b.canRead) {
+                    <button type="button" class="nn-link-button" (click)="continueReading(b)">Continue reading</button>
+                  } @else {
+                    <button type="button" class="nn-link-button" [disabled]="saving().has('' + b.bookId)" (click)="markAsRead(b)">Mark as read</button>
+                  }
+                  @if (loanDue(b); as due) {
+                    <p class="nn-muted home-reading__loan">Loan due {{ due }}</p>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </app-home-panel>
+
+    <app-home-panel
+      class="home__todo"
+      heading="To do"
+      icon="bi-hourglass-split"
+      [state]="toDoState()"
+      loadingText="Loading…"
+      errorText="Couldn't load your loans and requests."
+      emptyText="Nothing to do right now!"
+      (retry)="toDo.reload()"
+    >
+      <p class="nn-muted">Loans, borrow requests and friend requests will show here.</p>
+    </app-home-panel>
+
+    <app-home-panel
+      class="home__next"
+      heading="Find your next book"
+      icon="bi-compass"
+      [state]="nextBookState()"
+      loadingText="Loading the Library…"
+      errorText="Couldn't load the Library."
+      emptyText="There are no books in the Library yet."
+      (retry)="libraryBooks.reload()"
+    >
+      <p class="nn-muted">Genres and popular books will show here.</p>
+    </app-home-panel>
+
+    <app-home-panel
+      class="home__reviews"
+      heading="Latest reviews"
+      icon="bi-chat-square-text"
+      [state]="latestReviewsState()"
+      loadingText="Loading reviews…"
+      errorText="Couldn't load the reviews."
+      emptyText="No reviews yet."
+      (retry)="latestReviews.reload()"
+    >
       <p class="nn-muted">The newest reviews will show here.</p>
-    </section>
-    <section class="nn-panel nn-panel--titled" aria-labelledby="home-next-book">
-      <h2 id="home-next-book" class="nn-section-title">Find your next book</h2>
-      <p class="nn-muted">Ideas for what to read next will show here.</p>
-    </section>
+    </app-home-panel>
+
+    <app-home-panel
+      class="home__recent"
+      heading="Recently added"
+      icon="bi-plus-lg"
+      [state]="recentlyAddedState()"
+      loadingText="Loading the Library…"
+      errorText="Couldn't load the Library."
+      emptyText="There are no books in the Library yet."
+      (retry)="libraryBooks.reload()"
+    >
+      <a panelAction class="nn-link" routerLink="/library">View all →</a>
+      <p class="nn-muted">The newest books will show here.</p>
+    </app-home-panel>
   </div>
 </div>

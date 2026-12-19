@@ -1,0 +1,26 @@
+/* The panel fills its grid cell (panels in a row share its height) and keeps the
+   minimum height the page gives it, also while loading or empty */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.home-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nn-space-3);
+  min-height: var(--home-panel-min, 0);
+}
+
+.home-panel__head .nn-section-head__action:empty {
+  display: none;
+}
+
+.home-panel__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Loading, empty and error messages: the theme's nn-page-state */
