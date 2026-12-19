@@ -55,7 +55,7 @@
       <a panelEmpty class="nn-link" routerLink="/library">Find a book in the Library →</a>
       <!-- The most recently read book big; up to two more beside it. A cover opens the book's
            popup; a book I can't open in the reader (a physical one) gets Mark as read. -->
-      <div class="home-reading" [class.home-reading--single]="!alsoReading().length">
+      <div class="home-reading">
         @if (featured(); as b) {
           <article class="home-reading__featured">
             <button type="button" class="home-reading__cover-button" (click)="openBook(b)" [attr.aria-label]="'Open ' + b.title">
@@ -86,6 +86,7 @@
           </article>
         }
 
+        <!-- Always two columns: with no other book the right one says so -->
         @if (alsoReading().length) {
           <ul class="home-reading__more">
             @for (b of alsoReading(); track b.bookId) {
@@ -115,6 +116,8 @@
               </li>
             }
           </ul>
+        } @else {
+          <p class="home-reading__more home-reading__none nn-muted">No other books in progress.</p>
         }
       </div>
     </app-home-panel>
@@ -214,7 +217,35 @@
       emptyText="There are no books in the Library yet."
       (retry)="libraryBooks.reload()"
     >
-      <p class="nn-muted">Genres and popular books will show here.</p>
+      <!-- Genres, each a link into the Library filtered to it -->
+      <section class="home-next__part" aria-labelledby="home-next-genres">
+        <div class="home-next__head">
+          <h3 id="home-next-genres" class="home-next__title">By genre</h3>
+        </div>
+        <app-scroll-strip class="nn-genre-strip" label="Genres">
+          @for (genre of genreCards; track genre.value) {
+            <app-genre-card [card]="genre" [queryParams]="genreLink(genre)" />
+          }
+        </app-scroll-strip>
+      </section>
+
+      <!-- The Library's Reader favorites; a cover opens the popup, the ribbon bookmarks it -->
+      <section class="home-next__part" aria-labelledby="home-next-popular">
+        <div class="home-next__head">
+          <h3 id="home-next-popular" class="home-next__title">Popular in the library</h3>
+          <a class="nn-link home-next__link" routerLink="/library" [queryParams]="topRatedLink">Top rated →</a>
+        </div>
+        <app-scroll-strip label="Popular in the library">
+          <app-book-cover-list
+            [books]="popularBooks()"
+            [user]="user()"
+            [currentUserId]="user()?.userId ?? ''"
+            [shelf]="true"
+            (bookRowClicked)="openBook($event)"
+            (readListToggled)="toggleReadingList($event)"
+          ></app-book-cover-list>
+        </app-scroll-strip>
+      </section>
     </app-home-panel>
 
     <app-home-panel

@@ -14,7 +14,8 @@ import { BookPopupService } from '../../../Services/book-popup.service';
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
-import { BorrowRequest, MyLoan } from '../../../Models/interfaces';
+import { BorrowRequest, LibraryBook, MyLoan } from '../../../Models/interfaces';
+import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookTypeEnums, ReadingStateEnum } from '../../../Helpers/Enums/enum';
 import { BOOKMARK_ICONS, readingPercent, readingStateSavedMessage } from '../../../Helpers/reading-state';
 import { ReadingListBook, byRecentlyRead, readingListBooks } from '../../../Helpers/reading-list';
@@ -24,10 +25,15 @@ import { joinNames } from '../../../Helpers/my-requests';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { openReader } from '../../../Helpers/reader';
 import { apiResult, bothLoaded, loader, panelKind } from '../../../Helpers/panel-state';
+import { highestRated, libraryLinkParams } from '../../../Helpers/library';
+import { GENRE_CARDS, GenreCard } from '../../../Helpers/genre-styles/genre-cards';
 import { HomePanelComponent } from '../home-panel/home-panel.component';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { ExtendLoanDialogComponent } from '../../Users/my-loans/extend-loan-dialog.component';
 import { LendRequestDialogComponent } from '../../Users/my-requests/lend-request-dialog.component';
+import { GenreCardComponent } from '../../user-library/genre-card/genre-card.component';
+import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
+import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 
 // The Home page (#64): a welcome card, then Currently reading and To do, then Find your
 // next book, Latest reviews and Recently added. Each panel loads on its own and shows its
@@ -39,7 +45,16 @@ import { LendRequestDialogComponent } from '../../Users/my-requests/lend-request
   templateUrl: './home-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./home-page.component.css'],
-  imports: [RouterLink, HomePanelComponent, UserLinkComponent, ExtendLoanDialogComponent, LendRequestDialogComponent],
+  imports: [
+    RouterLink,
+    HomePanelComponent,
+    UserLinkComponent,
+    ExtendLoanDialogComponent,
+    LendRequestDialogComponent,
+    GenreCardComponent,
+    ScrollStripComponent,
+    BookCoverListComponent,
+  ],
 })
 export class HomePageComponent {
   private auth = inject(AuthService);
@@ -55,6 +70,7 @@ export class HomePageComponent {
   private router = inject(Router);
   private confirmDialog = inject(ConfirmService);
   private tabCounts = inject(MyBooksCountsService);
+  private readingListActions = inject(ReadingListService);
 
   constructor() {
     // A change in the popup (a reading state, a request) shows here without a loading flash
@@ -172,7 +188,7 @@ export class HomePageComponent {
     return b.ownerName ? `${b.ownerName}'s copy` : 'Library copy';
   }
 
-  openBook(b: ReadingListBook): void {
+  openBook(b: LibraryBook): void {
     this.bookPopup.open(b);
   }
 
@@ -307,5 +323,26 @@ export class HomePageComponent {
       this.tabCounts.refresh();
       this.toDo.refresh();
     }
+  }
+
+  // ---------- Find your next book ----------
+
+  readonly genreCards = GENRE_CARDS;
+
+  /** Links into the Library as it reads its URL: a genre, every genre, the top rated */
+  genreLink(card: GenreCard) {
+    return libraryLinkParams({ genre: card.value });
+  }
+  readonly topRatedLink = libraryLinkParams({ sort: 'rating', showAll: true });
+
+  /** The Library's Reader favorites: the highest rated books */
+  readonly popularBooks = computed(() => {
+    const s = this.libraryBooks.state();
+    return s.kind === 'ready' ? highestRated(s.value) : [];
+  });
+
+  /** The bookmark on a cover: the reading list changes, so the counts and Currently reading load again */
+  async toggleReadingList(book: LibraryBook): Promise<void> {
+    if (await this.readingListActions.toggle(book, this.user())) this.readingList.refresh();
   }
 }

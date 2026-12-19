@@ -10,13 +10,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { NgTemplateOutlet } from '@angular/common';
 
 import { LibraryBook, ILoggedInUser } from '../../../Models/interfaces';
 import { LibraryService } from '../../../Services/library.services';
 import { AuthService } from '../../../Services/auth.service';
 import { ReadingListService } from '../../../Services/reading-list.service';
-import { GenreDisplayNames, GenreEnums, realGenres } from '../../../Helpers/Enums/enum';
+import { GenreDisplayNames, GenreEnums } from '../../../Helpers/Enums/enum';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -36,10 +35,8 @@ import {
   shownLibraryBooks,
 } from '../../../Helpers/library';
 import { readingFilterLabel } from '../../../Helpers/reading-state';
-import {
-  GENRE_CARD_STYLES,
-  GenreCardStyle,
-} from '../../../Helpers/genre-styles/genre-cards';
+import { GENRE_CARDS } from '../../../Helpers/genre-styles/genre-cards';
+import { GenreCardComponent } from '../genre-card/genre-card.component';
 
 @Component({
   selector: 'app-library',
@@ -51,7 +48,7 @@ import {
     BookCoverListComponent,
     ScrollStripComponent,
     FormsModule,
-    NgTemplateOutlet,
+    GenreCardComponent,
     RouterLink,
   ],
 })
@@ -72,12 +69,7 @@ export class LibraryComponent implements AfterViewInit {
   readonly formatFilters = FORMAT_FILTERS;
   readonly sortOptions = LIBRARY_SORT_OPTIONS;
   // One illustrated card per genre ("All" is the header link, not a card)
-  genreCards = realGenres.map((g) => ({
-    value: g,
-    label: GenreDisplayNames[g],
-    ...(GENRE_CARD_STYLES[g] ??
-      ({ tint: '#ecdcc4', ink: '#6b4a2a', icon: 'bi-bookmark' } as GenreCardStyle)),
-  }));
+  readonly genreCards = GENRE_CARDS;
   readonly allGenres = GenreEnums.All;
 
   @ViewChild('genreStrip') genreStrip?: ScrollStripComponent;

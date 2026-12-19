@@ -120,10 +120,6 @@
   gap: var(--nn-space-5);
 }
 
-.home-reading--single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .home-reading__featured {
   display: flex;
   gap: var(--nn-space-4);
@@ -207,6 +203,11 @@
   padding: 0 0 0 var(--nn-space-5);
   list-style: none;
   border-left: 1px solid var(--nn-border);
+}
+
+.home-reading__none {
+  justify-content: center;
+  font-size: 0.9rem;
 }
 
 .home-reading__item {
@@ -340,15 +341,45 @@
   object-fit: cover;
 }
 
-/* Tablets: two columns; Find your next book gets a row of its own */
+/* ---------- Find your next book ----------
+   Two strips, each under a small title with a link into the Library */
+.home-next__part + .home-next__part {
+  margin-top: var(--nn-space-1);
+  padding-top: var(--nn-space-3);
+  border-top: 1px solid var(--nn-border);
+}
+
+.home-next__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nn-space-3);
+  margin-bottom: var(--nn-space-1);
+}
+
+.home-next__title {
+  margin: 0;
+  font-family: var(--nn-font-body);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.home-next__link {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+/* Tablets: two columns; Currently reading (its own two columns) and Find your next book
+   get a row of their own */
 @media (max-width: 1100px) {
   .home__grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       'welcome welcome'
-      'current todo'
+      'current current'
+      'todo reviews'
       'next next'
-      'reviews recent';
+      'recent recent';
   }
 
   .home__next { --home-panel-min: 0; }
@@ -363,14 +394,6 @@
 
   .home__dragon { width: 110px; }
 
-  /* Currently reading has half the width: the small books go under the big one */
-  .home-reading { grid-template-columns: minmax(0, 1fr); }
-
-  .home-reading__more {
-    padding: var(--nn-space-4) 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--nn-border);
-  }
 }
 
 /* Phones: one column, in the same order */
@@ -390,6 +413,15 @@
   }
 
   .home__tagline { margin-left: 0; }
+
+  /* No room for two columns: the small books go under the big one */
+  .home-reading { grid-template-columns: minmax(0, 1fr); }
+
+  .home-reading__more {
+    padding: var(--nn-space-4) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--nn-border);
+  }
 
   .home-reading__cover-button { width: 96px; }
 

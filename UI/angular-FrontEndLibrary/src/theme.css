@@ -194,6 +194,14 @@ body:has(.nn-theme) > app-root {
   text-transform: uppercase;
 }
 
+/* ---------- Genre strip ----------
+   A scroll strip of genre cards (app-genre-card), on the Library and Home: a little room
+   above the cards and next to none below (the strip's own padding is for book covers'
+   shadows). <app-scroll-strip class="nn-genre-strip" …> */
+.nn-genre-strip {
+  --strip-pad: 6px 2px 2px;
+}
+
 /* ---------- Panel ---------- */
 .nn-panel {
   background-color: var(--nn-surface);

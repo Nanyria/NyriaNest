@@ -10,28 +10,6 @@
     <span class="nn-page-header__divider" aria-hidden="true"></span>
   </header>
 
-  <ng-template #genreCard let-genre>
-    <button
-      type="button"
-      class="genre-card"
-      [class.is-active]="query().genre === genre.value"
-      [attr.aria-pressed]="query().genre === genre.value"
-      [attr.data-genre]="genre.value"
-      [style.--genre-tint]="genre.tint"
-      [style.--genre-ink]="genre.ink"
-      (click)="onGenreSelected(query().genre === genre.value ? allGenres : genre.value)"
-    >
-      <span class="genre-card__art" aria-hidden="true">
-        @if (genre.image) {
-          <img [src]="genre.image" alt="" loading="lazy" />
-        } @else {
-          <i class="bi {{ genre.icon }}"></i>
-        }
-      </span>
-      <span class="genre-card__label">{{ genre.label }}</span>
-    </button>
-  </ng-template>
-
   <!-- Illustrated genre cards; the row scrolls sideways or expands to a grid -->
   <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="genres-title">
     <div class="nn-section-head">
@@ -58,13 +36,13 @@
     @if (genresExpanded) {
       <div class="genre-grid" role="group" aria-label="Filter by genre">
         @for (genre of genreCards; track genre.value) {
-          <ng-container *ngTemplateOutlet="genreCard; context: { $implicit: genre }"></ng-container>
+          <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
         }
       </div>
     } @else {
-      <app-scroll-strip #genreStrip label="Filter by genre">
+      <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre">
         @for (genre of genreCards; track genre.value) {
-          <ng-container *ngTemplateOutlet="genreCard; context: { $implicit: genre }"></ng-container>
+          <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
         }
       </app-scroll-strip>
     }

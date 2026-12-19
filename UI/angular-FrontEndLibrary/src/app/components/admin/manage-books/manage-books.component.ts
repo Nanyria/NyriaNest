@@ -82,7 +82,7 @@ export class ManageBooksComponent {
   private myId = inject(AuthService).getUserId();
   private refresh$ = new BehaviorSubject<void>(undefined);
 
-  /** #136: every genre of a book, A→Z, e.g. "Children & Young Adult, Fantasy" */
+  /** #136: every genre of a book, A→Z, e.g. "Children's, Fantasy" */
   genres(b: AdminBook): string {
     return genreNames(b.genres).join(', ');
   }

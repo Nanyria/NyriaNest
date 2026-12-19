@@ -113,6 +113,12 @@ export function readLibraryUrl(p: ParamMap): LibraryUrl {
   };
 }
 
+/** A link into the Library with only these filters (#64: Home's genre cards, Top rated,
+ *  View all): the query params as the Library writes them */
+export function libraryLinkParams(patch: Partial<LibraryUrl>): Record<string, string | number | null> {
+  return libraryQueryParams({ ...readLibraryUrl(convertToParamMap({})), ...patch });
+}
+
 /** The other way round: the filters as query params, with defaults left out (null), so
  *  readLibraryUrl reads them back. Used by the Library page and the shell's filter panel (#45). */
 export function libraryQueryParams(f: LibraryUrl): Record<string, string | number | null> {

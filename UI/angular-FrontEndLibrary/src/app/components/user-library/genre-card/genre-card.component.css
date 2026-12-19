@@ -1,0 +1,119 @@
+/* A genre card: the illustration in a thin gold ring with a star on top, the name under it
+   and the small gold ornament under that; no tile, so it stands on the page. The picture is
+   a little larger than the ring and breaks its line. The host takes no room, so the card is
+   the strip's or grid's item. */
+:host {
+  display: contents;
+}
+
+/* One size on every page (Library and Home) */
+.genre-card {
+  --genre-card-width: 72px;
+  --genre-ring: 46px;
+  flex: 0 0 auto;
+  width: var(--genre-card-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 4px 4px 2px;
+  border: 0;
+  border-radius: var(--nn-radius);
+  background: none;
+  color: var(--nn-ink-strong);
+  font-family: var(--nn-font-display);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.genre-card__emblem {
+  position: relative;
+  /* The ring with room for its outline and the star on top, no more */
+  width: calc(var(--genre-ring) * 1.3);
+  height: calc(var(--genre-ring) + 10px);
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s;
+}
+
+/* Two thin gold circles (the border and an outline just outside it) */
+.genre-card__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--genre-ring);
+  aspect-ratio: 1;
+  border: 1px solid var(--nn-gold);
+  border-radius: 50%;
+  outline: 1px solid color-mix(in srgb, var(--nn-gold) 40%, transparent);
+  outline-offset: 3px;
+  transform: translate(-50%, -50%);
+  transition: border-color 0.15s, outline-color 0.15s;
+}
+
+/* The star on top of the ring */
+.genre-card__ring::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: url('/assets/images/login-page/star-4-point.png') no-repeat center / contain;
+}
+
+/* Its own width (artWidth), so every picture has the same visual weight; the height follows */
+.genre-card__art {
+  position: relative;
+  width: calc(var(--genre-ring) * var(--art-width, 0.8));
+  height: auto;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--nn-ink-strong) 25%, transparent));
+}
+
+.genre-card__icon {
+  position: relative;
+  font-size: calc(var(--genre-ring) * 0.5);
+  line-height: 1;
+}
+
+/* Right under the ring; a long name takes two lines */
+.genre-card__label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.genre-card__ornament {
+  width: 56px;
+  height: 10px;
+  margin-top: 2px;
+  background: url('/assets/images/login-page/divider-small.png') no-repeat center / contain;
+  opacity: 0.85;
+}
+
+.genre-card:hover .genre-card__emblem {
+  transform: translateY(-3px);
+}
+
+.genre-card:hover .genre-card__ring {
+  border-color: var(--nn-gold-ink);
+  outline-color: color-mix(in srgb, var(--nn-gold-ink) 50%, transparent);
+}
+
+/* The Library's current genre: a green ring and the name in bold */
+.genre-card.is-active .genre-card__ring {
+  border: 2px solid var(--nn-primary);
+  outline-color: color-mix(in srgb, var(--nn-primary) 45%, transparent);
+}
+
+.genre-card.is-active .genre-card__label {
+  font-weight: 700;
+  color: var(--nn-primary);
+}
+
+/* In the Library's expanded grid the card fills its column */
+:host-context(.genre-grid) .genre-card {
+  width: auto;
+}
