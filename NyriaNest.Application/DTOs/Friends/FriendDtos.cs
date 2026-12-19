@@ -85,6 +85,12 @@ namespace NyriaNest.Application.DTOs.Friends
         /// <summary>My own page: shows what other members see, so no name.</summary>
         public bool IsMe { get; set; }
 
+        /// <summary>#176: their own books that aren't e-books or audiobooks, still there (not Lost or Removed). Shown to everyone.</summary>
+        public int PhysicalBookCount { get; set; }
+
+        /// <summary>#176: their own e-books and audiobooks, still there; not the shared library's. Shown to everyone.</summary>
+        public int EbookCount { get; set; }
+
         /// <summary>The request or friendship to act on; null when there's none (or it was declined).</summary>
         public int? FriendshipId { get; set; }
 
