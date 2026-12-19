@@ -258,7 +258,22 @@
       emptyText="No reviews yet."
       (retry)="latestReviews.reload()"
     >
-      <p class="nn-muted">The newest reviews will show here.</p>
+      <a panelAction class="nn-link" routerLink="/discover/reviews" [queryParams]="{ sort: 'newest' }">All reviews →</a>
+      <!-- The three newest, each a card of its own height: who wrote it on which book, the stars
+           and date, and as much of the text as fits. A click opens it in the book's popup. -->
+      <ul class="home-reviews">
+        @for (r of latestReviewItems(); track r.id) {
+          <li class="home-reviews__item">
+            <app-review-card [review]="r" [fit]="true" [openable]="true" [withAside]="true" [byline]="true" (headClick)="openReview(r)">
+              <span reviewCardWho class="home-reviews__who">
+                <span class="home-reviews__title">{{ r.title }}</span>
+                <span class="home-reviews__author">{{ r.author }}</span>
+              </span>
+              <app-user-link reviewCardAside class="home-reviews__reviewer" [userName]="r.userName" [title]="r.userName" />
+            </app-review-card>
+          </li>
+        }
+      </ul>
     </app-home-panel>
 
     <app-home-panel

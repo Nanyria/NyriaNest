@@ -33,7 +33,8 @@ export interface ShownReview {
 //   </app-review-card>
 // openable: the head is one button, so actions can't go in it. With withAside, [reviewCardAside]
 // goes beside the button, left of the stars and date (Discover > Reviews: the reviewer, a link),
-// and [reviewCardEnd] goes last, outside the button (Discover's ⋯ menu, #190).
+// and [reviewCardEnd] goes last, outside the button (Discover's ⋯ menu, #190). byline (with
+// withAside): the aside over the date at the right, the stars on a line of their own under the head.
 // collapsible: the text shows two lines, and a round arrow (nn-card-toggle) opens the rest.
 // The arrow sits on the bottom border of the parent's row, so that row is position: relative
 // and leaves 16px below it.
@@ -71,6 +72,9 @@ export class ReviewCardComponent {
   /** Openable with a [reviewCardAside] (Discover > Reviews: the reviewer): the button holds the
    *  cover, title and author; the aside follows it, then the stars and date on the right */
   readonly withAside = input(false);
+  /** With withAside: the aside (the reviewer) over the date at the right, the stars under the
+   *  head (Home's Latest reviews: [title | reviewer] over [author | date]) */
+  readonly byline = input(false);
   readonly headClick = output<void>();
   /** The round arrow opened (true) or closed (false) the text: Discover > Reviews lets an open
    *  card reach over the next row */

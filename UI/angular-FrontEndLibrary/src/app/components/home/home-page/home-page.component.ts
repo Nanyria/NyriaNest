@@ -14,7 +14,7 @@ import { BookPopupService } from '../../../Services/book-popup.service';
 import { ToastService } from '../../../Services/toast.service';
 import { ConfirmService } from '../../../Services/confirm.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
-import { BorrowRequest, LibraryBook, MyLoan } from '../../../Models/interfaces';
+import { BorrowRequest, FeedReview, LibraryBook, MyLoan } from '../../../Models/interfaces';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookTypeEnums, ReadingStateEnum } from '../../../Helpers/Enums/enum';
 import { BOOKMARK_ICONS, readingPercent, readingStateSavedMessage } from '../../../Helpers/reading-state';
@@ -34,6 +34,7 @@ import { LendRequestDialogComponent } from '../../Users/my-requests/lend-request
 import { GenreCardComponent } from '../../user-library/genre-card/genre-card.component';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
+import { ReviewCardComponent } from '../../books/review-card/review-card.component';
 
 // The Home page (#64): a welcome card, then Currently reading and To do, then Find your
 // next book, Latest reviews and Recently added. Each panel loads on its own and shows its
@@ -54,6 +55,7 @@ import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-l
     GenreCardComponent,
     ScrollStripComponent,
     BookCoverListComponent,
+    ReviewCardComponent,
   ],
 })
 export class HomePageComponent {
@@ -344,5 +346,17 @@ export class HomePageComponent {
   /** The bookmark on a cover: the reading list changes, so the counts and Currently reading load again */
   async toggleReadingList(book: LibraryBook): Promise<void> {
     if (await this.readingListActions.toggle(book, this.user())) this.readingList.refresh();
+  }
+
+  // ---------- Latest reviews ----------
+
+  readonly latestReviewItems = computed(() => {
+    const s = this.latestReviews.state();
+    return s.kind === 'ready' ? s.value : [];
+  });
+
+  /** A review opens in its book's popup, at the review (as on Discover > Reviews) */
+  openReview(review: FeedReview): void {
+    this.bookPopup.openById(review.bookId, review.id);
   }
 }
