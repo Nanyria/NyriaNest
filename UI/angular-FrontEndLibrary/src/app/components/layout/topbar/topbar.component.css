@@ -56,6 +56,16 @@
 }
 
 /* Sized by height; the logo is slightly taller than wide */
+/* The logo's picture only chooses the file (DragonLogo on desktop, #206) */
+.topbar__logo-picture {
+  display: contents;
+}
+
+/* The green seal behind the logo on Home: desktop only (#206) */
+.topbar__seal {
+  display: none;
+}
+
 .topbar__logo {
   width: auto;
   height: 56px;
@@ -514,6 +524,12 @@ button.topbar__link:hover {
      shell's side margin plus nn-page's 16px. On very wide
      screens nn-page stops at --nn-page-max-width and the items follow.
      Never less than the frame's own padding, so the end knots keep their room. */
+  /* The logo is sized by the window's width less any scrollbar (cqw, see below) */
+  :host {
+    display: block;
+    container-type: inline-size;
+  }
+
   .topbar {
     padding-inline: max(
       var(--nn-navbar-pad),
@@ -533,8 +549,8 @@ button.topbar__link:hover {
 
   /* The bar is 56px tall here (#206), so the rest is a sixth smaller to match: the
      bell like the menu icons, the search field (47px to 39px), the logo and avatar */
-  /* The bell, the avatar and the logo get the same hover as the menu items (#206):
-     the same box, sunken on hover */
+  /* The bell and the avatar get the same hover as the menu items (#206): the same
+     box, sunken on hover */
   .topbar__bell {
     padding: 7px 10px;
     border: 1px solid transparent;
@@ -544,13 +560,10 @@ button.topbar__link:hover {
   }
 
   .topbar__bell:hover,
-  .topbar__user-toggle:not(.is-active):hover,
-  .topbar__brand:hover {
+  .topbar__user-toggle:not(.is-active):hover {
     background-color: var(--nn-surface-sunken);
   }
 
-  /* The logo and name too, in a box as tall as the menu items'. The negative margin
-     keeps the logo lined up with the page; the tooltip stays under the logo. */
   /* Spacing (#206): every icon (menu, bell, avatar) 16px apart, box to box; the logo
      32px from the menu (the bar's 24px gap plus 8px), so it reads as its own item;
      the search centred in the space between the two groups */
@@ -562,56 +575,100 @@ button.topbar__link:hover {
     margin-right: auto;
   }
 
+  /* The logo (#206): the dragon kite (DragonLogo, mirrored so the dragon faces right,
+     see the picture in the HTML) out in the page's left margin, centred between the
+     window's edge and where the page's boxes start (the page's edge plus its 16px
+     padding), its side points on the bar's bottom line. The kite is 1604 by 2048 with
+     its side points 434/1024 down, so most of it hangs below the bar. As wide as that
+     margin less 4px each side (so the seal on Home stays clear of the window's
+     edge), but its top no higher than 2px below the window's top. Soft shadow; no
+     name, the link's label says NyriaNest; hover brightens it. The menu starts at the
+     boxes. */
   .topbar__brand {
-    margin-right: var(--nn-space-2);
-    margin-left: -11px; /* the padding and the border */
-    padding: 0 10px;
-    border: 1px solid transparent; /* same size as the framed current page */
-    border-radius: var(--nn-radius-sm);
-    transition: background-color 0.15s;
+    --nn-logo-margin: calc(max(var(--nn-shell-side), (100cqw - var(--nn-page-max-width)) / 2) + var(--nn-space-4));
+    --nn-logo-height: min(calc((var(--nn-logo-margin) - 8px) * 2048 / 1604), calc((var(--nn-navbar-height) - 2px) * 1024 / 434));
+    position: absolute;
+    top: calc(var(--nn-navbar-height) - var(--nn-logo-height) * 434 / 1024);
+    left: calc(var(--nn-logo-margin) / 2);
+    z-index: 1;
+    justify-content: center;
+    gap: 0; /* the name is hidden; no space beside the logo */
+    width: calc(var(--nn-logo-height) * 1604 / 2048);
+    height: var(--nn-logo-height);
+    transform: translateX(-50%);
+    transition: filter 0.15s;
+  }
+
+  .topbar__name {
+    display: none;
+  }
+
+  .topbar__logo {
+    transform: scaleX(-1);
+  }
+
+  .topbar__brand:hover {
+    filter: brightness(1.08);
   }
 
   .topbar__brand:not(.is-active)::after {
-    left: 38px;
+    left: 50%;
   }
 
-  /* On Home the logo is the current page (#206), framed like a current menu item
-     (see .is-active above): green, an inner gold line, gold diamonds at the ends. On
-     smaller screens the bottom bar marks Home instead. */
-  .topbar__brand.is-active,
+  /* On Home it's the current page, marked like a current menu item (see .is-active
+     above): the logo 16px smaller, in a green kite the logo's full size, edged in the
+     deeper green, a gold line round the logo, gold diamonds at the side points (on
+     the bar's bottom line). The kite is the seal, behind the logo; its points are
+     the mirrored logo's, measured from its outline. */
+  .topbar__brand.is-active .topbar__logo {
+    height: calc(var(--nn-logo-height) - 16px);
+    filter: drop-shadow(0 0 0.75px var(--nn-gold)) drop-shadow(0 0 0.75px var(--nn-gold));
+  }
+
+  .topbar__brand.is-active {
+    filter: drop-shadow(0 2px 4px rgba(59, 38, 25, 0.3));
+  }
+
   .topbar__brand.is-active:hover {
+    filter: drop-shadow(0 2px 4px rgba(59, 38, 25, 0.3)) brightness(1.08);
+  }
+
+  .topbar__brand.is-active .topbar__seal {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    clip-path: polygon(49% 3.2%, 97.8% 42.4%, 50.4% 97.5%, 1.7% 42.4%);
+    background-color: var(--nn-primary-deep);
+  }
+
+  .topbar__seal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(49% calc(3.2% + 1.5px), calc(97.8% - 1.5px) 42.4%, 50.4% calc(97.5% - 1.5px), calc(1.7% + 1.5px) 42.4%);
     background-color: var(--nn-primary);
-    border-color: var(--nn-primary-deep);
-    box-shadow: inset 0 0 0 2px var(--nn-primary), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
-  }
-
-  .topbar__brand.is-active:hover {
-    background-color: var(--nn-primary-hover);
-    box-shadow: inset 0 0 0 2px var(--nn-primary-hover), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
-  }
-
-  .topbar__brand.is-active .topbar__name {
-    color: var(--nn-on-primary);
   }
 
   .topbar__brand.is-active::before,
   .topbar__brand.is-active::after {
     content: '';
     position: absolute;
-    top: 50%;
+    top: 42.4%;
     width: 7px;
     height: 7px;
     background-color: var(--nn-gold);
     border: 1px solid var(--nn-primary-deep);
-    transform: translateY(-50%) rotate(45deg);
   }
 
   .topbar__brand.is-active::before {
-    left: -4px;
+    left: 1.7%;
+    transform: translate(-50%, -50%) rotate(45deg);
   }
 
   .topbar__brand.is-active::after {
-    right: -4px;
+    right: 2.2%;
+    transform: translate(50%, -50%) rotate(45deg);
   }
 
   .topbar__user-toggle {
@@ -636,7 +693,8 @@ button.topbar__link:hover {
   }
 
   .topbar__logo {
-    height: 46px;
+    height: var(--nn-logo-height);
+    filter: drop-shadow(0 2px 4px rgba(59, 38, 25, 0.3)); /* lies on top of the bar */
   }
 
   .topbar__avatar {
