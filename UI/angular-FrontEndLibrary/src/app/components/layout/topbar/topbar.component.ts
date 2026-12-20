@@ -28,6 +28,7 @@ import {
   SETTINGS_NAV,
   isNavGroup,
 } from '../nav-items';
+import { NnIconDirective } from '../nn-icon/nn-icon.directive';
 
 type TopbarEntry =
   | { kind: 'link'; item: NavItem }
@@ -39,7 +40,7 @@ type TopbarEntry =
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, NgTemplateOutlet, DatePipe],
+  imports: [RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective],
 })
 export class TopbarComponent {
   currentUser: ILoggedInUser | null = null;

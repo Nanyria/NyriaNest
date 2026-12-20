@@ -9,11 +9,11 @@
         <li>
           @if (item.route) {
             <a class="bottom-nav__item" [routerLink]="item.route" routerLinkActive="is-current">
-              <i class="bi {{ item.icon }}"></i>{{ item.label }}
+              <i class="bi {{ item.icon }}" [nnIcon]="item.icon"></i>{{ item.label }}
             </a>
           } @else {
             <span class="bottom-nav__item is-placeholder" aria-disabled="true" title="Coming soon">
-              <i class="bi {{ item.icon }}"></i>{{ item.label }}
+              <i class="bi {{ item.icon }}" [nnIcon]="item.icon"></i>{{ item.label }}
               <span class="bottom-nav__soon">Soon</span>
             </span>
           }
@@ -33,7 +33,7 @@
         [class.is-active]="isActive(tab)"
         [attr.aria-current]="isActive(tab) ? 'page' : null"
       >
-        <i class="bi {{ tab.icon }}"></i><span>{{ tab.label }}</span>
+        <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon"></i><span>{{ tab.label }}</span>
       </a>
     } @else {
       <button
@@ -45,7 +45,7 @@
         aria-controls="bottom-nav-sheet"
         (click)="toggleSheet(tab.id)"
       >
-        <i class="bi {{ tab.icon }}"></i><span>{{ tab.label }}</span>
+        <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon"></i><span>{{ tab.label }}</span>
       </button>
     }
   }

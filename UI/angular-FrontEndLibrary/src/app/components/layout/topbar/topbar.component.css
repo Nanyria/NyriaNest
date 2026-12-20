@@ -231,13 +231,13 @@ button.topbar__link:hover {
   background: none;
   font-size: 1.6rem; /* the same height as the menu and search icons */
   line-height: 1;
-  color: var(--nn-gold);
+  color: var(--nn-ink); /* the outline, like the other icons; its gold parts stay gold (#206) */
   cursor: pointer;
 }
 
 .topbar__bell:hover,
 .topbar__bell[aria-expanded='true'] {
-  color: var(--nn-gold-ink);
+  color: var(--nn-ink-strong);
 }
 
 .topbar__bell.has-unread::after {
@@ -336,7 +336,8 @@ button.topbar__link:hover {
 
 /* Our own drawn icons (theme .nn-icon-*) have a wider box than a Bootstrap icon; in this menu
    they're drawn a bit narrower with negative margins, so the text lines up with the other items */
-.topbar__menu-nn-icon::before {
+.topbar__menu-nn-icon::before,
+.topbar__menu-nn-icon > .nn-icon-svg {
   width: 1.2em;
   height: 1.1em;
   margin-inline: -0.1em;
@@ -532,8 +533,43 @@ button.topbar__link:hover {
 
   /* The bar is 56px tall here (#206), so the rest is a sixth smaller to match: the
      bell like the menu icons, the search field (47px to 39px), the logo and avatar */
+  /* The bell, the avatar and the logo get the same hover as the menu items (#206):
+     the same box, sunken on hover */
   .topbar__bell {
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--nn-radius-sm);
     font-size: 1.55rem;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .topbar__bell:hover,
+  .topbar__user-toggle:not(.is-active):hover,
+  .topbar__brand:hover {
+    background-color: var(--nn-surface-sunken);
+  }
+
+  /* The logo and name too, in a box as tall as the menu items'. The negative margin
+     keeps the logo lined up with the page; the tooltip stays under the logo. */
+  .topbar__brand {
+    margin-left: -10px;
+    padding: 0 10px;
+    border-radius: var(--nn-radius-sm);
+    transition: background-color 0.15s;
+  }
+
+  .topbar__brand::after {
+    left: 38px;
+  }
+
+  .topbar__user-toggle {
+    transition: background-color 0.15s;
+  }
+
+  /* The unread dot stays at the icon's corner, inside the padding */
+  .topbar__bell.has-unread::after {
+    top: 9px;
+    right: 8px;
   }
 
   .topbar__search .nn-input {
@@ -579,6 +615,7 @@ button.topbar__link:hover {
   }
 
   .topbar__link:not(.is-active)::before,
+  .topbar__bell::before,
   .topbar__user-toggle:not(.is-active)::before {
     content: attr(data-label);
     position: absolute;
@@ -599,7 +636,9 @@ button.topbar__link:hover {
   }
 
   .topbar__link:not(.is-active):hover::before,
-  .topbar__link:not(.is-active):focus-visible::before {
+  .topbar__link:not(.is-active):focus-visible::before,
+  .topbar__bell:hover::before,
+  .topbar__bell:focus-visible::before {
     opacity: 1;
     transform: translate(-50%, 0);
   }
@@ -620,6 +659,7 @@ button.topbar__link:hover {
 
   /* No tooltip over an open dropdown */
   .topbar__link[aria-expanded='true']::before,
+  .topbar__bell[aria-expanded='true']::before,
   .topbar__user-toggle[aria-expanded='true']::before {
     display: none;
   }

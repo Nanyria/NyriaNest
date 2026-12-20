@@ -13,7 +13,7 @@
   <ng-template #row let-item>
     @if (item.route) {
       <a class="more__row" [routerLink]="item.route">
-        <i class="bi {{ item.icon }} more__row-icon"></i>
+        <i class="bi {{ item.icon }} more__row-icon" [nnIcon]="item.icon"></i>
         <span class="more__row-label">{{ item.label }}</span>
         @if (countOf(item); as n) {
           <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>
@@ -22,7 +22,7 @@
       </a>
     } @else {
       <span class="more__row is-placeholder" aria-disabled="true" title="Coming soon">
-        <i class="bi {{ item.icon }} more__row-icon"></i>
+        <i class="bi {{ item.icon }} more__row-icon" [nnIcon]="item.icon"></i>
         <span class="more__row-label">{{ item.label }}</span>
         <span class="more__soon">Soon</span>
       </span>
@@ -44,7 +44,7 @@
           aria-controls="more-admin"
           (click)="adminOpen = !adminOpen"
         >
-          <i class="bi {{ adminGroup.icon }} more__row-icon"></i>
+          <i class="bi {{ adminGroup.icon }} more__row-icon" [nnIcon]="adminGroup.icon"></i>
           <span class="more__row-label">{{ adminGroup.label }}</span>
           @if (adminCount; as n) {
             <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>

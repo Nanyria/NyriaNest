@@ -2526,8 +2526,7 @@ button.nn-stat[aria-pressed='true'] {
 /* A drawing that looks small next to the others at the same height can be scaled up
    on its own with --nn-icon-scale (without changing the box, so nothing around it
    moves). The filled set has its sizes balanced in the files, with a margin around each
-   drawing, so all of them are scaled up alike; not Friends (older art, no margin) or the
-   notification bell, which looked too big next to them. */
+   drawing, so all of them are scaled up alike; not Friends (older art, no margin). */
 .bi[class*='nn-icon-']::before {
   transform: scale(var(--nn-icon-scale, 1));
 }
@@ -2538,7 +2537,8 @@ button.nn-stat[aria-pressed='true'] {
 .nn-icon-challenges,
 .nn-icon-mybooks,
 .nn-icon-admin,
-.nn-icon-search { --nn-icon-scale: 1.2; }
+.nn-icon-search,
+.nn-icon-notification { --nn-icon-scale: 1.2; }
 
 .nn-icon-home { --nn-icon: url('/assets/images/nav-bar/filled/home.svg'); }
 .nn-icon-library { --nn-icon: url('/assets/images/nav-bar/filled/library.svg'); }
@@ -2549,3 +2549,44 @@ button.nn-stat[aria-pressed='true'] {
 .nn-icon-search { --nn-icon: url('/assets/images/nav-bar/filled/search.svg'); }
 .nn-icon-notification { --nn-icon: url('/assets/images/nav-bar/filled/notification.svg'); }
 .nn-icon-friends { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/friends/friends-simple.svg'); }
+
+/* The filled icons in three tones (#206): the nnIcon directive puts the drawing inside
+   the <i> as an inline SVG (from filled/nn-icons.svg), in place of the one-colour mask.
+   Same box and scale as the mask. Parts without a colour of their own take the text
+   colour; the gold and tan parts keep theirs (--icon-gold, --icon-tan, set in the
+   drawings with these values as defaults). The light parts (--icon-light, beige)
+   are left clear, so the background shows through. */
+.bi.nn-icon--filled::before {
+  display: none;
+}
+
+.bi > .nn-icon-svg {
+  display: inline-block;
+  width: 1.45em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  overflow: visible;
+  fill: currentColor;
+  transform: scale(var(--nn-icon-scale, 1));
+  --icon-light: transparent;
+  /* One accent, darker than the drawings' own gold, so the details stay clear of the
+     parchment at 24-28px; tan was too close to gold to tell apart that small */
+  --icon-gold: #a87a2c;
+  --icon-tan: #a87a2c;
+}
+
+/* The shield and the bell are mostly fill, so one flat dark gold makes them look flat.
+   The shield: a dark gold rim around a lighter inner shield. The bell (one gold only):
+   the drawings' lighter gold against the ink outline. */
+.nn-icon-admin > .nn-icon-svg {
+  --icon-tan: #c8963e;
+}
+
+.nn-icon-notification > .nn-icon-svg {
+  --icon-gold: #c8963e;
+}
+
+/* Explore: the star's band in the dark gold, its inside and the centre dot lighter */
+.nn-icon-explore > .nn-icon-svg {
+  --icon-tan: #c8963e;
+}

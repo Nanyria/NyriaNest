@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { NnIconDirective } from '../nn-icon/nn-icon.directive';
 
 /** One tab: a page of the section, with an optional count badge */
 export interface PageTab {
@@ -26,7 +27,7 @@ export interface PageTab {
   templateUrl: './page-tabs.component.html',
   styleUrls: ['./page-tabs.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, NnIconDirective],
 })
 export class PageTabsComponent {
   /** Names the row for screen readers: "My books" */
