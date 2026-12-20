@@ -36,8 +36,9 @@
 @media (max-width: 991px) {
   .nn-shell {
     --topbar-height: 64px;
-    /* The bottom bar's height with its space around it (see bottom-nav) */
-    --bottom-nav-total: calc(66px + 16px + env(safe-area-inset-bottom, 0px));
+    /* The bottom bar's height with the space above it (see bottom-nav; it reaches the
+       window's sides and bottom, #206) */
+    --bottom-nav-total: calc(66px + 8px + env(safe-area-inset-bottom, 0px));
   }
 
   .nn-shell__bottom-nav {

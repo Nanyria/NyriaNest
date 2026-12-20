@@ -51,15 +51,17 @@ export class BottomNavComponent {
   readonly tabs: BottomTab[] = [
     { id: 'home', label: HOME.label, icon: HOME.icon, route: HOME.route },
     { id: 'library', label: LIBRARY.label, icon: LIBRARY.icon, route: LIBRARY.route },
-    { id: MY_BOOKS.id, label: MY_BOOKS.label, icon: MY_BOOKS.icon, group: MY_BOOKS },
+    // The same order as the desktop bar (#206), Friends with its own tab
     { id: DISCOVER.id, label: DISCOVER.label, icon: DISCOVER.icon, group: DISCOVER },
+    { id: 'friends', label: FRIENDS_NAV.label, icon: FRIENDS_NAV.icon, route: FRIENDS_NAV.route },
+    { id: MY_BOOKS.id, label: MY_BOOKS.label, icon: MY_BOOKS.icon, group: MY_BOOKS },
     // The pages listed on More, so it stays highlighted on them
     {
       id: 'more',
       label: 'More',
       icon: 'bi-three-dots',
       route: '/more',
-      activeFor: ['/admin', FRIENDS_NAV.route!, SETTINGS_NAV.route!],
+      activeFor: ['/admin', SETTINGS_NAV.route!],
     },
   ];
 

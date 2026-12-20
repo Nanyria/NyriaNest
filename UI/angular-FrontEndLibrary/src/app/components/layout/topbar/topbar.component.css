@@ -87,7 +87,7 @@
   border: 1px solid transparent; /* same size as the framed active link */
   border-radius: var(--nn-radius-sm);
   background: none;
-  color: var(--nn-ink);
+  color: var(--nn-ink-muted); /* the icons' outlines, as in the bottom bar (#206) */
   font-family: var(--nn-font-body);
   font-size: 1.12rem;
   text-decoration: none;
@@ -231,7 +231,7 @@ button.topbar__link:hover {
   background: none;
   font-size: 1.6rem; /* the same height as the menu and search icons */
   line-height: 1;
-  color: var(--nn-ink); /* the outline, like the other icons; its gold parts stay gold (#206) */
+  color: var(--nn-ink-muted); /* the outline, like the other icons; its gold parts stay gold (#206) */
   cursor: pointer;
 }
 
@@ -776,12 +776,16 @@ button.topbar__link:hover {
   }
 }
 
-/* Phones: docked to the top edge (see the theme's nn-navbar-frame), below the
-   notch and clear of rounded corners in landscape. A bigger logo with a
-   smaller name beside it. */
-@media (max-width: 640px) {
+/* Tablets and phones: docked to the top edge, below the notch and clear of rounded
+   corners in landscape: no frame or knots, only the background (on phones the
+   theme's nn-navbar-frame does this for both bars; tablets keep the framed bottom
+   bar, so the topbar does it here, #206). A bigger logo with a smaller name beside it. */
+@media (max-width: 991px) {
   .topbar {
     --topbar-space: 0px;
+    --nn-navbar-pad: var(--nn-space-4);
+
+    margin-top: 0; /* no frame line to pull up to the edge */
 
     padding-top: env(safe-area-inset-top, 0px);
     padding-left: max(var(--nn-navbar-pad), env(safe-area-inset-left, 0px));
@@ -800,6 +804,15 @@ button.topbar__link:hover {
     font-size: 1.1rem;
   }
 
+  .topbar::before {
+    inset: 0;
+    border-radius: 0;
+  }
+
+  .topbar > .nn-navbar-frame__ornaments {
+    display: none;
+  }
+
   /* Clear at the top of a page, so the bar sits on the page background; once
      content scrolls under it, it fades to frosted so the icons stay readable */
   .topbar::before {
@@ -816,7 +829,7 @@ button.topbar__link:hover {
   }
 }
 
-@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 991px) and (prefers-reduced-motion: reduce) {
   .topbar::before {
     transition: none;
   }

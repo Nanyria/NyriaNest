@@ -88,9 +88,9 @@ export const SETTINGS_NAV: NavItem = {
   route: '/settings',
 };
 
-// Small screens: Home and Library have their own tabs in the bottom bar, the
-// other plain links (Friends so far) go on the More page
-const BOTTOM_TAB_ROUTES = ['/home', '/library'];
+// Small screens: Home, Library and Friends have their own tabs in the bottom bar, any
+// other plain link goes on the More page (none at the moment)
+const BOTTOM_TAB_ROUTES = ['/home', '/library', '/friends'];
 export const MORE_LINKS: NavItem[] = MAIN_NAV.filter(
   (entry): entry is NavItem =>
     !isNavGroup(entry) && !BOTTOM_TAB_ROUTES.includes(entry.route ?? ''),
