@@ -20,7 +20,7 @@ import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { notificationLink } from '../../../Helpers/notification-links';
 import {
   ADMIN_NAV,
-  FRIENDS_NAV,
+  CHALLENGES_NAV,
   MY_REVIEWS_NAV,
   MAIN_NAV,
   NavGroup,
@@ -28,6 +28,7 @@ import {
   SETTINGS_NAV,
   isNavGroup,
 } from '../nav-items';
+import { NnIconDirective } from '../nn-icon/nn-icon.directive';
 
 type TopbarEntry =
   | { kind: 'link'; item: NavItem }
@@ -39,7 +40,7 @@ type TopbarEntry =
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, NgTemplateOutlet, DatePipe],
+  imports: [RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective],
 })
 export class TopbarComponent {
   currentUser: ILoggedInUser | null = null;
@@ -58,6 +59,7 @@ export class TopbarComponent {
   );
   readonly adminGroup = ADMIN_NAV;
   readonly myReviews = MY_REVIEWS_NAV;
+  readonly challenges = CHALLENGES_NAV;
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 
   // The bell's dropdown: the newest unread notifications, loaded each time it opens
@@ -169,12 +171,17 @@ export class TopbarComponent {
     );
   }
 
-  // The user menu too: its pages are My reviews, Friends and Settings
+  // The user menu too: its pages are My reviews and Settings (Challenges has none yet)
   get isUserMenuActive(): boolean {
-    return this.isMyReviewsPage || [FRIENDS_NAV, SETTINGS_NAV].some((item) => this.router.url.startsWith(item.route!));
+    return this.isMyReviewsPage || this.router.url.startsWith(SETTINGS_NAV.route!);
   }
 
   // /reviews redirects, so My reviews is the address it ends on: /users/<me>/reviews, my own only
+  /** On the notifications page the bell is the current page (#206) */
+  get isNotificationsPage(): boolean {
+    return this.router.url.startsWith('/notifications');
+  }
+
   get isMyReviewsPage(): boolean {
     const me = this.currentUser?.userName;
     const segments = this.router.parseUrl(this.router.url).root.children['primary']?.segments.map((s) => s.path);

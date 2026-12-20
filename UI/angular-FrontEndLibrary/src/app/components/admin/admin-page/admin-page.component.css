@@ -1,0 +1,20 @@
+/* Where the page leaves show (theme .nn-leaf, on Manage books): the admin pages reach
+   over the shell's bottom padding and add it back, and clip there, so the bottom-left
+   leaf is cut off at the window's bottom instead of making the page taller (#206).
+   The same space below the content as before. */
+@media (min-width: 992px) {
+  :host {
+    margin-bottom: calc(-1 * var(--nn-space-6));
+    padding-bottom: var(--nn-space-6);
+    overflow: clip;
+  }
+}
+
+/* Tablets: the shell's bottom padding is 16px plus the bottom bar */
+@media (min-width: 641px) and (max-width: 991px) {
+  :host {
+    margin-bottom: calc(-1 * var(--nn-space-4));
+    padding-bottom: var(--nn-space-4);
+    overflow: clip;
+  }
+}

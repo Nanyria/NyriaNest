@@ -33,6 +33,12 @@ export const MY_BOOKS_NAV: NavGroup = {
   ],
 };
 
+export const FRIENDS_NAV: NavItem = {
+  label: 'Friends',
+  icon: 'nn-icon-friends',
+  route: '/friends',
+};
+
 export const MAIN_NAV: NavEntry[] = [
   { label: 'Home', icon: 'nn-icon-home', route: '/home' },
   { label: 'Library', icon: 'nn-icon-library', route: '/library' },
@@ -45,7 +51,7 @@ export const MAIN_NAV: NavEntry[] = [
       { label: 'Reviews', icon: 'bi-chat-left-text', route: '/discover/reviews' },
     ],
   },
-  { label: 'Challenges', icon: 'nn-icon-challenges' },
+  FRIENDS_NAV,
   MY_BOOKS_NAV,
 ];
 
@@ -70,10 +76,10 @@ export const MY_REVIEWS_NAV: NavItem = {
   route: '/reviews',
 };
 
-export const FRIENDS_NAV: NavItem = {
-  label: 'Friends',
-  icon: 'nn-icon-friends',
-  route: '/friends',
+// No route yet: shown as Soon (#206 moved it out of the bar, Friends took its place)
+export const CHALLENGES_NAV: NavItem = {
+  label: 'Challenges',
+  icon: 'nn-icon-challenges',
 };
 
 export const SETTINGS_NAV: NavItem = {
@@ -82,9 +88,9 @@ export const SETTINGS_NAV: NavItem = {
   route: '/settings',
 };
 
-// Small screens: Home and Library have their own tabs in the bottom bar, the
-// other plain links (Challenges so far) go on the More page
-const BOTTOM_TAB_ROUTES = ['/home', '/library'];
+// Small screens: Home, Library and Friends have their own tabs in the bottom bar, any
+// other plain link goes on the More page (none at the moment)
+const BOTTOM_TAB_ROUTES = ['/home', '/library', '/friends'];
 export const MORE_LINKS: NavItem[] = MAIN_NAV.filter(
   (entry): entry is NavItem =>
     !isNavGroup(entry) && !BOTTOM_TAB_ROUTES.includes(entry.route ?? ''),

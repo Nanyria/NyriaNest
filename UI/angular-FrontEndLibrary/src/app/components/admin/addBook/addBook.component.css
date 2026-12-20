@@ -26,17 +26,25 @@
   gap: var(--nn-page-gap);
 }
 
-/* Everything in the form sits above the decoration */
-.add-book > * {
+/* Everything in the form sits above the decoration. The leaves (theme .nn-leaf) are
+   placed from the form's box, which reaches 16px further out at the sides and starts
+   8px higher than the content, and ends 4px above the page's end (the host's padding) */
+.add-book {
+  --nn-leaf-dx: 16px;
+  --nn-leaf-dy: 8px;
+  --nn-leaf-dbottom: var(--nn-space-1);
+}
+
+.add-book > :not(.nn-leaf, .add-book__art) {
   position: relative;
   z-index: 1;
 }
 
 /* ---------- Decoration ----------
-   Absolutely positioned so it adds no height, and behind the panels, so only
-   the parts reaching past the panel edges show. Longhands only: a background
-   shorthand here would reset the background-image each modifier sets. */
-.add-book > .add-book__decor,
+   The books by the header (the leaves are the theme's .nn-leaf). Absolutely
+   positioned so they add no height, and behind the panels, so only the parts
+   reaching past the panel edges show. Longhands only: a background shorthand here
+   would reset the background-image. */
 .add-book > .add-book__art {
   position: absolute;
   z-index: 0;
@@ -44,10 +52,6 @@
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
-}
-
-.add-book > .add-book__decor {
-  opacity: 0.9;
 }
 
 /* The books stand on the Format card: it hides only their bottom edge */
@@ -60,42 +64,28 @@
   background-image: url('/assets/images/web-icons-1/booksQuill.png');
 }
 
-.add-book__decor--left {
-  top: 150px;
-  left: -120px;
-  width: 220px;
-  aspect-ratio: 620 / 400;
-  background-image: url('/assets/images/web-icons-1/loweLeaves.png');
-}
-
-.add-book__decor--corner {
-  bottom: 0;
-  left: -96px;
-  width: 300px;
-  aspect-ratio: 590 / 364;
-  background-image: url('/assets/images/web-icons-1/cornerLeaves.png');
-}
-
-.add-book__decor--right {
-  top: 110px;
-  right: -110px;
-  width: 200px;
-  aspect-ratio: 438 / 505;
-  background-image: url('/assets/images/web-icons-1/upperLeaves.png');
-}
-
-/* Narrower screens: the margins disappear, so the leaves would only clutter */
-@media (max-width: 1199px) {
-  .add-book > .add-book__decor {
-    display: none;
-  }
-
-  .add-book > .add-book__art {
-    width: 180px;
+/* Where the leaves show: the form is at least as tall as the window below the topbar
+   (less the host's 4px bottom padding), so the corner leaves end in the window's
+   bottom-left corner even when the form is shorter (#206). No scrolling: the host's
+   negative bottom margin takes back the shell's bottom padding. */
+@media (min-width: 992px) {
+  .add-book {
+    min-height: calc(100dvh - var(--topbar-height) - var(--nn-space-1));
   }
 }
 
-@media (max-width: 899px) {
+/* Tablets: the bottom bar takes the window's bottom, so the page ends above it; the
+   host's bottom padding is 16px here */
+@media (min-width: 641px) and (max-width: 991px) {
+  .add-book {
+    min-height: calc(100dvh - var(--topbar-height) - var(--nn-space-4) - var(--bottom-nav-total));
+    --nn-leaf-dbottom: var(--nn-space-4);
+  }
+}
+
+/* The books by the header keep their size and place down to tablets; phones only
+   have room for the form (#206) */
+@media (max-width: 640px) {
   .add-book > .add-book__art {
     display: none;
   }

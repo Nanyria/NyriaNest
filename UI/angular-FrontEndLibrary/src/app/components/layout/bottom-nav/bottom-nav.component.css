@@ -1,12 +1,12 @@
 /* Fixed to the bottom of the window by the app shell. Framed like the topbar
-   with the theme's nn-navbar-frame and the same space on every side; on phones
-   it docks to the bottom edge. The phone's home indicator gets its own room
-   inside the bar. */
+   with the theme's nn-navbar-frame; like the topbar it reaches the window's sides
+   and bottom edge, with a small space above it (#206), and on phones it docks with
+   no space at all. The phone's home indicator gets its own room inside the bar. */
 :host {
   --bottom-nav-space: 8px; /* like the topbar's, see there */
   --bottom-nav-height: 66px;
   /* Where the sheet sits: above the bar */
-  --bottom-nav-top: calc(var(--bottom-nav-height) + 2 * var(--bottom-nav-space) + env(safe-area-inset-bottom, 0px));
+  --bottom-nav-top: calc(var(--bottom-nav-height) + var(--bottom-nav-space) + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-nav {
@@ -18,8 +18,17 @@
   align-items: stretch;
   justify-content: center; /* tablets: the tabs stay together in the middle */
   height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
-  margin: var(--bottom-nav-space);
+  margin: var(--bottom-nav-space) 0 0;
   padding: 0 var(--nn-navbar-pad) env(safe-area-inset-bottom, 0px);
+}
+
+/* Tablets: the frame draws its gold line a hair inside the bar (nn-navbar-box-y);
+   pushed down by that, so the line meets the window's bottom, as the topbar's meets
+   its top */
+@media (min-width: 641px) {
+  .bottom-nav {
+    margin-bottom: calc(-1 * var(--nn-navbar-box-y));
+  }
 }
 
 @media (max-width: 640px) {
@@ -56,14 +65,19 @@
   transition: background-color 0.15s, color 0.15s;
 }
 
+/* Icons only (#206): the names are hidden on screen but still read out */
 .bottom-nav__tab > span {
-  max-width: 100%;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .bottom-nav__tab > .bi {
-  font-size: 1.3rem;
+  font-size: 1.75rem; /* larger, now that the names are gone */
   line-height: 1;
 }
 

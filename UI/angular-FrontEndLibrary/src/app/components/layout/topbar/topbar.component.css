@@ -1,16 +1,22 @@
-/* Framed with the theme's nn-navbar-frame. The same small space on every
-   side keeps the bar off the window's edges. */
+/* Framed with the theme's nn-navbar-frame. It reaches the window's top and
+   sides, with a small space below it (#206); on desktop its items line up
+   with the pages, see below. */
 .topbar {
   /* A multiple of 4px, so the frame lands on whole pixels at 125% and 150%
      screen scaling too, and both ends render alike */
   --topbar-space: 8px;
-  --nn-navbar-height: calc(var(--topbar-height, 84px) - 2 * var(--topbar-space));
+  /* The shell's row minus the space below the bar (none above it, #206) */
+  --nn-navbar-height: calc(var(--topbar-height, 68px) - var(--topbar-space));
 
   display: flex;
   align-items: center;
   gap: var(--nn-space-5);
   height: var(--nn-navbar-height);
-  margin: var(--topbar-space);
+  margin: 0 0 var(--topbar-space);
+  /* The frame draws its gold line a hair inside the bar (nn-navbar-box-y, about
+     0.5px); pulled up by that, so the line meets the window's top with no light
+     strip of page above it */
+  margin-top: calc(-1 * var(--nn-navbar-box-y));
   padding: 0 var(--nn-navbar-pad);
 }
 
@@ -23,8 +29,8 @@
   flex-shrink: 0;
 }
 
-/* The logo is the way home, so it says so on hover */
-.topbar__brand::after {
+/* The logo is the way home, so it says so on hover (not on Home itself, see below) */
+.topbar__brand:not(.is-active)::after {
   content: attr(data-label);
   position: absolute;
   top: calc(100% + 4px);
@@ -43,13 +49,23 @@
   transition: opacity 0.15s, transform 0.15s;
 }
 
-.topbar__brand:hover::after,
-.topbar__brand:focus-visible::after {
+.topbar__brand:not(.is-active):hover::after,
+.topbar__brand:not(.is-active):focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
 }
 
 /* Sized by height; the logo is slightly taller than wide */
+/* The logo's picture only chooses the file (DragonLogo on desktop, #206) */
+.topbar__logo-picture {
+  display: contents;
+}
+
+/* The green seal behind the logo on Home: desktop only (#206) */
+.topbar__seal {
+  display: none;
+}
+
 .topbar__logo {
   width: auto;
   height: 56px;
@@ -81,7 +97,7 @@
   border: 1px solid transparent; /* same size as the framed active link */
   border-radius: var(--nn-radius-sm);
   background: none;
-  color: var(--nn-ink);
+  color: var(--nn-ink-muted); /* the icons' outlines, as in the bottom bar (#206) */
   font-family: var(--nn-font-body);
   font-size: 1.12rem;
   text-decoration: none;
@@ -164,15 +180,6 @@ button.topbar__link:hover {
   color: var(--nn-gold-soft);
 }
 
-.topbar__chevron {
-  font-size: 0.7rem;
-  transition: transform 0.15s;
-}
-
-.topbar__chevron.is-open {
-  transform: rotate(180deg);
-}
-
 .topbar__dropdown {
   position: relative;
 }
@@ -234,13 +241,13 @@ button.topbar__link:hover {
   background: none;
   font-size: 1.6rem; /* the same height as the menu and search icons */
   line-height: 1;
-  color: var(--nn-gold);
+  color: var(--nn-ink-muted); /* the outline, like the other icons; its gold parts stay gold (#206) */
   cursor: pointer;
 }
 
 .topbar__bell:hover,
 .topbar__bell[aria-expanded='true'] {
-  color: var(--nn-gold-ink);
+  color: var(--nn-ink-strong);
 }
 
 .topbar__bell.has-unread::after {
@@ -267,12 +274,21 @@ button.topbar__link:hover {
   gap: var(--nn-space-3);
   background: none;
   border: 1px solid transparent;
-  padding: 3px 12px 3px 10px; /* room left of the avatar, so the highlight frames it */
-  border-radius: var(--nn-radius-sm);
+  /* A circle round the avatar, so the highlight (and the hover) is a green ring
+     (#206); the margin keeps the box as wide as the other items' */
+  margin-inline: 7px;
+  padding: 3px;
+  border-radius: 50%;
   color: var(--nn-ink);
   font-family: var(--nn-font-body);
   font-size: 1.1rem;
   cursor: pointer;
+}
+
+/* Highlighted (its menu's pages), the avatar shrinks inside the green ring so the
+   green shows (#206); the button keeps its size */
+.topbar__user-toggle.is-active .topbar__avatar {
+  transform: scale(0.8);
 }
 
 .topbar__avatar {
@@ -282,15 +298,6 @@ button.topbar__link:hover {
   border: 2px solid var(--nn-gold);
   background-color: var(--nn-surface);
   object-fit: cover;
-}
-
-.topbar__caret {
-  font-size: 0.75rem;
-  color: var(--nn-ink-muted);
-}
-
-.topbar__user-toggle.is-active .topbar__caret {
-  color: inherit;
 }
 
 /* ---------- Dropdown panels ---------- */
@@ -348,7 +355,8 @@ button.topbar__link:hover {
 
 /* Our own drawn icons (theme .nn-icon-*) have a wider box than a Bootstrap icon; in this menu
    they're drawn a bit narrower with negative margins, so the text lines up with the other items */
-.topbar__menu-nn-icon::before {
+.topbar__menu-nn-icon::before,
+.topbar__menu-nn-icon > .nn-icon-svg {
   width: 1.2em;
   height: 1.1em;
   margin-inline: -0.1em;
@@ -507,7 +515,7 @@ button.topbar__link:hover {
   text-transform: uppercase;
 }
 
-/* Tighter spacing and no username so the menu fits on laptop screens */
+/* Tighter spacing so the menu fits on laptop screens */
 @media (max-width: 1439px) {
   .topbar {
     gap: var(--nn-space-3);
@@ -516,22 +524,191 @@ button.topbar__link:hover {
   .topbar__link {
     padding: 7px 8px;
   }
-
-  .topbar__username {
-    display: none;
-  }
 }
 
-/* The menu shows each icon with its name beside it, the icons a size up from the
-   text. Below 992px the menu moves to the bottom bar. */
+/* The menu's icons, well above the text size since they stand alone.
+   Below 992px the menu moves to the bottom bar. */
 @media (min-width: 992px) {
+  /* The bar keeps its width; its items line up with the pages' content (#206): the
+     shell's side margin plus nn-page's 16px. On very wide
+     screens nn-page stops at --nn-page-max-width and the items follow.
+     Never less than the frame's own padding, so the end knots keep their room. */
+  /* The logo is sized by the window's width less any scrollbar (cqw, see below) */
+  :host {
+    display: block;
+    container-type: inline-size;
+  }
+
+  .topbar {
+    padding-inline: max(
+      var(--nn-navbar-pad),
+      calc(var(--nn-shell-side) + var(--nn-space-4)),
+      calc((100% - var(--nn-page-max-width)) / 2 + var(--nn-space-4))
+    );
+  }
+
   .topbar__link {
     padding-inline: 10px;
   }
 
   .topbar__link .bi:first-child {
-    font-size: 1.3rem; /* about 24px tall */
+    font-size: 1.55rem; /* about 28px tall (#206) */
     line-height: 1;
+  }
+
+  /* The bar is 56px tall here (#206), so the rest is a sixth smaller to match: the
+     bell like the menu icons, the search field (47px to 39px), the logo and avatar */
+  /* The bell and the avatar get the same hover as the menu items (#206): the same
+     box, sunken on hover */
+  .topbar__bell {
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--nn-radius-sm);
+    font-size: 1.55rem;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .topbar__bell:hover,
+  .topbar__user-toggle:not(.is-active):hover {
+    background-color: var(--nn-surface-sunken);
+  }
+
+  /* Spacing (#206): every icon (menu, bell, avatar) 16px apart, box to box; the logo
+     32px from the menu (the bar's 24px gap plus 8px), so it reads as its own item;
+     the search centred in the space between the two groups */
+  .topbar__nav {
+    gap: var(--nn-space-4);
+  }
+
+  .topbar__search {
+    margin-right: auto;
+  }
+
+  /* The logo (#206): the dragon kite (DragonLogo, mirrored so the dragon faces right,
+     see the picture in the HTML) out in the page's left margin, centred between the
+     window's edge and where the page's boxes start (the page's edge plus its 16px
+     padding), its side points on the bar's bottom line. The kite is 1604 by 2048 with
+     its side points 434/1024 down, so most of it hangs below the bar. As wide as that
+     margin less 4px each side (so the seal on Home stays clear of the window's
+     edge), but its top no higher than 2px below the window's top. Soft shadow; no
+     name, the link's label says NyriaNest; hover brightens it. The menu starts at the
+     boxes. */
+  .topbar__brand {
+    --nn-logo-margin: calc(max(var(--nn-shell-side), (100cqw - var(--nn-page-max-width)) / 2) + var(--nn-space-4));
+    --nn-logo-height: min(calc((var(--nn-logo-margin) - 8px) * 2048 / 1604), calc((var(--nn-navbar-height) - 2px) * 1024 / 434));
+    position: absolute;
+    top: calc(var(--nn-navbar-height) - var(--nn-logo-height) * 434 / 1024);
+    left: calc(var(--nn-logo-margin) / 2);
+    z-index: 1;
+    justify-content: center;
+    gap: 0; /* the name is hidden; no space beside the logo */
+    width: calc(var(--nn-logo-height) * 1604 / 2048);
+    height: var(--nn-logo-height);
+    transform: translateX(-50%);
+    transition: filter 0.15s;
+  }
+
+  .topbar__name {
+    display: none;
+  }
+
+  .topbar__logo {
+    transform: scaleX(-1);
+  }
+
+  .topbar__brand:hover {
+    filter: brightness(1.08);
+  }
+
+  .topbar__brand:not(.is-active)::after {
+    left: 50%;
+  }
+
+  /* On Home it's the current page, marked like a current menu item (see .is-active
+     above): the logo 16px smaller, in a green kite the logo's full size, edged in the
+     deeper green, a gold line round the logo, gold diamonds at the side points (on
+     the bar's bottom line). The kite is the seal, behind the logo; its points are
+     the mirrored logo's, measured from its outline. */
+  .topbar__brand.is-active .topbar__logo {
+    height: calc(var(--nn-logo-height) - 16px);
+    filter: drop-shadow(0 0 0.75px var(--nn-gold)) drop-shadow(0 0 0.75px var(--nn-gold));
+  }
+
+  .topbar__brand.is-active {
+    filter: drop-shadow(0 2px 4px rgba(59, 38, 25, 0.3));
+  }
+
+  .topbar__brand.is-active:hover {
+    filter: drop-shadow(0 2px 4px rgba(59, 38, 25, 0.3)) brightness(1.08);
+  }
+
+  .topbar__brand.is-active .topbar__seal {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    clip-path: polygon(49% 3.2%, 97.8% 42.4%, 50.4% 97.5%, 1.7% 42.4%);
+    background-color: var(--nn-primary-deep);
+  }
+
+  .topbar__seal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(49% calc(3.2% + 1.5px), calc(97.8% - 1.5px) 42.4%, 50.4% calc(97.5% - 1.5px), calc(1.7% + 1.5px) 42.4%);
+    background-color: var(--nn-primary);
+  }
+
+  .topbar__brand.is-active::before,
+  .topbar__brand.is-active::after {
+    content: '';
+    position: absolute;
+    top: 42.4%;
+    width: 7px;
+    height: 7px;
+    background-color: var(--nn-gold);
+    border: 1px solid var(--nn-primary-deep);
+  }
+
+  .topbar__brand.is-active::before {
+    left: 1.7%;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .topbar__brand.is-active::after {
+    right: 2.2%;
+    transform: translate(50%, -50%) rotate(45deg);
+  }
+
+  .topbar__user-toggle {
+    transition: background-color 0.15s;
+  }
+
+  /* The unread dot stays at the icon's corner, inside the padding */
+  .topbar__bell.has-unread::after {
+    top: 9px;
+    right: 8px;
+  }
+
+  .topbar__search .nn-input {
+    padding-block: 8px;
+    padding-left: 44px;
+    font-size: 0.875rem;
+  }
+
+  .topbar__search > .bi:first-child {
+    left: 9px;
+    font-size: 1.3rem;
+  }
+
+  .topbar__logo {
+    height: var(--nn-logo-height);
+    filter: drop-shadow(0 2px 4px rgba(59, 38, 25, 0.3)); /* lies on top of the bar */
+  }
+
+  .topbar__avatar {
+    width: 40px;
+    height: 40px;
   }
 
   /* Muted, with "Coming soon" on hover, says enough; the tag would crowd the search */
@@ -540,11 +717,11 @@ button.topbar__link:hover {
   }
 }
 
-/* Narrower desktops: names don't fit beside the icons, so icons only (the current
-   page too, so highlighting never changes an item's size). Each name shows on hover
-   in the same dark tooltip as the logo's "Home" (not on the current page, whose
-   ::before is its diamond; the page's own heading says where you are). */
-@media (min-width: 992px) and (max-width: 1365px) {
+/* Desktop: icons only (the current page too, so highlighting never changes an item's
+   size; #206). Each name shows on hover in the same dark tooltip as the logo's "Home"
+   (not on the current page, whose ::before is its diamond; the page's own heading says
+   where you are). The names stay in the markup for screen readers. */
+@media (min-width: 992px) {
   .topbar__label {
     max-width: 0;
     opacity: 0;
@@ -556,11 +733,9 @@ button.topbar__link:hover {
     gap: 0;
   }
 
-  .topbar__chevron {
-    margin-left: 3px;
-  }
-
-  .topbar__link:not(.is-active)::before {
+  .topbar__link:not(.is-active)::before,
+  .topbar__bell::before,
+  .topbar__user-toggle:not(.is-active)::before {
     content: attr(data-label);
     position: absolute;
     top: calc(100% + 6px);
@@ -580,14 +755,74 @@ button.topbar__link:hover {
   }
 
   .topbar__link:not(.is-active):hover::before,
-  .topbar__link:not(.is-active):focus-visible::before {
+  .topbar__link:not(.is-active):focus-visible::before,
+  .topbar__bell:hover::before,
+  .topbar__bell:focus-visible::before {
     opacity: 1;
     transform: translate(-50%, 0);
   }
 
+  /* The username, shown only on hover (#206). Lined up with the button's right edge,
+     since the button sits at the end of the bar and a long name would run off it. */
+  .topbar__user-toggle:not(.is-active)::before {
+    left: auto;
+    right: 0;
+    transform: translateY(-4px);
+  }
+
+  .topbar__user-toggle:not(.is-active):hover::before,
+  .topbar__user-toggle:not(.is-active):focus-visible::before {
+    opacity: 1;
+    transform: none;
+  }
+
   /* No tooltip over an open dropdown */
-  .topbar__link[aria-expanded='true']::before {
+  .topbar__link[aria-expanded='true']::before,
+  .topbar__bell[aria-expanded='true']::before,
+  .topbar__user-toggle[aria-expanded='true']::before {
     display: none;
+  }
+
+  /* The bell on the notifications page (#206): framed like the current page (see
+     .is-active above), green with the inner gold line and the gold diamonds. Those
+     take both its layers, so its tooltip and unread dot give way (the page lists
+     them anyway). */
+  .topbar__bell.is-active,
+  .topbar__bell.is-active:hover {
+    background-color: var(--nn-primary);
+    border-color: var(--nn-primary-deep);
+    box-shadow: inset 0 0 0 2px var(--nn-primary), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
+    color: var(--nn-on-primary);
+  }
+
+  .topbar__bell.is-active:hover {
+    background-color: var(--nn-primary-hover);
+    box-shadow: inset 0 0 0 2px var(--nn-primary-hover), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
+  }
+
+  .topbar__bell.is-active::before,
+  .topbar__bell.is-active::after {
+    content: '';
+    display: block;
+    position: absolute;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: 1px solid var(--nn-primary-deep);
+    border-radius: 0;
+    background-color: var(--nn-gold);
+    box-shadow: none;
+    opacity: 1;
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .topbar__bell.is-active::before {
+    left: -4px;
+  }
+
+  .topbar__bell.is-active::after {
+    right: -4px;
   }
 }
 
@@ -607,8 +842,7 @@ button.topbar__link:hover {
     gap: var(--nn-space-3);
   }
 
-  .topbar__search,
-  .topbar__caret {
+  .topbar__search {
     display: none;
   }
 
@@ -663,12 +897,16 @@ button.topbar__link:hover {
   }
 }
 
-/* Phones: docked to the top edge (see the theme's nn-navbar-frame), below the
-   notch and clear of rounded corners in landscape. A bigger logo with a
-   smaller name beside it. */
-@media (max-width: 640px) {
+/* Tablets and phones: docked to the top edge, below the notch and clear of rounded
+   corners in landscape: no frame or knots, only the background (on phones the
+   theme's nn-navbar-frame does this for both bars; tablets keep the framed bottom
+   bar, so the topbar does it here, #206). A bigger logo with a smaller name beside it. */
+@media (max-width: 991px) {
   .topbar {
     --topbar-space: 0px;
+    --nn-navbar-pad: var(--nn-space-4);
+
+    margin-top: 0; /* no frame line to pull up to the edge */
 
     padding-top: env(safe-area-inset-top, 0px);
     padding-left: max(var(--nn-navbar-pad), env(safe-area-inset-left, 0px));
@@ -687,6 +925,15 @@ button.topbar__link:hover {
     font-size: 1.1rem;
   }
 
+  .topbar::before {
+    inset: 0;
+    border-radius: 0;
+  }
+
+  .topbar > .nn-navbar-frame__ornaments {
+    display: none;
+  }
+
   /* Clear at the top of a page, so the bar sits on the page background; once
      content scrolls under it, it fades to frosted so the icons stay readable */
   .topbar::before {
@@ -703,7 +950,7 @@ button.topbar__link:hover {
   }
 }
 
-@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 991px) and (prefers-reduced-motion: reduce) {
   .topbar::before {
     transition: none;
   }

@@ -1,7 +1,11 @@
 <header class="topbar nn-navbar-frame" [class.is-searching]="searchOpen" [class.is-scrolled]="isScrolled">
   <span class="nn-navbar-frame__ornaments" aria-hidden="true"></span>
-  <a class="topbar__brand" routerLink="/home" aria-label="NyriaNest, home" data-label="Home">
-    <img src="assets/images/logos/HeaderLogo.svg" alt="" class="topbar__logo" />
+  <a class="topbar__brand" routerLink="/home" routerLinkActive="is-active" ariaCurrentWhenActive="page" aria-label="NyriaNest, home" data-label="Home">
+    <span class="topbar__seal" aria-hidden="true"></span>
+    <picture class="topbar__logo-picture">
+      <source media="(min-width: 992px)" srcset="assets/images/logos/DragonLogo.svg" />
+      <img src="assets/images/logos/HeaderLogo.svg" alt="" class="topbar__logo" />
+    </picture>
     <span class="topbar__name">NyriaNest</span>
   </a>
 
@@ -16,11 +20,10 @@
         aria-haspopup="menu"
         (click)="toggleMenu(group.id)"
       >
-        <i class="bi {{ group.icon }}"></i><span class="topbar__label">{{ group.label }}</span>
+        <i class="bi {{ group.icon }}" [nnIcon]="group.icon"></i><span class="topbar__label">{{ group.label }}</span>
         @if (groupCount(group); as n) {
           <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>
         }
-        <i class="bi bi-chevron-down topbar__chevron" [class.is-open]="openMenu === group.id"></i>
       </button>
 
       @if (openMenu === group.id) {
@@ -28,14 +31,14 @@
           @for (item of group.items; track item.label) {
             @if (item.route) {
               <a role="menuitem" [routerLink]="item.route" routerLinkActive="is-current" (click)="openMenu = null">
-                <i class="bi {{ item.icon }}"></i>{{ item.label }}
+                <i class="bi {{ item.icon }}" [nnIcon]="item.icon"></i>{{ item.label }}
                 @if (countOf(item); as n) {
                   <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>
                 }
               </a>
             } @else {
               <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
-                <i class="bi {{ item.icon }}"></i>{{ item.label }}
+                <i class="bi {{ item.icon }}" [nnIcon]="item.icon"></i>{{ item.label }}
                 <span class="topbar__soon">Soon</span>
               </span>
             }
@@ -51,11 +54,11 @@
         <ng-container *ngTemplateOutlet="dropdown; context: { $implicit: entry.group }"></ng-container>
       } @else if (entry.item.route) {
         <a class="topbar__link" [routerLink]="entry.item.route" routerLinkActive="is-active" [attr.data-label]="entry.item.label">
-          <i class="bi {{ entry.item.icon }}"></i><span class="topbar__label">{{ entry.item.label }}</span>
+          <i class="bi {{ entry.item.icon }}" [nnIcon]="entry.item.icon"></i><span class="topbar__label">{{ entry.item.label }}</span>
         </a>
       } @else {
         <span class="topbar__link is-placeholder nn-placeholder" title="Coming soon" [attr.data-label]="entry.item.label">
-          <i class="bi {{ entry.item.icon }}"></i><span class="topbar__label">{{ entry.item.label }}</span>
+          <i class="bi {{ entry.item.icon }}" [nnIcon]="entry.item.icon"></i><span class="topbar__label">{{ entry.item.label }}</span>
           <span class="topbar__soon-tag">Soon</span>
         </span>
       }
@@ -73,7 +76,7 @@
       aria-label="Search the library"
       (click)="openSearch(searchInput)"
     >
-      <i class="bi nn-icon-search"></i>
+      <i class="bi nn-icon-search" nnIcon="nn-icon-search"></i>
     </button>
 
     <form
@@ -83,7 +86,7 @@
       (submit)="search($event, searchInput.value)"
       (focusout)="onSearchFocusOut($event, searchForm)"
     >
-      <i class="bi nn-icon-search"></i>
+      <i class="bi nn-icon-search" nnIcon="nn-icon-search"></i>
       <input
         #searchInput
         class="nn-input"
@@ -180,13 +183,16 @@
       <button
         type="button"
         class="topbar__bell"
+        data-label="Notifications"
         [class.has-unread]="hasNewNotification"
+        [class.is-active]="isNotificationsPage"
+        [attr.aria-current]="isNotificationsPage ? 'page' : null"
         [attr.aria-label]="hasNewNotification ? 'Notifications, ' + unreadCount + ' unread' : 'Notifications, none unread'"
         [attr.aria-expanded]="openMenu === 'notifications'"
         aria-controls="topbar-notifications"
         (click)="toggleNotifications()"
       >
-        <i class="bi nn-icon-notification" aria-hidden="true"></i>
+        <i class="bi nn-icon-notification" nnIcon="nn-icon-notification" aria-hidden="true"></i>
       </button>
 
       @if (openMenu === 'notifications') {
@@ -243,6 +249,8 @@
     <div class="topbar__user">
       <button
         class="topbar__user-toggle"
+        [attr.aria-label]="currentUser?.userName"
+        [attr.data-label]="currentUser?.userName"
         [class.is-active]="isUserMenuActive"
         [attr.aria-expanded]="openMenu === 'user'"
         aria-haspopup="menu"
@@ -254,8 +262,6 @@
           alt=""
           class="topbar__avatar"
         />
-        <span class="topbar__username">{{ currentUser?.userName }}</span>
-        <i class="bi bi-caret-down-fill topbar__caret"></i>
       </button>
 
       @if (openMenu === 'user') {
@@ -265,11 +271,12 @@
             <span class="topbar__soon">Soon</span>
           </span>
           <a role="menuitem" [routerLink]="myReviews.route" [class.is-current]="isMyReviewsPage" [attr.aria-current]="isMyReviewsPage ? 'page' : null" (click)="openMenu = null">
-            <i class="bi {{ myReviews.icon }}"></i>{{ myReviews.label }}
+            <i class="bi {{ myReviews.icon }}" [nnIcon]="myReviews.icon"></i>{{ myReviews.label }}
           </a>
-          <a role="menuitem" routerLink="/friends" routerLinkActive="is-current" ariaCurrentWhenActive="page" (click)="openMenu = null">
-            <i class="bi nn-icon-friends topbar__menu-nn-icon" aria-hidden="true"></i>Friends
-          </a>
+          <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
+            <i class="bi {{ challenges.icon }} topbar__menu-nn-icon" [nnIcon]="challenges.icon" aria-hidden="true"></i>{{ challenges.label }}
+            <span class="topbar__soon">Soon</span>
+          </span>
           <a role="menuitem" routerLink="/settings" routerLinkActive="is-current" ariaCurrentWhenActive="page" (click)="openMenu = null">
             <i class="bi bi-gear"></i>Settings
           </a>

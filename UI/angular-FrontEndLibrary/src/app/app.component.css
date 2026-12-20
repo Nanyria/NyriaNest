@@ -2,7 +2,14 @@
    On narrower screens the menu moves into a bar fixed to the bottom
    (app-bottom-nav). */
 .nn-shell {
-  --topbar-height: 84px;
+  /* The topbar's row: the bar (56px) and the space below it; it has none above (#206) */
+  --topbar-height: 64px;
+  /* The pages' side margin, 64px (80px with nn-page's 16px). As the window narrows the
+     margins shrink first: nn-page stops at --nn-page-max-width (1200px) and centres
+     itself, so wider windows get wider margins, and the content only narrows below
+     about 1330px. The topbar
+     lines up with it (#206). Room is left for side decorations (#209). */
+  --nn-shell-side: 64px;
 
   display: grid;
   grid-template-rows: var(--topbar-height) 1fr;
@@ -23,16 +30,15 @@
 
 .nn-shell__main {
   min-width: 0;
-  /* The sides grow with the window: a tenth of its width (144px on a 1440px screen, plus
-     nn-page's 16px), at least 32px and at most 160px */
-  padding: 0 clamp(var(--nn-space-6), 10vw, 160px) var(--nn-space-6);
+  padding: 0 var(--nn-shell-side) var(--nn-space-6);
 }
 
 @media (max-width: 991px) {
   .nn-shell {
-    --topbar-height: 72px;
-    /* The bottom bar's height with its space around it (see bottom-nav) */
-    --bottom-nav-total: calc(66px + 16px + env(safe-area-inset-bottom, 0px));
+    --topbar-height: 64px;
+    /* The bottom bar's height with the space above it (see bottom-nav; it reaches the
+       window's sides and bottom, #206) */
+    --bottom-nav-total: calc(66px + 8px + env(safe-area-inset-bottom, 0px));
   }
 
   .nn-shell__bottom-nav {
