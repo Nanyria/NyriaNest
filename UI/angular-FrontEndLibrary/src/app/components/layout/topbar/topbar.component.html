@@ -185,6 +185,8 @@
         class="topbar__bell"
         data-label="Notifications"
         [class.has-unread]="hasNewNotification"
+        [class.is-active]="isNotificationsPage"
+        [attr.aria-current]="isNotificationsPage ? 'page' : null"
         [attr.aria-label]="hasNewNotification ? 'Notifications, ' + unreadCount + ' unread' : 'Notifications, none unread'"
         [attr.aria-expanded]="openMenu === 'notifications'"
         aria-controls="topbar-notifications"

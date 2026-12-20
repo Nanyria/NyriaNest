@@ -177,6 +177,11 @@ export class TopbarComponent {
   }
 
   // /reviews redirects, so My reviews is the address it ends on: /users/<me>/reviews, my own only
+  /** On the notifications page the bell is the current page (#206) */
+  get isNotificationsPage(): boolean {
+    return this.router.url.startsWith('/notifications');
+  }
+
   get isMyReviewsPage(): boolean {
     const me = this.currentUser?.userName;
     const segments = this.router.parseUrl(this.router.url).root.children['primary']?.segments.map((s) => s.path);
