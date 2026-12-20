@@ -243,6 +243,8 @@
     <div class="topbar__user">
       <button
         class="topbar__user-toggle"
+        [attr.aria-label]="currentUser?.userName"
+        [attr.data-label]="currentUser?.userName"
         [class.is-active]="isUserMenuActive"
         [attr.aria-expanded]="openMenu === 'user'"
         aria-haspopup="menu"
@@ -254,7 +256,6 @@
           alt=""
           class="topbar__avatar"
         />
-        <span class="topbar__username">{{ currentUser?.userName }}</span>
         <i class="bi bi-caret-down-fill topbar__caret"></i>
       </button>
 
