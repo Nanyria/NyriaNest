@@ -76,6 +76,10 @@
   --nn-border-strong: #c9ad7f;
   --nn-focus: 0 0 0 3px rgba(179, 138, 82, 0.45);
 
+  /* The widest a page gets, its padding included (nn-page); the topbar's items line up
+     with it (#206) */
+  --nn-page-max-width: 1200px;
+
   /* Shape and depth */
   --nn-radius-sm: 6px;
   --nn-radius: 10px;
@@ -1046,16 +1050,21 @@ dialog.nn-panel--framed {
    Every routed page reaches over the shell's side padding and adds it back inside,
    so page decoration is clipped at the edge of the main area instead of making the
    page scroll sideways. Fixed things (popups, menus, Friends' bookshelves) aren't
-   clipped. Keep in step with .nn-shell__main's padding in app.component.css. */
-.nn-shell__main > * {
+   clipped. Uses the shell's side margin (--nn-shell-side in app.component.css), so
+   the decoration reaches the window's edge (#206). It reaches up under the topbar
+   the same way, so decoration at the top of a page runs on under the bar instead of
+   being cut off a little below it; the content stays where it was. */
+.nn-shell__main > :not(router-outlet) {
   display: block;
-  margin-inline: calc(-1 * var(--nn-space-6));
-  padding-inline: var(--nn-space-6);
+  margin-inline: calc(-1 * var(--nn-shell-side, var(--nn-space-6)));
+  padding-inline: var(--nn-shell-side, var(--nn-space-6));
+  margin-top: calc(-1 * var(--topbar-height, 0px));
+  padding-top: var(--topbar-height, 0px);
   overflow-x: clip;
 }
 
 @media (max-width: 991px) {
-  .nn-shell__main > * {
+  .nn-shell__main > :not(router-outlet) {
     margin-inline: calc(-1 * var(--nn-space-4));
     padding-inline: var(--nn-space-4);
   }
@@ -1065,7 +1074,7 @@ dialog.nn-panel--framed {
    space above the header. nn-page--narrow is for pages that are one list of rows. */
 .nn-page {
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--nn-page-max-width);
   margin: 0 auto;
   padding: var(--nn-space-2) var(--nn-space-4) 0;
 }

@@ -17,7 +17,9 @@
    The same images as on Add book. Absolutely positioned, so they add no height
    and take no part in the flex gap; behind the panels, so only the parts reaching
    past the panel edges show. The admin wrapper clips them at the window edge.
-   Longhands only: a background shorthand would reset each modifier's image. */
+   Longhands only: a background shorthand would reset each modifier's image.
+   The edge leaves use min(): at least as far out as their value, and against the
+   window's edge when the margins are wider (#206). */
 .mb-art,
 .mb-decor {
   position: absolute;
@@ -45,7 +47,7 @@
 /* Flipped upside down, so the branch hangs in from above the header */
 .mb-decor--left {
   top: -34px;
-  left: -190px; /* the tip stops just short of the header's compass */
+  left: min(-190px, calc(50% - 50vw)); /* the tip stops just short of the header's compass */
   width: 230px;
   aspect-ratio: 620 / 400;
   background-image: url('/assets/images/web-icons-1/loweLeaves.png');
@@ -54,7 +56,7 @@
 
 .mb-decor--corner {
   bottom: -20px;
-  left: -96px;
+  left: min(-96px, calc(50% - 50vw));
   width: 300px;
   aspect-ratio: 590 / 364;
   background-image: url('/assets/images/web-icons-1/cornerLeaves.png');
@@ -62,7 +64,7 @@
 
 .mb-decor--right {
   top: 330px;
-  right: -110px;
+  right: min(-118px, calc(50% - 50vw - 8px)); /* 8px past the window's edge, by eye */
   width: 200px;
   aspect-ratio: 438 / 505;
   background-image: url('/assets/images/web-icons-1/upperLeaves.png');

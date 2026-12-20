@@ -60,28 +60,47 @@
   background-image: url('/assets/images/web-icons-1/booksQuill.png');
 }
 
+/* The edge leaves (#206). calc(50% - 50vw) is the window's side, the page being
+   centred. The top-left and right ones copy Manage books'; the corner one sits at the
+   bottom of the page (the host's 4px padding below the form). */
+/* As on Manage books (.mb-decor--left): flipped, so the branch hangs in from under the
+   navbar; the same size and place. This form's box starts 8px higher and 16px further
+   out than Manage books' host, hence -26px for its -34px and -174px for its -190px */
 .add-book__decor--left {
-  top: 150px;
-  left: -120px;
-  width: 220px;
+  top: -26px;
+  left: min(-174px, calc(50% - 50vw));
+  width: 230px;
   aspect-ratio: 620 / 400;
   background-image: url('/assets/images/web-icons-1/loweLeaves.png');
+  transform: scaleY(-1);
 }
 
 .add-book__decor--corner {
-  bottom: 0;
-  left: -96px;
+  bottom: calc(-1 * var(--nn-space-1) - 12px); /* 12px past the page's end, by eye */
+  left: calc(50% - 50vw);
   width: 300px;
   aspect-ratio: 590 / 364;
   background-image: url('/assets/images/web-icons-1/cornerLeaves.png');
 }
 
+/* As on Manage books (.mb-decor--right), converted the same way as the top-left leaf:
+   +8px for its 330px, +16px for its -118px */
 .add-book__decor--right {
-  top: 110px;
-  right: -110px;
+  top: 338px;
+  right: min(-102px, calc(50% - 50vw - 8px));
   width: 200px;
   aspect-ratio: 438 / 505;
   background-image: url('/assets/images/web-icons-1/upperLeaves.png');
+}
+
+/* Where the leaves show: the form is at least as tall as the window below the topbar
+   (less the host's 4px bottom padding), so the corner leaves end in the window's
+   bottom-left corner even when the form is shorter (#206). No scrolling: the host's
+   negative bottom margin takes back the shell's bottom padding. */
+@media (min-width: 1200px) {
+  .add-book {
+    min-height: calc(100dvh - var(--topbar-height) - var(--nn-space-1));
+  }
 }
 
 /* Narrower screens: the margins disappear, so the leaves would only clutter */
@@ -89,13 +108,11 @@
   .add-book > .add-book__decor {
     display: none;
   }
-
-  .add-book > .add-book__art {
-    width: 180px;
-  }
 }
 
-@media (max-width: 899px) {
+/* The books by the header keep their size and place down to tablets; phones only
+   have room for the form (#206) */
+@media (max-width: 640px) {
   .add-book > .add-book__art {
     display: none;
   }

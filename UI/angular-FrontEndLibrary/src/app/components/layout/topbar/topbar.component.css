@@ -512,13 +512,13 @@ button.topbar__link:hover {
 @media (min-width: 992px) {
   /* The bar keeps its width; its items line up with the pages' content (#206): the
      shell's side margin plus nn-page's 16px. On very wide
-     screens nn-page stops at 1360px (1328px inside its padding) and the items follow.
+     screens nn-page stops at --nn-page-max-width and the items follow.
      Never less than the frame's own padding, so the end knots keep their room. */
   .topbar {
     padding-inline: max(
       var(--nn-navbar-pad),
       calc(var(--nn-shell-side) + var(--nn-space-4)),
-      calc((100% - 1360px) / 2 + var(--nn-space-4))
+      calc((100% - var(--nn-page-max-width)) / 2 + var(--nn-space-4))
     );
   }
 
@@ -552,7 +552,7 @@ button.topbar__link:hover {
   /* The logo and name too, in a box as tall as the menu items'. The negative margin
      keeps the logo lined up with the page; the tooltip stays under the logo. */
   .topbar__brand {
-    margin-left: -10px;
+    margin-left: -11px; /* the padding and the border */
     padding: 0 10px;
     border: 1px solid transparent; /* same size as the framed current page */
     border-radius: var(--nn-radius-sm);
