@@ -551,7 +551,19 @@ button.topbar__link:hover {
 
   /* The logo and name too, in a box as tall as the menu items'. The negative margin
      keeps the logo lined up with the page; the tooltip stays under the logo. */
+  /* Spacing (#206): every icon (menu, bell, avatar) 16px apart, box to box; the logo
+     32px from the menu (the bar's 24px gap plus 8px), so it reads as its own item;
+     the search centred in the space between the two groups */
+  .topbar__nav {
+    gap: var(--nn-space-4);
+  }
+
+  .topbar__search {
+    margin-right: auto;
+  }
+
   .topbar__brand {
+    margin-right: var(--nn-space-2);
     margin-left: -11px; /* the padding and the border */
     padding: 0 10px;
     border: 1px solid transparent; /* same size as the framed current page */
