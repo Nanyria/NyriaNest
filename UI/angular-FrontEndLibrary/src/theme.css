@@ -2506,8 +2506,8 @@ button.nn-stat[aria-pressed='true'] {
 }
 
 /* ---------- Navbar icons ----------
-   Our own drawn icons (assets/images/nav-bar/nav-bar-icons), used in place of a
-   Bootstrap icon: <i class="bi nn-icon-home">. Each SVG is a black shape used as a
+   Our own drawn icons (assets/images/nav-bar/filled; Friends still from nav-bar-icons),
+   used in place of a Bootstrap icon: <i class="bi nn-icon-home">. Each SVG is a black shape used as a
    mask, so it takes the text colour like a Bootstrap icon does (ink normally,
    light on a highlighted green link).
    All icons get the same height, so they look the same size whatever their shape
@@ -2523,18 +2523,29 @@ button.nn-stat[aria-pressed='true'] {
   mask: var(--nn-icon) center / contain no-repeat;
 }
 
-/* Some drawings look small next to the others at the same height; they're scaled up
-   on their own (without changing the box, so nothing around them moves) */
+/* A drawing that looks small next to the others at the same height can be scaled up
+   on its own with --nn-icon-scale (without changing the box, so nothing around it
+   moves). The filled set has its sizes balanced in the files, with a margin around each
+   drawing, so all of them are scaled up alike; not Friends (older art, no margin) or the
+   notification bell, which looked too big next to them. */
 .bi[class*='nn-icon-']::before {
   transform: scale(var(--nn-icon-scale, 1));
 }
 
-.nn-icon-home { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/home.svg'); }
-.nn-icon-library { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/library.svg'); --nn-icon-scale: 1.15; }
-.nn-icon-explore { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/explore.svg'); --nn-icon-scale: 1.15; }
-.nn-icon-challenges { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/challanges.svg'); }
-.nn-icon-mybooks { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/mybooks.svg'); }
-.nn-icon-admin { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/admin.svg'); }
-.nn-icon-search { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/search.svg'); }
-.nn-icon-notification { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/notification.svg'); }
+.nn-icon-home,
+.nn-icon-library,
+.nn-icon-explore,
+.nn-icon-challenges,
+.nn-icon-mybooks,
+.nn-icon-admin,
+.nn-icon-search { --nn-icon-scale: 1.2; }
+
+.nn-icon-home { --nn-icon: url('/assets/images/nav-bar/filled/home.svg'); }
+.nn-icon-library { --nn-icon: url('/assets/images/nav-bar/filled/library.svg'); }
+.nn-icon-explore { --nn-icon: url('/assets/images/nav-bar/filled/explore.svg'); }
+.nn-icon-challenges { --nn-icon: url('/assets/images/nav-bar/filled/challenges.svg'); }
+.nn-icon-mybooks { --nn-icon: url('/assets/images/nav-bar/filled/mybooks.svg'); }
+.nn-icon-admin { --nn-icon: url('/assets/images/nav-bar/filled/admin.svg'); }
+.nn-icon-search { --nn-icon: url('/assets/images/nav-bar/filled/search.svg'); }
+.nn-icon-notification { --nn-icon: url('/assets/images/nav-bar/filled/notification.svg'); }
 .nn-icon-friends { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/friends/friends-simple.svg'); }
