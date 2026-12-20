@@ -3,6 +3,10 @@
    (app-bottom-nav). */
 .nn-shell {
   --topbar-height: 84px;
+  /* The sides grow with the window: a tenth of its width (144px on a 1440px screen),
+     at least 32px and at most 160px. The pages use it, and the topbar lines up with
+     them (#206). */
+  --nn-shell-side: clamp(var(--nn-space-6), 10vw, 160px);
 
   display: grid;
   grid-template-rows: var(--topbar-height) 1fr;
@@ -23,9 +27,7 @@
 
 .nn-shell__main {
   min-width: 0;
-  /* The sides grow with the window: a tenth of its width (144px on a 1440px screen, plus
-     nn-page's 16px), at least 32px and at most 160px */
-  padding: 0 clamp(var(--nn-space-6), 10vw, 160px) var(--nn-space-6);
+  padding: 0 var(--nn-shell-side) var(--nn-space-6);
 }
 
 @media (max-width: 991px) {

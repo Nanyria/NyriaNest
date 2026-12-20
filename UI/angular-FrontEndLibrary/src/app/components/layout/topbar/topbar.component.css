@@ -1,5 +1,6 @@
 /* Framed with the theme's nn-navbar-frame. The same small space on every
-   side keeps the bar off the window's edges. */
+   side keeps the bar off the window's edges (on desktop its items line up
+   with the pages, see below). */
 .topbar {
   /* A multiple of 4px, so the frame lands on whole pixels at 125% and 150%
      screen scaling too, and both ends render alike */
@@ -521,6 +522,18 @@ button.topbar__link:hover {
 /* The menu's icons, well above the text size since they stand alone.
    Below 992px the menu moves to the bottom bar. */
 @media (min-width: 992px) {
+  /* The bar keeps its width; its items line up with the pages' content (#206): the
+     shell's side margin plus nn-page's 16px, less the bar's own margin. On very wide
+     screens nn-page stops at 1360px (1328px inside its padding) and the items follow.
+     Never less than the frame's own padding, so the end knots keep their room. */
+  .topbar {
+    padding-inline: max(
+      var(--nn-navbar-pad),
+      calc(var(--nn-shell-side) + var(--nn-space-4) - var(--topbar-space)),
+      calc((100% - 1360px) / 2 + var(--nn-space-4) - var(--topbar-space))
+    );
+  }
+
   .topbar__link {
     padding-inline: 10px;
   }
