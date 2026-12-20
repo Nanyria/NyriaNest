@@ -4,7 +4,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../Services/auth.service';
 import { ReportedReviewsCountService } from '../../Services/reported-reviews-count.service';
 import { ILoggedInUser } from '../../Models/interfaces';
-import { ADMIN_NAV, FRIENDS_NAV, MORE_LINKS, MY_REVIEWS_NAV, NavItem, SETTINGS_NAV } from '../layout/nav-items';
+import { ADMIN_NAV, CHALLENGES_NAV, MORE_LINKS, MY_REVIEWS_NAV, NavItem, SETTINGS_NAV } from '../layout/nav-items';
 
 // The bottom bar's More tab on small screens: everything without its own tab
 @Component({
@@ -19,7 +19,7 @@ export class MorePageComponent {
   readonly links = MORE_LINKS;
   readonly adminGroup = ADMIN_NAV;
   readonly myReviews = MY_REVIEWS_NAV;
-  readonly friends = FRIENDS_NAV;
+  readonly challenges = CHALLENGES_NAV;
   readonly settings = SETTINGS_NAV;
   currentUser: ILoggedInUser | null = null;
   adminOpen = false;

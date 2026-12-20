@@ -20,7 +20,7 @@ import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { notificationLink } from '../../../Helpers/notification-links';
 import {
   ADMIN_NAV,
-  FRIENDS_NAV,
+  CHALLENGES_NAV,
   MY_REVIEWS_NAV,
   MAIN_NAV,
   NavGroup,
@@ -58,6 +58,7 @@ export class TopbarComponent {
   );
   readonly adminGroup = ADMIN_NAV;
   readonly myReviews = MY_REVIEWS_NAV;
+  readonly challenges = CHALLENGES_NAV;
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 
   // The bell's dropdown: the newest unread notifications, loaded each time it opens
@@ -169,9 +170,9 @@ export class TopbarComponent {
     );
   }
 
-  // The user menu too: its pages are My reviews, Friends and Settings
+  // The user menu too: its pages are My reviews and Settings (Challenges has none yet)
   get isUserMenuActive(): boolean {
-    return this.isMyReviewsPage || [FRIENDS_NAV, SETTINGS_NAV].some((item) => this.router.url.startsWith(item.route!));
+    return this.isMyReviewsPage || this.router.url.startsWith(SETTINGS_NAV.route!);
   }
 
   // /reviews redirects, so My reviews is the address it ends on: /users/<me>/reviews, my own only

@@ -267,9 +267,10 @@
           <a role="menuitem" [routerLink]="myReviews.route" [class.is-current]="isMyReviewsPage" [attr.aria-current]="isMyReviewsPage ? 'page' : null" (click)="openMenu = null">
             <i class="bi {{ myReviews.icon }}"></i>{{ myReviews.label }}
           </a>
-          <a role="menuitem" routerLink="/friends" routerLinkActive="is-current" ariaCurrentWhenActive="page" (click)="openMenu = null">
-            <i class="bi nn-icon-friends topbar__menu-nn-icon" aria-hidden="true"></i>Friends
-          </a>
+          <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
+            <i class="bi {{ challenges.icon }} topbar__menu-nn-icon" aria-hidden="true"></i>{{ challenges.label }}
+            <span class="topbar__soon">Soon</span>
+          </span>
           <a role="menuitem" routerLink="/settings" routerLinkActive="is-current" ariaCurrentWhenActive="page" (click)="openMenu = null">
             <i class="bi bi-gear"></i>Settings
           </a>
