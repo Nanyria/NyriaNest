@@ -1,17 +1,22 @@
-/* Framed with the theme's nn-navbar-frame. The same small space on every
-   side keeps the bar off the window's edges (on desktop its items line up
-   with the pages, see below). */
+/* Framed with the theme's nn-navbar-frame. It reaches the window's top and
+   sides, with a small space below it (#206); on desktop its items line up
+   with the pages, see below. */
 .topbar {
   /* A multiple of 4px, so the frame lands on whole pixels at 125% and 150%
      screen scaling too, and both ends render alike */
   --topbar-space: 8px;
-  --nn-navbar-height: calc(var(--topbar-height, 84px) - 2 * var(--topbar-space));
+  /* The shell's row minus the space below the bar (none above it, #206) */
+  --nn-navbar-height: calc(var(--topbar-height, 68px) - var(--topbar-space));
 
   display: flex;
   align-items: center;
   gap: var(--nn-space-5);
   height: var(--nn-navbar-height);
-  margin: var(--topbar-space);
+  margin: 0 0 var(--topbar-space);
+  /* The frame draws its gold line a hair inside the bar (nn-navbar-box-y, about
+     0.5px); pulled up by that, so the line meets the window's top with no light
+     strip of page above it */
+  margin-top: calc(-1 * var(--nn-navbar-box-y));
   padding: 0 var(--nn-navbar-pad);
 }
 
@@ -523,14 +528,14 @@ button.topbar__link:hover {
    Below 992px the menu moves to the bottom bar. */
 @media (min-width: 992px) {
   /* The bar keeps its width; its items line up with the pages' content (#206): the
-     shell's side margin plus nn-page's 16px, less the bar's own margin. On very wide
+     shell's side margin plus nn-page's 16px. On very wide
      screens nn-page stops at 1360px (1328px inside its padding) and the items follow.
      Never less than the frame's own padding, so the end knots keep their room. */
   .topbar {
     padding-inline: max(
       var(--nn-navbar-pad),
-      calc(var(--nn-shell-side) + var(--nn-space-4) - var(--topbar-space)),
-      calc((100% - 1360px) / 2 + var(--nn-space-4) - var(--topbar-space))
+      calc(var(--nn-shell-side) + var(--nn-space-4)),
+      calc((100% - 1360px) / 2 + var(--nn-space-4))
     );
   }
 
@@ -539,8 +544,34 @@ button.topbar__link:hover {
   }
 
   .topbar__link .bi:first-child {
-    font-size: 1.6rem; /* about 29px tall: icons only, so they can be bigger (#206) */
+    font-size: 1.33rem; /* about 24px tall (#206) */
     line-height: 1;
+  }
+
+  /* The bar is 52px tall here (#206), so the rest is a sixth smaller to match: the
+     bell like the menu icons, the search field (47px to 39px), the logo and avatar */
+  .topbar__bell {
+    font-size: 1.33rem;
+  }
+
+  .topbar__search .nn-input {
+    padding-block: 8px;
+    padding-left: 44px;
+    font-size: 0.875rem;
+  }
+
+  .topbar__search > .bi:first-child {
+    left: 9px;
+    font-size: 1.3rem;
+  }
+
+  .topbar__logo {
+    height: 46px;
+  }
+
+  .topbar__avatar {
+    width: 36px;
+    height: 36px;
   }
 
   /* Muted, with "Coming soon" on hover, says enough; the tag would crowd the search */
