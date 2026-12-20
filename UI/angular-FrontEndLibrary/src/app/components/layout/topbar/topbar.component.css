@@ -544,14 +544,14 @@ button.topbar__link:hover {
   }
 
   .topbar__link .bi:first-child {
-    font-size: 1.33rem; /* about 24px tall (#206) */
+    font-size: 1.55rem; /* about 28px tall (#206) */
     line-height: 1;
   }
 
-  /* The bar is 52px tall here (#206), so the rest is a sixth smaller to match: the
+  /* The bar is 56px tall here (#206), so the rest is a sixth smaller to match: the
      bell like the menu icons, the search field (47px to 39px), the logo and avatar */
   .topbar__bell {
-    font-size: 1.33rem;
+    font-size: 1.55rem;
   }
 
   .topbar__search .nn-input {

@@ -2,8 +2,8 @@
    On narrower screens the menu moves into a bar fixed to the bottom
    (app-bottom-nav). */
 .nn-shell {
-  /* The topbar's row: the bar (52px) and the space below it; it has none above (#206) */
-  --topbar-height: 60px;
+  /* The topbar's row: the bar (56px) and the space below it; it has none above (#206) */
+  --topbar-height: 64px;
   /* The sides grow with the window: a tenth of its width (144px on a 1440px screen),
      at least 32px and at most 160px. The pages use it, and the topbar lines up with
      them (#206). */
