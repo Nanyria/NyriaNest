@@ -170,15 +170,6 @@ button.topbar__link:hover {
   color: var(--nn-gold-soft);
 }
 
-.topbar__chevron {
-  font-size: 0.7rem;
-  transition: transform 0.15s;
-}
-
-.topbar__chevron.is-open {
-  transform: rotate(180deg);
-}
-
 .topbar__dropdown {
   position: relative;
 }
@@ -273,7 +264,7 @@ button.topbar__link:hover {
   gap: var(--nn-space-3);
   background: none;
   border: 1px solid transparent;
-  padding: 3px 12px 3px 10px; /* room left of the avatar, so the highlight frames it */
+  padding: 3px 10px; /* room around the avatar, so the highlight frames it */
   border-radius: var(--nn-radius-sm);
   color: var(--nn-ink);
   font-family: var(--nn-font-body);
@@ -288,15 +279,6 @@ button.topbar__link:hover {
   border: 2px solid var(--nn-gold);
   background-color: var(--nn-surface);
   object-fit: cover;
-}
-
-.topbar__caret {
-  font-size: 0.75rem;
-  color: var(--nn-ink-muted);
-}
-
-.topbar__user-toggle.is-active .topbar__caret {
-  color: inherit;
 }
 
 /* ---------- Dropdown panels ---------- */
@@ -596,10 +578,6 @@ button.topbar__link:hover {
     gap: 0;
   }
 
-  .topbar__chevron {
-    margin-left: 3px;
-  }
-
   .topbar__link:not(.is-active)::before,
   .topbar__user-toggle:not(.is-active)::before {
     content: attr(data-label);
@@ -663,8 +641,7 @@ button.topbar__link:hover {
     gap: var(--nn-space-3);
   }
 
-  .topbar__search,
-  .topbar__caret {
+  .topbar__search {
     display: none;
   }
 
