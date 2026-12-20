@@ -522,15 +522,15 @@ button.topbar__link:hover {
   }
 }
 
-/* The menu shows each icon with its name beside it, the icons a size up from the
-   text. Below 992px the menu moves to the bottom bar. */
+/* The menu's icons, well above the text size since they stand alone.
+   Below 992px the menu moves to the bottom bar. */
 @media (min-width: 992px) {
   .topbar__link {
     padding-inline: 10px;
   }
 
   .topbar__link .bi:first-child {
-    font-size: 1.3rem; /* about 24px tall */
+    font-size: 1.6rem; /* about 29px tall: icons only, so they can be bigger (#206) */
     line-height: 1;
   }
 
@@ -540,11 +540,11 @@ button.topbar__link:hover {
   }
 }
 
-/* Narrower desktops: names don't fit beside the icons, so icons only (the current
-   page too, so highlighting never changes an item's size). Each name shows on hover
-   in the same dark tooltip as the logo's "Home" (not on the current page, whose
-   ::before is its diamond; the page's own heading says where you are). */
-@media (min-width: 992px) and (max-width: 1365px) {
+/* Desktop: icons only (the current page too, so highlighting never changes an item's
+   size; #206). Each name shows on hover in the same dark tooltip as the logo's "Home"
+   (not on the current page, whose ::before is its diamond; the page's own heading says
+   where you are). The names stay in the markup for screen readers. */
+@media (min-width: 992px) {
   .topbar__label {
     max-width: 0;
     opacity: 0;
