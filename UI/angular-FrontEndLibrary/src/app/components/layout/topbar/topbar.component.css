@@ -29,8 +29,8 @@
   flex-shrink: 0;
 }
 
-/* The logo is the way home, so it says so on hover */
-.topbar__brand::after {
+/* The logo is the way home, so it says so on hover (not on Home itself, see below) */
+.topbar__brand:not(.is-active)::after {
   content: attr(data-label);
   position: absolute;
   top: calc(100% + 4px);
@@ -49,8 +49,8 @@
   transition: opacity 0.15s, transform 0.15s;
 }
 
-.topbar__brand:hover::after,
-.topbar__brand:focus-visible::after {
+.topbar__brand:not(.is-active):hover::after,
+.topbar__brand:not(.is-active):focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
 }
@@ -554,12 +554,52 @@ button.topbar__link:hover {
   .topbar__brand {
     margin-left: -10px;
     padding: 0 10px;
+    border: 1px solid transparent; /* same size as the framed current page */
     border-radius: var(--nn-radius-sm);
     transition: background-color 0.15s;
   }
 
-  .topbar__brand::after {
+  .topbar__brand:not(.is-active)::after {
     left: 38px;
+  }
+
+  /* On Home the logo is the current page (#206), framed like a current menu item
+     (see .is-active above): green, an inner gold line, gold diamonds at the ends. On
+     smaller screens the bottom bar marks Home instead. */
+  .topbar__brand.is-active,
+  .topbar__brand.is-active:hover {
+    background-color: var(--nn-primary);
+    border-color: var(--nn-primary-deep);
+    box-shadow: inset 0 0 0 2px var(--nn-primary), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
+  }
+
+  .topbar__brand.is-active:hover {
+    background-color: var(--nn-primary-hover);
+    box-shadow: inset 0 0 0 2px var(--nn-primary-hover), inset 0 0 0 3px var(--nn-gold), var(--nn-shadow);
+  }
+
+  .topbar__brand.is-active .topbar__name {
+    color: var(--nn-on-primary);
+  }
+
+  .topbar__brand.is-active::before,
+  .topbar__brand.is-active::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    background-color: var(--nn-gold);
+    border: 1px solid var(--nn-primary-deep);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .topbar__brand.is-active::before {
+    left: -4px;
+  }
+
+  .topbar__brand.is-active::after {
+    right: -4px;
   }
 
   .topbar__user-toggle {
@@ -588,8 +628,8 @@ button.topbar__link:hover {
   }
 
   .topbar__avatar {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
   }
 
   /* Muted, with "Coming soon" on hover, says enough; the tag would crowd the search */
