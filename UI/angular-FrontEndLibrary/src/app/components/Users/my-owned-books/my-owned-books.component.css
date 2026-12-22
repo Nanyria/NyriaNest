@@ -26,10 +26,6 @@
 
 /* Every counter on this page has its number as a badge on the icon: nn-stats--badged (theme) */
 
-.ob-add {
-  white-space: nowrap;
-}
-
 /* ---------- The second row (#87): under Physical books, indented with a line ---------- */
 .ob-substats {
   margin-left: var(--nn-space-4);
@@ -172,10 +168,14 @@
 
 /* ---------- Phones: each row becomes a small card ---------- */
 @media (max-width: 640px) {
-  /* Add book goes full width under the counters */
+  /* The round Add book goes under the counters, at the right */
   .ob-summary {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .ob-summary > app-add-button {
+    align-self: flex-end;
   }
 
   /* Less indent for the second row */

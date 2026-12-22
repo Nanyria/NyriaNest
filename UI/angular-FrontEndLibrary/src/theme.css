@@ -2616,6 +2616,23 @@ button.nn-stat[aria-pressed='true'] {
 .nn-icon-notification { --nn-icon: url('/assets/images/nav-bar/filled/notification.svg'); }
 .nn-icon-friends { --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/friends/friends-simple.svg'); }
 
+/* The My books pages (#208): the tabs and the navbar's My books menu, and Add e-book
+   in the Admin menu. One colour, so masks like Friends, scaled up like the filled set.
+   Requests opens while requests wait for my answer. */
+.nn-icon-ownedbooks,
+.nn-icon-readinglist,
+.nn-icon-loans,
+.nn-icon-requests,
+.nn-icon-requests-open,
+.nn-icon-addbook { --nn-icon-scale: 1.2; }
+
+.nn-icon-ownedbooks { --nn-icon: url('/assets/images/my-books-icons/owned-books.svg'); }
+.nn-icon-readinglist { --nn-icon: url('/assets/images/my-books-icons/reading-list.svg'); }
+.nn-icon-loans { --nn-icon: url('/assets/images/my-books-icons/loans.svg'); }
+.nn-icon-requests { --nn-icon: url('/assets/images/my-books-icons/requests-closed.svg'); }
+.nn-icon-requests-open { --nn-icon: url('/assets/images/my-books-icons/requests-open.svg'); }
+.nn-icon-addbook { --nn-icon: url('/assets/images/my-books-icons/add-book.svg'); }
+
 /* The filled icons in three tones (#206): the nnIcon directive puts the drawing inside
    the <i> as an inline SVG (from filled/nn-icons.svg), in place of the one-colour mask.
    Same box and scale as the mask. Parts without a colour of their own take the text
