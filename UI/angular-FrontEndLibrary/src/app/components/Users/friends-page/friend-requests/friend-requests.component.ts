@@ -35,6 +35,20 @@ export class FriendRequestsComponent {
     return this.store.requestRows();
   }
 
+  // Until the overview is there, the cards show "–" and the requests' place shows
+  // "Loading friend requests…" or the error with Try again (#207), as on the Friends tab
+  get loaded(): boolean {
+    return this.store.overview() !== null;
+  }
+
+  get state(): 'loading' | 'error' | 'ready' {
+    return this.store.state();
+  }
+
+  reload(): void {
+    this.store.load();
+  }
+
   // ---------- The cards: the view is in the URL (?view=), so refresh and Back keep it ----------
   private params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 

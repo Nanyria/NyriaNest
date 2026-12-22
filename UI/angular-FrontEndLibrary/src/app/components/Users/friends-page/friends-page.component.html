@@ -17,20 +17,9 @@
     <app-page-tabs class="nn-page-header__tabs" label="Friends" [tabs]="tabs()" />
   </header>
 
-  @switch (state) {
-    @case ('loading') {
-      <p class="nn-page-state" aria-busy="true">Loading friends…</p>
-    }
-    @case ('error') {
-      <div class="nn-page-state">
-        <p>Couldn't load your friends.</p>
-        <button type="button" class="nn-btn nn-btn--outline" (click)="load()">Try again</button>
-      </div>
-    }
-    @default {
-      <div class="nn-panel nn-panel--framed">
-        <router-outlet></router-outlet>
-      </div>
-    }
-  }
+  <!-- The panel shows also while the overview loads or fails; each tab shows its
+       loading or error line where its cards go (#207) -->
+  <div class="nn-panel nn-panel--framed">
+    <router-outlet></router-outlet>
+  </div>
 </section>
