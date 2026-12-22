@@ -26,10 +26,10 @@ export const MY_BOOKS_NAV: NavGroup = {
   label: 'My books',
   icon: 'nn-icon-mybooks',
   items: [
-    { label: 'Owned books', icon: 'bi-bookshelf', route: '/my/owned-books' },
-    { label: 'Reading list', icon: 'bi-bookmark', route: '/my/reading-list' },
-    { label: 'Loans', icon: 'bi-book-half', route: '/my/loans' },
-    { label: 'Requests', icon: 'bi-hourglass-split', route: '/my/requests' },
+    { label: 'Owned books', icon: 'nn-icon-ownedbooks', route: '/my/owned-books' },
+    { label: 'Reading list', icon: 'nn-icon-readinglist', route: '/my/reading-list' },
+    { label: 'Loans', icon: 'nn-icon-loans', route: '/my/loans' },
+    { label: 'Requests', icon: 'nn-icon-requests', route: '/my/requests' },
   ],
 };
 
@@ -62,7 +62,7 @@ export const ADMIN_NAV: NavGroup = {
   items: [
     { label: 'Dashboard', icon: 'bi-speedometer2' },
     { label: 'Manage books', icon: 'bi-journals', route: '/admin/manage-books' },
-    { label: 'Add e-book', icon: 'bi-journal-plus', route: '/admin/manage-books/add' },
+    { label: 'Add e-book', icon: 'nn-icon-addbook', route: '/admin/manage-books/add' },
     { label: 'Manage users', icon: 'bi-people', route: '/admin/manage-users' },
     { label: 'Reported reviews', icon: 'bi-flag', route: '/admin/reported-reviews', count: 'reportedReviews' }, // #190
   ],

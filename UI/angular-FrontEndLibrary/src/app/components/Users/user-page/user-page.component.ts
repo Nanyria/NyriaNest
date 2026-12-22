@@ -52,10 +52,15 @@ export class UserPageComponent {
     const c = this.counts;
     const extra: Record<string, Partial<PageTab>> = {
       // What waits for my answer is amber: returns to confirm; friends' requests on
-      // Requests (#153), else my own requests, plain
+      // Requests (#153), else my own requests, plain. While friends' requests wait, the
+      // Requests envelope is open (#208)
       '/my/owned-books': { count: c.toAnswer(), waiting: true },
       '/my/loans': { count: c.loans() },
-      '/my/requests': { count: c.requests(), waiting: c.requestsToAnswer() },
+      '/my/requests': {
+        count: c.requests(),
+        waiting: c.requestsToAnswer(),
+        ...(c.requestsToAnswer() ? { icon: 'nn-icon-requests-open' } : {}),
+      },
     };
     return MY_BOOKS_NAV.items.map((item) => ({ label: item.label, icon: item.icon, route: item.route!, ...extra[item.route!] }));
   });

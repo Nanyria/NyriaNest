@@ -42,6 +42,7 @@ import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../
 import { LoanDialogComponent, LoanDialogMode } from '../../layout/loan-dialog/loan-dialog.component';
 import { LostDialogComponent } from './lost-dialog.component';
 import { MenuDirective } from '../../layout/menu/menu.directive';
+import { AddButtonComponent } from '../../layout/add-button/add-button.component';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
 type ViewState =
@@ -98,7 +99,7 @@ const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, MenuDirective],
+  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, MenuDirective, AddButtonComponent],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {
