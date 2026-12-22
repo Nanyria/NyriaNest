@@ -51,6 +51,12 @@ export class FriendsListComponent {
     return this.store.overview();
   }
 
+  // Until the overview is there, the cards show "–" and the list's place shows
+  // "Loading friends…" or the error with Try again (#207)
+  get state(): 'loading' | 'error' | 'ready' {
+    return this.store.state();
+  }
+
   // ---------- The cards, search, sort and filter above the friend list: all in the URL ----------
   // ?show= (a card), ?q= and ?sort= (the shared filter bar) and ?theyShare= (its Filter
   // card), as on My books, so refresh and Back keep them.

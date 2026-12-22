@@ -11,6 +11,14 @@
   color: var(--nn-ink-muted);
 }
 
+/* The overview couldn't be loaded: the message, then Try again (#207) */
+.friends__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nn-space-3);
+}
+
 /* ---------- Friend cards, two per row inside the framed panel ---------- */
 .friends__list {
   list-style: none;

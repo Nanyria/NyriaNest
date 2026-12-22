@@ -6,6 +6,14 @@
   color: var(--nn-ink-muted);
 }
 
+/* The overview couldn't be loaded: the message, then Try again (#207), as on the Friends tab */
+.friends__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nn-space-3);
+}
+
 /* ---------- Requests: received in a light box, sent as a dashed line ----------
    Two per row like the friend cards (friends-list); one per row below 992px, as they do */
 .friends__requests {

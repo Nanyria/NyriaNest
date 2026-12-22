@@ -43,8 +43,6 @@
   }
 }
 
-/* Loading and error messages: the theme's nn-page-state */
-
 /* ---------- Header logo: the Friends logo (two dragons) in the compass spot ---------- */
 .friends__logo {
   background-image: url('/assets/images/friend-page/decorations/friends-page-logo-5.webp');

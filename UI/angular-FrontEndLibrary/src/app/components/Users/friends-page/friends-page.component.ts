@@ -24,14 +24,6 @@ export class FriendsPageComponent {
     this.store.load();
   }
 
-  get state(): 'loading' | 'error' | 'ready' {
-    return this.store.state();
-  }
-
-  load(): void {
-    this.store.load();
-  }
-
   // Requests: amber with the received ones while there are any (they wait for my answer),
   // else plain with the ones I sent, as on My books' Requests tab
   readonly tabs = computed((): PageTab[] => {

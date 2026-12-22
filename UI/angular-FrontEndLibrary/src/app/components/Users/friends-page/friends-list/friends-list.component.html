@@ -1,4 +1,4 @@
-@let o = overview!;
+@let o = overview;
 
 <section class="nn-stack nn-stack--tight" aria-labelledby="friends-h">
   @let shown = shownFriends();
@@ -19,14 +19,14 @@
       <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="on === null" (click)="setShow(null)">
         <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-people"></i></span>
         <span class="nn-stat__label">All friends</span>
-        <span class="nn-stat__number">{{ c.all }}</span>
+        <span class="nn-stat__number">{{ o ? c.all : '–' }}</span>
       </button>
     </li>
     <li>
       <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'shares-with-me'" (click)="setShow('shares-with-me')">
         <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-arrow-down-circle"></i></span>
         <span class="nn-stat__label">Shares with me</span>
-        <span class="nn-stat__number">{{ c.sharesWithMe }}</span>
+        <span class="nn-stat__number">{{ o ? c.sharesWithMe : '–' }}</span>
       </button>
     </li>
     <li>
@@ -37,11 +37,15 @@
           <span class="nn-stat__label-short" aria-hidden="true">E-books</span>
         </span>
         <span class="nn-stat__number">
-          <span aria-hidden="true">{{ o.ebooksUsed }} / {{ o.ebooksLimit }}</span>
-          <span class="visually-hidden">{{ o.ebooksUsed }} of the limit of {{ o.ebooksLimit }} friends</span>
+          @if (o) {
+            <span aria-hidden="true">{{ o.ebooksUsed }} / {{ o.ebooksLimit }}</span>
+            <span class="visually-hidden">{{ o.ebooksUsed }} of the limit of {{ o.ebooksLimit }} friends</span>
+          } @else {
+            –
+          }
         </span>
         <span class="nn-stat__bar" aria-hidden="true">
-          <span class="nn-stat__bar-fill" [style.width.%]="barPercent(o.ebooksUsed, o.ebooksLimit)"></span>
+          <span class="nn-stat__bar-fill" [style.width.%]="o ? barPercent(o.ebooksUsed, o.ebooksLimit) : 0"></span>
         </span>
       </button>
     </li>
@@ -53,11 +57,15 @@
           <span class="nn-stat__label-short" aria-hidden="true">Physical</span>
         </span>
         <span class="nn-stat__number">
-          <span aria-hidden="true">{{ o.physicalLibraryUsed }} / {{ o.physicalLibraryLimit }}</span>
-          <span class="visually-hidden">{{ o.physicalLibraryUsed }} of the limit of {{ o.physicalLibraryLimit }} friends</span>
+          @if (o) {
+            <span aria-hidden="true">{{ o.physicalLibraryUsed }} / {{ o.physicalLibraryLimit }}</span>
+            <span class="visually-hidden">{{ o.physicalLibraryUsed }} of the limit of {{ o.physicalLibraryLimit }} friends</span>
+          } @else {
+            –
+          }
         </span>
         <span class="nn-stat__bar" aria-hidden="true">
-          <span class="nn-stat__bar-fill" [style.width.%]="barPercent(o.physicalLibraryUsed, o.physicalLibraryLimit)"></span>
+          <span class="nn-stat__bar-fill" [style.width.%]="o ? barPercent(o.physicalLibraryUsed, o.physicalLibraryLimit) : 0"></span>
         </span>
       </button>
     </li>
@@ -66,7 +74,7 @@
     </li>
   </ul>
 
-  @if (o.friends.length > 0) {
+  @if (o && state !== 'error' && o.friends.length > 0) {
     <!-- Search, sort and the Filter card (They share with me), shared with My books and
          Manage books; in the URL (?q=, ?sort=, ?theyShare=) -->
     <app-filter-bar
@@ -81,7 +89,14 @@
     />
   }
 
-  @if (o.friends.length === 0) {
+  @if (state === 'error') {
+    <div class="friends__state" role="alert">
+      <p class="friends__empty">Couldn't load your friends.</p>
+      <button type="button" class="nn-btn nn-btn--outline" (click)="reload()">Try again</button>
+    </div>
+  } @else if (!o) {
+    <p class="friends__empty" aria-busy="true">Loading friends…</p>
+  } @else if (o.friends.length === 0) {
     <p class="friends__empty">No friends yet. Find someone by their user name to send a friend request.</p>
   } @else if (shown.length === 0) {
     <p class="friends__empty">{{ noMatchMessage }}</p>
