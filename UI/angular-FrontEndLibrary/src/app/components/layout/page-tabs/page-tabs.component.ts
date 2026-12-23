@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { NnIconDirective } from '../nn-icon/nn-icon.directive';
 
 /** One tab: a page of the section, with an optional count badge */
@@ -11,7 +11,8 @@ export interface PageTab {
   count?: number | null; // null or 0: no badge
   /** The count waits for my answer: amber, also on the current tab */
   waiting?: boolean;
-  /** Current only on exactly this route: for a tab whose route the others start with (/friends) */
+  /** Current only on exactly this path: for a tab whose route the others start with (/friends).
+   *  Query params don't count, so a filter in the URL (/friends?show=…) keeps it current. */
   exact?: boolean;
   /** Still to come: shown greyed out with "Soon", not a link (Recommendations on Discover) */
   soon?: boolean;
@@ -33,4 +34,9 @@ export class PageTabsComponent {
   /** Names the row for screen readers: "My books" */
   readonly label = input.required<string>();
   readonly tabs = input.required<PageTab[]>();
+
+  // An exact tab: the same path, whatever the query params, matrix params or fragment
+  readonly exactPath: IsActiveMatchOptions = { paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' };
+  // Any other tab: its route or a page under it (what { exact: false } means)
+  readonly subsetPath: IsActiveMatchOptions = { paths: 'subset', queryParams: 'subset', matrixParams: 'ignored', fragment: 'ignored' };
 }
