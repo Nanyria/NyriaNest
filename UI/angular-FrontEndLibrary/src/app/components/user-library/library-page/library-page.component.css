@@ -13,9 +13,14 @@
   margin-top: var(--nn-space-3);
 }
 
+/* A panel with a plaque title: room above for the plaque's top half as well */
+.library__section + .nn-panel--plaqued {
+  margin-top: calc(var(--nn-plaque-h) / 2 + var(--nn-space-3));
+}
+
 /* Content above the frame, so the scroll arrows on the side edges cover its line. Not
    the plaque title: the theme places it on the top border. */
-.library__section > :not(.nn-plaque-title) {
+.library__section > :not(app-plaque-title) {
   position: relative;
 }
 
@@ -45,6 +50,14 @@
   font-size: 1.1rem;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* On its own at the top right, under a plaque title: a little higher (still clear of the
+   inner line and the corner), and only 4px above the content instead of the panel's 12px */
+.library__action--end {
+  align-self: flex-end;
+  margin-top: -6px;
+  margin-bottom: calc(var(--nn-space-1) - var(--nn-space-3));
 }
 
 /* ---------- Search and filters on small screens ---------- */

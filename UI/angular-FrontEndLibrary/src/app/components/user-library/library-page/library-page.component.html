@@ -12,7 +12,7 @@
 
   <!-- Illustrated genre cards in a row that scrolls sideways -->
   <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section library__section--genres" aria-labelledby="genres-title">
-    <h2 id="genres-title" class="nn-plaque-title">Genres</h2>
+    <app-plaque-title titleId="genres-title">Genres</app-plaque-title>
 
     <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre">
       @for (genre of genreCards; track genre.value) {
@@ -124,16 +124,11 @@
     </section>
   } @else {
     <!-- Browse: shelves that scroll sideways -->
-    <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="arrivals-title">
-      <div class="nn-section-head">
-        <h2 id="arrivals-title" class="nn-section-title">
-          <i class="bi bi-book-half library__section-icon" aria-hidden="true"></i>New arrivals
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
-        <button type="button" class="nn-link nn-section-head__action library__action" (click)="seeAll('newest')">
-          See all <i class="bi bi-arrow-right"></i>
-        </button>
-      </div>
+    <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section" aria-labelledby="arrivals-title">
+      <app-plaque-title titleId="arrivals-title">New arrivals</app-plaque-title>
+      <button type="button" class="nn-link library__action library__action--end" (click)="seeAll('newest')">
+        See all <i class="bi bi-arrow-right"></i>
+      </button>
       <app-scroll-strip label="New arrivals">
         <app-book-cover-list
           [books]="newArrivalBooks()"

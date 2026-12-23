@@ -30,6 +30,19 @@
   --nn-gold: #b38a52;
   --nn-gold-soft: #d8c097;
   --nn-gold-ink: #8a6634; /* gold dark enough for text on parchment */
+  /* The gold and green of the ornament artwork (gold-frame-green-light.svg and its
+     siblings), darkest to brightest, for anything that has to match it */
+  --nn-art-gold-deepest: #4f2e0c; /* deepest shadow */
+  --nn-art-gold-outline: #734716; /* dark outline */
+  --nn-art-gold-shadow: #986321;
+  --nn-art-gold: #c2882e; /* main gold */
+  --nn-art-gold-light: #e0b059;
+  --nn-art-gold-highlight: #eed393;
+  --nn-art-gold-shine: #f9edc4; /* brightest shine */
+  --nn-art-green: #1a3820; /* middle */
+  --nn-art-green-mid: #142f1a; /* between the middle and the edges */
+  --nn-art-green-edge: #0a1e10;
+  --nn-art-green-shadow: #020a04; /* under the leaves, at 75% opacity */
   /* Waits for your answer (#153): the tab counts and counter icons of requests and returns.
      Stronger than the Requested tag, so it shows on parchment and on the dark green tab. */
   --nn-waiting: #e9b44c;
@@ -375,45 +388,19 @@ dialog.nn-panel--framed {
   --nn-frame-top-star-fill: none;
 }
 
-/* A framed panel whose title sits on a plaque centred on the top border: the gold
-   frame with a green inside (gold-frame-green-light.svg, 2172 x 626), the title in
-   gold. The top inner line leaves a gap for it instead of the star, the content
-   starts below it, and the panel moves down so the plaque's top half stays clear of
-   what is above.
-   <section class="nn-panel nn-panel--framed nn-panel--plaqued">
-     <h2 class="nn-plaque-title">Genres</h2> … </section> */
+/* A framed panel whose title sits on a plaque centred on the top border
+   (app-plaque-title, which also has the artwork and its sizes). The plaque covers the
+   top lines, so they run up to its sides, with no star. The content starts below it,
+   and the panel moves down so the plaque's top half stays clear of what is above.
+   <section class="nn-panel nn-panel--framed nn-panel--plaqued" aria-labelledby="genres-title">
+     <app-plaque-title titleId="genres-title">Genres</app-plaque-title> … </section> */
 .nn-panel--plaqued {
   --nn-plaque-h: 38px;
-  /* Its own width, wider than the artwork's shape at this height, so the leaves
-     at the ends get room; the artwork stretches to fill it */
-  --nn-plaque-w: 180px;
-  --nn-frame-gap-top: calc(var(--nn-plaque-w) * 0.42);
+  --nn-frame-gap-top: 0px;
   --nn-frame-top-star: none;
   --nn-frame-top-star-fill: none;
   margin-top: calc(var(--nn-plaque-h) / 2);
   padding-top: calc(var(--nn-plaque-h) / 2 + var(--nn-space-1));
-}
-
-/* Centred on the top border, between the outer and inner line. The plaque's leaves
-   take its ends, so the text keeps to the middle. */
-.nn-panel--plaqued > .nn-plaque-title {
-  position: absolute;
-  top: calc(var(--nn-frame-line-y) / 2);
-  left: 50%;
-  z-index: 1;
-  transform: translate(-50%, -50%);
-  width: var(--nn-plaque-w);
-  height: var(--nn-plaque-h);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 0 calc(var(--nn-plaque-w) * 0.22);
-  background: url('/assets/images/ornaments/gold-frame-green-light.svg') center / 100% 100% no-repeat;
-  color: var(--nn-gold-soft);
-  font-size: var(--nn-section-title-size);
-  line-height: 1;
-  white-space: nowrap;
 }
 
 /* The whole frame is one layer of gold, cut to shape by masks: the corners, the

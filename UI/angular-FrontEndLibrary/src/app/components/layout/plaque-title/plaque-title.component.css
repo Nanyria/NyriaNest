@@ -1,0 +1,66 @@
+/* Centred on the panel's top border, between its outer and inner line. The panel
+   (nn-panel--plaqued) sets the height in --nn-plaque-h. */
+:host {
+  --plaque-h: var(--nn-plaque-h, 38px);
+  /* The artwork is 2172 x 626; its leafy ends are the first and last 520 */
+  --plaque-end: calc(var(--plaque-h) * 520 / 626);
+  --plaque-spare: 12px; /* between the text and the leaves */
+  --plaque-art: url('/assets/images/ornaments/gold-frame-green-light.svg');
+  position: absolute;
+  top: calc(var(--nn-frame-line-y, 0px) / 2);
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* The middle: the artwork's plain band (520-1652) stretched over the padding box, the
+   text in it. The transparent borders hold the ends, so the width is the text, the spare
+   room and the two ends. */
+.plaque {
+  position: relative;
+  box-sizing: border-box;
+  height: var(--plaque-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: solid transparent;
+  border-width: 0 var(--plaque-end);
+  padding: 0 var(--plaque-spare);
+  background: var(--plaque-art) center / calc(100% * 2172 / 1132) 100% no-repeat padding-box;
+  color: var(--nn-art-gold); /* the artwork's gold, if the gradient below isn't supported */
+  font-size: var(--nn-section-title-size);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The artwork's main gold at the top and bottom of the letters, its highlight in the
+   middle, as if the letters were embossed like the frame */
+.plaque__text {
+  background: linear-gradient(180deg, var(--nn-art-gold) 15%, var(--nn-art-gold-highlight) 50%, var(--nn-art-gold) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* The ends at the artwork's own shape, reaching 1px into the middle so no seam shows */
+.plaque::before,
+.plaque::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--plaque-end) + 1px);
+  background: var(--plaque-art) no-repeat;
+  background-size: auto 100%;
+}
+
+.plaque::before {
+  left: calc(-1 * var(--plaque-end));
+  background-position: left center;
+}
+
+.plaque::after {
+  right: calc(-1 * var(--plaque-end));
+  background-position: right center;
+}
