@@ -1797,8 +1797,6 @@ dialog.nn-panel--framed {
    filter is on (Loans: Due soon, Overdue):
      <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li>
    Extras:
-   - nn-stat--waiting: an amber icon, something waits for me (a request to answer)
-   - nn-stat--wordy: no number, the label fills both rows (History)
    - a bar under the number, e.g. used of a limit:
      <span class="nn-stat__bar" aria-hidden="true"><span class="nn-stat__bar-fill" [style.width.%]="…"></span></span>
    - nn-stats--framed on the ul: pictures in gold frames (Friends), see its section below */
@@ -1872,25 +1870,11 @@ button.nn-stat[aria-pressed='true'] {
   background-color: var(--nn-field);
 }
 
-/* Something waits for me: amber, the theme's waiting colour */
-.nn-stat--waiting .nn-stat__icon {
-  background-color: var(--nn-waiting);
-  color: var(--nn-waiting-ink);
-}
-
 .nn-stat__label {
   grid-area: label;
   min-width: 0;
   font-size: 0.9rem;
   color: var(--nn-ink);
-}
-
-/* A counter with no number (History): the word fills
-   both rows, centred beside the icon, bold where the number would be */
-.nn-stat--wordy .nn-stat__label {
-  grid-row: 1 / span 2;
-  font-weight: 600;
-  color: var(--nn-ink-strong);
 }
 
 .nn-stat__number {
