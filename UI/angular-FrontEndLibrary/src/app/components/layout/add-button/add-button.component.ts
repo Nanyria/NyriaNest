@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 // own picture in a gold-edged circle, its name as a tooltip on hover and focus. Clicks
 // reach the page as a click on the element: <app-add-button label="Add friend"
 // icon="/assets/….svg" popup="dialog" (click)="…" />
-// With link it is a link to a page instead, same look (Add book on Owned books, #208):
+// With link it is a link to a page instead, same look (Add book on My books, #208):
 // <app-add-button label="Add book" icon="/assets/….svg" link="/my/owned-books/add" />
 // With frame, the framed look of nn-stats--framed (Friends, #214): a bigger round button,
 // the frame picture over green.

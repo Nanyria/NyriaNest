@@ -52,7 +52,7 @@ type LibraryState =
   styleUrls: ['./user-readlist-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, FilterBarComponent, BookCoverListComponent, FramedRowComponent],
-  host: { class: 'nn-compact' }, // the filter bar's search box as on the other My books pages
+  host: { class: 'nn-compact' }, // the filter bar's search box as on the other My bookshelf pages
 })
 export class UserReadlistComponent {
   private route = inject(ActivatedRoute);

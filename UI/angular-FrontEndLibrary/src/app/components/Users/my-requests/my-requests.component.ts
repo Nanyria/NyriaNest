@@ -74,7 +74,7 @@ const resultOf = <T,>(res: ApiResponse<T[]>): T[] => {
   styleUrls: ['./my-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, FilterBarComponent, LendRequestDialogComponent, LoanDialogComponent, MenuDirective, FramedRowComponent],
-  host: { class: 'nn-compact' }, // the filter bar's search box as on Loans and Owned books
+  host: { class: 'nn-compact' }, // the filter bar's search box as on Loans and My books
 })
 export class MyRequestsComponent {
   private route = inject(ActivatedRoute);
@@ -257,7 +257,7 @@ export class MyRequestsComponent {
       : `checked out${back}`;
   }
 
-  // ---------- Received: answering (#153, moved here from Owned books) ----------
+  // ---------- Received: answering (#153, moved here from My books) ----------
 
   /** The row being answered: its buttons are disabled meanwhile */
   readonly busy = signal<RequestRow | null>(null);

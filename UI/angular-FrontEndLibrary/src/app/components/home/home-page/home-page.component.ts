@@ -96,7 +96,7 @@ export class HomePageComponent {
 
   // ---------- Each panel's own ----------
 
-  /** My own books: the welcome card's Owned books */
+  /** My own books: the welcome card's My books */
   private readonly ownedBooks = loader(() => this.myBooks.getAll().pipe(map((r) => apiResult(r) ?? [])));
 
   /** My loans, borrow requests to me and friend requests to me */
@@ -122,7 +122,7 @@ export class HomePageComponent {
   });
 
 
-  /** Owned books, Reading now and To read (my reading list by state); null while loading or after an error ("–") */
+  /** My books, Reading now and To read (my reading list by state); null while loading or after an error ("–") */
   readonly welcomeCounts = computed(() => {
     const owned = this.ownedBooks.state();
     const list = this.readingList.state();

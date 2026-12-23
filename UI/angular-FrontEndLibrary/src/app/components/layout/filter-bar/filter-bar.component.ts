@@ -24,7 +24,7 @@ export interface FilterDef {
   kind?: 'chips' | 'choices';
 }
 
-/** A filter the page sets itself, outside the Filter card (e.g. Owned books' Requests
+/** A filter the page sets itself, outside the Filter card (e.g. My books' Requests
  *  counter): shown as a chip so the list doesn't look like missing books. ?{key}=… */
 export interface OutsideChip {
   key: string;

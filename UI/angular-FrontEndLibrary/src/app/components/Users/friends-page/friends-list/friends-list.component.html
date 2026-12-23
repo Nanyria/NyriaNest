@@ -15,7 +15,7 @@
   @let t = tips();
   <app-framed-row>
     <ul class="nn-stats nn-stats--framed" aria-label="Your friends at a glance">
-      <!-- Each: picture, divider, its name, the count on the red seal (as on Owned books);
+      <!-- Each: picture, divider, its name, the count on the red seal (as on My books);
            the hidden label says name and count for screen readers -->
       <li>
         <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="on === null" [attr.data-tip]="t.all" (click)="setShow(null)">
@@ -35,7 +35,7 @@
           <span class="nn-stat__label">Shares with me: {{ o ? c.sharesWithMe : '–' }}</span>
         </button>
       </li>
-      <!-- Wide cards, as Owned books' formats: the seal is how many friends I share with,
+      <!-- Wide cards, as My books' formats: the seal is how many friends I share with,
            the meter on the right how much of the limit that is -->
       <li>
         <button type="button" class="nn-stat nn-stat--wide" [attr.aria-pressed]="on === 'my-ebooks'" [attr.data-tip]="t.ebooks" (click)="setShow('my-ebooks')">
@@ -44,7 +44,7 @@
           <span class="nn-stat__name nn-stat__name--small" aria-hidden="true">E-books I share</span>
           <span class="nn-stat__seal" aria-hidden="true">{{ o ? o.ebooksUsed : '–' }}</span>
           <span class="nn-stat__label">E-books I share: {{ o ? o.ebooksUsed + ' of the limit of ' + o.ebooksLimit + ' friends' : '–' }}</span>
-          <!-- Its meter on the right, as on Owned books: the figure twice, dark over the track, cream over the fill -->
+          <!-- Its meter on the right, as on My books: the figure twice, dark over the track, cream over the fill -->
           <span class="nn-stat__meters" aria-hidden="true">
             <span class="nn-stat__meter-row">
               <i class="bi bi-people"></i>
@@ -64,7 +64,7 @@
           <span class="nn-stat__name nn-stat__name--small" aria-hidden="true">Books I share</span>
           <span class="nn-stat__seal" aria-hidden="true">{{ o ? o.physicalLibraryUsed : '–' }}</span>
           <span class="nn-stat__label">Books I share: {{ o ? o.physicalLibraryUsed + ' of the limit of ' + o.physicalLibraryLimit + ' friends' : '–' }}</span>
-          <!-- Its meter on the right, as on Owned books: the figure twice, dark over the track, cream over the fill -->
+          <!-- Its meter on the right, as on My books: the figure twice, dark over the track, cream over the fill -->
           <span class="nn-stat__meters" aria-hidden="true">
             <span class="nn-stat__meter-row">
               <i class="bi bi-people"></i>

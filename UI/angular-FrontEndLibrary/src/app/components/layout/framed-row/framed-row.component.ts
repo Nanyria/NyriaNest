@@ -13,7 +13,7 @@ import { ScrollStripComponent } from '../scroll-strip/scroll-strip.component';
 // side-decoration.svg with the book medallion (side-decor-image.webp) at its outer end, the
 // right one mirrored. The cards are centred; the ornaments fill the space beside them, up to
 // a maximum, and are hidden when there's too little room. Their sizes are set in the
-// component's CSS. Used on Owned books, Friends, Reading list and Loans.
+// component's CSS. Used on My books, Friends, Reading list and Loans.
 //   <app-framed-row><ul class="nn-stats nn-stats--framed">…</ul></app-framed-row>
 @Component({
   selector: 'app-framed-row',

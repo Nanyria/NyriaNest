@@ -1,7 +1,7 @@
-<!-- The section's heading and tabs are in the My books frame (UserPageComponent).
+<!-- The section's heading and tabs are in the My bookshelf frame (UserPageComponent).
      The cards count the list by my reading state (#67) and filter it, one at a time
      (?reading=); clicking the one that's on again shows all. Framed cards (#214), as on
-     Owned books: the reading list picture, the state's emblem on it, the name, the count
+     My books: the reading list picture, the state's emblem on it, the name, the count
      on the red seal; the pill and the hidden label say name and count. -->
 @let reading = query().reading;
 @let all = count() ?? '–';
@@ -42,7 +42,7 @@
   </div>
 } @else {
   <!-- Search, filters and sort, kept in the URL (the shared filter bar). Shown also with
-       an empty list, so the page keeps its shape (as the other My books pages). -->
+       an empty list, so the page keeps its shape (as the other My bookshelf pages). -->
   <app-filter-bar
     [filters]="filterDefs()"
     [sortOptions]="sortOptions"

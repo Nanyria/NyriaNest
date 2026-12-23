@@ -31,7 +31,7 @@ export interface PageTab {
   imports: [RouterLink, RouterLinkActive, NnIconDirective],
 })
 export class PageTabsComponent {
-  /** Names the row for screen readers: "My books" */
+  /** Names the row for screen readers: "My bookshelf" */
   readonly label = input.required<string>();
   readonly tabs = input.required<PageTab[]>();
 

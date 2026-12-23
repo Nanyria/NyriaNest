@@ -19,14 +19,14 @@ export type NavEntry = NavItem | NavGroup;
 export const isNavGroup = (entry: NavEntry): entry is NavGroup =>
   'items' in entry;
 
-// The My books pages: the topbar's My books menu, and the tab row and header on those
+// The My bookshelf pages: the topbar's My bookshelf menu, and the tab row and header on those
 // pages (UserPageComponent with layout/page-tabs), so the names are written once
 export const MY_BOOKS_NAV: NavGroup = {
   id: 'my-books',
-  label: 'My books',
+  label: 'My bookshelf',
   icon: 'nn-icon-mybooks',
   items: [
-    { label: 'Owned books', icon: 'nn-icon-ownedbooks', route: '/my/owned-books' },
+    { label: 'My books', icon: 'nn-icon-ownedbooks', route: '/my/owned-books' },
     { label: 'Reading list', icon: 'nn-icon-readinglist', route: '/my/reading-list' },
     { label: 'Loans', icon: 'nn-icon-loans', route: '/my/loans' },
     { label: 'Requests', icon: 'nn-icon-requests', route: '/my/requests' },
