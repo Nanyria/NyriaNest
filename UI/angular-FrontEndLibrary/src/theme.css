@@ -2134,7 +2134,7 @@ button.nn-stat[aria-pressed='true'] {
 }
 
 /* An emblem on the picture (Reading list: a bookmark, an hourglass, a check for To read,
-   Reading, Read): a small round badge on the picture's bottom right corner, in the state's
+   Reading, Read; Loans: the hourglass for Due soon, a red exclamation mark for Overdue): a small round badge on the picture's bottom right corner, in the state's
    colour, with a cream ring so it stands off the drawing. The picture is wider than its
    box (970 x 441 in 54 x 35), so its drawn corner is 27px right of and 12px below the
    middle; the badge sits on it, a little inside.
@@ -2163,6 +2163,11 @@ button.nn-stat[aria-pressed='true'] {
 .nn-stats--framed .nn-stat__emblem--reading {
   background-color: var(--nn-waiting);
   color: var(--nn-waiting-ink);
+}
+
+.nn-stats--framed .nn-stat__emblem--overdue {
+  background-color: var(--nn-accent);
+  color: var(--nn-field);
 }
 
 .nn-stats--framed .nn-stat__emblem--read {

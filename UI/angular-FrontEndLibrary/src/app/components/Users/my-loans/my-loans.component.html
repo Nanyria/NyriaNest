@@ -1,40 +1,57 @@
 <!-- The section's heading and tabs are in the My books frame (UserPageComponent).
      The counters count every loan and filter the list: Active = all current loans, Due soon,
      Overdue, and History (10e: the ones given back, ?view=history). One at a time; again = all
-     current loans. Shown once the current loans have loaded, also with none (all 0). -->
+     current loans. Shown once the current loans have loaded, also with none (all 0).
+     Framed cards (#214), as on Reading list: the borrowed book for the three current ones,
+     with an amber hourglass (Due soon) or a red exclamation mark (Overdue) on its corner,
+     and the pocket watch for History; counts on the red seal. -->
 @if (counts(); as c) {
   @let status = query().status;
   @let inHistory = view() === 'history';
-  <ul class="nn-stats" aria-label="Your loans at a glance">
-    <li>
-      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory && !status" (click)="showStatus(null)">
-        <i class="bi bi-book-half nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ c.active }}</span>
-        <span class="nn-stat__label">Active</span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="nn-stat ml-stat--due-soon" [attr.aria-pressed]="!inHistory && status === 'due-soon'" (click)="showStatus('due-soon')">
-        <i class="bi bi-hourglass-split nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ c.dueSoon }}</span>
-        <span class="nn-stat__label">Due soon</span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="nn-stat ml-stat--overdue" [attr.aria-pressed]="!inHistory && status === 'overdue'" (click)="showStatus('overdue')">
-        <i class="bi bi-exclamation-lg nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ c.overdue }}</span>
-        <span class="nn-stat__label">Overdue</span>
-      </button>
-    </li>
-    <!-- No number: it opens the list, it doesn't count anything that needs attention -->
-    <li>
-      <button type="button" class="nn-stat nn-stat--wordy" [attr.aria-pressed]="inHistory" (click)="showHistory()">
-        <i class="bi bi-clock-history nn-stat__icon" aria-hidden="true"></i>
-        <span class="nn-stat__label">History</span>
-      </button>
-    </li>
-  </ul>
+  <div class="nn-framed-row">
+    <app-scroll-strip class="nn-framed-row__strip">
+    <ul class="nn-stats nn-stats--framed" aria-label="Your loans at a glance">
+      <li>
+        <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory && !status" [attr.data-tip]="'Active: ' + c.active" (click)="showStatus(null)">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
+          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+          <span class="nn-stat__name" aria-hidden="true">Active</span>
+          <span class="nn-stat__seal" aria-hidden="true">{{ c.active }}</span>
+          <span class="nn-stat__label">Active: {{ c.active }}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="nn-stat" [attr.aria-pressed]="!inHistory && status === 'due-soon'" [attr.data-tip]="'Due soon: ' + c.dueSoon" (click)="showStatus('due-soon')">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
+          <span class="nn-stat__emblem nn-stat__emblem--reading" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+          <span class="nn-stat__name" aria-hidden="true">Due soon</span>
+          <span class="nn-stat__seal" aria-hidden="true">{{ c.dueSoon }}</span>
+          <span class="nn-stat__label">Due soon: {{ c.dueSoon }}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="nn-stat" [attr.aria-pressed]="!inHistory && status === 'overdue'" [attr.data-tip]="'Overdue: ' + c.overdue" (click)="showStatus('overdue')">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
+          <span class="nn-stat__emblem nn-stat__emblem--overdue" aria-hidden="true"><i class="bi bi-exclamation-lg"></i></span>
+          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+          <span class="nn-stat__name" aria-hidden="true">Overdue</span>
+          <span class="nn-stat__seal" aria-hidden="true">{{ c.overdue }}</span>
+          <span class="nn-stat__label">Overdue: {{ c.overdue }}</span>
+        </button>
+      </li>
+      <!-- No number: it opens the list, it doesn't count anything that needs attention -->
+      <li>
+        <button type="button" class="nn-stat" [attr.aria-pressed]="inHistory" [attr.data-tip]="'History'" (click)="showHistory()">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/history.webp" alt="" width="72" height="46" />
+          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+          <span class="nn-stat__name" aria-hidden="true">History</span>
+          <span class="nn-stat__label">History</span>
+        </button>
+      </li>
+    </ul>
+    </app-scroll-strip>
+  </div>
 }
 
 @if (view() === 'history') {
