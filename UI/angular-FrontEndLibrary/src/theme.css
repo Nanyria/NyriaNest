@@ -1671,6 +1671,79 @@ dialog.nn-panel--framed {
   }
 }
 
+/* ---------- Navbar art ----------
+   The topbar's dark green background and its painted icons (assets/images/nav-bar/art):
+   each main nav link shows its icon, and on the current page the icon sunk into a
+   shield that hangs below the bar. The span is rendered from the nav data's art
+   (nav-items.ts), a direct child of the link that gets .is-active. */
+/* One "unit" is 1/66 of the bar's height: the artwork was drawn for a 66px bar,
+   so everything follows --nn-navbar-height */
+.topbar {
+  --u: calc(var(--nn-navbar-height) / 66);
+  --nn-navbar-bg: var(--nn-primary-deep);
+}
+
+.nav-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(74 * var(--u));
+  height: calc(54 * var(--u));
+}
+
+.nav-art img {
+  position: absolute;
+  max-width: none;
+  width: auto;
+  pointer-events: none;
+}
+
+/* The normal icon: --h and --y are its height and its small nudge, in units */
+.nav-art__rest {
+  top: 50%;
+  left: 50%;
+  height: calc(var(--h) * var(--u));
+  transform: translate(-50%, calc(-50% + var(--y, 0) * var(--u)));
+  transition: opacity 0.08s linear;
+}
+
+/* The pressed-in shield: groove and gold, icon, shadow, frame, in that order */
+.nav-art__shell,
+.nav-art__sunk,
+.nav-art__depth,
+.nav-art__frame {
+  left: 50%;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.08s linear;
+}
+
+.nav-art__shell { top: calc(-8.5 * var(--u)); height: calc(99 * var(--u)); }
+.nav-art__depth,
+.nav-art__frame { top: calc(-3 * var(--u)); height: calc(88 * var(--u)); }
+.nav-art__depth { transition: opacity 0.24s ease-out; }
+
+.nav-art__sunk {
+  top: calc((42.5 + var(--sy, 0)) * var(--u));
+  height: calc(var(--sh) * var(--u));
+  transform: translate(-50%, calc(-50% - 6 * var(--u))) scale(1.08);
+  transition: transform 0.2s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.08s linear;
+}
+
+.is-active > .nav-art .nav-art__rest { opacity: 0; }
+.is-active > .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 1; }
+.is-active > .nav-art .nav-art__sunk { transform: translate(-50%, -50%) scale(0.94); }
+
+.nav-art--library  { --h: 28; --y: 1; --sh: 26.8; --sy: 1; }
+.nav-art--discover { --h: 43; --sh: 36.8; }
+.nav-art--friends  { --h: 33; --sh: 30.8; }
+.nav-art--mybooks  { --h: 30; --y: 1; --sh: 28.8; }
+.nav-art--admin    { --h: 45; --sh: 36.8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-art img { transition: none; }
+}
+
 /* ---------- Messages ----------
    nn-alert: a red box for something that went wrong, e.g. the API's answer to an action:
      <p class="nn-alert" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> …</p>

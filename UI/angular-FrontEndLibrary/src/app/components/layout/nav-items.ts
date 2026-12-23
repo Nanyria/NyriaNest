@@ -1,8 +1,17 @@
 // Main navigation, shared by the topbar (desktop) and the drawer (small screens)
 
+// The desktop topbar's painted icon (assets/images/nav-bar/art, theme.css "Navbar art"):
+// name picks the nav-art--… sizes, rest is the normal icon, sunk the one in the shield
+export interface NavArt {
+  name: 'library' | 'discover' | 'friends' | 'mybooks' | 'admin';
+  rest: string;
+  sunk: string;
+}
+
 export interface NavItem {
   label: string;
   icon: string;
+  art?: NavArt;
   route?: string; // No route = placeholder for a feature without backend support
   count?: 'reportedReviews'; // A number beside the label, things waiting for an admin (#190)
 }
@@ -11,6 +20,7 @@ export interface NavGroup {
   id: string;
   label: string;
   icon: string;
+  art?: NavArt;
   items: NavItem[];
 }
 
@@ -25,6 +35,7 @@ export const MY_BOOKS_NAV: NavGroup = {
   id: 'my-books',
   label: 'My bookshelf',
   icon: 'nn-icon-mybooks',
+  art: { name: 'mybooks', rest: 'chest', sunk: 'chest' },
   items: [
     { label: 'My books', icon: 'nn-icon-ownedbooks', route: '/my/owned-books' },
     { label: 'Reading list', icon: 'nn-icon-readinglist', route: '/my/reading-list' },
@@ -36,16 +47,18 @@ export const MY_BOOKS_NAV: NavGroup = {
 export const FRIENDS_NAV: NavItem = {
   label: 'Friends',
   icon: 'nn-icon-friends',
+  art: { name: 'friends', rest: 'users', sunk: 'users' },
   route: '/friends',
 };
 
 export const MAIN_NAV: NavEntry[] = [
   { label: 'Home', icon: 'nn-icon-home', route: '/home' },
-  { label: 'Library', icon: 'nn-icon-library', route: '/library' },
+  { label: 'Library', icon: 'nn-icon-library', route: '/library', art: { name: 'library', rest: 'book', sunk: 'book' } },
   {
     id: 'discover',
     label: 'Discover',
     icon: 'nn-icon-explore',
+    art: { name: 'discover', rest: 'compass', sunk: 'compass' },
     items: [
       { label: 'Recommendations', icon: 'bi-stars' },
       { label: 'Reviews', icon: 'bi-chat-left-text', route: '/discover/reviews' },
@@ -59,6 +72,8 @@ export const ADMIN_NAV: NavGroup = {
   id: 'admin',
   label: 'Admin',
   icon: 'nn-icon-admin',
+  // admin.webp already has a shield, so the selected state shows the key alone
+  art: { name: 'admin', rest: 'admin', sunk: 'key' },
   items: [
     { label: 'Dashboard', icon: 'bi-speedometer2' },
     { label: 'Manage books', icon: 'bi-journals', route: '/admin/manage-books' },

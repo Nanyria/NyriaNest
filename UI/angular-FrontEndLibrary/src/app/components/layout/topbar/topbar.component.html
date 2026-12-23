@@ -9,6 +9,20 @@
     <span class="topbar__name">NyriaNest</span>
   </a>
 
+  <!-- Desktop: the painted icon in place of the <i> (theme.css "Navbar art"), from the nav
+       data's art. The images in this order are the stacking order; __rest is the normal
+       icon, __sunk the one in the current page's shield. Rendered as a direct child of
+       the link, which gets .is-active. -->
+  <ng-template #navArt let-art>
+    <span class="nav-art nav-art--{{ art.name }}" aria-hidden="true">
+      <img class="nav-art__rest" [src]="'assets/images/nav-bar/art/' + art.rest + '.webp'" alt="" />
+      <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
+      <img class="nav-art__sunk" [src]="'assets/images/nav-bar/art/' + art.sunk + '.webp'" alt="" />
+      <img class="nav-art__depth" src="assets/images/nav-bar/art/active-depth.webp" alt="" />
+      <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
+    </span>
+  </ng-template>
+
   <ng-template #dropdown let-group>
     <div class="topbar__dropdown">
       <button
@@ -20,7 +34,11 @@
         aria-haspopup="menu"
         (click)="toggleMenu(group.id)"
       >
-        <i class="bi {{ group.icon }}" [nnIcon]="group.icon"></i><span class="topbar__label">{{ group.label }}</span>
+        <i class="bi {{ group.icon }}" [nnIcon]="group.icon"></i>
+        @if (group.art) {
+          <ng-container *ngTemplateOutlet="navArt; context: { $implicit: group.art }"></ng-container>
+        }
+        <span class="topbar__label">{{ group.label }}</span>
         @if (groupCount(group); as n) {
           <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>
         }
@@ -54,7 +72,11 @@
         <ng-container *ngTemplateOutlet="dropdown; context: { $implicit: entry.group }"></ng-container>
       } @else if (entry.item.route) {
         <a class="topbar__link" [routerLink]="entry.item.route" routerLinkActive="is-active" [attr.data-label]="entry.item.label">
-          <i class="bi {{ entry.item.icon }}" [nnIcon]="entry.item.icon"></i><span class="topbar__label">{{ entry.item.label }}</span>
+          <i class="bi {{ entry.item.icon }}" [nnIcon]="entry.item.icon"></i>
+          @if (entry.item.art) {
+            <ng-container *ngTemplateOutlet="navArt; context: { $implicit: entry.item.art }"></ng-container>
+          }
+          <span class="topbar__label">{{ entry.item.label }}</span>
         </a>
       } @else {
         <span class="topbar__link is-placeholder nn-placeholder" title="Coming soon" [attr.data-label]="entry.item.label">
@@ -87,6 +109,7 @@
       (focusout)="onSearchFocusOut($event, searchForm)"
     >
       <i class="bi nn-icon-search" nnIcon="nn-icon-search"></i>
+      <img class="topbar__search-art" src="assets/images/nav-bar/art/magnifier.webp" alt="" aria-hidden="true" />
       <input
         #searchInput
         class="nn-input"
@@ -193,6 +216,7 @@
         (click)="toggleNotifications()"
       >
         <i class="bi nn-icon-notification" nnIcon="nn-icon-notification" aria-hidden="true"></i>
+        <img class="topbar__bell-art" src="assets/images/nav-bar/art/bell.webp" alt="" aria-hidden="true" />
       </button>
 
       @if (openMenu === 'notifications') {

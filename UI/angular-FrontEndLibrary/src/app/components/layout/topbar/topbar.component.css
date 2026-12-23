@@ -936,18 +936,18 @@ button.topbar__link:hover {
     display: none;
   }
 
-  /* Clear at the top of a page, so the bar sits on the page background; once
-     content scrolls under it, it fades to frosted so the icons stay readable */
+  /* The dark green bar on small screens too (theme.css "Navbar art"), solid at the top
+     of a page and once content scrolls under it */
   .topbar::before {
-    background-color: transparent;
+    background-color: var(--nn-navbar-bg);
     backdrop-filter: none;
     box-shadow: none;
     transition: background-color 0.25s, backdrop-filter 0.25s, box-shadow 0.25s;
   }
 
   .topbar.is-scrolled::before {
-    background-color: color-mix(in srgb, var(--nn-page) 62%, transparent);
-    backdrop-filter: blur(12px) saturate(1.2);
+    background-color: var(--nn-navbar-bg);
+    backdrop-filter: none;
     box-shadow: 0 1px 10px color-mix(in srgb, var(--nn-ink-strong) 10%, transparent);
   }
 }
@@ -955,5 +955,124 @@ button.topbar__link:hover {
 @media (max-width: 991px) and (prefers-reduced-motion: reduce) {
   .topbar::before {
     transition: none;
+  }
+}
+
+/* ---------- Painted art (theme.css "Navbar art") ----------
+   The nav links' nav-art, the bell and the magnifier are desktop only: small screens
+   keep the <i> icons, and never both show. */
+.topbar__link > .nav-art,
+.topbar__bell-art,
+.topbar__search-art {
+  display: none;
+}
+
+/* On the dark green bar (small screens): light icons and name */
+@media (max-width: 991px) {
+  .topbar__name {
+    color: var(--nn-on-primary);
+  }
+
+  .topbar__search-open,
+  .topbar__search-close,
+  .topbar__bell {
+    color: var(--nn-on-primary);
+  }
+
+  .topbar__search-open:hover,
+  .topbar__search-close:hover,
+  .topbar__bell:hover,
+  .topbar__bell[aria-expanded='true'] {
+    color: var(--nn-gold-soft);
+  }
+}
+
+@media (min-width: 992px) {
+  .topbar__link > .nav-art {
+    display: grid;
+  }
+
+  .topbar__link:has(> .nav-art) > .bi:first-child {
+    display: none;
+  }
+
+  /* The art box sets the links' size: no padding, border or hover background, and
+     the old selected look (green box, gold line, diamonds) gives way to the shield */
+  .topbar__link,
+  .topbar__link.is-active,
+  a.topbar__link:hover,
+  button.topbar__link:hover,
+  .topbar__link.is-active:hover {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .topbar__link.is-active::before,
+  .topbar__link.is-active::after {
+    content: none;
+  }
+
+  /* The shield hangs below the bar, over the page */
+  .topbar__link.is-active {
+    position: relative;
+    z-index: 1;
+  }
+
+  .topbar__nav {
+    gap: calc(18 * var(--u));
+  }
+
+  /* A light gold focus ring that shows on the dark green */
+  .topbar__link:focus-visible,
+  .topbar__bell:focus-visible,
+  .topbar__user-toggle:focus-visible,
+  .topbar__brand:focus-visible {
+    outline: 2px solid var(--nn-gold-soft);
+    outline-offset: 3px;
+  }
+
+  /* The nav's dropdowns start about 25px below the bar, clear of the shield, and
+     above it. The dropdown is as tall as its art box (54 units), centred in the bar. */
+  .topbar__menu-panel--start {
+    top: calc(100% + (var(--nn-navbar-height) - 54 * var(--u)) / 2 + 25px);
+    z-index: 30;
+  }
+
+  /* The bell: 39 units tall, nudged up 1 */
+  .topbar__bell:has(> .topbar__bell-art) > .bi {
+    display: none;
+  }
+
+  .topbar__bell-art {
+    display: block;
+    width: auto;
+    height: calc(39 * var(--u));
+    transform: translateY(calc(-1 * var(--u)));
+  }
+
+  /* The bell and avatar hover: a faint light box, as the sunken one is lost on green */
+  .topbar__bell:hover,
+  .topbar__user-toggle:not(.is-active):hover {
+    background-color: color-mix(in srgb, var(--nn-on-primary) 12%, transparent);
+  }
+
+  /* The magnifier: 32 units tall, in the field where the icon was */
+  .topbar__search > .bi:first-child {
+    display: none;
+  }
+
+  .topbar__search-art {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 9px;
+    z-index: 1;
+    width: auto;
+    height: calc(32 * var(--u));
+    transform: translateY(-50%);
+    pointer-events: none;
   }
 }
