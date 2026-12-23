@@ -141,16 +141,11 @@
       </app-scroll-strip>
     </section>
 
-    <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="popular-title">
-      <div class="nn-section-head">
-        <h2 id="popular-title" class="nn-section-title">
-          <i class="bi bi-stars library__section-icon" aria-hidden="true"></i>Reader favorites
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
-        <button type="button" class="nn-link nn-section-head__action library__action" (click)="seeAll('rating')">
-          See all <i class="bi bi-arrow-right"></i>
-        </button>
-      </div>
+    <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section" aria-labelledby="popular-title">
+      <app-plaque-title titleId="popular-title">Reader favorites</app-plaque-title>
+      <button type="button" class="nn-link library__action library__action--end" (click)="seeAll('rating')">
+        See all <i class="bi bi-arrow-right"></i>
+      </button>
       <app-scroll-strip label="Reader favorites">
         <app-book-cover-list
           [books]="popularBooks()"
