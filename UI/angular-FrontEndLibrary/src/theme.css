@@ -2359,6 +2359,41 @@ button.nn-stat[aria-pressed='true'] {
   margin-inline: auto;
 }
 
+/* A gold flourish at each end of the row (side-decoration.webp), behind the cards: its
+   diamond outward and its tall end towards the cards, the right one mirrored, resting on the
+   cards' bottom line and reaching 20px into the panel's side padding. The cards stay where
+   they are, centred, and are drawn over the flourishes when they meet (narrow screens).
+   Squashed sideways to 216px (their height kept, 101px, as at 260px wide) so on a wide
+   panel they stay clear of the widest row of cards, Friends'; the same on every tab. */
+.nn-framed-row {
+  position: relative;
+}
+
+.nn-framed-row::before,
+.nn-framed-row::after {
+  content: '';
+  position: absolute;
+  bottom: -8px; /* their bar just above the cards' bottom edge, the diamonds a little below it */
+  width: 216px;
+  height: 101px;
+  background: url('/assets/images/button-logos/side-decoration.webp') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.nn-framed-row::before {
+  left: -20px;
+}
+
+.nn-framed-row::after {
+  right: -20px;
+  transform: scaleX(-1);
+}
+
+.nn-framed-row__strip {
+  position: relative;
+  z-index: 1;
+}
+
 /* Where there's a pill (not on touch screens): room above the cards for it (a sideways
    scroll cuts off what sticks out), pulled up by as much, so the cards stay where they were */
 @media (hover: hover) {
