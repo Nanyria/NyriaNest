@@ -1672,9 +1672,11 @@ dialog.nn-panel--framed {
 /* ---------- Tooltip ----------
    Any element with data-tip shows that text in a small pill above it, on hover
    and keyboard focus. The element needs position: relative. Used by the round
-   add button and the book dialog's icon buttons. */
+   add button, the Friends tab's framed counters and the book dialog's icon buttons.
+   The pill is for the eyes only ("/ ''"): screen readers get the element's own
+   name (its aria-label or text), not the pill a second time. */
 [data-tip]::after {
-  content: attr(data-tip);
+  content: attr(data-tip) / '';
   position: absolute;
   bottom: calc(100% + 6px);
   left: 50%;
@@ -1764,10 +1766,8 @@ dialog.nn-panel--framed {
    - nn-stat--wordy: no number, the label fills both rows (History)
    - a bar under the number, e.g. used of a limit:
      <span class="nn-stat__bar" aria-hidden="true"><span class="nn-stat__bar-fill" [style.width.%]="…"></span></span>
-   - nn-stats__end on an li: takes only its width (the round add button); nn-stats--wrap
-     on the ul: two per row below 992px
-   - a short label on phones: nn-stat__label-full + nn-stat__label-short inside the
-     label (aria-hidden on the short one); screen readers get the full one */
+   - nn-stats__end on an li: takes only its width (the round add button)
+   - nn-stats--framed on the ul: pictures in gold frames (Friends), see its section below */
 .nn-stats {
   display: flex;
   gap: var(--nn-space-3);
@@ -1787,21 +1787,6 @@ dialog.nn-panel--framed {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-}
-
-/* Many or long counters (Friends): two per row below 992px, the end item on its own row */
-@media (max-width: 991px) {
-  .nn-stats--wrap {
-    flex-wrap: wrap;
-  }
-
-  .nn-stats--wrap > * {
-    flex-basis: calc(50% - var(--nn-space-3) / 2);
-  }
-
-  .nn-stats--wrap > .nn-stats__end {
-    flex-basis: 100%;
-  }
 }
 
 .nn-stat {
@@ -1879,10 +1864,6 @@ button.nn-stat[aria-pressed='true'] {
   grid-row: 1 / span 2;
   font-weight: 600;
   color: var(--nn-ink-strong);
-}
-
-.nn-stat__label-short {
-  display: none;
 }
 
 .nn-stat__number {
@@ -1994,22 +1975,162 @@ button.nn-stat[aria-pressed='true'] {
   .nn-stat__label {
     font-size: 0.8rem;
   }
+}
 
-  .nn-stat__label-short {
-    display: inline;
+/* ---------- Framed counters (Friends #214) ----------
+   Pictures in gold frames instead of icons, on every screen: 108 x 93 cards with the
+   picture, a divider and the number centred, and no visible label. On hover and keyboard
+   focus the name and number show as a pill above the card (data-tip), not on touch
+   screens; the label stays for screen readers. A pressed card is green. One row
+   that doesn't wrap: put it in an app-scroll-strip. Its add button (app-add-button with
+   frame) goes outside the list. The markup, in each button.nn-stat:
+     <img class="nn-stat__picture" src="…" alt="" width="72" height="46" />
+     <img class="nn-stat__divider" src="…/ornament.webp" alt="" width="92" height="13" />
+     <span class="nn-stat__label">…</span> <span class="nn-stat__number">…</span> (bar) */
+.nn-stats--framed {
+  flex: none; /* its full width inside a scroll strip */
+  gap: var(--nn-space-3);
+}
+
+.nn-stats--framed > * {
+  flex: 0 0 108px;
+}
+
+.nn-stats--framed .nn-stat {
+  position: relative; /* the frame and the pill */
+  isolation: isolate; /* the frame behind the content, inside the button */
+  width: 108px;
+  height: 93px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'picture'
+    'divider'
+    'number'
+    'bar';
+  justify-items: center;
+  row-gap: 2px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+
+/* The gold frame as a border image (its corners keep their shape), the parchment behind
+   it, both cut along the frame's notched corners (about 6px) */
+.nn-stats--framed .nn-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 24px solid transparent;
+  border-image: url('/assets/images/button-logos/square-frame.webp') 158 / 24px;
+  background: radial-gradient(ellipse at 50% 40%, var(--nn-field), var(--nn-surface) 60%, var(--nn-surface-sunken)) border-box;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  pointer-events: none;
+}
+
+.nn-stats--framed button.nn-stat:hover {
+  background: none;
+}
+
+.nn-stats--framed button.nn-stat:hover::before {
+  background-image: radial-gradient(ellipse at 50% 40%, var(--nn-white), var(--nn-surface-hover) 60%, var(--nn-surface-sunken));
+}
+
+.nn-stats--framed button.nn-stat:focus-visible {
+  outline: 3px solid var(--nn-gold);
+  outline-offset: 2px;
+}
+
+/* Pressed: green, a light number, a gold bar, a brighter divider */
+.nn-stats--framed button.nn-stat[aria-pressed='true'] {
+  border: 0;
+  box-shadow: none;
+}
+
+.nn-stats--framed button.nn-stat[aria-pressed='true']::before {
+  background-image: linear-gradient(160deg, var(--nn-primary), var(--nn-primary-deep));
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__number {
+  color: var(--nn-on-primary);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__bar {
+  background-color: color-mix(in srgb, var(--nn-on-primary) 25%, transparent);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__bar-fill {
+  background-color: var(--nn-gold-soft);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__divider {
+  filter: brightness(1.35);
+}
+
+.nn-stats--framed .nn-stat__picture {
+  grid-area: picture;
+  width: 54px;
+  height: 35px;
+  object-fit: contain;
+}
+
+/* A picture with an arrow on its right (E-books I share, Books I share): its weight sits
+   left of the middle (measured: 37% and 41% of its width), so it's moved right to look
+   centred, and it's smaller, with room above, so it clears the frame's top like the others */
+.nn-stats--framed .nn-stat__picture--arrow {
+  box-sizing: border-box;
+  padding-top: 6px;
+  object-position: calc(50% + 7px) 50%;
+}
+
+.nn-stats--framed .nn-stat__divider {
+  grid-area: divider;
+  display: block;
+  width: 69px;
+  height: 10px;
+  object-fit: contain;
+}
+
+/* Hidden on screen, still read out: the pill shows it */
+.nn-stats--framed .nn-stat__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nn-stats--framed .nn-stat__number {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nn-stats--framed .nn-stat__bar {
+  grid-area: bar;
+  width: 48px;
+  margin-top: 3px;
+}
+
+/* Touch screens: no pill (a tap would leave it standing) */
+@media (hover: none) {
+  .nn-stats--framed [data-tip]::after {
+    display: none;
+  }
+}
+
+/* High contrast: the frame image and the gradients are gone, so a plain edge */
+@media (forced-colors: active) {
+  .nn-stats--framed .nn-stat {
+    border: 2px solid ButtonText;
   }
 
-  /* Hidden on screen, still read out (same as Bootstrap's .visually-hidden) */
-  .nn-stat__label-full {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    padding: 0 !important;
-    margin: -1px !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    white-space: nowrap !important;
-    border: 0 !important;
+  .nn-stats--framed .nn-stat[aria-pressed='true'] {
+    border-color: Highlight;
   }
 }
 

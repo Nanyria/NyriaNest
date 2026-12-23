@@ -7,72 +7,81 @@
     <span class="nn-section-title__rule" aria-hidden="true"></span>
   </h2>
 
-  <!-- Four cards, each filtering the list (?show=); again = all friends. The two
-       "Sharing my …" cards are also my sharing limits (ADR 0005): used of the limit, with
-       a bar. On phones, two per row with short labels; screen readers get the full ones.
-       Then Add friend, which opens the search for people. Shown also without friends,
-       when Add friend is needed most. -->
+  <!-- Four framed cards (nn-stats--framed, #214), each filtering the list (?show=); again =
+       all friends. The two "… I share" cards are also my sharing limits (ADR 0005): used of
+       the limit, with a bar. The numbers count friends. The label shows as a pill (data-tip)
+       on hover and focus and stays for screen readers. In a strip that scrolls sideways
+       when they don't fit (arrows on wide screens, swipe on phones).
+       Then Add friend (beside them, under them on phones), which opens the search for
+       people. Shown also without friends, when Add friend is needed most. -->
   @let c = counts();
   @let on = show();
-  <ul class="nn-stats nn-stats--wrap" aria-label="Your friends at a glance">
-    <li>
-      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="on === null" (click)="setShow(null)">
-        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-        <span class="nn-stat__label">All friends</span>
-        <span class="nn-stat__number">{{ o ? c.all : '–' }}</span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'shares-with-me'" (click)="setShow('shares-with-me')">
-        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-arrow-down-circle"></i></span>
-        <span class="nn-stat__label">Shares with me</span>
-        <span class="nn-stat__number">{{ o ? c.sharesWithMe : '–' }}</span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-ebooks'" (click)="setShow('my-ebooks')">
-        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-tablet"></i></span>
-        <span class="nn-stat__label">
-          <span class="nn-stat__label-full">Sharing my e-books</span>
-          <span class="nn-stat__label-short" aria-hidden="true">E-books</span>
-        </span>
-        <span class="nn-stat__number">
-          @if (o) {
-            <span aria-hidden="true">{{ o.ebooksUsed }} / {{ o.ebooksLimit }}</span>
-            <span class="visually-hidden">{{ o.ebooksUsed }} of the limit of {{ o.ebooksLimit }} friends</span>
-          } @else {
-            –
-          }
-        </span>
-        <span class="nn-stat__bar" aria-hidden="true">
-          <span class="nn-stat__bar-fill" [style.width.%]="o ? barPercent(o.ebooksUsed, o.ebooksLimit) : 0"></span>
-        </span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-physical'" (click)="setShow('my-physical')">
-        <span class="nn-stat__icon" aria-hidden="true"><i class="bi bi-book"></i></span>
-        <span class="nn-stat__label">
-          <span class="nn-stat__label-full">Sharing my physical books</span>
-          <span class="nn-stat__label-short" aria-hidden="true">Physical</span>
-        </span>
-        <span class="nn-stat__number">
-          @if (o) {
-            <span aria-hidden="true">{{ o.physicalLibraryUsed }} / {{ o.physicalLibraryLimit }}</span>
-            <span class="visually-hidden">{{ o.physicalLibraryUsed }} of the limit of {{ o.physicalLibraryLimit }} friends</span>
-          } @else {
-            –
-          }
-        </span>
-        <span class="nn-stat__bar" aria-hidden="true">
-          <span class="nn-stat__bar-fill" [style.width.%]="o ? barPercent(o.physicalLibraryUsed, o.physicalLibraryLimit) : 0"></span>
-        </span>
-      </button>
-    </li>
-    <li class="nn-stats__end">
-      <app-add-button label="Add friend" icon="/assets/images/friend-page/decorations/add-friend.svg" popup="dialog" (click)="adding = true" />
-    </li>
-  </ul>
+  @let t = tips();
+  <div class="friends__stats">
+    <app-scroll-strip class="friends__strip">
+      <ul class="nn-stats nn-stats--framed" aria-label="Your friends at a glance">
+        <li>
+          <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="on === null" [attr.data-tip]="t.all" (click)="setShow(null)">
+            <img class="nn-stat__picture" src="/assets/images/button-logos/all-friends.webp" alt="" width="72" height="46" />
+            <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
+            <span class="nn-stat__label">All friends</span>
+            <span class="nn-stat__number">{{ o ? c.all : '–' }}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'shares-with-me'" [attr.data-tip]="t.sharesWithMe" (click)="setShow('shares-with-me')">
+            <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
+            <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
+            <span class="nn-stat__label">Shares with me</span>
+            <span class="nn-stat__number">{{ o ? c.sharesWithMe : '–' }}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-ebooks'" [attr.data-tip]="t.ebooks" (click)="setShow('my-ebooks')">
+            <img class="nn-stat__picture nn-stat__picture--arrow" src="/assets/images/button-logos/ebooks-shared.webp" alt="" width="72" height="46" />
+            <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
+            <span class="nn-stat__label">E-books I share</span>
+            <span class="nn-stat__number">
+              @if (o) {
+                <span aria-hidden="true">{{ o.ebooksUsed }} / {{ o.ebooksLimit }}</span>
+                <span class="visually-hidden">{{ o.ebooksUsed }} of the limit of {{ o.ebooksLimit }} friends</span>
+              } @else {
+                –
+              }
+            </span>
+            <span class="nn-stat__bar" aria-hidden="true">
+              <span class="nn-stat__bar-fill" [style.width.%]="o ? barPercent(o.ebooksUsed, o.ebooksLimit) : 0"></span>
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nn-stat" [attr.aria-pressed]="on === 'my-physical'" [attr.data-tip]="t.physical" (click)="setShow('my-physical')">
+            <img class="nn-stat__picture nn-stat__picture--arrow" src="/assets/images/button-logos/physical-shared.webp" alt="" width="72" height="46" />
+            <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
+            <span class="nn-stat__label">Books I share</span>
+            <span class="nn-stat__number">
+              @if (o) {
+                <span aria-hidden="true">{{ o.physicalLibraryUsed }} / {{ o.physicalLibraryLimit }}</span>
+                <span class="visually-hidden">{{ o.physicalLibraryUsed }} of the limit of {{ o.physicalLibraryLimit }} friends</span>
+              } @else {
+                –
+              }
+            </span>
+            <span class="nn-stat__bar" aria-hidden="true">
+              <span class="nn-stat__bar-fill" [style.width.%]="o ? barPercent(o.physicalLibraryUsed, o.physicalLibraryLimit) : 0"></span>
+            </span>
+          </button>
+        </li>
+      </ul>
+    </app-scroll-strip>
+    <app-add-button
+      label="Add friend"
+      icon="/assets/images/button-logos/add-friend.webp"
+      frame="/assets/images/button-logos/round-frame.webp"
+      popup="dialog"
+      (click)="adding = true"
+    />
+  </div>
 
   @if (o && state !== 'error' && o.friends.length > 0) {
     <!-- Search, sort and the Filter card (They share with me), shared with My books and

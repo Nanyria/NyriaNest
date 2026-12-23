@@ -8,10 +8,13 @@
   <header class="nn-page-header nn-page-header--tabs">
     <!-- The Friends logo (two dragons) in the compass spot -->
     <div class="nn-page-header__heading">
+      <!-- As on My books: the title is the breadcrumb's last step, the card that's on
+           ("Home / Friends / E-books I share"); Friends leads to all friends (#214) -->
+      @let steps = crumbs();
       <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
-        <a routerLink="/home">Home</a> / Friends
+        <a routerLink="/home">Home</a> / <a routerLink="/friends">Friends</a>@for (step of steps; track step.label) { / @if (step.route) {<a [routerLink]="step.route">{{ step.label }}</a>} @else {<span>{{ step.label }}</span>}}
       </nav>
-      <h1 class="nn-page-header__title"><span class="nn-page-header__compass friends__logo" aria-hidden="true"></span>Friends</h1>
+      <h1 class="nn-page-header__title"><span class="nn-page-header__compass friends__logo" aria-hidden="true"></span>{{ steps[steps.length - 1].label }}</h1>
     </div>
     <span class="nn-page-header__ornament" aria-hidden="true"></span>
     <app-page-tabs class="nn-page-header__tabs" label="Friends" [tabs]="tabs()" />

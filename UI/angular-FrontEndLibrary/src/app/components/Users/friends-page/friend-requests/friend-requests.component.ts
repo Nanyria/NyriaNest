@@ -8,9 +8,7 @@ import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
 import { FriendsStore, RequestRow, onAvatarError } from '../friends.store';
 import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
 import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
-
-/** The cards above the requests (?view=): All (no param), Received, Sent */
-type RequestView = 'received' | 'sent';
+import { RequestView, toRequestView } from '../friends-views';
 
 // The Friends page's Requests tab (/friends/requests): the cards from My books' Requests
 // (All, Received, Sent, each filtering) plus Add friend, then the requests, two per row:
@@ -53,8 +51,7 @@ export class FriendRequestsComponent {
   private params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
   readonly view = computed((): RequestView | null => {
-    const value = this.params().get('view');
-    return value === 'received' || value === 'sent' ? value : null;
+    return toRequestView(this.params().get('view'));
   });
 
   readonly counts = computed(() => {

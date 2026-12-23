@@ -60,7 +60,8 @@
               alt=""
             />
             <span class="friends__request-text">
-              <strong><app-user-link [userName]="request.friendUserName" /></strong>&nbsp;<span class="friends__waiting">wants to be your friend · {{ request.requestedAt | date: 'mediumDate' }}</span>
+              <strong><app-user-link [userName]="request.friendUserName" /></strong>&nbsp;<span class="friends__waiting">wants to be your friend</span>
+              <time class="friends__request-date" [attr.datetime]="request.requestedAt">{{ request.requestedAt | date: 'mediumDate' }}</time>
             </span>
             <div class="friends__request-actions">
               <button

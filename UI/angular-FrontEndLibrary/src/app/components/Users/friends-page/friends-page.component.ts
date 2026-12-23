@@ -1,7 +1,10 @@
 import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs/operators';
 import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
 import { FriendsStore } from './friends.store';
+import { friendsCrumbs } from './friends-views';
 
 // The Friends section (#84): the header, then the tabs on a card, as on My books:
 // Friends (/friends, FriendsListComponent) and Requests (/friends/requests,
@@ -19,10 +22,21 @@ import { FriendsStore } from './friends.store';
 })
 export class FriendsPageComponent {
   private store = inject(FriendsStore);
+  private router = inject(Router);
 
   constructor() {
     this.store.load();
   }
+
+  // The breadcrumb after "Home / Friends" and the title, its last step, following the tab
+  // and the card that's on (#214): "All friends", "E-books I share", "Requests / Received"
+  readonly crumbs = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => friendsCrumbs(this.router)),
+    ),
+    { initialValue: friendsCrumbs(this.router) },
+  );
 
   // Requests: amber with the received ones while there are any (they wait for my answer),
   // else plain with the ones I sent, as on My books' Requests tab

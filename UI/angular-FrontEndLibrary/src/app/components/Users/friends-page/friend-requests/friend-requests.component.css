@@ -84,6 +84,13 @@
   color: var(--nn-ink-muted);
 }
 
+/* When a received request came: its own line under "wants to be your friend" */
+.friends__request-date {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--nn-ink-muted);
+}
+
 /* "Cancel request": a quiet underlined text button */
 .friends__link-button {
   margin-left: auto;

@@ -1,12 +1,14 @@
 <!-- The name shows as a small tooltip above the button, on hover and keyboard focus -->
 @if (link(); as href) {
-  <a class="add-btn" [routerLink]="href" [attr.aria-label]="label()" [attr.data-tip]="label()">
+  <a class="add-btn" [class.add-btn--framed]="frame()" [style.--add-btn-frame]="frameUrl()" [routerLink]="href" [attr.aria-label]="label()" [attr.data-tip]="label()">
     <img class="add-btn__icon" [src]="icon()" alt="" />
   </a>
 } @else {
   <button
     type="button"
     class="add-btn"
+    [class.add-btn--framed]="frame()"
+    [style.--add-btn-frame]="frameUrl()"
     [attr.aria-haspopup]="popup()"
     [attr.aria-label]="label()"
     [attr.data-tip]="label()"
