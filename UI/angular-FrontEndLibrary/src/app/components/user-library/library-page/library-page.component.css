@@ -4,12 +4,18 @@
   --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x) - 21px);
 }
 
+/* Genres: less room under the cards' ornaments, which still clear the bottom star */
+.library__section--genres {
+  padding-bottom: 16px;
+}
+
 .library__section + .library__section {
   margin-top: var(--nn-space-3);
 }
 
-/* Content above the frame, so the scroll arrows on the side edges cover its line */
-.library__section > * {
+/* Content above the frame, so the scroll arrows on the side edges cover its line. Not
+   the plaque title: the theme places it on the top border. */
+.library__section > :not(.nn-plaque-title) {
   position: relative;
 }
 
