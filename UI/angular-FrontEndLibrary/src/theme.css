@@ -2010,7 +2010,7 @@ button.nn-stat[aria-pressed='true'] {
    top right corner. On hover and keyboard focus the name and count show as a pill above
    the card (data-tip), not on touch screens; screen readers get them from a hidden label
    (or the button's aria-label). A pressed card is green. One row that doesn't wrap: put
-   it in an nn-framed-row (an app-scroll-strip). The markup, in each button.nn-stat:
+   it in an app-framed-row (a scroll strip with gold ornaments). The markup, in each button.nn-stat:
      <img class="nn-stat__picture" src="…" alt="" width="72" height="46" />
      <img class="nn-stat__divider" src="…/ornament.webp" alt="" width="92" height="13" />
      <span class="nn-stat__name" aria-hidden="true">All friends</span>
@@ -2302,7 +2302,7 @@ button.nn-stat[aria-pressed='true'] {
 
 /* The count on Home's red wax seal (home-page/seal.webp, as the welcome card's badges),
    over the card's top right corner: cream, bold, a faint shadow as if pressed into the wax.
-   Sticks out 6px (nn-framed-row__strip leaves room for it). */
+   Sticks out 6px (app-framed-row's strip leaves room for it). */
 .nn-stats--framed .nn-stat__seal {
   position: absolute;
   top: -6px;
@@ -2332,86 +2332,11 @@ button.nn-stat[aria-pressed='true'] {
 }
 
 
-/* A row of framed counters with its round add button (Friends, Owned books): the list in
-   an app-scroll-strip that scrolls sideways when the cards don't fit, centred in it; the
-   button (if any) at the row's right end, centred under the strip on phones.
-   <div class="nn-framed-row">
-     <app-scroll-strip class="nn-framed-row__strip"><ul class="nn-stats nn-stats--framed">…</ul></app-scroll-strip>
-     <app-add-button … frame="…" />
-   </div> */
-.nn-framed-row {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-  /* 12px plus the section's 12px: 24px to what comes next */
-  margin-bottom: var(--nn-space-3);
-}
-
-/* 8px on top: room for the seals sticking out of the cards' corners */
-.nn-framed-row__strip {
-  flex: 1 1 auto;
-  --strip-pad: 8px 2px 6px;
-}
-
-/* The cards centred in the strip. Auto margins, not centring the strip's content: with no
-   room they become 0, so the first card never ends up out of reach of the scroll. */
-.nn-framed-row .nn-stats--framed {
+/* The cards centred in a row of framed counters (app-framed-row, which holds the strip and
+   the gold ornaments). Auto margins, not centring the strip's content: with no room they
+   become 0, so the first card never ends up out of reach of the scroll. */
+app-framed-row .nn-stats--framed {
   margin-inline: auto;
-}
-
-/* A gold flourish at each end of the row (side-decoration.webp), behind the cards: its
-   diamond outward and its tall end towards the cards, the right one mirrored, resting on the
-   cards' bottom line and reaching 20px into the panel's side padding. The cards stay where
-   they are, centred, and are drawn over the flourishes when they meet (narrow screens).
-   Squashed sideways to 216px (their height kept, 101px, as at 260px wide) so on a wide
-   panel they stay clear of the widest row of cards, Friends'; the same on every tab. */
-.nn-framed-row {
-  position: relative;
-}
-
-.nn-framed-row::before,
-.nn-framed-row::after {
-  content: '';
-  position: absolute;
-  bottom: -8px; /* their bar just above the cards' bottom edge, the diamonds a little below it */
-  width: 216px;
-  height: 101px;
-  background: url('/assets/images/button-logos/side-decoration.webp') center / 100% 100% no-repeat;
-  pointer-events: none;
-}
-
-.nn-framed-row::before {
-  left: -20px;
-}
-
-.nn-framed-row::after {
-  right: -20px;
-  transform: scaleX(-1);
-}
-
-.nn-framed-row__strip {
-  position: relative;
-  z-index: 1;
-}
-
-/* Where there's a pill (not on touch screens): room above the cards for it (a sideways
-   scroll cuts off what sticks out), pulled up by as much, so the cards stay where they were */
-@media (hover: hover) {
-  .nn-framed-row__strip {
-    --strip-pad: 34px 2px 6px;
-    margin-top: -30px;
-  }
-}
-
-@media (max-width: 640px) {
-  .nn-framed-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .nn-framed-row > app-add-button {
-    align-self: center;
-  }
 }
 
 /* Small filter buttons on a wide card, under its meter (Owned books' Physical: At home,

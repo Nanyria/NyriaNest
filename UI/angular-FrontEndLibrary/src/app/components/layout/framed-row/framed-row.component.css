@@ -1,0 +1,104 @@
+/* The settings for every framed row, in one place:
+   --framed-row-stretch   how far an ornament may be stretched sideways (1.5: half as wide
+                          again as its natural shape); past that it stops growing
+   --framed-row-gap       space kept between an ornament and the cards
+   --framed-row-outset    how far an ornament reaches into the panel's side padding
+   --framed-row-medallion the medallion's height, the same however wide the ornament is
+   The smallest an ornament gets before it's hidden is in the @container rule below (a
+   container query can't read a variable). The component sets --framed-row-cards,
+   --framed-row-cards-height and --framed-row-cards-bottom: the cards' width, height and
+   bottom edge (from the row's bottom).
+   Every ornament is as tall as the cards: its gold line on their bottom edge, the tip of its
+   leaves level with their top. In side-decoration.svg (624 high) the leaves' tip is at 21
+   and the gold line at 575: 554 between them, 49 below the line. */
+:host {
+  --framed-row-height: calc(var(--framed-row-cards-height, 0px) * 624 / 554);
+  --framed-row-stretch: 1.5;
+  --framed-row-gap: var(--nn-space-3);
+  --framed-row-outset: 20px;
+  --framed-row-medallion: 52px;
+
+  position: relative;
+  display: block;
+  /* 12px plus the section's 12px: 24px to what comes next */
+  margin-bottom: var(--nn-space-3);
+}
+
+/* Over the ornaments. 8px on top: room for the seals sticking out of the cards' corners */
+.framed-row__strip {
+  position: relative;
+  z-index: 1;
+  --strip-pad: 8px 2px 6px;
+}
+
+/* Where there's a pill (not on touch screens): room above the cards for it (a sideways
+   scroll cuts off what sticks out), pulled up by as much, so the cards stay where they were */
+@media (hover: hover) {
+  .framed-row__strip {
+    --strip-pad: 34px 2px 6px;
+    margin-top: -30px;
+  }
+}
+
+/* Each side: the room between the cards and the panel's edge, at most its ornament's
+   natural width at --framed-row-height times --framed-row-stretch */
+.framed-row__side {
+  position: absolute;
+  bottom: calc(var(--framed-row-cards-bottom, 0px) - var(--framed-row-height) * 49 / 624);
+  width: clamp(
+    0px,
+    calc((100% - var(--framed-row-cards, 100%)) / 2 - var(--framed-row-gap) + var(--framed-row-outset)),
+    calc(var(--framed-row-height) * 1791 / 624 * var(--framed-row-stretch))
+  );
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.framed-row__side--left {
+  left: calc(-1 * var(--framed-row-outset));
+}
+
+.framed-row__side--right {
+  right: calc(-1 * var(--framed-row-outset));
+}
+
+/* The ornament across the whole side, always the cards' height: stretched or squeezed
+   sideways to the side's width (an inline svg: an img keeps an svg's shape). The right
+   one mirrored; its medallion mirrored back, so the book reads the right way round. */
+.framed-row__ornament {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+.framed-row__side--right .framed-row__ornament {
+  transform: scaleX(-1);
+}
+
+.framed-row__flourish {
+  display: block;
+  width: 100%;
+  height: var(--framed-row-height);
+}
+
+/* Over the gap at the gold line's outer end (21% in, the line 49/624 up from the bottom),
+   its centre a little above the line */
+.framed-row__medallion {
+  position: absolute;
+  left: 21%;
+  bottom: calc(100% * 49 / 624 - 0.27 * var(--framed-row-medallion));
+  height: var(--framed-row-medallion);
+  width: auto;
+  transform: translateX(-50%);
+}
+
+.framed-row__side--right .framed-row__medallion {
+  transform: translateX(-50%) scaleX(-1);
+}
+
+/* Too little room: no ornament (phones, and wide rows of cards) */
+@container (width < 140px) {
+  .framed-row__ornament {
+    display: none;
+  }
+}

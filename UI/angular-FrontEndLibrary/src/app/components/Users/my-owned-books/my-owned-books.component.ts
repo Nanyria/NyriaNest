@@ -16,7 +16,7 @@ import { MyBooksCountsService } from '../../../Services/my-books-counts.service'
 import { FriendsService } from '../../../Services/friends.service';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { barPercent } from '../../../Helpers/stat-bar';
-import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
+import { FramedRowComponent } from '../../layout/framed-row/framed-row.component';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import {
   SHELF_FORMAT_LABELS,
@@ -96,7 +96,7 @@ const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, MenuDirective, ScrollStripComponent],
+  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, MenuDirective, FramedRowComponent],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {

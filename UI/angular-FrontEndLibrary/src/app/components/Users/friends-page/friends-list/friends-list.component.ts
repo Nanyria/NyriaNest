@@ -11,7 +11,7 @@ import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../
 import { SORT_NAME, SORT_NAME_DESC, SORT_NEWEST, SORT_OLDEST, byText } from '../../../../Helpers/sort-options';
 import { matchesText } from '../../../../Helpers/list-query';
 import { FriendsStore, onAvatarError } from '../friends.store';
-import { ScrollStripComponent } from '../../../layout/scroll-strip/scroll-strip.component';
+import { FramedRowComponent } from '../../../layout/framed-row/framed-row.component';
 import { FriendSharingComponent } from '../../friend-sharing/friend-sharing.component';
 import { barPercent } from '../../../../Helpers/stat-bar';
 import { FriendShow, SHOW_LABELS, toFriendShow } from '../friends-views';
@@ -25,7 +25,7 @@ import { FriendShow, SHOW_LABELS, toFriendShow } from '../friends-views';
   templateUrl: './friends-list.component.html',
   styleUrls: ['./friends-list.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, ScrollStripComponent, FriendSharingComponent],
+  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, FramedRowComponent, FriendSharingComponent],
 })
 export class FriendsListComponent {
   private store = inject(FriendsStore);

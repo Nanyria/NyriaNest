@@ -11,66 +11,64 @@
        sideways, as on Friends: the name, count and meters are the pill (data-tip) and
        the button's name for screen readers. -->
   @let tip = cardTips();
-  <div class="nn-framed-row">
-    <app-scroll-strip class="nn-framed-row__strip">
-      <ul class="nn-stats nn-stats--framed" aria-label="Your books at a glance">
-        <li>
-          <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!format && !status && !show" [attr.data-tip]="tip.all" [attr.aria-label]="tip.all" (click)="showAll()">
-            <img class="nn-stat__picture" src="/assets/images/button-logos/all-books.webp" alt="" width="72" height="46" />
-            <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
-            <!-- Its name where the number goes, the count on the red wax seal, as on Home -->
-            <span class="nn-stat__name">All books</span>
-            <span class="nn-stat__seal" aria-hidden="true">{{ c.total }}</span>
+  <app-framed-row>
+    <ul class="nn-stats nn-stats--framed" aria-label="Your books at a glance">
+      <li>
+        <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!format && !status && !show" [attr.data-tip]="tip.all" [attr.aria-label]="tip.all" (click)="showAll()">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/all-books.webp" alt="" width="72" height="46" />
+          <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
+          <!-- Its name where the number goes, the count on the red wax seal, as on Home -->
+          <span class="nn-stat__name">All books</span>
+          <span class="nn-stat__seal" aria-hidden="true">{{ c.total }}</span>
+        </button>
+      </li>
+      <!-- The formats: wide cards, the usual column (picture, divider, name, the count on
+           the seal) with their meters on the right. Under Physical's meter: where they are,
+           as small buttons beside the card's own (a button can't hold buttons). At home and
+           Lent out are the Filter card's Status, so its chip shows too; again = all physical
+           books. Returns wait for my answer: amber when there are any (friends' requests
+           are answered on the Requests page, #153). -->
+      <li class="nn-stats__with-tools">
+        <button type="button" class="nn-stat nn-stat--wide nn-stat--meters-top" [attr.aria-pressed]="format === 'physical'" [attr.data-tip]="tip.physical" [attr.aria-label]="tip.physical" (click)="showFormat('physical')">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/physical.webp" alt="" width="72" height="46" />
+          <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
+          <span class="nn-stat__name">Physical</span>
+          <span class="nn-stat__seal" aria-hidden="true">{{ c.physical }}</span>
+          <ng-container *ngTemplateOutlet="meters; context: { $implicit: cardMeters().physical }" />
+        </button>
+        <span class="nn-stat-tools" role="group" aria-label="Your physical books">
+          <button type="button" class="nn-stat-tool" [attr.aria-pressed]="status === 'shelf' && !show" [attr.data-tip]="'At home: ' + c.onShelf" [attr.aria-label]="'At home: ' + c.onShelf" (click)="showStatus('shelf')">
+            <i class="bi bi-house" aria-hidden="true"></i><span aria-hidden="true">{{ c.onShelf }}</span>
           </button>
-        </li>
-        <!-- The formats: wide cards, the usual column (picture, divider, name, the count on
-             the seal) with their meters on the right. Under Physical's meter: where they are,
-             as small buttons beside the card's own (a button can't hold buttons). At home and
-             Lent out are the Filter card's Status, so its chip shows too; again = all physical
-             books. Returns wait for my answer: amber when there are any (friends' requests
-             are answered on the Requests page, #153). -->
-        <li class="nn-stats__with-tools">
-          <button type="button" class="nn-stat nn-stat--wide nn-stat--meters-top" [attr.aria-pressed]="format === 'physical'" [attr.data-tip]="tip.physical" [attr.aria-label]="tip.physical" (click)="showFormat('physical')">
-            <img class="nn-stat__picture" src="/assets/images/button-logos/physical.webp" alt="" width="72" height="46" />
-            <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
-            <span class="nn-stat__name">Physical</span>
-            <span class="nn-stat__seal" aria-hidden="true">{{ c.physical }}</span>
-            <ng-container *ngTemplateOutlet="meters; context: { $implicit: cardMeters().physical }" />
+          <button type="button" class="nn-stat-tool" [attr.aria-pressed]="status === 'lent' && !show" [attr.data-tip]="'Lent out: ' + c.lent" [attr.aria-label]="'Lent out: ' + c.lent" (click)="showStatus('lent')">
+            <i class="bi bi-person" aria-hidden="true"></i><span aria-hidden="true">{{ c.lent }}</span>
           </button>
-          <span class="nn-stat-tools" role="group" aria-label="Your physical books">
-            <button type="button" class="nn-stat-tool" [attr.aria-pressed]="status === 'shelf' && !show" [attr.data-tip]="'At home: ' + c.onShelf" [attr.aria-label]="'At home: ' + c.onShelf" (click)="showStatus('shelf')">
-              <i class="bi bi-house" aria-hidden="true"></i><span aria-hidden="true">{{ c.onShelf }}</span>
-            </button>
-            <button type="button" class="nn-stat-tool" [attr.aria-pressed]="status === 'lent' && !show" [attr.data-tip]="'Lent out: ' + c.lent" [attr.aria-label]="'Lent out: ' + c.lent" (click)="showStatus('lent')">
-              <i class="bi bi-person" aria-hidden="true"></i><span aria-hidden="true">{{ c.lent }}</span>
-            </button>
-            <button
-              type="button"
-              class="nn-stat-tool"
-              [class.nn-stat-tool--waiting]="c.returns > 0"
-              [attr.aria-pressed]="show === 'returns'"
-              [attr.data-tip]="'Returns to confirm: ' + c.returns"
-              [attr.aria-label]="'Returns to confirm: ' + c.returns"
-              (click)="showReturns()"
-            >
-              <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i><span aria-hidden="true">{{ c.returns }}</span>
-            </button>
-          </span>
-        </li>
-        <!-- Who I share them with, then how much of my storage my files use (also before I
-             have any e-books) -->
-        <li>
-          <button type="button" class="nn-stat nn-stat--wide nn-stat--meters-top" [attr.aria-pressed]="format === 'ebook'" [attr.data-tip]="tip.ebooks" [attr.aria-label]="tip.ebooks" (click)="showFormat('ebook')">
-            <img class="nn-stat__picture" src="/assets/images/button-logos/ebooks.webp" alt="" width="72" height="46" />
-            <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
-            <span class="nn-stat__name">E-books</span>
-            <span class="nn-stat__seal" aria-hidden="true">{{ c.ebooks }}</span>
-            <ng-container *ngTemplateOutlet="meters; context: { $implicit: cardMeters().ebooks }" />
+          <button
+            type="button"
+            class="nn-stat-tool"
+            [class.nn-stat-tool--waiting]="c.returns > 0"
+            [attr.aria-pressed]="show === 'returns'"
+            [attr.data-tip]="'Returns to confirm: ' + c.returns"
+            [attr.aria-label]="'Returns to confirm: ' + c.returns"
+            (click)="showReturns()"
+          >
+            <i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i><span aria-hidden="true">{{ c.returns }}</span>
           </button>
-        </li>
-      </ul>
-    </app-scroll-strip>
-  </div>
+        </span>
+      </li>
+      <!-- Who I share them with, then how much of my storage my files use (also before I
+           have any e-books) -->
+      <li>
+        <button type="button" class="nn-stat nn-stat--wide nn-stat--meters-top" [attr.aria-pressed]="format === 'ebook'" [attr.data-tip]="tip.ebooks" [attr.aria-label]="tip.ebooks" (click)="showFormat('ebook')">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/ebooks.webp" alt="" width="72" height="46" />
+          <img class="nn-stat__divider" [src]="divider" alt="" width="92" height="13" />
+          <span class="nn-stat__name">E-books</span>
+          <span class="nn-stat__seal" aria-hidden="true">{{ c.ebooks }}</span>
+          <ng-container *ngTemplateOutlet="meters; context: { $implicit: cardMeters().ebooks }" />
+        </button>
+      </li>
+    </ul>
+  </app-framed-row>
 }
 
 @if (actionError(); as message) {

@@ -24,7 +24,7 @@ import {
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { BookPopupService } from '../../../Services/book-popup.service';
-import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
+import { FramedRowComponent } from '../../layout/framed-row/framed-row.component';
 import { READING_FILTERS, ReadingFilter, readingFilterLabel } from '../../../Helpers/reading-state';
 
 /** Each reading card's emblem on the reading list picture: its symbol and its colour (theme nn-stat__emblem--…) */
@@ -51,7 +51,7 @@ type LibraryState =
   templateUrl: './user-readlist-component.html',
   styleUrls: ['./user-readlist-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent, BookCoverListComponent, ScrollStripComponent],
+  imports: [RouterLink, FilterBarComponent, BookCoverListComponent, FramedRowComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other My books pages
 })
 export class UserReadlistComponent {

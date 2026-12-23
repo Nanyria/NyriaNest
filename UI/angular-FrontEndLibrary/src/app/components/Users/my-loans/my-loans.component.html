@@ -8,50 +8,48 @@
 @if (counts(); as c) {
   @let status = query().status;
   @let inHistory = view() === 'history';
-  <div class="nn-framed-row">
-    <app-scroll-strip class="nn-framed-row__strip">
+  <app-framed-row>
     <ul class="nn-stats nn-stats--framed" aria-label="Your loans at a glance">
-      <li>
-        <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory && !status" [attr.data-tip]="'Active: ' + c.active" (click)="showStatus(null)">
-          <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
-          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
-          <span class="nn-stat__name" aria-hidden="true">Active</span>
-          <span class="nn-stat__seal" aria-hidden="true">{{ c.active }}</span>
-          <span class="nn-stat__label">Active: {{ c.active }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="nn-stat" [attr.aria-pressed]="!inHistory && status === 'due-soon'" [attr.data-tip]="'Due soon: ' + c.dueSoon" (click)="showStatus('due-soon')">
-          <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
-          <span class="nn-stat__emblem nn-stat__emblem--reading" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
-          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
-          <span class="nn-stat__name" aria-hidden="true">Due soon</span>
-          <span class="nn-stat__seal" aria-hidden="true">{{ c.dueSoon }}</span>
-          <span class="nn-stat__label">Due soon: {{ c.dueSoon }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="nn-stat" [attr.aria-pressed]="!inHistory && status === 'overdue'" [attr.data-tip]="'Overdue: ' + c.overdue" (click)="showStatus('overdue')">
-          <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
-          <span class="nn-stat__emblem nn-stat__emblem--overdue" aria-hidden="true"><i class="bi bi-exclamation-lg"></i></span>
-          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
-          <span class="nn-stat__name" aria-hidden="true">Overdue</span>
-          <span class="nn-stat__seal" aria-hidden="true">{{ c.overdue }}</span>
-          <span class="nn-stat__label">Overdue: {{ c.overdue }}</span>
-        </button>
-      </li>
-      <!-- No number: it opens the list, it doesn't count anything that needs attention -->
-      <li>
-        <button type="button" class="nn-stat" [attr.aria-pressed]="inHistory" [attr.data-tip]="'History'" (click)="showHistory()">
-          <img class="nn-stat__picture" src="/assets/images/button-logos/history.webp" alt="" width="72" height="46" />
-          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
-          <span class="nn-stat__name" aria-hidden="true">History</span>
-          <span class="nn-stat__label">History</span>
-        </button>
-      </li>
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!inHistory && !status" [attr.data-tip]="'Active: ' + c.active" (click)="showStatus(null)">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">Active</span>
+        <span class="nn-stat__seal" aria-hidden="true">{{ c.active }}</span>
+        <span class="nn-stat__label">Active: {{ c.active }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="!inHistory && status === 'due-soon'" [attr.data-tip]="'Due soon: ' + c.dueSoon" (click)="showStatus('due-soon')">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
+        <span class="nn-stat__emblem nn-stat__emblem--reading" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">Due soon</span>
+        <span class="nn-stat__seal" aria-hidden="true">{{ c.dueSoon }}</span>
+        <span class="nn-stat__label">Due soon: {{ c.dueSoon }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="!inHistory && status === 'overdue'" [attr.data-tip]="'Overdue: ' + c.overdue" (click)="showStatus('overdue')">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/physical-shared-with-me.webp" alt="" width="72" height="46" />
+        <span class="nn-stat__emblem nn-stat__emblem--overdue" aria-hidden="true"><i class="bi bi-exclamation-lg"></i></span>
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">Overdue</span>
+        <span class="nn-stat__seal" aria-hidden="true">{{ c.overdue }}</span>
+        <span class="nn-stat__label">Overdue: {{ c.overdue }}</span>
+      </button>
+    </li>
+    <!-- No number: it opens the list, it doesn't count anything that needs attention -->
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="inHistory" [attr.data-tip]="'History'" (click)="showHistory()">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/history.webp" alt="" width="72" height="46" />
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">History</span>
+        <span class="nn-stat__label">History</span>
+      </button>
+    </li>
     </ul>
-    </app-scroll-strip>
-  </div>
+  </app-framed-row>
 }
 
 @if (view() === 'history') {
