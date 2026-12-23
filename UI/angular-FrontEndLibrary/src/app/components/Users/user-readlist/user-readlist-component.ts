@@ -24,7 +24,15 @@ import {
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { BookPopupService } from '../../../Services/book-popup.service';
-import { BOOKMARK_ICONS, READING_FILTERS, READING_FILTER_STATES, ReadingFilter, readingFilterLabel } from '../../../Helpers/reading-state';
+import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
+import { READING_FILTERS, ReadingFilter, readingFilterLabel } from '../../../Helpers/reading-state';
+
+/** Each reading card's emblem on the reading list picture: its symbol and its colour (theme nn-stat__emblem--…) */
+const READING_EMBLEMS: Record<ReadingFilter, { icon: string; tone: string }> = {
+  'to-read': { icon: 'bi-bookmark-fill', tone: 'to-read' },
+  reading: { icon: 'bi-hourglass-split', tone: 'reading' },
+  read: { icon: 'bi-check-lg', tone: 'read' },
+};
 
 type LibraryState =
   | { kind: 'loading' }
@@ -43,7 +51,7 @@ type LibraryState =
   templateUrl: './user-readlist-component.html',
   styleUrls: ['./user-readlist-component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, FilterBarComponent, BookCoverListComponent],
+  imports: [RouterLink, FilterBarComponent, BookCoverListComponent, ScrollStripComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other My books pages
 })
 export class UserReadlistComponent {
@@ -60,7 +68,9 @@ export class UserReadlistComponent {
 
   readonly sortOptions: FilterOption[] = READING_LIST_SORT_OPTIONS;
 
-  readonly readingCards = READING_FILTERS.map((value) => ({ value, label: readingFilterLabel(value), icon: BOOKMARK_ICONS[READING_FILTER_STATES[value]] }));
+  // The framed cards (#214): the reading list picture with the state's emblem on it, a
+  // bookmark, an hourglass or a check
+  readonly readingCards = READING_FILTERS.map((value) => ({ value, label: readingFilterLabel(value), emblem: READING_EMBLEMS[value] }));
 
   readonly user = toSignal(this.auth.getCurrentUser(), { initialValue: null });
 

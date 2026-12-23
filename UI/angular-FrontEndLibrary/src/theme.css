@@ -2133,6 +2133,43 @@ button.nn-stat[aria-pressed='true'] {
   white-space: nowrap;
 }
 
+/* An emblem on the picture (Reading list: a bookmark, an hourglass, a check for To read,
+   Reading, Read): a small round badge on the picture's bottom right corner, in the state's
+   colour, with a cream ring so it stands off the drawing. The picture is wider than its
+   box (970 x 441 in 54 x 35), so its drawn corner is 27px right of and 12px below the
+   middle; the badge sits on it, a little inside.
+   <span class="nn-stat__emblem nn-stat__emblem--reading" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span> */
+.nn-stats--framed .nn-stat__emblem {
+  grid-area: picture;
+  align-self: center;
+  justify-self: center;
+  transform: translate(22px, 9px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--nn-field), 0 1px 3px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  font-size: 0.625rem;
+  line-height: 1;
+}
+
+.nn-stats--framed .nn-stat__emblem--to-read {
+  background-color: var(--nn-gold-ink);
+  color: var(--nn-field);
+}
+
+.nn-stats--framed .nn-stat__emblem--reading {
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
+}
+
+.nn-stats--framed .nn-stat__emblem--read {
+  background-color: var(--nn-primary);
+  color: var(--nn-on-primary);
+}
+
 /* A wide card: two cards and their gap across, the usual column on the left (as wide as
    a card's, so picture, divider and name line up with the others), the meters on the
    right, clear of the frame's corners. Its own frame (wide-frame.webp, 717 x 364): the

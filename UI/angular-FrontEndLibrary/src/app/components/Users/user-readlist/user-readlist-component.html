@@ -1,25 +1,38 @@
 <!-- The section's heading and tabs are in the My books frame (UserPageComponent).
      The cards count the list by my reading state (#67) and filter it, one at a time
-     (?reading=); clicking the one that's on again shows all. -->
+     (?reading=); clicking the one that's on again shows all. Framed cards (#214), as on
+     Owned books: the reading list picture, the state's emblem on it, the name, the count
+     on the red seal; the pill and the hidden label say name and count. -->
 @let reading = query().reading;
-<ul class="nn-stats rl-stats" aria-label="Your reading list at a glance">
-  <li>
-    <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!reading" (click)="showReading(null)">
-      <i class="bi bi-bookmark nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ count() ?? '–' }}</span>
-      <span class="nn-stat__label">All</span>
-    </button>
-  </li>
-  @for (card of readingCards; track card.value) {
-    <li>
-      <button type="button" class="nn-stat" [attr.aria-pressed]="reading === card.value" (click)="showReading(card.value)">
-        <i class="bi nn-stat__icon" [class]="card.icon" aria-hidden="true"></i>
-        <span class="nn-stat__number">{{ counts()?.[card.value] ?? '–' }}</span>
-        <span class="nn-stat__label">{{ card.label }}</span>
-      </button>
-    </li>
-  }
-</ul>
+@let all = count() ?? '–';
+<div class="nn-framed-row">
+  <app-scroll-strip class="nn-framed-row__strip">
+    <ul class="nn-stats nn-stats--framed" aria-label="Your reading list at a glance">
+      <li>
+        <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="!reading" [attr.data-tip]="'All: ' + all" (click)="showReading(null)">
+          <img class="nn-stat__picture" src="/assets/images/button-logos/reading-list.webp" alt="" width="72" height="46" />
+          <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+          <span class="nn-stat__name" aria-hidden="true">All</span>
+          <span class="nn-stat__seal" aria-hidden="true">{{ all }}</span>
+          <span class="nn-stat__label">All: {{ all }}</span>
+        </button>
+      </li>
+      @for (card of readingCards; track card.value) {
+        @let n = counts()?.[card.value] ?? '–';
+        <li>
+          <button type="button" class="nn-stat" [attr.aria-pressed]="reading === card.value" [attr.data-tip]="card.label + ': ' + n" (click)="showReading(card.value)">
+            <img class="nn-stat__picture" src="/assets/images/button-logos/reading-list.webp" alt="" width="72" height="46" />
+            <span class="nn-stat__emblem nn-stat__emblem--{{ card.emblem.tone }}" aria-hidden="true"><i class="bi {{ card.emblem.icon }}"></i></span>
+            <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+            <span class="nn-stat__name" aria-hidden="true">{{ card.label }}</span>
+            <span class="nn-stat__seal" aria-hidden="true">{{ n }}</span>
+            <span class="nn-stat__label">{{ card.label }}: {{ n }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </app-scroll-strip>
+</div>
 
 @let s = state();
 @if (s.kind === 'loading') {
