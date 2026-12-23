@@ -49,41 +49,77 @@
    that fits keeps its own height. */
 .area.can-scroll-up .area__content,
 .area.can-scroll-down .area__content {
-  padding-bottom: calc(var(--area-arrow-size, 34px) + 8px);
+  padding-bottom: var(--area-end-room, calc(var(--area-arrow-size, 40px) + 8px));
 }
 
-/* Round gold arrows on the faded edges, as on the sideways strips */
+/* Diamond arrows on the faded edges, as on the sideways strips, pointing up and down
+   (scroll-up-*.svg and scroll-down-*.svg, 108 x 100): parchment, with the green one on
+   top, faded in on hover and press. --area-arrow-size is the height. A container can
+   set --area-arrow-center, how far each arrow's middle is from the area's top or bottom
+   edge (negative: outside it, e.g. on a divider), and --area-end-room, the room kept at
+   the end while it scrolls (none needed when the arrows are outside). */
 .area__arrow {
+  --arrow-h: var(--area-arrow-size, 40px);
   position: absolute;
   left: 50%;
   z-index: 2;
-  width: var(--area-arrow-size, 34px);
-  height: var(--area-arrow-size, 34px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: calc(var(--arrow-h) * 108 / 100);
+  height: var(--arrow-h);
   padding: 0;
-  border: 1px solid var(--nn-gold);
-  border-radius: 50%;
-  background: var(--nn-knob);
-  box-shadow: var(--nn-shadow);
-  color: var(--nn-ink-strong);
-  font-size: 0.9rem;
+  border: 0;
+  background: none;
   cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgb(79 46 12 / 0.35));
   transform: translateX(-50%);
-  transition: opacity 0.15s, transform 0.15s;
+  transition: opacity 0.15s;
+}
+
+.area__arrow::before,
+.area__arrow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+}
+
+.area__arrow::after {
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
 .area__arrow--up {
-  top: 2px;
+  top: calc(var(--area-arrow-center, calc(var(--arrow-h) / 2 + 2px)) - var(--arrow-h) / 2);
+}
+
+.area__arrow--up::before {
+  background-image: url('/assets/images/ornaments/scroll-up-parchment.svg');
+}
+
+.area__arrow--up::after {
+  background-image: url('/assets/images/ornaments/scroll-up-green.svg');
 }
 
 .area__arrow--down {
-  bottom: 2px;
+  bottom: calc(var(--area-arrow-center, calc(var(--arrow-h) / 2 + 2px)) - var(--arrow-h) / 2);
 }
 
-.area__arrow:hover:not(:disabled) {
-  transform: translateX(-50%) scale(1.06);
+.area__arrow--down::before {
+  background-image: url('/assets/images/ornaments/scroll-down-parchment.svg');
+}
+
+.area__arrow--down::after {
+  background-image: url('/assets/images/ornaments/scroll-down-green.svg');
+}
+
+/* Only where there's a real pointer, so it doesn't stick after a tap */
+@media (hover: hover) {
+  .area__arrow:hover::after {
+    opacity: 1;
+  }
+}
+
+.area__arrow:active::after {
+  opacity: 1;
 }
 
 /* At an end there's nothing more to scroll to */

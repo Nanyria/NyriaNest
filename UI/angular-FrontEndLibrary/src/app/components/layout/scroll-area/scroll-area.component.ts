@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 
 // An area that scrolls up and down without a scrollbar: the edge with more beyond it
-// fades out and gets a round gold arrow (as the sideways app-scroll-strip). Wheel, touch,
+// fades out and gets a gold-framed diamond arrow (as the sideways app-scroll-strip). Wheel, touch,
 // keyboard and tabbing scroll it as usual; the arrows are only a help for the mouse.
 // Give the host a height limit (e.g. flex: 0 1 auto; min-height: 0 in a flex column).
 @Component({

@@ -154,6 +154,79 @@ body, html {
   min-height: 100%;
 }
 
+/* The page's scrollbar in the theme: an ink brown track, a dusty gold handle, and at its ends
+   the diamond arrows of the scrolling rows, pointing up and down (scroll-up-*.svg and
+   scroll-down-*.svg, the scroll-next pictures turned), green on hover like those.
+   Chrome, Edge and Safari draw the arrows; Firefox only takes the colours, and only
+   gets them when it can't read the arrows' rules (Chrome ignores those rules on an
+   element that sets scrollbar-color). */
+/* Ink brown: the frames' deepest shadow as the track, like a leather spine, and a dusty
+   light gold handle (the artwork's highlight, toned down with that brown) */
+html {
+  --nn-scrollbar-track: var(--nn-art-gold-deepest);
+  --nn-scrollbar-edge: var(--nn-art-gold-outline);
+  --nn-scrollbar-thumb: color-mix(in srgb, var(--nn-art-gold-highlight) 70%, var(--nn-art-gold-deepest));
+  --nn-scrollbar-thumb-hover: var(--nn-art-gold-highlight);
+}
+
+html::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+html::-webkit-scrollbar-track {
+  background-color: var(--nn-scrollbar-track);
+  border-left: 1px solid var(--nn-scrollbar-edge);
+}
+
+/* A light handle on the dark track */
+html::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 8px;
+  background-color: var(--nn-scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background-color: var(--nn-scrollbar-thumb-hover);
+}
+
+html::-webkit-scrollbar-button:vertical:start:decrement,
+html::-webkit-scrollbar-button:vertical:end:increment {
+  display: block;
+  height: 18px;
+  background: var(--nn-scrollbar-track) center / 15px auto no-repeat;
+  border-left: 1px solid var(--nn-scrollbar-edge);
+}
+
+/* One arrow at each end, not two */
+html::-webkit-scrollbar-button:vertical:start:increment,
+html::-webkit-scrollbar-button:vertical:end:decrement {
+  display: none;
+}
+
+html::-webkit-scrollbar-button:vertical:start:decrement {
+  background-image: url('/assets/images/ornaments/scroll-up-parchment.svg');
+}
+
+html::-webkit-scrollbar-button:vertical:end:increment {
+  background-image: url('/assets/images/ornaments/scroll-down-parchment.svg');
+}
+
+html::-webkit-scrollbar-button:vertical:start:decrement:hover {
+  background-image: url('/assets/images/ornaments/scroll-up-green.svg');
+}
+
+html::-webkit-scrollbar-button:vertical:end:increment:hover {
+  background-image: url('/assets/images/ornaments/scroll-down-green.svg');
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--nn-scrollbar-thumb) var(--nn-scrollbar-track);
+  }
+}
+
 /* Lets badges and other absolutely placed parts sit inside a button */
 button {
   position: relative;
@@ -2554,14 +2627,33 @@ app-framed-row .nn-stats--framed {
    in an app-scroll-area (no scrollbar: faded edges with round arrows). Short content
    keeps the card short. */
 .nn-filter-panel__body--fixed-ends {
+  /* Half the chip rows' arrow width: how far the arrows reach past the card's sides */
+  --nn-filter-arrow-reach: 18px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* Clipped top and bottom only, so the chip rows' arrows can reach past the sides */
+  overflow-x: visible;
+  overflow-y: clip;
 }
 
 .nn-filter-panel__body--fixed-ends > app-scroll-area {
   position: relative;
+  /* Above the frame (the card's ::after): the scroll area's faded edges make it its own
+     layer, so the chip rows' arrows can only rise above the frame with it */
+  z-index: 1;
+  /* Its up and down arrows on the dividers above and below it, over their small
+     diamonds (each divider is 6px tall with a 12px margin, nn-filter-panel .nn-divider);
+     an arrow that's hidden at its end shows the diamond again */
+  --area-arrow-center: calc(-1 * (var(--nn-space-3) + 3px));
+  --area-end-room: 0px;
   flex: 0 1 auto;
+  /* Past the card's sides by half an arrow, its content padded back in, so the chip
+     rows' arrows can sit on the border: the scroll area clips what reaches past it */
+  margin-inline: calc(-1 * (var(--nn-frame-pad-x) + var(--nn-filter-arrow-reach)));
+}
+
+.nn-filter-panel__body--fixed-ends > app-scroll-area .area__content {
+  padding-inline: calc(var(--nn-frame-pad-x) + var(--nn-filter-arrow-reach));
 }
 
 /* The castle sketch as a background: at the bottom of the sections, just above the
@@ -2570,7 +2662,7 @@ app-framed-row .nn-stats--framed {
 .nn-filter-panel__body--fixed-ends > app-scroll-area::before {
   content: '';
   position: absolute;
-  inset: auto -8px 0;
+  inset: auto calc(var(--nn-frame-pad-x) + var(--nn-filter-arrow-reach) - 8px) 0;
   height: min(150px, 100%);
   background: url('/assets/images/login-page/castle-sketch.png') no-repeat center bottom / contain;
   opacity: 0.35;
@@ -2630,10 +2722,11 @@ app-framed-row .nn-stats--framed {
 }
 
 /* Chips in one row that scrolls sideways (inside app-scroll-strip), for long lists;
-   the diamond arrows are exactly as tall as the chips (38px; the diamond is 100 x 108)
-   and centred on them */
+   the diamond arrows are exactly as tall as the chips (38px; the diamond is 100 x 108),
+   level with them, their top and bottom points on the card's outer border */
 .nn-filter-panel__chips--row {
   --strip-arrow-size: calc(38px * 100 / 108);
+  --strip-arrow-center: calc(-1 * var(--nn-frame-pad-x));
   --strip-pad: 4px 2px;
 }
 
