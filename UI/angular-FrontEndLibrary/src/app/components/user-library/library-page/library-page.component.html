@@ -126,7 +126,7 @@
     <!-- Browse: shelves that scroll sideways -->
     <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section" aria-labelledby="arrivals-title">
       <app-plaque-title titleId="arrivals-title">New arrivals</app-plaque-title>
-      <button type="button" class="nn-link library__action library__action--end" (click)="seeAll('newest')">
+      <button type="button" class="nn-link library__action library__action--end" aria-label="See all new arrivals" (click)="seeAll('newest')">
         See all <i class="bi bi-arrow-right"></i>
       </button>
       <app-scroll-strip label="New arrivals">
@@ -143,7 +143,7 @@
 
     <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section" aria-labelledby="popular-title">
       <app-plaque-title titleId="popular-title">Reader favorites</app-plaque-title>
-      <button type="button" class="nn-link library__action library__action--end" (click)="seeAll('rating')">
+      <button type="button" class="nn-link library__action library__action--end" aria-label="See all reader favorites" (click)="seeAll('rating')">
         See all <i class="bi bi-arrow-right"></i>
       </button>
       <app-scroll-strip label="Reader favorites">

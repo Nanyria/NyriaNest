@@ -110,8 +110,15 @@
 .add-book__columns {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  /* A wrapped panel's plaque reaches half its height above the panel */
+  gap: calc(var(--nn-plaque-h) / 2 + 14px) 14px;
   align-items: stretch;
+}
+
+/* The panels start where they did before the plaques: the plaque's top half reaches
+   into the space above instead of moving them down */
+.add-book__columns > .nn-panel--plaqued {
+  margin-top: 0;
 }
 
 .add-book__details {

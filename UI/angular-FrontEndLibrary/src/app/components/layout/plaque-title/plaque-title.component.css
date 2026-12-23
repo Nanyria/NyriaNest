@@ -2,8 +2,6 @@
    (nn-panel--plaqued) sets the height in --nn-plaque-h. */
 :host {
   --plaque-h: var(--nn-plaque-h, 38px);
-  /* The artwork is 2172 x 626; its leafy ends are the first and last 520 */
-  --plaque-end: calc(var(--plaque-h) * 520 / 626);
   --plaque-spare: 12px; /* between the text and the leaves */
   --plaque-art: url('/assets/images/ornaments/gold-frame-green-light.svg');
   position: absolute;
@@ -13,21 +11,23 @@
   transform: translate(-50%, -50%);
 }
 
-/* The middle: the artwork's plain band (520-1652) stretched over the padding box, the
-   text in it. The transparent borders hold the ends, so the width is the text, the spare
-   room and the two ends. */
+/* Drawn as a border image cut in nine: the leafy ends (the first and last 520 of the
+   artwork's 2172 x 626) keep their shape, the top and bottom edges (46) stretch only
+   along their length, and the plain middle (fill) stretches to fit. The border widths are
+   those slices at the plaque's height, so the width is the text, the spare room and the
+   two ends. */
 .plaque {
-  position: relative;
+  --s: calc(var(--plaque-h) / 626);
   box-sizing: border-box;
   height: var(--plaque-h);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   margin: 0;
-  border: solid transparent;
-  border-width: 0 var(--plaque-end);
+  border-style: solid;
+  border-color: transparent;
+  border-width: calc(46 * var(--s)) calc(520 * var(--s));
+  border-image: var(--plaque-art) 46 520 fill stretch;
   padding: 0 var(--plaque-spare);
-  background: var(--plaque-art) center / calc(100% * 2172 / 1132) 100% no-repeat padding-box;
   color: var(--nn-art-gold); /* the artwork's gold, if the gradient below isn't supported */
   font-size: var(--nn-section-title-size);
   line-height: 1;
@@ -41,26 +41,4 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-}
-
-/* The ends at the artwork's own shape, reaching 1px into the middle so no seam shows */
-.plaque::before,
-.plaque::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: calc(var(--plaque-end) + 1px);
-  background: var(--plaque-art) no-repeat;
-  background-size: auto 100%;
-}
-
-.plaque::before {
-  left: calc(-1 * var(--plaque-end));
-  background-position: left center;
-}
-
-.plaque::after {
-  right: calc(-1 * var(--plaque-end));
-  background-position: right center;
 }

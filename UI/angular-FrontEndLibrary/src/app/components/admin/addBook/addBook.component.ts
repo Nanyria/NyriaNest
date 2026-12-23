@@ -42,6 +42,7 @@ import {
   languageValues,
   realGenres,
 } from '../../../Helpers/Enums/enum';
+import { PlaqueTitleComponent } from '../../layout/plaque-title/plaque-title.component';
 
 type LoadState = 'loading' | 'error' | 'ready';
 
@@ -53,7 +54,7 @@ type LoadState = 'loading' | 'error' | 'ready';
   templateUrl: './addBook.component.html',
   styleUrls: ['./addBook.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, RouterModule, CoverPickerComponent, EpubPickerComponent, MenuDirective],
+  imports: [ReactiveFormsModule, RouterModule, CoverPickerComponent, EpubPickerComponent, MenuDirective, PlaqueTitleComponent],
 })
 export class AddBookComponent implements OnInit, HasUnsavedChanges {
   addBookForm!: BookForm;
