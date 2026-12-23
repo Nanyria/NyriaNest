@@ -221,7 +221,7 @@
 }
 
 .book-dialog__star {
-  color: var(--nn-gold);
+  color: var(--nn-star);
 }
 
 /* The gaps leave room for a review's round arrow, half below its border */

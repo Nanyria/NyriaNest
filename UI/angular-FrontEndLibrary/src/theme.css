@@ -4,9 +4,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Almendra+SC&display=swap');
 
 :root {
+  /* What each colour means:
+     - green (primary): what you can click, and what's selected
+     - oxblood (accent): breadcrumbs, errors, deleting (and the wax seals)
+     - gold: frames, lines and ornaments; for text and icons use gold-ink on parchment,
+       and gold-soft (or the art golds) on green
+     - amber (waiting): only what waits for your answer
+     - copper (star): only ratings
+     - art: only to match the ornament artwork (plaques, arrows, scroll bar, filled icons) */
+
   /* Surfaces */
-  --nn-page: #f3e7d0;
+  --nn-page: #f4debb; /* the average colour of the parchment picture */
   --nn-surface: #faf3e5;
+  /* Lightens the paper texture inside panels */
+  --nn-paper-wash: color-mix(in srgb, var(--nn-surface) 80%, transparent);
   --nn-surface-sunken: #efe2c9;
   --nn-surface-hover: #f6ebd6;
   --nn-white: #fff; /* to mix lighter tints, e.g. color-mix(in srgb, var(--nn-surface), var(--nn-white) 30%) */
@@ -15,21 +26,22 @@
   /* Text */
   --nn-ink: #3b2619;
   --nn-ink-strong: #2a160e;
-  --nn-ink-muted: #725d4a; /* 5:1 on the page, for subtitles and helper text */
-  --nn-ink-faint: #a8937c;
+  --nn-ink-muted: #6d5846; /* 5:1 on the page, for subtitles and helper text */
+  --nn-ink-faint: #a8937c; /* disabled things only, never text you need to read */
 
   /* Brand */
   --nn-primary: #2f4a37;
   --nn-primary-hover: #233929;
-  --nn-primary-deep: #1c2e21; /* the topbar's active item's edge */
+  --nn-primary-deep: #1c2e21; /* edges on green, e.g. the topbar's active item */
   --nn-on-primary: #f7eedb;
   --nn-accent: #8e1f1c;
   --nn-accent-hover: #741816;
+  --nn-accent-deep: #5c1210; /* edges on oxblood */
   --nn-alert-border: #d99a93; /* nn-alert: the red box */
   --nn-alert-bg: #f8e4e1;
   --nn-gold: #b38a52;
   --nn-gold-soft: #d8c097;
-  --nn-gold-ink: #8a6634; /* gold dark enough for text on parchment */
+  --nn-gold-ink: #7a5728; /* gold for text and icons on parchment: at least 4.5:1 on every surface */
   /* The gold and green of the ornament artwork (gold-frame-green-light.svg and its
      siblings), darkest to brightest, for anything that has to match it */
   --nn-art-gold-deepest: #4f2e0c; /* deepest shadow */
@@ -47,7 +59,7 @@
      Stronger than the Requested tag, so it shows on parchment and on the dark green tab. */
   --nn-waiting: #e9b44c;
   --nn-waiting-ink: #3d2604;
-  --nn-star: #b0611c;
+  --nn-star: #b0611c; /* every rating star */
 
   /* Status colours: background, border and text of the book status tags (nn-tag--…),
      also used by counters and texts that match them */
@@ -68,7 +80,6 @@
   --nn-danger-bg: #fbedea;
   --nn-danger-bg-light: #fbf1ee;
   --nn-danger-border: #e2b2a9;
-  --nn-danger-frame: #c4655d; /* a framed card's edge when it's invalid */
   --nn-success-bg: #eef3ec;
   --nn-success-bg-strong: #e6ece3; /* a drop area while a file is over it */
   --nn-success-border: #b9cbb5;
@@ -154,19 +165,19 @@ body, html {
   min-height: 100%;
 }
 
-/* The page's scrollbar in the theme: an ink brown track, a dusty gold handle, and at its ends
+/* The page's scrollbar in the theme: a dark ink track, a soft gold handle, and at its ends
    the diamond arrows of the scrolling rows, pointing up and down (scroll-up-*.svg and
    scroll-down-*.svg, the scroll-next pictures turned), green on hover like those.
    Chrome, Edge and Safari draw the arrows; Firefox only takes the colours, and only
    gets them when it can't read the arrows' rules (Chrome ignores those rules on an
    element that sets scrollbar-color). */
-/* Ink brown: the frames' deepest shadow as the track, like a leather spine, and a dusty
-   light gold handle (the artwork's highlight, toned down with that brown) */
+/* Gold on dark ink: the text colour as the track, a soft gold handle that lightens to
+   the cream on green on hover */
 html {
-  --nn-scrollbar-track: var(--nn-art-gold-deepest);
-  --nn-scrollbar-edge: var(--nn-art-gold-outline);
-  --nn-scrollbar-thumb: color-mix(in srgb, var(--nn-art-gold-highlight) 70%, var(--nn-art-gold-deepest));
-  --nn-scrollbar-thumb-hover: var(--nn-art-gold-highlight);
+  --nn-scrollbar-track: var(--nn-ink);
+  --nn-scrollbar-edge: var(--nn-ink);
+  --nn-scrollbar-thumb: var(--nn-gold-soft);
+  --nn-scrollbar-thumb-hover: var(--nn-on-primary);
 }
 
 html::-webkit-scrollbar {
@@ -435,7 +446,7 @@ tr.nn-flash > td {
     url('/assets/images/cards/cornerDeco-fill-br.svg') calc(100% - var(--nn-frame-inset)) calc(100% - var(--nn-frame-inset-y)) / var(--nn-frame-corner) auto no-repeat,
     var(--nn-frame-top-star-fill) 50% calc(var(--nn-frame-line-y) - var(--nn-frame-star) * 0.175) / var(--nn-frame-star) auto no-repeat,
     url('/assets/images/cards/star-fill.svg') 50% calc(100% - var(--nn-frame-line-y) + var(--nn-frame-star) * 0.245) / var(--nn-frame-star) auto no-repeat,
-    linear-gradient(rgba(250, 242, 226, 0.8), rgba(250, 242, 226, 0.8)),
+    linear-gradient(var(--nn-paper-wash), var(--nn-paper-wash)),
     url('/assets/images/webpage-images/backgrounds/paper%20background.png') center / cover,
     var(--nn-surface);
 }
@@ -572,7 +583,7 @@ dialog.nn-panel--framed {
 
 /* ---------- Links ---------- */
 .nn-link {
-  color: var(--nn-ink);
+  color: var(--nn-primary);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -580,7 +591,7 @@ dialog.nn-panel--framed {
 }
 
 .nn-link:hover {
-  color: var(--nn-primary);
+  color: var(--nn-primary-hover);
   text-decoration: underline;
 }
 
@@ -692,7 +703,7 @@ dialog.nn-panel--framed {
   position: relative;
   padding-top: 12px;
   padding-bottom: 12px;
-  border-color: #1c2e21;
+  border-color: var(--nn-primary-deep);
   box-shadow: inset 0 0 0 3px var(--nn-primary), inset 0 0 0 4px var(--nn-gold), var(--nn-shadow);
   font-size: 1.2rem;
   letter-spacing: 0.02em;
@@ -710,7 +721,7 @@ dialog.nn-panel--framed {
   width: 8px;
   height: 8px;
   background-color: var(--nn-gold);
-  border: 1px solid #1c2e21;
+  border: 1px solid var(--nn-primary-deep);
   transform: translateY(-50%) rotate(45deg);
 }
 
@@ -724,7 +735,7 @@ dialog.nn-panel--framed {
 
 /* Red version, e.g. Delete in a confirm dialog */
 .nn-btn--ornate.nn-btn--danger {
-  border-color: #5c1210;
+  border-color: var(--nn-accent-deep);
   box-shadow: inset 0 0 0 3px var(--nn-accent), inset 0 0 0 4px var(--nn-gold), var(--nn-shadow);
 }
 
@@ -734,7 +745,7 @@ dialog.nn-panel--framed {
 
 .nn-btn--ornate.nn-btn--danger::before,
 .nn-btn--ornate.nn-btn--danger::after {
-  border-color: #5c1210;
+  border-color: var(--nn-accent-deep);
 }
 
 .nn-btn--block {
@@ -1132,8 +1143,10 @@ dialog.nn-panel--framed {
 /* Parchment page background. The paper already has darker stained edges,
    so it only gets a light wash to keep text and panels easy to read */
 .nn-parchment {
+  /* The page colour laid lightly over the parchment picture, evening out its texture */
+  --nn-parchment-wash: color-mix(in srgb, var(--nn-page) 30%, transparent);
   background:
-    linear-gradient(rgba(243, 231, 208, 0.3), rgba(243, 231, 208, 0.3)),
+    linear-gradient(var(--nn-parchment-wash), var(--nn-parchment-wash)),
     url('/assets/images/backgrounds/paperBackground.jpg') center / cover,
     var(--nn-page);
 }
@@ -3205,24 +3218,26 @@ app-framed-row .nn-stats--framed {
   fill: currentColor;
   transform: scale(var(--nn-icon-scale, 1));
   --icon-light: transparent;
-  /* One accent, darker than the drawings' own gold, so the details stay clear of the
-     parchment at 24-28px; tan was too close to gold to tell apart that small */
-  --icon-gold: #a87a2c;
-  --icon-tan: #a87a2c;
+  /* One accent, the ornament artwork's shadow gold (darker than its main gold), so the
+     details stay clear of the parchment at 24-28px; tan was too close to gold to tell
+     apart that small */
+  --icon-gold: var(--nn-art-gold-shadow);
+  --icon-tan: var(--nn-art-gold-shadow);
 }
 
 /* The shield and the bell are mostly fill, so one flat dark gold makes them look flat.
-   The shield: a dark gold rim around a lighter inner shield. The bell (one gold only):
-   the drawings' lighter gold against the ink outline. */
+   The shield: a shadow gold rim around an inner shield in the artwork's main gold. The
+   bell (one gold only): the artwork's main gold against the ink outline. */
 .nn-icon-admin > .nn-icon-svg {
-  --icon-tan: #c8963e;
+  --icon-tan: var(--nn-art-gold);
 }
 
 .nn-icon-notification > .nn-icon-svg {
-  --icon-gold: #c8963e;
+  --icon-gold: var(--nn-art-gold);
 }
 
-/* Explore: the star's band in the dark gold, its inside and the centre dot lighter */
+/* Explore: the star's band in the shadow gold, its inside and the centre dot in the
+   lighter main gold */
 .nn-icon-explore > .nn-icon-svg {
-  --icon-tan: #c8963e;
+  --icon-tan: var(--nn-art-gold);
 }

@@ -61,7 +61,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background-color: rgba(250, 242, 226, 0.7);
+  background-color: color-mix(in srgb, var(--nn-surface) 70%, transparent);
   color: var(--nn-primary);
 }
 

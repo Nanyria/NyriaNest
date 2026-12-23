@@ -46,7 +46,7 @@ button.more__row:hover {
   width: 1.5rem;
   font-size: 1.35rem;
   text-align: center;
-  color: var(--nn-gold);
+  color: var(--nn-gold-ink);
 }
 
 .more__row-label {

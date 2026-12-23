@@ -45,7 +45,7 @@
   box-shadow: none;
   /* The same lightened parchment as the framed cards below (theme's nn-panel--framed) */
   background:
-    linear-gradient(rgba(250, 242, 226, 0.8), rgba(250, 242, 226, 0.8)),
+    linear-gradient(var(--nn-paper-wash), var(--nn-paper-wash)),
     url('/assets/images/webpage-images/backgrounds/paper%20background.png') center / cover,
     var(--nn-surface);
   border-image-source: url('/assets/images/home-page/home-frame.webp');
@@ -572,7 +572,7 @@
 /* The work's stars, as under the covers */
 .home-recent__stars {
   font-size: 0.75rem;
-  color: var(--nn-ink-faint);
+  color: var(--nn-ink-muted);
   line-height: 1.4;
 }
 
