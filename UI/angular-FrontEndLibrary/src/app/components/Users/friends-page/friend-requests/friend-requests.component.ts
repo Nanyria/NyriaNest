@@ -2,18 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserLinkComponent } from '../../../layout/user-link/user-link.component';
+import { FramedRowComponent } from '../../../layout/framed-row/framed-row.component';
 import { DatePipe } from '@angular/common';
 import { FriendshipItem } from '../../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
 import { FriendsStore, RequestRow, onAvatarError } from '../friends.store';
-import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
-import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
-
-/** The cards above the requests (?view=): All (no param), Received, Sent */
-type RequestView = 'received' | 'sent';
+import { RequestView, toRequestView } from '../friends-views';
 
 // The Friends page's Requests tab (/friends/requests): the cards from My books' Requests
-// (All, Received, Sent, each filtering) plus Add friend, then the requests, two per row:
+// (All, Received, Sent, each filtering), then the requests, two per row:
 // received first (they need an answer), then the ones I sent. The data and the answers
 // are the Friends frame's FriendsStore.
 @Component({
@@ -22,7 +19,7 @@ type RequestView = 'received' | 'sent';
   templateUrl: './friend-requests.component.html',
   styleUrls: ['./friend-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, UserLinkComponent, AddFriendDialogComponent, AddButtonComponent],
+  imports: [DatePipe, UserLinkComponent, FramedRowComponent],
 })
 export class FriendRequestsComponent {
   private store = inject(FriendsStore);
@@ -53,8 +50,7 @@ export class FriendRequestsComponent {
   private params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
   readonly view = computed((): RequestView | null => {
-    const value = this.params().get('view');
-    return value === 'received' || value === 'sent' ? value : null;
+    return toRequestView(this.params().get('view'));
   });
 
   readonly counts = computed(() => {
@@ -90,8 +86,6 @@ export class FriendRequestsComponent {
     }
   }
 
-  // The Add friend card's dialog (the search for people) is open
-  adding = false;
 
   get busyRequest(): number | null {
     return this.store.busyRequest();

@@ -38,3 +38,47 @@
   object-fit: contain;
   transform: translate(-50%, -50%);
 }
+
+/* ---------- Framed (frame input, the Friends tab's nn-stats--framed, #214) ----------
+   A circle, 93px unless the page sets --add-btn-size, the round frame picture over the
+   green, the picture inside (58% of it) */
+.add-btn--framed {
+  width: var(--add-btn-size, 93px);
+  height: var(--add-btn-size, 93px);
+  border: 0;
+  background:
+    var(--add-btn-frame) center / contain no-repeat,
+    linear-gradient(160deg, var(--nn-primary), var(--nn-primary-deep));
+  box-shadow: none;
+}
+
+.add-btn--framed:hover {
+  background:
+    var(--add-btn-frame) center / contain no-repeat,
+    linear-gradient(160deg, var(--nn-primary-hover), var(--nn-primary));
+}
+
+.add-btn--framed:focus-visible {
+  outline: 3px solid var(--nn-gold);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.add-btn--framed .add-btn__icon {
+  width: calc(var(--add-btn-size, 93px) * 0.58);
+  height: calc(var(--add-btn-size, 93px) * 0.58);
+}
+
+/* Touch screens: no pill (a tap would leave it standing) */
+@media (hover: none) {
+  .add-btn--framed[data-tip]::after {
+    display: none;
+  }
+}
+
+/* High contrast: the frame and the green are gone, so a plain edge */
+@media (forced-colors: active) {
+  .add-btn--framed {
+    border: 2px solid ButtonText;
+  }
+}

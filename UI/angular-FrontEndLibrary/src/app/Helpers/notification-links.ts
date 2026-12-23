@@ -65,7 +65,7 @@ function linkForType(type: NotificationType): NotificationLink | null {
     case NotificationType.LoanOverdue:
     // The owner: the friend who had the book deleted their account, so the loan ended (#90)
     case NotificationType.LoanEndedAccountDeleted:
-      return { route: '/my/owned-books', label: 'Open Owned books' };
+      return { route: '/my/owned-books', label: 'Open My books' };
 
     // The friend: the owner lent them the book
     case NotificationType.LoanRequestAccepted:

@@ -1,5 +1,5 @@
 // The sort choices every list uses, so they read the same on every page (#85, 2026-12-03).
-// "Newest" and "oldest" go by the list's own date: added (Library, Owned books), lent
+// "Newest" and "oldest" go by the list's own date: added (Library, My books), lent
 // (Loans), returned (Loans' History), asked (Requests), answered (Requests' History),
 // friends since (Friends).
 // Manage books keeps its own (publication year, Title Z → A), sorted by the API.

@@ -20,14 +20,11 @@
   --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x));
 }
 
-/* The panels' titles: smaller than the theme's section titles, in capitals, the same on
-   every panel (the welcome card keeps its big title). The body font, whose capitals read
-   better small than the display font's (as the eyebrow's) */
+/* The panels' titles: smaller than the theme's section titles, the same on every panel
+   (the welcome card keeps its big title); the heading font's lowercase are small capitals */
 .home-panel .nn-section-title {
-  font-family: var(--nn-font-body);
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .home-panel .nn-section-title > .bi {

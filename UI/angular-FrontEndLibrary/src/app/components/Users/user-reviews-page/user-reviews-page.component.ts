@@ -52,7 +52,7 @@ const KIND_LABELS: Record<ReviewKind, string> = { full: 'Full reviews', stars: '
 
 // A member's reviews at /users/:userName/reviews (#188): "See all" on their user page, and
 // My reviews in the user menu and on the More page. Everyone's reviews are visible (#187).
-// Laid out like Owned books: counters that filter (All, Full reviews, Ratings only) and the
+// Laid out like My books: counters that filter (All, Full reviews, Ratings only) and the
 // average, the shared filter bar, and a table with one row per book (work): its latest
 // review. A full review opens with the chevron to its words, and a reread's earlier reviews
 // fold under it; a ratings-only row of mine has "Add a few words" instead. On my own page

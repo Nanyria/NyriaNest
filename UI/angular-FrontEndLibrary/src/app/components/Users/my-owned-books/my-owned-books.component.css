@@ -5,104 +5,10 @@
   gap: 10px;
 }
 
-/* ---------- Counters, with Add book at the end of the row ---------- */
-.ob-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-}
-
-/* The counters (nn-stats, in the theme) take the rest of the row */
-.ob-summary .nn-stats {
-  flex: 1 1 auto;
-}
-
-/* The format counters have bars under them (#87), so they differ in height; the theme
-   centres a counter's content, which would push the icon and label of the shorter ones
-   down. From the top instead, so they line up across the row. */
-.ob-summary .nn-stat {
-  align-content: start;
-}
-
-/* Every counter on this page has its number as a badge on the icon: nn-stats--badged (theme) */
-
-/* ---------- The second row (#87): under Physical books, indented with a line ---------- */
-.ob-substats {
-  margin-left: var(--nn-space-4);
-  padding-left: var(--nn-space-3);
-  border-left: 2px solid var(--nn-border);
-}
-
-/* Smaller than the first row: they're part of Physical books */
-.ob-substats .nn-stat {
-  padding: 8px 12px;
-}
-
-.ob-substats .nn-stat {
-  --nn-stat-icon: 28px;
-}
-
-.ob-substats .nn-stat__icon {
-  font-size: 0.9rem;
-}
-
-/* Returns waiting, on Physical books while its row is closed: the theme's amber */
-.ob-badge {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 8px;
-  border-radius: var(--nn-radius-pill);
-  background-color: var(--nn-waiting);
-  color: var(--nn-waiting-ink);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* A format counter's bars (sharing, storage), stacked to the right of its icon and label;
-   each a small icon, the theme's bar and the figure. From the top, beside the icon, so
-   the sharing bars line up across the counters whether storage is under them or not. */
-.ob-meters {
-  grid-area: meters;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  padding-top: 4px;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ob-meter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ob-meter__icon {
-  font-size: 0.85rem;
-  line-height: 1;
-  color: var(--nn-ink-muted);
-}
-
-/* The theme's bar sits in its own row; here it shares one with the icon */
-.ob-meter__bar {
-  flex: 1 1 auto;
-  margin-top: 0;
-}
-
-/* "3/10", "34/200 MB": the exact figure, also where there's no hover for the tooltip */
-.ob-meter__figure {
-  flex: 0 0 auto;
-  font-size: 0.75rem;
-  color: var(--nn-ink-muted);
-  white-space: nowrap;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.ob-meter__missing {
-  font-size: 0.8rem;
-  color: var(--nn-ink-muted);
-}
+/* ---------- Counters ----------
+   Framed cards in a strip, app-framed-row and nn-stats--framed (theme, #214); Physical
+   books' At home, Lent out and Returns as small buttons under its meter, nn-stat-tools
+   (theme). */
 
 /* Loading, empty and error messages: the theme's nn-page-state */
 
@@ -168,40 +74,6 @@
 
 /* ---------- Phones: each row becomes a small card ---------- */
 @media (max-width: 640px) {
-  /* The round Add book goes under the counters, at the right */
-  .ob-summary {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .ob-summary > app-add-button {
-    align-self: flex-end;
-  }
-
-  /* Less indent for the second row */
-  .ob-substats {
-    margin-left: var(--nn-space-2);
-  }
-
-  /* "Physical books" / "E-books": the icon says it; hidden on screen, still read out
-     (as Bootstrap's .visually-hidden). The Returns badge stays. */
-  .ob-label-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  /* Storage: only the icon and "34/200 MB", so the figure has room */
-  .ob-meter--storage .ob-meter__bar {
-    display: none;
-  }
-
   /* A dash says nothing on a card */
   .nn-table td.ob-col-reading {
     display: none;

@@ -1,5 +1,5 @@
-/* The Friends tab, inside the Friends card: "Your friends" (the theme's section title,
-   the four cards, the filter bar, then the friend cards) */
+/* The Friends tab, inside the Friends card: the four cards (no heading of their
+   own: the page title names the card that's on), the filter bar, then the friend cards */
 :host {
   display: flex;
   flex-direction: column;

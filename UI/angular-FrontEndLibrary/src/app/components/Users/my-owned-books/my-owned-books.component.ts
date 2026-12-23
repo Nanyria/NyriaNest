@@ -16,6 +16,7 @@ import { MyBooksCountsService } from '../../../Services/my-books-counts.service'
 import { FriendsService } from '../../../Services/friends.service';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { barPercent } from '../../../Helpers/stat-bar';
+import { FramedRowComponent } from '../../layout/framed-row/framed-row.component';
 import { SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE } from '../../../Helpers/sort-options';
 import {
   SHELF_FORMAT_LABELS,
@@ -42,7 +43,6 @@ import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../
 import { LoanDialogComponent, LoanDialogMode } from '../../layout/loan-dialog/loan-dialog.component';
 import { LostDialogComponent } from './lost-dialog.component';
 import { MenuDirective } from '../../layout/menu/menu.directive';
-import { AddButtonComponent } from '../../layout/add-button/add-button.component';
 import { dateOnly, formatDay, formatMoment, todayIso } from '../../../Helpers/loan-dates';
 
 type ViewState =
@@ -67,15 +67,12 @@ interface SharingCounts {
   ebooksLimit: number;
 }
 
-/** One bar under a format counter: an icon, the bar, a short figure ("3/10", "34/200 MB")
- *  and the sentence it stands for (tooltip and screen readers); figure and percent null
- *  when it couldn't be loaded */
-interface Meter {
-  kind: 'sharing' | 'storage'; // on phones storage has no bar, only its figure
+
+/** One meter on a wide format card: an icon, how full (0-100) and a short figure */
+interface CardMeter {
   icon: string;
-  label: string;
-  figure: string | null;
-  percent: number | null;
+  figure: string;
+  percent: number;
 }
 
 // The history open under one row
@@ -99,7 +96,7 @@ const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT
   templateUrl: './my-owned-books.component.html',
   styleUrls: ['./my-owned-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, MenuDirective, AddButtonComponent],
+  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, LoanDialogComponent, LostDialogComponent, PagerComponent, FilterBarComponent, MenuDirective, FramedRowComponent],
   host: { class: 'nn-compact' },
 })
 export class MyOwnedBooksComponent {
@@ -185,38 +182,48 @@ export class MyOwnedBooksComponent {
     return s.kind === 'ready' ? shelfCounts(s.books) : null;
   });
 
-  // The bars under the format counters (#87): sharing first, then (e-books) storage, also
-  // with no e-books yet. Each an icon, a bar and a short figure ("3/10"); the sentence is its
-  // tooltip and what screen readers hear. A failed call shows no bar, only says so. Null until
-  // the list is loaded. Sharing is changed on the Friends page (the counters are buttons, so
-  // they can't link there).
-  readonly meters = computed((): { physical: Meter[]; ebooks: Meter[] } | null => {
+  // The framed counters' pills (#214), also their names for screen readers (the pill isn't
+  // read out): the count, then on the formats who I share them with (#87) and, on e-books,
+  // my storage, also with no e-books yet; returns that wait for me. Sharing is changed on
+  // the Friends page (the counters are buttons, so they can't link there).
+  readonly cardTips = computed(() => {
     const s = this.state();
-    if (s.kind !== 'ready') return null;
-    const sharing = (what: string, used?: number, limit?: number): Meter =>
-      used !== undefined && limit !== undefined
-        ? {
-            kind: 'sharing',
-            icon: 'bi-people',
-            label: `${what} shared with ${used} of ${limit} friends`,
-            figure: `${used}/${limit}`,
-            percent: barPercent(used, limit),
-          }
-        : { kind: 'sharing', icon: 'bi-people', label: `Sharing ${what.toLowerCase()} couldn't be loaded`, figure: null, percent: null };
-    const storage: Meter = s.storage
-      ? {
-          kind: 'storage',
-          icon: 'bi-hdd',
-          label: `E-book storage: ${formatStorage(s.storage)} used`,
-          figure: formatStorage(s.storage, true),
-          percent: barPercent(s.storage.usedBytes, s.storage.limitBytes),
-        }
-      : { kind: 'storage', icon: 'bi-hdd', label: "E-book storage couldn't be loaded", figure: null, percent: null };
+    const c = this.counts();
+    if (s.kind !== 'ready' || !c) return { all: 'All books: –', physical: 'Physical books: –', ebooks: 'E-books: –' };
+    const sharing = (used?: number, limit?: number) =>
+      used !== undefined && limit !== undefined ? `shared with ${used} of ${limit} friends` : "sharing couldn't be loaded";
+    const storage = s.storage ? `${formatStorage(s.storage)} used` : "storage couldn't be loaded";
+    const returns = c.returns > 0 ? ` · ${c.returns} ${c.returns === 1 ? 'return' : 'returns'} to confirm` : '';
     return {
-      physical: [sharing('Physical books', s.sharing?.physicalUsed, s.sharing?.physicalLimit)],
-      ebooks: [sharing('E-books', s.sharing?.ebooksUsed, s.sharing?.ebooksLimit), storage],
+      all: `All books: ${c.total}`,
+      physical: `Physical books: ${c.physical} · ${sharing(s.sharing?.physicalUsed, s.sharing?.physicalLimit)}${returns}`,
+      ebooks: `E-books: ${c.ebooks} · ${sharing(s.sharing?.ebooksUsed, s.sharing?.ebooksLimit)} · ${storage}`,
     };
   });
+
+  // The meters on the right of the wide format cards (#87): who I share them with, then on
+  // e-books how much of my storage my files use. Each an icon, a bar (0-100) and a short
+  // figure ("3/10", "34/200 MB"); "–" and an empty bar when it couldn't be loaded. The
+  // sentences are in the pills (cardTips).
+  readonly cardMeters = computed((): { physical: CardMeter[]; ebooks: CardMeter[] } => {
+    const s = this.state();
+    const sh = s.kind === 'ready' ? s.sharing : null;
+    const st = s.kind === 'ready' ? s.storage : null;
+    const sharing = (used?: number, limit?: number): CardMeter =>
+      used !== undefined && limit !== undefined
+        ? { icon: 'bi-people', figure: `${used}/${limit}`, percent: barPercent(used, limit) }
+        : { icon: 'bi-people', figure: '–', percent: 0 };
+    const storage: CardMeter = st
+      ? { icon: 'bi-hdd', figure: formatStorage(st, true), percent: barPercent(st.usedBytes, st.limitBytes) }
+      : { icon: 'bi-hdd', figure: '–', percent: 0 };
+    return {
+      physical: [sharing(sh?.physicalUsed, sh?.physicalLimit)],
+      ebooks: [sharing(sh?.ebooksUsed, sh?.ebooksLimit), storage],
+    };
+  });
+
+  // The ornament between a card's picture and its number
+  readonly divider = '/assets/images/button-logos/ornament.webp';
 
   // Each book's open requests, longest waiting first. ISO dates sort correctly as text.
   readonly requestsByBook = computed(() => {
@@ -306,9 +313,6 @@ export class MyOwnedBooksComponent {
       queryParamsHandling: 'merge',
     });
   }
-
-  /** The second row (At home, Lent out, Returns) shows under Physical books */
-  readonly showPhysicalRow = computed(() => this.query().format === 'physical');
 
   /** A counter at 0 is on (not just nothing matching the search): say so plainly */
   emptyCounterView(): string | null {

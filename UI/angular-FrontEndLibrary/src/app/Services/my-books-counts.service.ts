@@ -9,9 +9,9 @@ import { isExtensionToAnswer, isReturnToConfirm } from '../Helpers/owned-books';
 const countOf = (res: { isSuccess?: boolean; result?: unknown[] } | null): number | null =>
   res?.isSuccess && Array.isArray(res.result) ? res.result.length : null;
 
-// The counts on the My books tabs (#85 10b): my current loans; on Requests (#153) what
+// The counts on the My bookshelf tabs (#85 10b): my current loans; on Requests (#153) what
 // friends ask me (to borrow a book, or for more time with one, #149) while there is any,
-// else what I've asked for (open requests + reservations); on Owned books the returns to
+// else what I've asked for (open requests + reservations); on My books the returns to
 // confirm. null = not known (still loading, or a call failed): the tab then shows no count.
 // Pages that change them (withdrawing, reporting or confirming a return, answering a
 // request) call refresh().

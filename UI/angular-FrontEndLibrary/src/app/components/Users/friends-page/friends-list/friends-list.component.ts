@@ -11,19 +11,10 @@ import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../
 import { SORT_NAME, SORT_NAME_DESC, SORT_NEWEST, SORT_OLDEST, byText } from '../../../../Helpers/sort-options';
 import { matchesText } from '../../../../Helpers/list-query';
 import { FriendsStore, onAvatarError } from '../friends.store';
-import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
-import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
+import { FramedRowComponent } from '../../../layout/framed-row/framed-row.component';
 import { FriendSharingComponent } from '../../friend-sharing/friend-sharing.component';
 import { barPercent } from '../../../../Helpers/stat-bar';
-
-/** The cards above the list (?show=): who shares with me, and who I share my e-books or physical books with */
-type FriendShow = 'shares-with-me' | 'my-ebooks' | 'my-physical';
-
-const SHOW_LABELS: Record<FriendShow, string> = {
-  'shares-with-me': 'Shares with me',
-  'my-ebooks': 'Sharing my e-books',
-  'my-physical': 'Sharing my physical books',
-};
+import { FriendShow, SHOW_LABELS, toFriendShow } from '../friends-views';
 
 // The Friends page's Friends tab (/friends): my friends and what I share with each (#84).
 // Four cards (All friends, Shares with me, and the two sharing limits, which filter too),
@@ -34,7 +25,7 @@ const SHOW_LABELS: Record<FriendShow, string> = {
   templateUrl: './friends-list.component.html',
   styleUrls: ['./friends-list.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, AddFriendDialogComponent, AddButtonComponent, FriendSharingComponent],
+  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, FramedRowComponent, FriendSharingComponent],
 })
 export class FriendsListComponent {
   private store = inject(FriendsStore);
@@ -43,9 +34,6 @@ export class FriendsListComponent {
   private actions = inject(FriendActionsService);
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
   readonly onAvatarError = onAvatarError;
-
-  // The Add friend card's dialog (the search for people) is open
-  adding = false;
 
   get overview(): FriendsOverview | null {
     return this.store.overview();
@@ -81,8 +69,7 @@ export class FriendsListComponent {
 
   /** The card that's on */
   readonly show = computed((): FriendShow | null => {
-    const value = this.params().get('show');
-    return value === 'shares-with-me' || value === 'my-ebooks' || value === 'my-physical' ? value : null;
+    return toFriendShow(this.params().get('show'));
   });
 
   private passesShow(f: FriendshipItem, show: FriendShow | null): boolean {
@@ -102,8 +89,8 @@ export class FriendsListComponent {
     }
   }
 
-  // The numbers on the first two cards; the two "Sharing my …" cards show the overview's
-  // "7 / 10" (used of the limit, ADR 0005)
+  // The numbers on the first two cards; the two "… I share" cards show the overview's
+  // "7 / 10" (used of the limit, ADR 0005). All count friends, not books.
   readonly counts = computed(() => {
     const friends = this.store.overview()?.friends ?? [];
     return {
@@ -111,6 +98,23 @@ export class FriendsListComponent {
       sharesWithMe: friends.filter((f) => this.passesShow(f, 'shares-with-me')).length,
     };
   });
+
+  // Each card's pill on wide screens (#214), its label being hidden there; "–" while loading
+  readonly tips = computed(() => {
+    const o = this.store.overview();
+    const c = this.counts();
+    const n = (value: number) => (o ? `${value}` : '–');
+    const of = (used: number | undefined, limit: number | undefined) => (o ? `${used} of ${limit}` : '–');
+    return {
+      all: `All friends: ${n(c.all)}`,
+      sharesWithMe: `Friends who share with me: ${n(c.sharesWithMe)}`,
+      ebooks: `Friends I share e-books with: ${of(o?.ebooksUsed, o?.ebooksLimit)}`,
+      physical: `Friends I share books with: ${of(o?.physicalLibraryUsed, o?.physicalLibraryLimit)}`,
+    };
+  });
+
+  // The ornament between a card's picture and its number (wide screens only)
+  readonly divider = '/assets/images/button-logos/ornament.webp';
 
   /** A card pressed again shows all friends; the search, sort and filter stay */
   setShow(show: FriendShow | null): void {
@@ -170,7 +174,7 @@ export class FriendsListComponent {
     return `None of your friends has "${text}" in their user name.`;
   }
 
-  // How full a "Sharing my …" card's bar is, 0-100 (shared with My owned books, #87)
+  // How full a "… I share" card's bar is, 0-100 (shared with My owned books, #87)
   readonly barPercent = barPercent;
 
   // ---------- Friend cards: collapsed to a summary, "Sharing" opens the switches ----------

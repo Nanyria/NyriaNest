@@ -12,7 +12,7 @@
         class="tabs__tab"
         [routerLink]="tab.route"
         routerLinkActive="is-current"
-        [routerLinkActiveOptions]="{ exact: !!tab.exact }"
+        [routerLinkActiveOptions]="tab.exact ? exactPath : subsetPath"
         ariaCurrentWhenActive="page"
       >
         <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon" aria-hidden="true"></i>

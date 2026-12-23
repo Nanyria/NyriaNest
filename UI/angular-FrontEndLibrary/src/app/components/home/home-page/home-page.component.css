@@ -218,10 +218,14 @@
 }
 
 /* One line: a long title gets smaller (appFitText), and past that ends in "…" */
+/* A book's title keeps the display font, not the headings' one (no outline either) */
 .home-reading__title {
   align-self: stretch; /* the column's width, so appFitText measures against it */
   margin: 0;
+  font-family: var(--nn-font-display);
+  -webkit-text-stroke: 0;
   font-size: 1.35rem;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -323,9 +327,10 @@
 
 .home-todo__heading {
   margin: 0;
-  font-family: var(--nn-font-body);
+  font-family: var(--nn-font-heading);
+  -webkit-text-stroke: 0.02em currentColor;
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--nn-ink-muted);
@@ -430,9 +435,7 @@
 
 .home-next__title {
   margin: 0;
-  font-family: var(--nn-font-body);
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.05rem;
 }
 
 .home-next__link {

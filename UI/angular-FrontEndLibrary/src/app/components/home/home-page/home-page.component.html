@@ -7,7 +7,7 @@
           <div class="nn-page-header__heading">
             <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">Home</nav>
             <h1 id="home-title" class="nn-page-header__title home__welcome-title">
-              <span class="nn-page-header__compass" aria-hidden="true"></span>Welcome back{{ user()?.userName ? ', ' + user()!.userName : '' }}
+              <span class="nn-page-header__compass" aria-hidden="true"></span>Welcome back{{ welcomeName() ? ', ' + welcomeName() : '' }}
             </h1>
           </div>
         </header>
@@ -22,7 +22,7 @@
           <a class="home-badge home-badge--owned" routerLink="/my/owned-books">
             <img class="home-badge__art" src="assets/images/home-page/badge-open-book.webp" alt="" />
             <span class="home-badge__number">{{ c.owned ?? '–' }}</span>
-            <span class="home-badge__label">Owned books</span>
+            <span class="home-badge__label">My books</span>
           </a>
         </li>
         <li>
@@ -231,10 +231,10 @@
       <!-- The Library's Reader favorites; a cover opens the popup, the ribbon bookmarks it -->
       <section class="home-next__part" aria-labelledby="home-next-popular">
         <div class="home-next__head">
-          <h3 id="home-next-popular" class="home-next__title">Popular in the library</h3>
+          <h3 id="home-next-popular" class="home-next__title">Popular books</h3>
           <a class="nn-link home-next__link" routerLink="/library" [queryParams]="topRatedLink">Top rated →</a>
         </div>
-        <app-scroll-strip label="Popular in the library">
+        <app-scroll-strip label="Popular books">
           <app-book-cover-list
             [books]="popularBooks()"
             [user]="user()"

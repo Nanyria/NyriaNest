@@ -3,34 +3,28 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
 import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
+import { AddButtonComponent } from '../../layout/add-button/add-button.component';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { MY_BOOKS_NAV } from '../../layout/nav-items';
-import { SHELF_FORMAT_LABELS } from '../../../Helpers/owned-books';
 
-// The page's name from the URL, as the tabs and the topbar's menu name it, and on Owned
-// books the format picked with its counters (#87, ?format=): "Physical books" or "E-books"
-// is then the title, one step after "Owned books" in the breadcrumb
+// The page's name from the URL, as the tabs and the topbar's menu name it: the title and
+// the breadcrumb's last step, on every tab (the pressed card shows which one is on)
 interface PageName {
   page: string | null;
-  route: string | null;
-  format: string | null;
 }
 
 function pageName(router: Router): PageName {
   const url = router.url;
   const item = MY_BOOKS_NAV.items.find((i) => i.route && url.split(/[?#]/)[0].startsWith(i.route));
-  const format = router.parseUrl(url).queryParamMap.get('format');
-  const formatLabel =
-    item?.route === '/my/owned-books' && (format === 'physical' || format === 'ebook') ? SHELF_FORMAT_LABELS[format] : null;
-  return { page: item?.label ?? null, route: item?.route ?? null, format: formatLabel };
+  return { page: item?.label ?? null };
 }
 
-// The My books section: owned books, reading list, loans and requests. The frame
+// The My bookshelf section: my books, reading list, loans and requests. The frame
 // puts the section's header (as on Library: picture, breadcrumb, title) above the card,
 // with the tabs on the card's top edge (#85 10b); they don't move or reload when you switch page.
-// As on Library, the title is the breadcrumb's last step: "Home / My books / Owned books"
-// with the title "Owned books" (on phones the tabs are only icons, so the title says it).
-// The topbar's My books menu (and the bottom bar on small screens) links here too.
+// As on Library, the title is the breadcrumb's last step: "Home / My bookshelf / My books"
+// with the title "My books" (on phones the tabs are only icons, so the title says it).
+// The topbar's My bookshelf menu (and the bottom bar on small screens) links here too.
 //
 // The tab counts show what's going on right now: returns to confirm, current loans,
 // open requests. They're fetched again on each page switch, so a change made elsewhere
@@ -41,13 +35,13 @@ function pageName(router: Router): PageName {
   templateUrl: './user-page.component.html',
   styleUrls: ['./user-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, RouterOutlet, PageTabsComponent],
+  imports: [RouterLink, RouterOutlet, PageTabsComponent, AddButtonComponent],
 })
 export class UserPageComponent {
   private router = inject(Router);
   private counts = inject(MyBooksCountsService);
 
-  // The same pages and names as the topbar's My books menu (MY_BOOKS_NAV in nav-items.ts)
+  // The same pages and names as the topbar's My bookshelf menu (MY_BOOKS_NAV in nav-items.ts)
   readonly tabs = computed((): PageTab[] => {
     const c = this.counts;
     const extra: Record<string, Partial<PageTab>> = {

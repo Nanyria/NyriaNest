@@ -1,7 +1,7 @@
 /* theme.css — NyriaNest parchment design system.
    The app's one global stylesheet: tokens, global element rules and nn-* classes. */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Almendra+SC&display=swap');
 
 :root {
   /* Surfaces */
@@ -100,6 +100,13 @@
   /* Type */
   --nn-font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
   --nn-font-body: 'EB Garamond', Georgia, serif;
+  /* Small capitals with a hand-written feel; one weight, no italic */
+  --nn-font-accent: 'Almendra SC', 'Cormorant Garamond', Georgia, serif;
+  /* Every heading (h1-h4 and titles styled as one), not breadcrumbs, numbers, the brand or
+     a book's title (the cards, the popup, Currently reading keep their own font).
+     Its one weight is made a little heavier with a thin outline in the text colour:
+     -webkit-text-stroke: 0.02em currentColor (in em, so in proportion at every size) */
+  --nn-font-heading: var(--nn-font-accent);
   --nn-section-title-size: 1.25rem; /* panel titles (nn-section-title) */
   --nn-section-icon-size: 1.35rem; /* the icon in front of a panel title */
 
@@ -173,9 +180,10 @@ body:has(.nn-theme) > app-root {
 .nn-theme h2,
 .nn-theme h3,
 .nn-theme h4 {
-  font-family: var(--nn-font-display);
+  font-family: var(--nn-font-heading);
+  -webkit-text-stroke: 0.02em currentColor;
   color: var(--nn-ink-strong);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.15;
   margin: 0;
 }
@@ -451,7 +459,7 @@ dialog.nn-panel--framed {
 @media (max-width: 640px) {
   .nn-panel--framed {
     --nn-frame-corner: 28px;
-    --nn-frame-pad-x: 20px;
+    --nn-frame-pad-x: 14px; /* more room for the content on a phone */
     --nn-frame-pad: 16px var(--nn-frame-pad-x) 20px;
   }
 }
@@ -1140,6 +1148,13 @@ dialog.nn-panel--framed {
   max-width: calc(760px + 2 * var(--nn-space-4));
 }
 
+/* Phones: a narrower margin, so the cards get more of the screen */
+@media (max-width: 640px) {
+  .nn-page {
+    padding-inline: 4px;
+  }
+}
+
 /* ---------- Page header ----------
    Breadcrumb and title on the left with the compass beside the title, a gold divider
    centred on the page:
@@ -1313,6 +1328,39 @@ dialog.nn-panel--framed {
   .nn-page-header__tabs {
     flex-basis: 100%;
     padding-left: 12px;
+  }
+}
+
+/* A tab row with a round action at its end (Add friend on Friends, Add book on My books,
+   #214): the action isn't a tab, it sits beside them, about as tall, its foot on the
+   card's edge like theirs. On phones the tabs share the row, the circle at its end.
+   <div class="nn-page-header__tabs nn-page-header__tabs--action">
+     <app-page-tabs … /> <app-add-button class="nn-page-header__action" … frame="…" /></div> */
+.nn-page-header__tabs--action {
+  align-items: flex-end;
+  gap: var(--nn-space-2);
+}
+
+.nn-page-header__tabs--action > app-page-tabs {
+  display: block;
+  min-width: 0;
+}
+
+.nn-page-header__action {
+  flex: none;
+  --add-btn-size: 40px;
+  margin-bottom: 1px;
+}
+
+@media (max-width: 640px) {
+  .nn-page-header__tabs--action > app-page-tabs {
+    flex: 1 1 auto;
+  }
+
+  /* Its own size, not the full width a header action gets on phones (that left the tabs
+     no room at all) */
+  .nn-page-header__tabs--action > .nn-page-header__action {
+    width: auto;
   }
 }
 
@@ -1672,9 +1720,11 @@ dialog.nn-panel--framed {
 /* ---------- Tooltip ----------
    Any element with data-tip shows that text in a small pill above it, on hover
    and keyboard focus. The element needs position: relative. Used by the round
-   add button and the book dialog's icon buttons. */
+   add button, the Friends tab's framed counters and the book dialog's icon buttons.
+   The pill is for the eyes only ("/ ''"): screen readers get the element's own
+   name (its aria-label or text), not the pill a second time. */
 [data-tip]::after {
-  content: attr(data-tip);
+  content: attr(data-tip) / '';
   position: absolute;
   bottom: calc(100% + 6px);
   left: 50%;
@@ -1760,14 +1810,9 @@ dialog.nn-panel--framed {
    filter is on (Loans: Due soon, Overdue):
      <li><button type="button" class="nn-stat" [attr.aria-pressed]="…"> …same three… </button></li>
    Extras:
-   - nn-stat--waiting: an amber icon, something waits for me (a request to answer)
-   - nn-stat--wordy: no number, the label fills both rows (History)
    - a bar under the number, e.g. used of a limit:
      <span class="nn-stat__bar" aria-hidden="true"><span class="nn-stat__bar-fill" [style.width.%]="…"></span></span>
-   - nn-stats__end on an li: takes only its width (the round add button); nn-stats--wrap
-     on the ul: two per row below 992px
-   - a short label on phones: nn-stat__label-full + nn-stat__label-short inside the
-     label (aria-hidden on the short one); screen readers get the full one */
+   - nn-stats--framed on the ul: pictures in gold frames (Friends), see its section below */
 .nn-stats {
   display: flex;
   gap: var(--nn-space-3);
@@ -1780,28 +1825,6 @@ dialog.nn-panel--framed {
 .nn-stats > * {
   flex: 1 1 0;
   min-width: 0;
-}
-
-/* An item at the end that takes only what it needs (e.g. the round add button) */
-.nn-stats > .nn-stats__end {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-}
-
-/* Many or long counters (Friends): two per row below 992px, the end item on its own row */
-@media (max-width: 991px) {
-  .nn-stats--wrap {
-    flex-wrap: wrap;
-  }
-
-  .nn-stats--wrap > * {
-    flex-basis: calc(50% - var(--nn-space-3) / 2);
-  }
-
-  .nn-stats--wrap > .nn-stats__end {
-    flex-basis: 100%;
-  }
 }
 
 .nn-stat {
@@ -1860,29 +1883,11 @@ button.nn-stat[aria-pressed='true'] {
   background-color: var(--nn-field);
 }
 
-/* Something waits for me: amber, the theme's waiting colour */
-.nn-stat--waiting .nn-stat__icon {
-  background-color: var(--nn-waiting);
-  color: var(--nn-waiting-ink);
-}
-
 .nn-stat__label {
   grid-area: label;
   min-width: 0;
   font-size: 0.9rem;
   color: var(--nn-ink);
-}
-
-/* A counter with no number (History): the word fills
-   both rows, centred beside the icon, bold where the number would be */
-.nn-stat--wordy .nn-stat__label {
-  grid-row: 1 / span 2;
-  font-weight: 600;
-  color: var(--nn-ink-strong);
-}
-
-.nn-stat__label-short {
-  display: none;
 }
 
 .nn-stat__number {
@@ -1994,22 +1999,449 @@ button.nn-stat[aria-pressed='true'] {
   .nn-stat__label {
     font-size: 0.8rem;
   }
+}
 
-  .nn-stat__label-short {
-    display: inline;
+/* ---------- Framed counters (Friends, Owned books, #214) ----------
+   Pictures in gold frames instead of icons, on every screen: 108 x 93 cards with the
+   picture, a divider and the card's name centred, the count on a red wax seal over the
+   top right corner. On hover and keyboard focus the name and count show as a pill above
+   the card (data-tip), not on touch screens; screen readers get them from a hidden label
+   (or the button's aria-label). A pressed card is green. One row that doesn't wrap: put
+   it in an app-framed-row (a scroll strip with gold ornaments). The markup, in each button.nn-stat:
+     <img class="nn-stat__picture" src="…" alt="" width="72" height="46" />
+     <img class="nn-stat__divider" src="…/ornament.webp" alt="" width="92" height="13" />
+     <span class="nn-stat__name" aria-hidden="true">All friends</span>
+     <span class="nn-stat__seal" aria-hidden="true">3</span>
+     <span class="nn-stat__label">All friends: 3</span>
+   A wide card (nn-stat--wide, 228px, Owned books' formats): the same column on the left,
+   its meters on the right, each a small icon beside a bar with its figure inside:
+     <span class="nn-stat__meters" aria-hidden="true"><span class="nn-stat__meter-row">
+       <i class="bi bi-people"></i>
+       <span class="nn-stat__meter" [style.--nn-meter]="percent + '%'">
+         <span class="nn-stat__meter-fill"></span>
+         <span class="nn-stat__meter-figure">3/10</span>
+         <span class="nn-stat__meter-figure nn-stat__meter-figure--on-fill">3/10</span>
+       </span></span> …</span>
+   A card's name in the number's place, the count on Home's red wax seal on the top right
+   corner (Owned books' All books):
+     <span class="nn-stat__name">All books</span> <span class="nn-stat__seal" aria-hidden="true">12</span> */
+.nn-stats--framed {
+  flex: none; /* its full width inside a scroll strip */
+  gap: var(--nn-space-3);
+}
+
+/* The cards set their own width (108px, wide 228px) */
+.nn-stats--framed > * {
+  flex: 0 0 auto;
+}
+
+.nn-stats--framed .nn-stat {
+  position: relative; /* the frame and the pill */
+  isolation: isolate; /* the frame behind the content, inside the button */
+  width: 108px;
+  height: 93px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'picture'
+    'divider'
+    'number';
+  justify-items: center;
+  row-gap: 2px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+
+/* The gold frame as a border image (its corners keep their shape), the parchment behind
+   it, both cut along the frame's notched corners (about 6px) */
+.nn-stats--framed .nn-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 24px solid transparent;
+  border-image: url('/assets/images/button-logos/square-frame.webp') 158 / 24px;
+  background: radial-gradient(ellipse at 50% 40%, var(--nn-field), var(--nn-surface) 60%, var(--nn-surface-sunken)) border-box;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  pointer-events: none;
+}
+
+.nn-stats--framed button.nn-stat:hover {
+  background: none;
+}
+
+.nn-stats--framed button.nn-stat:hover::before {
+  background-image: radial-gradient(ellipse at 50% 40%, var(--nn-white), var(--nn-surface-hover) 60%, var(--nn-surface-sunken));
+}
+
+.nn-stats--framed button.nn-stat:focus-visible {
+  outline: 3px solid var(--nn-gold);
+  outline-offset: 2px;
+}
+
+/* Pressed: green, a light name, a brighter divider (the meters and tools have their own) */
+.nn-stats--framed button.nn-stat[aria-pressed='true'] {
+  border: 0;
+  box-shadow: none;
+}
+
+.nn-stats--framed button.nn-stat[aria-pressed='true']::before {
+  background-image: linear-gradient(160deg, var(--nn-primary), var(--nn-primary-deep));
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__divider {
+  filter: brightness(1.35);
+}
+
+.nn-stats--framed .nn-stat__picture {
+  grid-area: picture;
+  width: 54px;
+  height: 35px;
+  object-fit: contain;
+}
+
+/* A picture with an arrow on its right (E-books I share, Books I share): its weight sits
+   left of the middle (measured: 37% and 41% of its width), so it's moved right to look
+   centred, and it's smaller, with room above, so it clears the frame's top like the others */
+.nn-stats--framed .nn-stat__picture--arrow {
+  box-sizing: border-box;
+  padding-top: 6px;
+  object-position: calc(50% + 7px) 50%;
+}
+
+.nn-stats--framed .nn-stat__divider {
+  grid-area: divider;
+  display: block;
+  width: 69px;
+  height: 10px;
+  object-fit: contain;
+}
+
+/* Hidden on screen, still read out: the pill shows it */
+.nn-stats--framed .nn-stat__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* An emblem on the picture (Reading list: a bookmark, an hourglass, a check for To read,
+   Reading, Read; Loans: the hourglass for Due soon, a red exclamation mark for Overdue): a small round badge on the picture's bottom right corner, in the state's
+   colour, with a cream ring so it stands off the drawing. The picture is wider than its
+   box (970 x 441 in 54 x 35), so its drawn corner is 27px right of and 12px below the
+   middle; the badge sits on it, a little inside.
+   <span class="nn-stat__emblem nn-stat__emblem--reading" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span> */
+.nn-stats--framed .nn-stat__emblem {
+  grid-area: picture;
+  align-self: center;
+  justify-self: center;
+  transform: translate(22px, 9px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--nn-field), 0 1px 3px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  font-size: 0.625rem;
+  line-height: 1;
+}
+
+.nn-stats--framed .nn-stat__emblem--to-read {
+  background-color: var(--nn-gold-ink);
+  color: var(--nn-field);
+}
+
+.nn-stats--framed .nn-stat__emblem--reading {
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
+}
+
+.nn-stats--framed .nn-stat__emblem--overdue {
+  background-color: var(--nn-accent);
+  color: var(--nn-field);
+}
+
+.nn-stats--framed .nn-stat__emblem--read {
+  background-color: var(--nn-primary);
+  color: var(--nn-on-primary);
+}
+
+/* A wide card: two cards and their gap across, the usual column on the left (as wide as
+   a card's, so picture, divider and name line up with the others), the meters on the
+   right, clear of the frame's corners. Its own frame (wide-frame.webp, 717 x 364): the
+   corners keep their shape, the edges between them stretch. */
+.nn-stats--framed .nn-stat--wide {
+  width: 228px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-areas:
+    'picture meters'
+    'divider meters'
+    'number meters';
+  column-gap: 14px;
+  padding-right: 18px;
+}
+
+/* Sliced at 100px (the corner leaves fit), shown at 24px like the square frame. The image
+   has about 8px of transparent margin, so the parchment is cut 2px in, with 5px notches. */
+.nn-stats--framed .nn-stat--wide::before {
+  border-image: url('/assets/images/button-logos/wide-frame.webp') 100 / 24px;
+  clip-path: polygon(7px 2px, calc(100% - 7px) 2px, calc(100% - 2px) 7px, calc(100% - 2px) calc(100% - 7px), calc(100% - 7px) calc(100% - 2px), 7px calc(100% - 2px), 2px calc(100% - 7px), 2px 7px);
+}
+
+/* The meters: each a small icon beside a 16px bar with its figure ("3/10", "34/200 MB")
+   inside. The figure is there twice: dark over the track, and cream over the fill, cut
+   to the fill's width (--nn-meter, the percent), so it reads at any fill. */
+.nn-stats--framed .nn-stat__meters {
+  grid-area: meters;
+  align-self: center;
+  justify-self: stretch;
+  display: grid;
+  row-gap: 8px;
+  min-width: 0;
+}
+
+.nn-stats--framed .nn-stat__meter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--nn-ink-muted);
+}
+
+.nn-stats--framed .nn-stat__meter-row > .bi {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.nn-stats--framed .nn-stat__meter {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 16px;
+  border-radius: var(--nn-radius-pill);
+  background-color: color-mix(in srgb, var(--nn-gold-soft) 55%, transparent);
+  overflow: hidden;
+}
+
+.nn-stats--framed .nn-stat__meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--nn-meter, 0%);
+  border-radius: inherit;
+  background-color: var(--nn-primary);
+}
+
+.nn-stats--framed .nn-stat__meter-figure {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--nn-ink-strong);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.nn-stats--framed .nn-stat__meter-figure--on-fill {
+  color: var(--nn-on-primary);
+  clip-path: inset(0 calc(100% - var(--nn-meter, 0%)) 0 0);
+}
+
+/* Pressed (on green): light icons, a lighter track with cream figures, gold fills with
+   dark green figures */
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-row {
+  color: var(--nn-on-primary);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter {
+  background-color: color-mix(in srgb, var(--nn-on-primary) 25%, transparent);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-figure {
+  color: var(--nn-on-primary);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-figure--on-fill {
+  color: var(--nn-primary-deep);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-fill {
+  background-color: var(--nn-gold-soft);
+}
+
+/* A name where the number goes (the count is then on the seal) */
+.nn-stats--framed .nn-stat__name {
+  grid-area: number;
+  font-family: var(--nn-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--nn-ink-strong);
+}
+
+/* Longer names (Friends: Shares with me, E-books I share): a size that fits the column */
+.nn-stats--framed .nn-stat__name--small {
+  font-size: 0.85rem;
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__name {
+  color: var(--nn-on-primary);
+}
+
+/* The count on Home's red wax seal (home-page/seal.webp, as the welcome card's badges),
+   over the card's top right corner: cream, bold, a faint shadow as if pressed into the wax.
+   Sticks out 6px (app-framed-row's strip leaves room for it). */
+.nn-stats--framed .nn-stat__seal {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 45px;
+  aspect-ratio: 1261 / 1247;
+  padding-top: 1px;
+  background: url('/assets/images/home-page/seal.webp') no-repeat center / contain;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent));
+  font-family: var(--nn-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--nn-on-primary);
+  text-shadow: 0 1px 1px color-mix(in srgb, black 45%, transparent);
+  font-variant-numeric: lining-nums;
+}
+
+/* On a wide card: at the left column's top right corner, beside the picture as on a
+   narrow card (108px - 45px + 6px) */
+.nn-stats--framed .nn-stat--wide .nn-stat__seal {
+  right: auto;
+  left: 69px;
+}
+
+
+/* The cards centred in a row of framed counters (app-framed-row, which holds the strip and
+   the gold ornaments). Auto margins, not centring the strip's content: with no room they
+   become 0, so the first card never ends up out of reach of the scroll. */
+app-framed-row .nn-stats--framed {
+  margin-inline: auto;
+}
+
+/* Small filter buttons on a wide card, under its meter (Owned books' Physical: At home,
+   Lent out, Returns). A button can't hold buttons, so they sit beside the card's button in
+   its li (nn-stats__with-tools) and are placed over its right column; the card
+   (nn-stat--meters-top) has its meters at the top to make room. Each a symbol with its count under it, the
+   name its pill and its name for screen readers, green while its filter is on.
+   <li class="nn-stats__with-tools">
+     <button type="button" class="nn-stat nn-stat--wide nn-stat--meters-top" …>…</button>
+     <span class="nn-stat-tools" role="group" aria-label="…">
+       <button type="button" class="nn-stat-tool" [attr.aria-pressed]="…" data-tip="At home: 3" aria-label="At home: 3">
+         <i class="bi bi-house" aria-hidden="true"></i><span aria-hidden="true">3</span></button> …</span></li>
+   nn-stat-tool--waiting: an amber count (returns to confirm). */
+.nn-stats--framed > .nn-stats__with-tools {
+  position: relative;
+}
+
+/* Meters at the top of the right column, not centred: room for tools under them, and the
+   first meter at the same height on cards side by side (Owned books' Physical, E-books) */
+.nn-stats--framed .nn-stat--meters-top .nn-stat__meters {
+  align-self: start;
+  margin-top: 12px;
+}
+
+/* Over the card's right column, under the meter: from past the left column (10 + 88 + 14)
+   to the card's right padding */
+.nn-stat-tools {
+  position: absolute;
+  left: 112px;
+  right: 18px;
+  bottom: 11px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+}
+
+/* The symbol with its count under it, so the three stay narrow enough for the frame */
+.nn-stat-tool {
+  position: relative; /* its pill */
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 26px;
+  padding: 3px 5px 2px;
+  border: 1px solid var(--nn-gold-soft);
+  border-radius: var(--nn-radius-sm);
+  background-color: var(--nn-field);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--nn-ink-strong);
+  font-variant-numeric: lining-nums;
+  cursor: pointer;
+}
+
+.nn-stat-tool > .bi {
+  font-size: 0.8rem;
+  color: var(--nn-gold-ink);
+}
+
+.nn-stat-tool:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.nn-stat-tool:focus-visible {
+  outline: 2px solid var(--nn-gold);
+  outline-offset: 1px;
+}
+
+.nn-stat-tool--waiting {
+  border-color: var(--nn-waiting);
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
+}
+
+.nn-stat-tool--waiting > .bi {
+  color: var(--nn-waiting-ink);
+}
+
+/* On: green, light symbol and count */
+.nn-stat-tool[aria-pressed='true'] {
+  border-color: var(--nn-gold);
+  background-image: linear-gradient(160deg, var(--nn-primary), var(--nn-primary-deep));
+  color: var(--nn-on-primary);
+}
+
+.nn-stat-tool[aria-pressed='true'] > .bi {
+  color: var(--nn-gold-soft);
+}
+
+/* Touch screens: no pill (a tap would leave it standing) */
+@media (hover: none) {
+  .nn-stats--framed [data-tip]::after {
+    display: none;
+  }
+}
+
+/* High contrast: the frame image and the gradients are gone, so a plain edge */
+@media (forced-colors: active) {
+  .nn-stats--framed .nn-stat {
+    border: 2px solid ButtonText;
   }
 
-  /* Hidden on screen, still read out (same as Bootstrap's .visually-hidden) */
-  .nn-stat__label-full {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    padding: 0 !important;
-    margin: -1px !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    white-space: nowrap !important;
-    border: 0 !important;
+  .nn-stats--framed .nn-stat[aria-pressed='true'] {
+    border-color: Highlight;
   }
 }
 

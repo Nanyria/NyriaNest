@@ -11,6 +11,7 @@ import { ToastService } from '../../../Services/toast.service';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { MenuDirective } from '../../layout/menu/menu.directive';
+import { FramedRowComponent } from '../../layout/framed-row/framed-row.component';
 import { FilterBarComponent, FilterDef, FilterOption } from '../../layout/filter-bar/filter-bar.component';
 import { ReportReturnDialogComponent } from './report-return-dialog.component';
 import { ExtendLoanDialogComponent } from './extend-loan-dialog.component';
@@ -69,7 +70,7 @@ const TAGS: Record<LoanState, { text: string; cls: string }> = {
   templateUrl: './my-loans.component.html',
   styleUrls: ['./my-loans.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent, MenuDirective],
+  imports: [RouterLink, UserLinkComponent, NgTemplateOutlet, FilterBarComponent, ReportReturnDialogComponent, ExtendLoanDialogComponent, MenuDirective, FramedRowComponent],
   host: { class: 'nn-compact' },
 })
 export class MyLoansComponent {

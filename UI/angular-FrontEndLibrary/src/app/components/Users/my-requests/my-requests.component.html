@@ -1,44 +1,53 @@
-<!-- The section's heading and tabs are in the My books frame (UserPageComponent).
-     Cards: All (received and sent; the default), Received (amber when friends wait for my
-     answer), Sent, and History (10f: my answered requests, ?view=history; no number).
-     A pressed card again = All. -->
+<!-- The section's heading and tabs are in the My bookshelf frame (UserPageComponent).
+     Cards: All (received and sent; the default), Received, Sent, and History (10f: my
+     answered requests, ?view=history; no count). A pressed card again = All.
+     Framed cards (#214), as on Friends' Requests: the sealed envelopes (an arrow going in
+     for Received, going out for Sent) and Loans' pocket watch for History; counts on the
+     red seal; the pill (data-tip) and the hidden label say name and count. -->
 @let inHistory = view() === 'history';
 @let c = counts();
-<ul class="nn-stats"aria-label="Your requests at a glance">
-  <li>
-    <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="view() === 'all'" (click)="showView('all')">
-      <i class="bi bi-hourglass-split nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ c?.all ?? '–' }}</span>
-      <span class="nn-stat__label">All</span>
-    </button>
-  </li>
-  <li>
-    <button
-      type="button"
-      class="nn-stat"
-      [class.nn-stat--waiting]="!!c?.received"
-      [attr.aria-pressed]="view() === 'received'"
-      (click)="showView('received')"
-    >
-      <i class="bi bi-envelope-paper nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ c?.received ?? '–' }}</span>
-      <span class="nn-stat__label">Received</span>
-    </button>
-  </li>
-  <li>
-    <button type="button" class="nn-stat" [attr.aria-pressed]="view() === 'sent'" (click)="showView('sent')">
-      <i class="bi bi-send nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__number">{{ c?.sent ?? '–' }}</span>
-      <span class="nn-stat__label">Sent</span>
-    </button>
-  </li>
-  <li>
-    <button type="button" class="nn-stat nn-stat--wordy" [attr.aria-pressed]="inHistory" (click)="showView('history')">
-      <i class="bi bi-clock-history nn-stat__icon" aria-hidden="true"></i>
-      <span class="nn-stat__label">History</span>
-    </button>
-  </li>
-</ul>
+@let all = c?.all ?? '–';
+@let received = c?.received ?? '–';
+@let sent = c?.sent ?? '–';
+<app-framed-row>
+  <ul class="nn-stats nn-stats--framed" aria-label="Your requests at a glance">
+    <li>
+      <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="view() === 'all'" [attr.data-tip]="'All: ' + all" (click)="showView('all')">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/all-requests.webp" alt="" width="72" height="46" />
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">All</span>
+        <span class="nn-stat__seal" aria-hidden="true">{{ all }}</span>
+        <span class="nn-stat__label">All: {{ all }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="view() === 'received'" [attr.data-tip]="'Received: ' + received" (click)="showView('received')">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/received-requests.webp" alt="" width="72" height="46" />
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">Received</span>
+        <span class="nn-stat__seal" aria-hidden="true">{{ received }}</span>
+        <span class="nn-stat__label">Received: {{ received }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="view() === 'sent'" [attr.data-tip]="'Sent: ' + sent" (click)="showView('sent')">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/sent-requests.webp" alt="" width="72" height="46" />
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">Sent</span>
+        <span class="nn-stat__seal" aria-hidden="true">{{ sent }}</span>
+        <span class="nn-stat__label">Sent: {{ sent }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="nn-stat" [attr.aria-pressed]="inHistory" [attr.data-tip]="'History'" (click)="showView('history')">
+        <img class="nn-stat__picture" src="/assets/images/button-logos/history.webp" alt="" width="72" height="46" />
+        <img class="nn-stat__divider" src="/assets/images/button-logos/ornament.webp" alt="" width="92" height="13" />
+        <span class="nn-stat__name" aria-hidden="true">History</span>
+        <span class="nn-stat__label">History</span>
+      </button>
+    </li>
+  </ul>
+</app-framed-row>
 
 @if (inHistory) {
   @let h = history();

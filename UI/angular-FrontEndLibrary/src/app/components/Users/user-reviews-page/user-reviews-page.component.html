@@ -15,7 +15,7 @@
     <span class="nn-page-header__ornament" aria-hidden="true"></span>
   </header>
 
-  <!-- The framed card, as on Owned books -->
+  <!-- The framed card, as on My books -->
   <div class="nn-panel nn-panel--framed">
     @let s = state();
     @if (s.kind === 'loading') {
@@ -31,7 +31,7 @@
         <button type="button" class="nn-btn nn-btn--outline" (click)="retry()">Try again</button>
       </div>
     } @else {
-      <!-- The counters (Owned books' badges on the icons): each filters the list (?kind=),
+      <!-- The counters (My books' badges on the icons): each filters the list (?kind=),
            again = all. The average isn't a filter: one per book, its latest rating. -->
       @if (counts(); as c) {
         @let kind = query().kind;
@@ -64,7 +64,7 @@
                 Average
                 <strong class="ur-average__figure">{{ c.average === null ? '–' : c.average.toFixed(1) }}</strong>
               </span>
-              <!-- 5★ to 1★: the theme's bars, as on Owned books' E-books card -->
+              <!-- 5★ to 1★: the theme's bars, as on My books' E-books card -->
               <span class="ur-average__bars" role="list" aria-label="Ratings by stars">
                 @for (bar of c.bars; track bar.stars) {
                   <span class="ur-average__bar" role="listitem" [attr.aria-label]="bar.stars + ' stars: ' + bar.count">
@@ -247,7 +247,7 @@
                   }
                 </tr>
 
-                <!-- The words in full, and a reread's earlier reviews (Owned books' history box) -->
+                <!-- The words in full, and a reread's earlier reviews (My books' history box) -->
                 @if (showsDetails(g)) {
                   <tr class="nn-table__expand-row">
                     <td [attr.colspan]="columns">

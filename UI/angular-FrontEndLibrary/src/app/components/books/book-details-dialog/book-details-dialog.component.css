@@ -69,9 +69,11 @@
   color: var(--nn-on-primary);
 }
 
+/* A book's title keeps the display font, not the headings' one (no outline either) */
 .book-dialog__title {
   margin: 0;
   font-family: var(--nn-font-display);
+  -webkit-text-stroke: 0;
   font-size: 2rem;
   font-weight: 600;
   line-height: 1.15;
@@ -206,9 +208,10 @@
 
 .book-dialog__reviews-title {
   margin: var(--nn-space-3) 0 var(--nn-space-2);
-  font-family: var(--nn-font-display);
+  font-family: var(--nn-font-heading);
+  -webkit-text-stroke: 0.02em currentColor;
   font-size: 1.4rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .book-dialog__reviews-title .nn-muted {
