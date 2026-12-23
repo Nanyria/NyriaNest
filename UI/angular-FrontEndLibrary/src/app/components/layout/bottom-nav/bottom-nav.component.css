@@ -131,9 +131,10 @@
 
 .bottom-nav__sheet-title {
   margin: 0;
-  font-family: var(--nn-font-display);
+  font-family: var(--nn-font-heading);
+  -webkit-text-stroke: 0.02em currentColor;
   font-size: 1.3rem;
-  font-weight: 600;
+  font-weight: 400;
   text-align: center;
   color: var(--nn-ink-strong);
 }

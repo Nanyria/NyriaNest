@@ -115,6 +115,12 @@ export class HomePageComponent {
 
   readonly user = toSignal(this.auth.getCurrentUser(), { initialValue: null });
 
+  /** "Welcome back, Anna": my first name, or my user name if I have none */
+  readonly welcomeName = computed(() => {
+    const u = this.user();
+    return u?.firstName?.trim() || u?.userName || '';
+  });
+
 
   /** Owned books, Reading now and To read (my reading list by state); null while loading or after an error ("–") */
   readonly welcomeCounts = computed(() => {

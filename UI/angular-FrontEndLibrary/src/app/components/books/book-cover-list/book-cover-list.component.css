@@ -125,8 +125,10 @@
   min-width: 0;
 }
 
+/* A book's title keeps its own font, not the headings' one (no outline either) */
 .book__title {
   font-family: var(--nn-font-body);
+  -webkit-text-stroke: 0;
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.25;
