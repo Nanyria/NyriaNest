@@ -1349,6 +1349,12 @@ dialog.nn-panel--framed {
   .nn-page-header__tabs--action > app-page-tabs {
     flex: 1 1 auto;
   }
+
+  /* Its own size, not the full width a header action gets on phones (that left the tabs
+     no room at all) */
+  .nn-page-header__tabs--action > .nn-page-header__action {
+    width: auto;
+  }
 }
 
 /* ---------- Section title ----------
