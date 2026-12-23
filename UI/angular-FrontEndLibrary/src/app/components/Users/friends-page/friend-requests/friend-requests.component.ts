@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserLinkComponent } from '../../../layout/user-link/user-link.component';
+import { FramedRowComponent } from '../../../layout/framed-row/framed-row.component';
 import { DatePipe } from '@angular/common';
 import { FriendshipItem } from '../../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
@@ -18,7 +19,7 @@ import { RequestView, toRequestView } from '../friends-views';
   templateUrl: './friend-requests.component.html',
   styleUrls: ['./friend-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, UserLinkComponent],
+  imports: [DatePipe, UserLinkComponent, FramedRowComponent],
 })
 export class FriendRequestsComponent {
   private store = inject(FriendsStore);
