@@ -77,8 +77,9 @@
   line-height: 1;
 }
 
-/* Right under the ring; a long name takes two lines */
+/* Right under the ring, always on one line */
 .genre-card__label {
+  white-space: nowrap;
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.1;
@@ -111,9 +112,4 @@
 .genre-card.is-active .genre-card__label {
   font-weight: 700;
   color: var(--nn-primary);
-}
-
-/* In the Library's expanded grid the card fills its column */
-:host-context(.genre-grid) .genre-card {
-  width: auto;
 }

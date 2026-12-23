@@ -61,7 +61,6 @@ export class LibraryComponent implements AfterViewInit {
   readonly loadError = signal(false);
 
   viewMode: 'grid' | 'list' = 'grid';
-  genresExpanded = false;
 
 
   readonly libraryFilters = LIBRARY_FILTERS;

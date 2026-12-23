@@ -10,7 +10,7 @@
     <span class="nn-page-header__divider" aria-hidden="true"></span>
   </header>
 
-  <!-- Illustrated genre cards; the row scrolls sideways or expands to a grid -->
+  <!-- Illustrated genre cards in a row that scrolls sideways -->
   <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="genres-title">
     <div class="nn-section-head">
       <h2 id="genres-title" class="nn-section-title"><svg class="library__section-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
@@ -22,30 +22,13 @@
       </svg>Explore genres
         <span class="nn-section-title__rule" aria-hidden="true"></span>
       </h2>
-      <button
-        type="button"
-        class="nn-link nn-section-head__action library__action"
-        [attr.aria-expanded]="genresExpanded"
-        (click)="genresExpanded = !genresExpanded"
-      >
-        {{ genresExpanded ? 'Show less' : 'View all' }}
-        <i class="bi" [class.bi-arrow-right]="!genresExpanded" [class.bi-arrow-up]="genresExpanded"></i>
-      </button>
     </div>
 
-    @if (genresExpanded) {
-      <div class="genre-grid" role="group" aria-label="Filter by genre">
-        @for (genre of genreCards; track genre.value) {
-          <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
-        }
-      </div>
-    } @else {
-      <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre">
-        @for (genre of genreCards; track genre.value) {
-          <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
-        }
-      </app-scroll-strip>
-    }
+    <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre">
+      @for (genre of genreCards; track genre.value) {
+        <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
+      }
+    </app-scroll-strip>
   </section>
 
   @if (isResultsMode()) {

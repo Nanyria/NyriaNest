@@ -30,7 +30,7 @@
   line-height: 1;
 }
 
-/* "View all" and the like: a link-styled button */
+/* "See all" and the like: a link-styled button */
 .library__action {
   padding: 0;
   border: none;
@@ -42,14 +42,6 @@
 }
 
 /* ---------- Search and filters on small screens ---------- */
-/* ---------- Genre cards: the grid when expanded (the cards are app-genre-card) ---------- */
-.genre-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: var(--nn-space-3);
-  padding: 4px 2px 10px;
-}
-
 /* ---------- Results ---------- */
 .library__toolbar {
   display: flex;
