@@ -20,8 +20,7 @@
 
   position: relative;
   display: block;
-  /* 12px plus the section's 12px: 24px to what comes next */
-  margin-bottom: var(--nn-space-3);
+  /* No margin of its own: the page's gap (12px on most) is the space to what comes next */
 }
 
 /* Over the ornaments. 8px on top: room for the seals sticking out of the cards' corners */
