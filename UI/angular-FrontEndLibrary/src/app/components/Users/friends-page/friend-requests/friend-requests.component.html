@@ -1,16 +1,12 @@
 <!-- The theme's counters (nn-stats), as on the Friends tab and My books: All, Received (amber while any
      wait for my answer) and Sent filter the requests (?view=); a pressed card again = All.
-     Beside them the round Add friend button, which opens the search for people. Then the requests, two per row like
+     Add friend is in the tab row (the Friends frame). Then the requests, two per row like
      the friend cards: received first, then the ones I sent. -->
-<section class="nn-stack nn-stack--tight" aria-labelledby="requests-h">
+<!-- No heading of its own: the page's title says which card is on (#214) -->
+<section class="nn-stack nn-stack--tight">
   @let shown = shownRows;
   @let c = counts();
   @let v = view();
-  <h2 id="requests-h" class="nn-section-title">
-    <i class="bi bi-person-plus" aria-hidden="true"></i>Friend requests
-    <span class="nn-section-title__rule" aria-hidden="true"></span>
-  </h2>
-
   <ul class="nn-stats" aria-label="Your friend requests at a glance">
     <li>
       <button type="button" class="nn-stat nn-stat--lead" [attr.aria-pressed]="v === null" (click)="showView(null)">
@@ -32,9 +28,6 @@
         <span class="nn-stat__label">Sent</span>
         <span class="nn-stat__number">{{ loaded ? c.sent : '–' }}</span>
       </button>
-    </li>
-    <li class="nn-stats__end">
-      <app-add-button label="Add friend" icon="/assets/images/friend-page/decorations/add-friend.svg" popup="dialog" (click)="adding = true" />
     </li>
   </ul>
 
@@ -104,6 +97,3 @@
   }
 </section>
 
-@if (adding) {
-  <app-add-friend-dialog (closed)="adding = false" />
-}

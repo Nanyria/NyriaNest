@@ -6,12 +6,10 @@ import { DatePipe } from '@angular/common';
 import { FriendshipItem } from '../../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../../Helpers/profile-pictures';
 import { FriendsStore, RequestRow, onAvatarError } from '../friends.store';
-import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
-import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
 import { RequestView, toRequestView } from '../friends-views';
 
 // The Friends page's Requests tab (/friends/requests): the cards from My books' Requests
-// (All, Received, Sent, each filtering) plus Add friend, then the requests, two per row:
+// (All, Received, Sent, each filtering), then the requests, two per row:
 // received first (they need an answer), then the ones I sent. The data and the answers
 // are the Friends frame's FriendsStore.
 @Component({
@@ -20,7 +18,7 @@ import { RequestView, toRequestView } from '../friends-views';
   templateUrl: './friend-requests.component.html',
   styleUrls: ['./friend-requests.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, UserLinkComponent, AddFriendDialogComponent, AddButtonComponent],
+  imports: [DatePipe, UserLinkComponent],
 })
 export class FriendRequestsComponent {
   private store = inject(FriendsStore);
@@ -87,8 +85,6 @@ export class FriendRequestsComponent {
     }
   }
 
-  // The Add friend card's dialog (the search for people) is open
-  adding = false;
 
   get busyRequest(): number | null {
     return this.store.busyRequest();

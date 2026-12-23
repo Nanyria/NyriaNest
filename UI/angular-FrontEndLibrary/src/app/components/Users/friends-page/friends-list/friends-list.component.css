@@ -1,43 +1,9 @@
-/* The Friends tab, inside the Friends card: "Your friends" (the theme's section title,
-   the four cards, the filter bar, then the friend cards) */
+/* The Friends tab, inside the Friends card: the four cards (no heading of their
+   own: the page title names the card that's on), the filter bar, then the friend cards */
 :host {
   display: flex;
   flex-direction: column;
   gap: var(--nn-space-5);
-}
-
-/* ---------- The four cards (a strip that scrolls sideways) and Add friend ----------
-   Add friend at the row's right end; on phones centred under the strip */
-.friends__stats {
-  display: flex;
-  align-items: center;
-  gap: var(--nn-space-3);
-  /* 12px plus the section's 12px: 24px to the search and sort row */
-  margin-bottom: var(--nn-space-3);
-}
-
-.friends__strip {
-  flex: 1 1 auto;
-}
-
-/* Where there's a pill (not on touch screens): room above the cards for it (a sideways
-   scroll cuts off what sticks out), pulled up by as much, so the cards stay where they were */
-@media (hover: hover) {
-  .friends__strip {
-    --strip-pad: 34px 2px 6px;
-    margin-top: -30px;
-  }
-}
-
-@media (max-width: 640px) {
-  .friends__stats {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .friends__stats > app-add-button {
-    align-self: center;
-  }
 }
 
 .friends__empty {

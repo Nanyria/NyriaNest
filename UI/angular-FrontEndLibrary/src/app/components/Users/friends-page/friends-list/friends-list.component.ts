@@ -11,8 +11,6 @@ import { FilterBarComponent, FilterDef, FilterOption, OutsideChip } from '../../
 import { SORT_NAME, SORT_NAME_DESC, SORT_NEWEST, SORT_OLDEST, byText } from '../../../../Helpers/sort-options';
 import { matchesText } from '../../../../Helpers/list-query';
 import { FriendsStore, onAvatarError } from '../friends.store';
-import { AddFriendDialogComponent } from '../add-friend-dialog/add-friend-dialog.component';
-import { AddButtonComponent } from '../../../layout/add-button/add-button.component';
 import { ScrollStripComponent } from '../../../layout/scroll-strip/scroll-strip.component';
 import { FriendSharingComponent } from '../../friend-sharing/friend-sharing.component';
 import { barPercent } from '../../../../Helpers/stat-bar';
@@ -27,7 +25,7 @@ import { FriendShow, SHOW_LABELS, toFriendShow } from '../friends-views';
   templateUrl: './friends-list.component.html',
   styleUrls: ['./friends-list.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, AddFriendDialogComponent, AddButtonComponent, ScrollStripComponent, FriendSharingComponent],
+  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, ScrollStripComponent, FriendSharingComponent],
 })
 export class FriendsListComponent {
   private store = inject(FriendsStore);
@@ -36,9 +34,6 @@ export class FriendsListComponent {
   private actions = inject(FriendActionsService);
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
   readonly onAvatarError = onAvatarError;
-
-  // The Add friend card's dialog (the search for people) is open
-  adding = false;
 
   get overview(): FriendsOverview | null {
     return this.store.overview();

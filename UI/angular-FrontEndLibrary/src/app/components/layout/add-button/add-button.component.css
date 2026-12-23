@@ -40,10 +40,11 @@
 }
 
 /* ---------- Framed (frame input, the Friends tab's nn-stats--framed, #214) ----------
-   A 93px circle, the round frame picture over the green, the picture inside */
+   A circle, 93px unless the page sets --add-btn-size, the round frame picture over the
+   green, the picture inside (58% of it) */
 .add-btn--framed {
-  width: 93px;
-  height: 93px;
+  width: var(--add-btn-size, 93px);
+  height: var(--add-btn-size, 93px);
   border: 0;
   background:
     var(--add-btn-frame) center / contain no-repeat,
@@ -64,8 +65,8 @@
 }
 
 .add-btn--framed .add-btn__icon {
-  width: 54px;
-  height: 54px;
+  width: calc(var(--add-btn-size, 93px) * 0.58);
+  height: calc(var(--add-btn-size, 93px) * 0.58);
 }
 
 /* Touch screens: no pill (a tap would leave it standing) */

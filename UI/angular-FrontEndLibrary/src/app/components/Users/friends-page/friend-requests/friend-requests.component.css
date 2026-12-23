@@ -1,6 +1,6 @@
-/* The Requests tab, inside the Friends card: the theme's section title, the theme's
-   counters (nn-stats, as on the Friends tab), then the requests, two per row like the
-   friend cards */
+/* The Requests tab, inside the Friends card: no heading of its own (the page title names
+   the card that's on), the theme's counters (nn-stats, as on the Friends tab), then the
+   requests, two per row like the friend cards */
 .friends__empty {
   margin: 0;
   color: var(--nn-ink-muted);

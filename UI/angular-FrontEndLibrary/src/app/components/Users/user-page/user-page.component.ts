@@ -3,13 +3,14 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
 import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
+import { AddButtonComponent } from '../../layout/add-button/add-button.component';
 import { MyBooksCountsService } from '../../../Services/my-books-counts.service';
 import { MY_BOOKS_NAV } from '../../layout/nav-items';
 import { SHELF_FORMAT_LABELS } from '../../../Helpers/owned-books';
 
 // The page's name from the URL, as the tabs and the topbar's menu name it, and on Owned
-// books the format picked with its counters (#87, ?format=): "Physical books" or "E-books"
-// is then the title, one step after "Owned books" in the breadcrumb
+// books the format picked with its counters (#87, ?format=): "Physical books" or "E-books",
+// else "All books" (#214), is then the title, one step after "Owned books" in the breadcrumb
 interface PageName {
   page: string | null;
   route: string | null;
@@ -20,8 +21,11 @@ function pageName(router: Router): PageName {
   const url = router.url;
   const item = MY_BOOKS_NAV.items.find((i) => i.route && url.split(/[?#]/)[0].startsWith(i.route));
   const format = router.parseUrl(url).queryParamMap.get('format');
+  // On Owned books always a card's name (#214): the format picked, else All books
   const formatLabel =
-    item?.route === '/my/owned-books' && (format === 'physical' || format === 'ebook') ? SHELF_FORMAT_LABELS[format] : null;
+    item?.route === '/my/owned-books'
+      ? format === 'physical' || format === 'ebook' ? SHELF_FORMAT_LABELS[format] : 'All books'
+      : null;
   return { page: item?.label ?? null, route: item?.route ?? null, format: formatLabel };
 }
 
@@ -41,7 +45,7 @@ function pageName(router: Router): PageName {
   templateUrl: './user-page.component.html',
   styleUrls: ['./user-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, RouterOutlet, PageTabsComponent],
+  imports: [RouterLink, RouterOutlet, PageTabsComponent, AddButtonComponent],
 })
 export class UserPageComponent {
   private router = inject(Router);

@@ -1324,6 +1324,33 @@ dialog.nn-panel--framed {
   }
 }
 
+/* A tab row with a round action at its end (Add friend on Friends, Add book on My books,
+   #214): the action isn't a tab, it sits beside them, about as tall, its foot on the
+   card's edge like theirs. On phones the tabs share the row, the circle at its end.
+   <div class="nn-page-header__tabs nn-page-header__tabs--action">
+     <app-page-tabs … /> <app-add-button class="nn-page-header__action" … frame="…" /></div> */
+.nn-page-header__tabs--action {
+  align-items: flex-end;
+  gap: var(--nn-space-2);
+}
+
+.nn-page-header__tabs--action > app-page-tabs {
+  display: block;
+  min-width: 0;
+}
+
+.nn-page-header__action {
+  flex: none;
+  --add-btn-size: 40px;
+  margin-bottom: 1px;
+}
+
+@media (max-width: 640px) {
+  .nn-page-header__tabs--action > app-page-tabs {
+    flex: 1 1 auto;
+  }
+}
+
 /* ---------- Section title ----------
    Icon, title, then a gold diamond and a thin rule running to the edge:
    <h2 class="nn-section-title"><i class="bi bi-book" aria-hidden="true"></i>Book details
@@ -1774,7 +1801,6 @@ dialog.nn-panel--framed {
    - nn-stat--wordy: no number, the label fills both rows (History)
    - a bar under the number, e.g. used of a limit:
      <span class="nn-stat__bar" aria-hidden="true"><span class="nn-stat__bar-fill" [style.width.%]="…"></span></span>
-   - nn-stats__end on an li: takes only its width (the round add button)
    - nn-stats--framed on the ul: pictures in gold frames (Friends), see its section below */
 .nn-stats {
   display: flex;
@@ -1788,13 +1814,6 @@ dialog.nn-panel--framed {
 .nn-stats > * {
   flex: 1 1 0;
   min-width: 0;
-}
-
-/* An item at the end that takes only what it needs (e.g. the round add button) */
-.nn-stats > .nn-stats__end {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
 }
 
 .nn-stat {
@@ -1985,23 +2004,38 @@ button.nn-stat[aria-pressed='true'] {
   }
 }
 
-/* ---------- Framed counters (Friends #214) ----------
+/* ---------- Framed counters (Friends, Owned books, #214) ----------
    Pictures in gold frames instead of icons, on every screen: 108 x 93 cards with the
-   picture, a divider and the number centred, and no visible label. On hover and keyboard
-   focus the name and number show as a pill above the card (data-tip), not on touch
-   screens; the label stays for screen readers. A pressed card is green. One row
-   that doesn't wrap: put it in an app-scroll-strip. Its add button (app-add-button with
-   frame) goes outside the list. The markup, in each button.nn-stat:
+   picture, a divider and the card's name centred, the count on a red wax seal over the
+   top right corner. On hover and keyboard focus the name and count show as a pill above
+   the card (data-tip), not on touch screens; screen readers get them from a hidden label
+   (or the button's aria-label). A pressed card is green. One row that doesn't wrap: put
+   it in an nn-framed-row (an app-scroll-strip). The markup, in each button.nn-stat:
      <img class="nn-stat__picture" src="…" alt="" width="72" height="46" />
      <img class="nn-stat__divider" src="…/ornament.webp" alt="" width="92" height="13" />
-     <span class="nn-stat__label">…</span> <span class="nn-stat__number">…</span> (bar) */
+     <span class="nn-stat__name" aria-hidden="true">All friends</span>
+     <span class="nn-stat__seal" aria-hidden="true">3</span>
+     <span class="nn-stat__label">All friends: 3</span>
+   A wide card (nn-stat--wide, 228px, Owned books' formats): the same column on the left,
+   its meters on the right, each a small icon beside a bar with its figure inside:
+     <span class="nn-stat__meters" aria-hidden="true"><span class="nn-stat__meter-row">
+       <i class="bi bi-people"></i>
+       <span class="nn-stat__meter" [style.--nn-meter]="percent + '%'">
+         <span class="nn-stat__meter-fill"></span>
+         <span class="nn-stat__meter-figure">3/10</span>
+         <span class="nn-stat__meter-figure nn-stat__meter-figure--on-fill">3/10</span>
+       </span></span> …</span>
+   A card's name in the number's place, the count on Home's red wax seal on the top right
+   corner (Owned books' All books):
+     <span class="nn-stat__name">All books</span> <span class="nn-stat__seal" aria-hidden="true">12</span> */
 .nn-stats--framed {
   flex: none; /* its full width inside a scroll strip */
   gap: var(--nn-space-3);
 }
 
+/* The cards set their own width (108px, wide 228px) */
 .nn-stats--framed > * {
-  flex: 0 0 108px;
+  flex: 0 0 auto;
 }
 
 .nn-stats--framed .nn-stat {
@@ -2013,8 +2047,7 @@ button.nn-stat[aria-pressed='true'] {
   grid-template-areas:
     'picture'
     'divider'
-    'number'
-    'bar';
+    'number';
   justify-items: center;
   row-gap: 2px;
   padding: 7px 10px;
@@ -2052,7 +2085,7 @@ button.nn-stat[aria-pressed='true'] {
   outline-offset: 2px;
 }
 
-/* Pressed: green, a light number, a gold bar, a brighter divider */
+/* Pressed: green, a light name, a brighter divider (the meters and tools have their own) */
 .nn-stats--framed button.nn-stat[aria-pressed='true'] {
   border: 0;
   box-shadow: none;
@@ -2060,18 +2093,6 @@ button.nn-stat[aria-pressed='true'] {
 
 .nn-stats--framed button.nn-stat[aria-pressed='true']::before {
   background-image: linear-gradient(160deg, var(--nn-primary), var(--nn-primary-deep));
-}
-
-.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__number {
-  color: var(--nn-on-primary);
-}
-
-.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__bar {
-  background-color: color-mix(in srgb, var(--nn-on-primary) 25%, transparent);
-}
-
-.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__bar-fill {
-  background-color: var(--nn-gold-soft);
 }
 
 .nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__divider {
@@ -2112,16 +2133,299 @@ button.nn-stat[aria-pressed='true'] {
   white-space: nowrap;
 }
 
-.nn-stats--framed .nn-stat__number {
-  font-size: 1.05rem;
-  font-weight: 700;
+/* A wide card: two cards and their gap across, the usual column on the left (as wide as
+   a card's, so picture, divider and name line up with the others), the meters on the
+   right, clear of the frame's corners. Its own frame (wide-frame.webp, 717 x 364): the
+   corners keep their shape, the edges between them stretch. */
+.nn-stats--framed .nn-stat--wide {
+  width: 228px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-areas:
+    'picture meters'
+    'divider meters'
+    'number meters';
+  column-gap: 14px;
+  padding-right: 18px;
+}
+
+/* Sliced at 100px (the corner leaves fit), shown at 24px like the square frame. The image
+   has about 8px of transparent margin, so the parchment is cut 2px in, with 5px notches. */
+.nn-stats--framed .nn-stat--wide::before {
+  border-image: url('/assets/images/button-logos/wide-frame.webp') 100 / 24px;
+  clip-path: polygon(7px 2px, calc(100% - 7px) 2px, calc(100% - 2px) 7px, calc(100% - 2px) calc(100% - 7px), calc(100% - 7px) calc(100% - 2px), 7px calc(100% - 2px), 2px calc(100% - 7px), 2px 7px);
+}
+
+/* The meters: each a small icon beside a 16px bar with its figure ("3/10", "34/200 MB")
+   inside. The figure is there twice: dark over the track, and cream over the fill, cut
+   to the fill's width (--nn-meter, the percent), so it reads at any fill. */
+.nn-stats--framed .nn-stat__meters {
+  grid-area: meters;
+  align-self: center;
+  justify-self: stretch;
+  display: grid;
+  row-gap: 8px;
+  min-width: 0;
+}
+
+.nn-stats--framed .nn-stat__meter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--nn-ink-muted);
+}
+
+.nn-stats--framed .nn-stat__meter-row > .bi {
+  font-size: 0.85rem;
   line-height: 1;
 }
 
-.nn-stats--framed .nn-stat__bar {
-  grid-area: bar;
-  width: 48px;
-  margin-top: 3px;
+.nn-stats--framed .nn-stat__meter {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 16px;
+  border-radius: var(--nn-radius-pill);
+  background-color: color-mix(in srgb, var(--nn-gold-soft) 55%, transparent);
+  overflow: hidden;
+}
+
+.nn-stats--framed .nn-stat__meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--nn-meter, 0%);
+  border-radius: inherit;
+  background-color: var(--nn-primary);
+}
+
+.nn-stats--framed .nn-stat__meter-figure {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--nn-ink-strong);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.nn-stats--framed .nn-stat__meter-figure--on-fill {
+  color: var(--nn-on-primary);
+  clip-path: inset(0 calc(100% - var(--nn-meter, 0%)) 0 0);
+}
+
+/* Pressed (on green): light icons, a lighter track with cream figures, gold fills with
+   dark green figures */
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-row {
+  color: var(--nn-on-primary);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter {
+  background-color: color-mix(in srgb, var(--nn-on-primary) 25%, transparent);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-figure {
+  color: var(--nn-on-primary);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-figure--on-fill {
+  color: var(--nn-primary-deep);
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__meter-fill {
+  background-color: var(--nn-gold-soft);
+}
+
+/* A name where the number goes (the count is then on the seal) */
+.nn-stats--framed .nn-stat__name {
+  grid-area: number;
+  font-family: var(--nn-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--nn-ink-strong);
+}
+
+/* Longer names (Friends: Shares with me, E-books I share): a size that fits the column */
+.nn-stats--framed .nn-stat__name--small {
+  font-size: 0.85rem;
+}
+
+.nn-stats--framed .nn-stat[aria-pressed='true'] .nn-stat__name {
+  color: var(--nn-on-primary);
+}
+
+/* The count on Home's red wax seal (home-page/seal.webp, as the welcome card's badges),
+   over the card's top right corner: cream, bold, a faint shadow as if pressed into the wax.
+   Sticks out 6px (nn-framed-row__strip leaves room for it). */
+.nn-stats--framed .nn-stat__seal {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 45px;
+  aspect-ratio: 1261 / 1247;
+  padding-top: 1px;
+  background: url('/assets/images/home-page/seal.webp') no-repeat center / contain;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--nn-ink-strong) 35%, transparent));
+  font-family: var(--nn-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--nn-on-primary);
+  text-shadow: 0 1px 1px color-mix(in srgb, black 45%, transparent);
+  font-variant-numeric: lining-nums;
+}
+
+/* On a wide card: at the left column's top right corner, beside the picture as on a
+   narrow card (108px - 45px + 6px) */
+.nn-stats--framed .nn-stat--wide .nn-stat__seal {
+  right: auto;
+  left: 69px;
+}
+
+
+/* A row of framed counters with its round add button (Friends, Owned books): the list in
+   an app-scroll-strip that scrolls sideways when the cards don't fit, centred in it; the
+   button (if any) at the row's right end, centred under the strip on phones.
+   <div class="nn-framed-row">
+     <app-scroll-strip class="nn-framed-row__strip"><ul class="nn-stats nn-stats--framed">…</ul></app-scroll-strip>
+     <app-add-button … frame="…" />
+   </div> */
+.nn-framed-row {
+  display: flex;
+  align-items: center;
+  gap: var(--nn-space-3);
+  /* 12px plus the section's 12px: 24px to what comes next */
+  margin-bottom: var(--nn-space-3);
+}
+
+/* 8px on top: room for the seals sticking out of the cards' corners */
+.nn-framed-row__strip {
+  flex: 1 1 auto;
+  --strip-pad: 8px 2px 6px;
+}
+
+/* The cards centred in the strip. Auto margins, not centring the strip's content: with no
+   room they become 0, so the first card never ends up out of reach of the scroll. */
+.nn-framed-row .nn-stats--framed {
+  margin-inline: auto;
+}
+
+/* Where there's a pill (not on touch screens): room above the cards for it (a sideways
+   scroll cuts off what sticks out), pulled up by as much, so the cards stay where they were */
+@media (hover: hover) {
+  .nn-framed-row__strip {
+    --strip-pad: 34px 2px 6px;
+    margin-top: -30px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nn-framed-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nn-framed-row > app-add-button {
+    align-self: center;
+  }
+}
+
+/* Small filter buttons on a wide card, under its meter (Owned books' Physical: At home,
+   Lent out, Returns). A button can't hold buttons, so they sit beside the card's button in
+   its li (nn-stats__with-tools) and are placed over its right column; the card
+   (nn-stat--meters-top) has its meters at the top to make room. Each a symbol with its count under it, the
+   name its pill and its name for screen readers, green while its filter is on.
+   <li class="nn-stats__with-tools">
+     <button type="button" class="nn-stat nn-stat--wide nn-stat--meters-top" …>…</button>
+     <span class="nn-stat-tools" role="group" aria-label="…">
+       <button type="button" class="nn-stat-tool" [attr.aria-pressed]="…" data-tip="At home: 3" aria-label="At home: 3">
+         <i class="bi bi-house" aria-hidden="true"></i><span aria-hidden="true">3</span></button> …</span></li>
+   nn-stat-tool--waiting: an amber count (returns to confirm). */
+.nn-stats--framed > .nn-stats__with-tools {
+  position: relative;
+}
+
+/* Meters at the top of the right column, not centred: room for tools under them, and the
+   first meter at the same height on cards side by side (Owned books' Physical, E-books) */
+.nn-stats--framed .nn-stat--meters-top .nn-stat__meters {
+  align-self: start;
+  margin-top: 12px;
+}
+
+/* Over the card's right column, under the meter: from past the left column (10 + 88 + 14)
+   to the card's right padding */
+.nn-stat-tools {
+  position: absolute;
+  left: 112px;
+  right: 18px;
+  bottom: 11px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+}
+
+/* The symbol with its count under it, so the three stay narrow enough for the frame */
+.nn-stat-tool {
+  position: relative; /* its pill */
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 26px;
+  padding: 3px 5px 2px;
+  border: 1px solid var(--nn-gold-soft);
+  border-radius: var(--nn-radius-sm);
+  background-color: var(--nn-field);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--nn-ink-strong);
+  font-variant-numeric: lining-nums;
+  cursor: pointer;
+}
+
+.nn-stat-tool > .bi {
+  font-size: 0.8rem;
+  color: var(--nn-gold-ink);
+}
+
+.nn-stat-tool:hover {
+  background-color: var(--nn-surface-hover);
+}
+
+.nn-stat-tool:focus-visible {
+  outline: 2px solid var(--nn-gold);
+  outline-offset: 1px;
+}
+
+.nn-stat-tool--waiting {
+  border-color: var(--nn-waiting);
+  background-color: var(--nn-waiting);
+  color: var(--nn-waiting-ink);
+}
+
+.nn-stat-tool--waiting > .bi {
+  color: var(--nn-waiting-ink);
+}
+
+/* On: green, light symbol and count */
+.nn-stat-tool[aria-pressed='true'] {
+  border-color: var(--nn-gold);
+  background-image: linear-gradient(160deg, var(--nn-primary), var(--nn-primary-deep));
+  color: var(--nn-on-primary);
+}
+
+.nn-stat-tool[aria-pressed='true'] > .bi {
+  color: var(--nn-gold-soft);
 }
 
 /* Touch screens: no pill (a tap would leave it standing) */
