@@ -14,7 +14,7 @@
   <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section library__section--genres" aria-labelledby="genres-title">
     <app-plaque-title titleId="genres-title">Genres</app-plaque-title>
 
-    <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre">
+    <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre" prevLabel="Previous genres" nextLabel="Next genres">
       @for (genre of genreCards; track genre.value) {
         <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
       }
@@ -129,7 +129,7 @@
       <button type="button" class="nn-link library__action library__action--end" aria-label="See all new arrivals" (click)="seeAll('newest')">
         See all <i class="bi bi-arrow-right"></i>
       </button>
-      <app-scroll-strip label="New arrivals">
+      <app-scroll-strip label="New arrivals" prevLabel="Previous books" nextLabel="Next books">
         <app-book-cover-list
           [books]="newArrivalBooks()"
           [user]="user"
@@ -146,7 +146,7 @@
       <button type="button" class="nn-link library__action library__action--end" aria-label="See all reader favorites" (click)="seeAll('rating')">
         See all <i class="bi bi-arrow-right"></i>
       </button>
-      <app-scroll-strip label="Reader favorites">
+      <app-scroll-strip label="Reader favorites" prevLabel="Previous books" nextLabel="Next books">
         <app-book-cover-list
           [books]="popularBooks()"
           [user]="user"

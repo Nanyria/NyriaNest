@@ -1,7 +1,7 @@
 /* ---------- Sections: the theme's framed panels (nn-panel--framed) ---------- */
 .library__section {
   /* Scroll arrows centred on the panel's side edges */
-  --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x) - 21px);
+  --strip-arrow-center: calc(-1 * var(--nn-frame-pad-x));
 }
 
 /* Genres: less room under the cards' ornaments, which still clear the bottom star */

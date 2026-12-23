@@ -46,31 +46,71 @@
   mask-image: none;
 }
 
-/* Round gold arrows over the strip's ends (their look is .nn-btn-knob, theme.css).
-   A container can push them outwards with --strip-arrow-offset, e.g. to sit on a
-   panel's border as in the mockup. */
+/* Diamond arrows over the strip's ends: the parchment diamond (scroll-next-parchment.svg,
+   100 x 108), with the green one (scroll-next-green.svg) on top, faded in on hover, focus
+   and press. Both point right; the previous arrow mirrors its pictures, not itself, so
+   its place and focus ring stay put.
+   A container sets --strip-arrow-size (the width; default 52px, so 52 x 56) and
+   --strip-arrow-center: how far the arrow's middle is from the strip's edge, e.g. a
+   negative value to sit on a panel's border. By default the arrow sits just inside. */
 .strip__arrow {
+  --arrow-w: var(--strip-arrow-size, 52px);
   position: absolute;
   top: 50%;
   z-index: 2;
-  /* A container can match its items with --strip-arrow-size (e.g. the Filter card's chips) */
-  --nn-knob-size: var(--strip-arrow-size, 42px);
-  font-size: var(--strip-arrow-font, 1.1rem);
-  transition: opacity 0.15s, transform 0.15s;
-}
-
-.strip__arrow:first-child {
-  left: var(--strip-arrow-offset, 0px);
+  width: var(--arrow-w);
+  height: calc(var(--arrow-w) * 108 / 100);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgb(79 46 12 / 0.35));
   transform: translateY(-50%);
+  transition: opacity 0.15s;
 }
 
-.strip__arrow:last-child {
-  right: var(--strip-arrow-offset, 0px);
-  transform: translateY(-50%);
+.strip__arrow::before,
+.strip__arrow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/assets/images/ornaments/scroll-next-parchment.svg') center / contain no-repeat;
 }
 
-.strip__arrow:hover:not(:disabled) {
-  transform: translateY(-50%) scale(1.06);
+.strip__arrow::after {
+  background-image: url('/assets/images/ornaments/scroll-next-green.svg');
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.strip__arrow--prev::before,
+.strip__arrow--prev::after {
+  transform: scaleX(-1);
+}
+
+.strip__arrow--prev {
+  left: calc(var(--strip-arrow-center, calc(var(--arrow-w) / 2)) - var(--arrow-w) / 2);
+}
+
+.strip__arrow--next {
+  right: calc(var(--strip-arrow-center, calc(var(--arrow-w) / 2)) - var(--arrow-w) / 2);
+}
+
+/* Only where there's a real pointer, so it doesn't stick after a tap */
+@media (hover: hover) {
+  .strip__arrow:hover::after {
+    opacity: 1;
+  }
+}
+
+.strip__arrow:focus-visible::after,
+.strip__arrow:active::after {
+  opacity: 1;
+}
+
+.strip__arrow:focus-visible {
+  outline: 2px solid var(--nn-art-gold-outline);
+  outline-offset: 2px;
 }
 
 /* At an end there's nothing more to scroll to */

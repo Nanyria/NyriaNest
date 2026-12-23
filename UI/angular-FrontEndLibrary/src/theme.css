@@ -2630,10 +2630,10 @@ app-framed-row .nn-stats--framed {
 }
 
 /* Chips in one row that scrolls sideways (inside app-scroll-strip), for long lists;
-   the round arrows are exactly as tall as the chips and centred on them */
+   the diamond arrows are exactly as tall as the chips (38px; the diamond is 100 x 108)
+   and centred on them */
 .nn-filter-panel__chips--row {
-  --strip-arrow-size: 38px;
-  --strip-arrow-font: 0.9rem;
+  --strip-arrow-size: calc(38px * 100 / 108);
   --strip-pad: 4px 2px;
 }
 
