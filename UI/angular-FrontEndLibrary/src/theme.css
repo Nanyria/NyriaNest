@@ -459,7 +459,7 @@ dialog.nn-panel--framed {
 @media (max-width: 640px) {
   .nn-panel--framed {
     --nn-frame-corner: 28px;
-    --nn-frame-pad-x: 20px;
+    --nn-frame-pad-x: 14px; /* more room for the content on a phone */
     --nn-frame-pad: 16px var(--nn-frame-pad-x) 20px;
   }
 }
@@ -1146,6 +1146,13 @@ dialog.nn-panel--framed {
 
 .nn-page--narrow {
   max-width: calc(760px + 2 * var(--nn-space-4));
+}
+
+/* Phones: a narrower margin, so the cards get more of the screen */
+@media (max-width: 640px) {
+  .nn-page {
+    padding-inline: 4px;
+  }
 }
 
 /* ---------- Page header ----------
