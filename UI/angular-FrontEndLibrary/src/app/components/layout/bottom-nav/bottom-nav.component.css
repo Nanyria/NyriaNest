@@ -107,6 +107,25 @@
   transform: rotate(45deg);
 }
 
+/* A tapped or hovered tab's icon also grows slightly, as in the topbar (not for
+   reduced motion; the shield doesn't grow) */
+.bottom-nav__tab .nav-art__rest,
+.bottom-nav__diamonds,
+.bottom-nav__tab > .bi {
+  transition: opacity 0.08s linear, transform 0.1s ease-out, filter 0.1s ease-out;
+  will-change: transform, filter; /* ready on its own layer, so the glow starts at once */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bottom-nav__tab:not(.is-active):is(:hover, .is-open) .nav-art__rest {
+    transform: translate(-50%, calc(-50% + var(--y, 0) * var(--u))) scale(1.1);
+  }
+
+  .bottom-nav__tab:is(:hover, .is-open) > :is(.bottom-nav__diamonds, .bi) {
+    transform: scale(1.1);
+  }
+}
+
 /* The current tab: its icon sunk into the shield (theme.css "Navbar art"), raised so the
    shield rises out of the bar over the page; it takes the place of the gold square and
    the diamond. Tabs without a painted icon keep those. */
@@ -133,7 +152,7 @@
 .bottom-nav__tab.is-open .nav-art__rest,
 .bottom-nav__tab:hover .bottom-nav__diamonds,
 .bottom-nav__tab.is-open .bottom-nav__diamonds {
-  filter: brightness(1.2);
+  filter: brightness(1.2) drop-shadow(0 0 5px color-mix(in srgb, var(--nn-art-gold-light) 65%, transparent)); /* brighter, with a soft gold glow */
 }
 
 .bottom-nav__tab.is-active {

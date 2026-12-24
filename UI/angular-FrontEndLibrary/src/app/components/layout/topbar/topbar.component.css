@@ -1037,6 +1037,7 @@ button.topbar__link:hover {
   .topbar__user-toggle,
   .topbar__user-toggle.is-active,
   .topbar__user-toggle:hover,
+  .topbar__user-toggle:not(.is-active):hover, /* the old sunken hover box, above */
   .topbar__user-toggle.is-active:hover {
     margin-inline: 0;
     padding: 0;
@@ -1311,8 +1312,6 @@ button.topbar__link:hover {
   }
 
   /* ---- The open icon: brighter, with a diamond on the bar's edge ---- */
-  .topbar__link[aria-expanded='true']:not(.is-active) .nav-art__rest { filter: brightness(1.2); }
-
   .topbar__link[aria-expanded='true']:not(.is-active)::after {
     content: '';
     position: absolute;
@@ -1388,5 +1387,64 @@ button.topbar__link:hover {
   .topbar__backdrop,
   .topbar__menu-title {
     display: none;
+  }
+}
+
+/* ---------- Hover and open: the icon a little brighter and larger ----------
+   Hovering an icon, or its menu being open, brightens it, gives it a soft gold glow and grows it a little; not the
+   current page's shield, which already says "you are here". On desktop an open menu also
+   has the gold diamond on the bar's edge (the bell and avatar too). Growing is left out
+   for reduced motion. */
+.nav-art__rest,
+.topbar__search-open-art,
+.topbar__avatar {
+  transition: opacity 0.08s linear, transform 0.1s ease-out, filter 0.1s ease-out;
+  will-change: transform, filter; /* ready on its own layer, so the glow starts at once */
+}
+
+:is(.topbar__link, .topbar__bell, .topbar__user-toggle):not(.is-active):is(:hover, [aria-expanded='true']) .nav-art__rest,
+.topbar__search-open:hover .topbar__search-open-art,
+.topbar__user-toggle:not(.is-active):is(:hover, [aria-expanded='true']) > .topbar__avatar {
+  filter: brightness(1.2) drop-shadow(0 0 5px color-mix(in srgb, var(--nn-art-gold-light) 65%, transparent)); /* brighter, with a soft gold glow */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.topbar__link, .topbar__bell, .topbar__user-toggle):not(.is-active):is(:hover, [aria-expanded='true']) .nav-art__rest {
+    transform: translate(-50%, calc(-50% + var(--y, 0) * var(--u))) scale(1.1);
+  }
+
+  .topbar__search-open:hover .topbar__search-open-art,
+  .topbar__user-toggle:not(.is-active):is(:hover, [aria-expanded='true']) > .topbar__avatar {
+    transform: scale(1.1);
+  }
+}
+
+/* Small screens: the bell sits 3px lower (see above), so it grows from there */
+@media (max-width: 991px) and (prefers-reduced-motion: no-preference) {
+  .topbar__bell:is(:hover, [aria-expanded='true']) .nav-art__rest {
+    transform: translate(-50%, calc(-50% + 3px)) scale(1.1);
+  }
+}
+
+/* Desktop: the open bell and avatar get the nav menus' diamond on the bar's edge, in
+   place of their tooltip, which is hidden while the menu is open */
+@media (min-width: 992px) {
+  .topbar__bell[aria-expanded='true']:not(.is-active)::before,
+  .topbar__user-toggle[aria-expanded='true']:not(.is-active)::before {
+    content: '';
+    display: block;
+    top: calc(50% + var(--nn-navbar-height) / 2);
+    right: auto;
+    left: 50%;
+    z-index: 3;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 1px solid var(--nn-art-gold-deepest);
+    border-radius: 0;
+    background: var(--nn-art-gold-light);
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(45deg);
+    transition: none;
   }
 }
