@@ -1034,12 +1034,6 @@ button.topbar__link:hover {
     right: calc(50% - 16 * var(--u));
   }
 
-  /* The bell's and user menu's panels start below the shield too */
-  .topbar__notif-panel,
-  .topbar__user > .topbar__menu-panel {
-    top: calc(100% + (var(--nn-navbar-height) - 54 * var(--u)) / 2 + 25px);
-  }
-
   /* The art box sets the links' size: no padding, border or hover background, and
      the old selected look (green box, gold line, diamonds) gives way to the shield */
   .topbar__link,
@@ -1086,13 +1080,6 @@ button.topbar__link:hover {
     outline-offset: 3px;
   }
 
-  /* The nav's dropdowns start about 25px below the bar, clear of the shield, and
-     above it. The dropdown is as tall as its art box (54 units), centred in the bar. */
-  .topbar__menu-panel--start {
-    top: calc(100% + (var(--nn-navbar-height) - 54 * var(--u)) / 2 + 25px);
-    z-index: 30;
-  }
-
   /* The magnifier: 32 units tall, in the field where the icon was */
   .topbar__search > .bi:first-child {
     display: none;
@@ -1109,4 +1096,207 @@ button.topbar__link:hover {
     transform: translateY(-50%);
     pointer-events: none;
   }
+}
+
+/* ---------- Desktop dropdowns: dark green panels hanging from the bar ---------- */
+/* Every dropdown but the search suggestions touches the bar's bottom edge. On the current
+   page the shield hangs over the top of its menu, so the buttons sit above their panels.
+   The shield always means "you are here"; an open menu shows as a brighter icon with a
+   diamond on the bar's edge. */
+@media (min-width: 992px) {
+  .topbar {
+    --menu-line: var(--nn-art-gold); /* outer border */
+    --menu-gold: var(--nn-art-gold-light); /* icons, current page, diamonds */
+    --menu-ink: var(--nn-art-gold-shine); /* text */
+    --menu-ink-soft: #c9bf9f; /* "Soon" entries */
+    --menu-faint: color-mix(in srgb, var(--nn-art-gold-light) 45%, transparent);
+    --menu-rule: color-mix(in srgb, var(--nn-art-gold-light) 22%, transparent);
+    --menu-hover: color-mix(in srgb, var(--nn-art-gold-light) 18%, transparent);
+  }
+
+  /* The buttons above their panels (.is-active too, which had z-index 1 for the shield) */
+  .topbar__link,
+  .topbar__link.is-active,
+  .topbar__bell,
+  .topbar__bell.is-active,
+  .topbar__user-toggle,
+  .topbar__user-toggle.is-active {
+    position: relative;
+    z-index: 2;
+  }
+
+  .topbar__dropdown { position: relative; }
+
+  .topbar__dropdown:has(> .topbar__menu-panel),
+  .topbar__notifications:has(> .topbar__menu-panel),
+  .topbar__user:has(> .topbar__menu-panel) {
+    z-index: 5;
+  }
+
+  /* ---- The panel: every dropdown except the search suggestions ---- */
+  .topbar__menu-panel:not(.topbar__search-results) {
+    top: calc(50% + var(--nn-navbar-height) / 2); /* the bar's bottom edge */
+    z-index: 1; /* under the shield, which hangs over it */
+    padding: 12px 8px 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    filter: drop-shadow(0 6px 10px rgba(42, 22, 14, 0.4));
+  }
+
+  /* Every panel centred under its icon, the bell's and profile's too */
+  .topbar__menu-panel--start,
+  .topbar__notif-panel,
+  .topbar__user > .topbar__menu-panel {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .topbar__menu-panel--start {
+    min-width: 220px;
+  }
+
+  /* On the current page's own menu: room for the shield */
+  .topbar__link.is-active + .topbar__menu-panel--start,
+  .topbar__bell.is-active + .topbar__notif-panel,
+  .topbar__user-toggle.is-active + .topbar__menu-panel {
+    padding-top: calc(32 * var(--u));
+  }
+
+  /* Outer gold edge, its bottom corners scooped out */
+  .topbar__menu-panel:not(.topbar__search-results)::before,
+  .topbar__menu-panel:not(.topbar__search-results)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .topbar__menu-panel:not(.topbar__search-results)::before {
+    inset: 0;
+    background: var(--menu-line);
+    mask:
+      radial-gradient(circle at 0 100%, transparent 12px, #000 12.6px) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 100%, transparent 12px, #000 12.6px) 100% 0 / 51% 100% no-repeat;
+  }
+
+  /* The green, with the faint inner line drawn on it: two sides, the bottom, two corners */
+  .topbar__menu-panel:not(.topbar__search-results)::after {
+    inset: 0 1.5px 1.5px;
+    background:
+      linear-gradient(var(--menu-faint) 0 0) 3.5px 0 / 1px calc(100% - 15.5px) no-repeat,
+      linear-gradient(var(--menu-faint) 0 0) calc(100% - 3.5px) 0 / 1px calc(100% - 15.5px) no-repeat,
+      linear-gradient(var(--menu-faint) 0 0) 50% calc(100% - 3.5px) / calc(100% - 31px) 1px no-repeat,
+      radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 0 100% / 15.5px 15.5px no-repeat,
+      radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 100% 100% / 15.5px 15.5px no-repeat,
+      var(--nn-navbar-bg);
+    mask:
+      radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 100% 0 / 51% 100% no-repeat;
+  }
+
+  /* ---- Rows: the menus (not the notifications) ---- */
+  .topbar__menu-panel[role='menu'] > [role='menuitem'] {
+    position: relative;
+    gap: 10px;
+    min-height: 42px;
+    padding: 0 10px 0 18px;
+    border-radius: 0;
+    color: var(--menu-ink);
+    font-size: 1.05rem;
+  }
+
+  .topbar__menu-panel[role='menu'] > [role='menuitem'] ~ [role='menuitem'] { border-top: 1px solid var(--menu-rule); }
+  .topbar__menu-panel[role='menu'] > .topbar__menu-rule { display: none; } /* the rows have their own lines */
+
+  /* One icon width, so the text lines up whichever icon a row has */
+  .topbar__menu-panel[role='menu'] .bi {
+    display: inline-flex;
+    flex-shrink: 0;
+    justify-content: center;
+    width: 26px;
+    color: var(--menu-gold);
+  }
+
+  .topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover { background-color: var(--menu-hover); }
+  .topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover .bi { filter: brightness(1.25); }
+
+  .topbar__menu-panel[role='menu'] > [role='menuitem']:focus-visible {
+    outline: 2px solid var(--menu-ink);
+    outline-offset: -3px;
+  }
+
+  .topbar__menu-panel[role='menu'] > .is-current {
+    color: var(--menu-gold);
+    font-weight: 400;
+  }
+
+  .topbar__menu-panel[role='menu'] > .is-current::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 5px;
+    width: 7px;
+    height: 7px;
+    background: var(--menu-gold);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .topbar__menu-panel[role='menu'] > .is-placeholder { color: var(--menu-ink-soft); }
+  .topbar__menu-panel[role='menu'] > .is-placeholder .bi { opacity: 0.6; }
+  .topbar__menu-panel[role='menu'] .topbar__soon { color: var(--menu-gold); }
+
+  /* "Soon" under the label: the icon spans both lines, the label (a bare text node, so an
+     anonymous grid item) takes the first and "Soon" the second */
+  .topbar__menu-panel[role='menu'] > .is-placeholder {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    column-gap: 10px;
+    padding-block: 6px;
+  }
+
+  .topbar__menu-panel[role='menu'] > .is-placeholder .bi { grid-row: span 2; align-self: center; }
+
+  .topbar__menu-panel[role='menu'] > .is-placeholder .topbar__soon {
+    margin: 0;
+    padding: 0;
+    font-size: 0.65rem;
+    line-height: 1.2;
+  }
+
+  /* ---- The open icon: brighter, with a diamond on the bar's edge ---- */
+  .topbar__link[aria-expanded='true']:not(.is-active) .nav-art__rest { filter: brightness(1.2); }
+
+  .topbar__link[aria-expanded='true']:not(.is-active)::after {
+    content: '';
+    position: absolute;
+    top: calc(50% + var(--nn-navbar-height) / 2);
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--nn-art-gold-deepest);
+    background: var(--menu-gold);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  /* ---- Notifications: green frame, parchment inside ---- */
+  .topbar__notif-panel .topbar__notif-title { color: var(--menu-gold); }
+
+  .topbar__menu-panel .topbar__notif-head .topbar__notif-link,
+  .topbar__menu-panel .topbar__notif-head .topbar__notif-link:hover,
+  .topbar__menu-panel .topbar__notif-all { color: var(--menu-ink); }
+
+  .topbar__menu-panel .topbar__notif-all:hover { background-color: var(--menu-hover); }
+
+  .topbar__notif-body {
+    padding: var(--nn-space-1);
+    border-radius: var(--nn-radius-sm);
+    background-color: var(--nn-surface);
+  }
+
+  .topbar__notif-panel > .topbar__menu-rule { display: none; }
+  .topbar__notif-panel > .topbar__notif-all { margin-top: var(--nn-space-2); }
 }
