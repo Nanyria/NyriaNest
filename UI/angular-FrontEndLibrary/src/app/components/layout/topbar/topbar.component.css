@@ -1220,6 +1220,16 @@ button.topbar__link:hover {
     color: var(--menu-gold);
   }
 
+  /* The simple one-colour icon in the menus, not the filled one nnIcon draws (Challenges,
+     the only filled icon in a menu, has a simple version) */
+  .topbar__menu-panel[role='menu'] .bi.nn-icon--filled > .nn-icon-svg { display: none; }
+  .topbar__menu-panel[role='menu'] .bi.nn-icon--filled::before { display: inline-block; }
+
+  .topbar__menu-panel[role='menu'] .nn-icon-challenges {
+    --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/challanges.svg');
+    --nn-icon-scale: 1;
+  }
+
   .topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover { background-color: var(--menu-hover); }
   .topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover .bi { filter: brightness(1.25); }
 
@@ -1248,23 +1258,25 @@ button.topbar__link:hover {
   .topbar__menu-panel[role='menu'] > .is-placeholder .bi { opacity: 0.6; }
   .topbar__menu-panel[role='menu'] .topbar__soon { color: var(--menu-gold); }
 
-  /* "Soon" under the label: the icon spans both lines, the label (a bare text node, so an
-     anonymous grid item) takes the first and "Soon" the second */
+  /* "Soon" flush under the label: the icon and the label (a bare text node, so an
+     anonymous grid item) on the first line, in line with each other, "Soon" under the label */
   .topbar__menu-panel[role='menu'] > .is-placeholder {
     display: grid;
     grid-template-columns: auto 1fr;
     align-content: center;
     column-gap: 10px;
     padding-block: 6px;
+    line-height: 1; /* no space under the label for "Soon" */
   }
 
-  .topbar__menu-panel[role='menu'] > .is-placeholder .bi { grid-row: span 2; align-self: center; }
+  .topbar__menu-panel[role='menu'] > .is-placeholder .bi { align-self: center; }
 
   .topbar__menu-panel[role='menu'] > .is-placeholder .topbar__soon {
-    margin: 0;
+    grid-column: 2;
+    margin: -2px 0 0; /* the space above its capitals */
     padding: 0;
-    font-size: 0.65rem;
-    line-height: 1.2;
+    font-size: 0.55rem;
+    line-height: 1;
   }
 
   /* ---- The open icon: brighter, with a diamond on the bar's edge ---- */
