@@ -1734,6 +1734,8 @@ dialog.nn-panel--framed {
 .is-active > .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 1; }
 .is-active > .nav-art .nav-art__sunk { transform: translate(-50%, -50%) scale(0.94); }
 
+.nav-art--home     { --h: 44; --y: -2.5; --sh: 36; } /* the house, on the bottom bar (the desktop bar has the logo); a narrow drawing, so taller, and lifted so its base lines up with the book's and chest's */
+.nav-art--more     { --h: 10; --sh: 8; } /* the bottom bar's three diamonds (bottom-nav) */
 .nav-art--library  { --h: 36.4; --y: 1; --sh: 34.8; --sy: 1; } /* the tall book (gold-book-tall-light): as wide as before */
 .nav-art--discover { --h: 43; --sh: 36.8; }
 .nav-art--friends  { --h: 36; --sh: 30.8; } /* stretched taller, see below */

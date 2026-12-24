@@ -95,11 +95,24 @@
 }
 
 .bottom-nav__diamonds {
+  position: absolute;
   display: flex;
+  align-items: center;
   gap: 5px;
 }
 
+/* In the shield: smaller, so the three fit inside it */
+.nav-art__sunk.bottom-nav__diamonds {
+  gap: 3px;
+}
+
+.nav-art__sunk.bottom-nav__diamonds > i {
+  width: 6px;
+  height: 6px;
+}
+
 .bottom-nav__diamonds > i {
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   border: 1px solid var(--nn-art-gold-deepest);
@@ -149,9 +162,7 @@
 }
 
 .bottom-nav__tab:hover .nav-art__rest,
-.bottom-nav__tab.is-open .nav-art__rest,
-.bottom-nav__tab:hover .bottom-nav__diamonds,
-.bottom-nav__tab.is-open .bottom-nav__diamonds {
+.bottom-nav__tab.is-open .nav-art__rest {
   filter: brightness(1.2) drop-shadow(0 0 5px color-mix(in srgb, var(--nn-art-gold-light) 65%, transparent)); /* brighter, with a soft gold glow */
 }
 

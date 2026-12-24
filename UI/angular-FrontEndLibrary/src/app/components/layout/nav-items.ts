@@ -3,7 +3,7 @@
 // The desktop topbar's painted icon (assets/images/nav-bar/art, theme.css "Navbar art"):
 // name picks the nav-art--… sizes, rest is the normal icon, sunk the one in the shield
 export interface NavArt {
-  name: 'library' | 'discover' | 'friends' | 'mybooks' | 'admin' | 'bell';
+  name: 'home' | 'library' | 'discover' | 'friends' | 'mybooks' | 'admin' | 'bell';
   rest: string;
   sunk: string;
 }
@@ -52,7 +52,7 @@ export const FRIENDS_NAV: NavItem = {
 };
 
 export const MAIN_NAV: NavEntry[] = [
-  { label: 'Home', icon: 'nn-icon-home', route: '/home' },
+  { label: 'Home', icon: 'nn-icon-home', route: '/home', art: { name: 'home', rest: 'home', sunk: 'home' } },
   { label: 'Library', icon: 'nn-icon-library', route: '/library', art: { name: 'library', rest: 'book', sunk: 'book' } },
   {
     id: 'discover',

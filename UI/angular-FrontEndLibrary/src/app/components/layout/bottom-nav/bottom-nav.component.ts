@@ -52,7 +52,7 @@ export class BottomNavComponent {
   openSheet: string | null = null; // id of the tab whose sheet is open
 
   readonly tabs: BottomTab[] = [
-    { id: 'home', label: HOME.label, icon: HOME.icon, route: HOME.route },
+    { id: 'home', label: HOME.label, icon: HOME.icon, art: HOME.art, route: HOME.route },
     { id: 'library', label: LIBRARY.label, icon: LIBRARY.icon, art: LIBRARY.art, route: LIBRARY.route },
     // The same order as the desktop bar (#206), Friends with its own tab
     { id: DISCOVER.id, label: DISCOVER.label, icon: DISCOVER.icon, art: DISCOVER.art, group: DISCOVER },

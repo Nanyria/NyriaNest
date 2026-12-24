@@ -37,7 +37,14 @@
       <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
     </span>
   } @else if (tab.id === 'more') {
-    <span class="bottom-nav__diamonds" aria-hidden="true"><i></i><i></i><i></i></span>
+    <!-- More: the three diamonds in the painted icon's place, sunk into the shield on its pages -->
+    <span class="nav-art nav-art--more" aria-hidden="true">
+      <span class="nav-art__rest bottom-nav__diamonds"><i></i><i></i><i></i></span>
+      <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
+      <span class="nav-art__sunk bottom-nav__diamonds"><i></i><i></i><i></i></span>
+      <img class="nav-art__depth" src="assets/images/nav-bar/art/active-depth.webp" alt="" />
+      <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
+    </span>
   } @else {
     <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon"></i>
   }
