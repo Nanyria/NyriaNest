@@ -44,7 +44,8 @@
           aria-controls="more-admin"
           (click)="adminOpen = !adminOpen"
         >
-          <i class="bi {{ adminGroup.icon }} more__row-icon" [nnIcon]="adminGroup.icon"></i>
+          <!-- The painted icon, as on the desktop bar (theme.css "Navbar art") -->
+          <img class="more__row-icon more__row-art" [src]="'assets/images/nav-bar/art/' + adminGroup.art!.rest + '.webp'" alt="" />
           <span class="more__row-label">{{ adminGroup.label }}</span>
           @if (adminCount; as n) {
             <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>

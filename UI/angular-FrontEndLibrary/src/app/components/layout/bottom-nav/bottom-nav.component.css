@@ -7,10 +7,18 @@
   --bottom-nav-height: 66px;
   /* Where the sheet sits: above the bar */
   --bottom-nav-top: calc(var(--bottom-nav-height) + var(--bottom-nav-space) + env(safe-area-inset-bottom, 0px));
+  /* The bar's and the sheet's colours, as the desktop bar and menus */
+  --tab-tint: color-mix(in srgb, var(--nn-art-gold-light) 15%, transparent);
+  --sheet-ink: var(--nn-art-gold-shine);
+  --sheet-ink-soft: #c9bf9f; /* "Soon" entries, as in the desktop menus */
+  --sheet-gold: var(--nn-art-gold-light);
+  --sheet-rule: color-mix(in srgb, var(--nn-art-gold-light) 22%, transparent);
 }
 
 .bottom-nav {
   --nn-navbar-height: var(--bottom-nav-height);
+  --nn-navbar-bg: var(--nn-primary-deep); /* dark green, like the desktop bar */
+  --u: calc(56px / 66); /* the painted icons at the desktop bar's size (theme.css "Navbar art") */
 
   position: relative;
   z-index: 2;
@@ -38,7 +46,7 @@
 }
 
 /* ---------- Tabs ---------- */
-/* The current tab gets a soft green square and a small gold diamond below */
+/* The current tab gets a faint gold square and a small gold diamond below */
 .bottom-nav__tab {
   position: relative;
   flex: 1 1 0;
@@ -54,7 +62,7 @@
   border: none;
   border-radius: 12px;
   background: none;
-  color: var(--nn-ink-muted);
+  color: var(--nn-art-gold-light);
   font-family: var(--nn-font-body);
   font-size: 0.8rem;
   line-height: 1.1;
@@ -66,7 +74,7 @@
 }
 
 /* Icons only (#206): the names are hidden on screen but still read out */
-.bottom-nav__tab > span {
+.bottom-nav__label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -81,15 +89,56 @@
   line-height: 1;
 }
 
+/* The painted icons: the art box sets their size; More's three gold diamonds */
+.bottom-nav__tab > .nav-art {
+  flex-shrink: 0;
+}
+
+.bottom-nav__diamonds {
+  display: flex;
+  gap: 5px;
+}
+
+.bottom-nav__diamonds > i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--nn-art-gold-deepest);
+  background-color: var(--nn-art-gold-light);
+  transform: rotate(45deg);
+}
+
+/* The current tab: its icon sunk into the shield (theme.css "Navbar art"), raised so the
+   shield rises out of the bar over the page; it takes the place of the gold square and
+   the diamond. Tabs without a painted icon keep those. */
+.bottom-nav__tab.is-active > .nav-art {
+  transform: translateY(calc(-28 * var(--u)));
+}
+
+.bottom-nav__tab.is-active:has(> .nav-art) {
+  z-index: 1;
+  background: none;
+}
+
+.bottom-nav__tab.is-active:has(> .nav-art)::after {
+  content: none;
+}
+
 .bottom-nav__tab:hover,
 .bottom-nav__tab.is-open {
-  background-color: var(--nn-surface-sunken);
-  color: var(--nn-ink-strong);
+  background-color: var(--tab-tint);
+  color: var(--nn-art-gold-shine);
+}
+
+.bottom-nav__tab:hover .nav-art__rest,
+.bottom-nav__tab.is-open .nav-art__rest,
+.bottom-nav__tab:hover .bottom-nav__diamonds,
+.bottom-nav__tab.is-open .bottom-nav__diamonds {
+  filter: brightness(1.2);
 }
 
 .bottom-nav__tab.is-active {
-  background-color: color-mix(in srgb, var(--nn-primary) 12%, transparent);
-  color: var(--nn-primary);
+  background-color: var(--tab-tint);
+  color: var(--nn-art-gold-shine);
   font-weight: 600;
 }
 
@@ -100,16 +149,17 @@
   bottom: -7px;
   width: 6px;
   height: 6px;
-  background-color: var(--nn-gold);
+  background-color: var(--nn-art-gold-light);
   transform: translateX(-50%) rotate(45deg);
 }
 
 .bottom-nav__tab:focus-visible {
-  outline: 2px solid var(--nn-primary);
+  outline: 2px solid var(--nn-gold-soft);
   outline-offset: -2px;
 }
 
 /* ---------- Sheet ---------- */
+/* Dark green like the desktop menus, gold icons and light text */
 .bottom-nav__backdrop {
   position: fixed;
   inset: 0;
@@ -117,16 +167,52 @@
   background-color: color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
 }
 
+/* The desktop menus' frame upside down (topbar.component.css): it stands on the bar's
+   top edge, a hair under the bar, with its top corners scooped out and no bottom edge */
 .bottom-nav__sheet {
   position: fixed;
   left: var(--bottom-nav-space);
   right: var(--bottom-nav-space);
-  bottom: calc(var(--bottom-nav-top) + var(--nn-space-1));
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) - 1px);
   z-index: 1;
   max-height: calc(100vh - var(--bottom-nav-top) - var(--nn-space-6));
   overflow-y: auto;
-  box-shadow: var(--nn-shadow-raised);
+  padding: 16px 14px 10px;
+  filter: drop-shadow(0 -6px 10px rgba(42, 22, 14, 0.4));
   animation: bottom-nav-sheet-in 180ms ease-out;
+}
+
+/* Outer gold edge, its top corners scooped out */
+.bottom-nav__sheet::before,
+.bottom-nav__sheet::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.bottom-nav__sheet::before {
+  inset: 0;
+  background: var(--nn-art-gold);
+  mask:
+    radial-gradient(circle at 0 0, transparent 12px, #000 12.6px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 0, transparent 12px, #000 12.6px) 100% 0 / 51% 100% no-repeat;
+}
+
+/* The green, with the faint inner line drawn on it: two sides, the top, two corners */
+.bottom-nav__sheet::after {
+  --line: color-mix(in srgb, var(--nn-art-gold-light) 45%, transparent);
+  inset: 1.5px 1.5px 0;
+  background:
+    linear-gradient(var(--line) 0 0) 3.5px 100% / 1px calc(100% - 15.5px) no-repeat,
+    linear-gradient(var(--line) 0 0) calc(100% - 3.5px) 100% / 1px calc(100% - 15.5px) no-repeat,
+    linear-gradient(var(--line) 0 0) 50% 3.5px / calc(100% - 31px) 1px no-repeat,
+    radial-gradient(circle at -1.5px -1.5px, transparent 17px, var(--line) 17.4px 17.8px, transparent 18.2px) 0 0 / 15.5px 15.5px no-repeat,
+    radial-gradient(circle at calc(100% + 1.5px) -1.5px, transparent 17px, var(--line) 17.4px 17.8px, transparent 18.2px) 100% 0 / 15.5px 15.5px no-repeat,
+    var(--nn-primary-deep);
+  mask:
+    radial-gradient(circle at -1.5px -1.5px, transparent 13.5px, #000 14.1px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at calc(100% + 1.5px) -1.5px, transparent 13.5px, #000 14.1px) 100% 0 / 51% 100% no-repeat;
 }
 
 .bottom-nav__sheet-title {
@@ -136,7 +222,7 @@
   font-size: 1.3rem;
   font-weight: 400;
   text-align: center;
-  color: var(--nn-ink-strong);
+  color: var(--sheet-gold);
 }
 
 
@@ -146,17 +232,19 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
-/* Same items as the topbar's dropdowns */
+/* Same rows as the desktop menus: a faint gold line between them */
+.bottom-nav__list > li + li {
+  border-top: 1px solid var(--sheet-rule);
+}
 .bottom-nav__item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--nn-space-3);
-  padding: 10px 12px;
-  border-radius: var(--nn-radius-sm);
-  color: var(--nn-ink);
+  padding: 10px 12px 10px 20px;
+  color: var(--sheet-ink);
   font-family: var(--nn-font-body);
   font-size: 1.1rem;
   text-decoration: none;
@@ -166,47 +254,58 @@
   width: 1.25rem;
   font-size: 1.15rem;
   text-align: center;
+  color: var(--sheet-gold);
 }
 
 a.bottom-nav__item:hover {
-  background-color: var(--nn-surface-sunken);
+  background-color: var(--tab-tint);
 }
 
+a.bottom-nav__item:focus-visible {
+  outline: 2px solid var(--sheet-ink);
+  outline-offset: -3px;
+}
+
+/* The current page: gold, with a small diamond beside it */
 .bottom-nav__item.is-current {
-  color: var(--nn-primary);
-  font-weight: 600;
+  color: var(--sheet-gold);
+}
+
+.bottom-nav__item.is-current::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 7px;
+  height: 7px;
+  background: var(--sheet-gold);
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .bottom-nav__item.is-placeholder {
-  color: var(--nn-ink-muted);
+  color: var(--sheet-ink-soft);
   cursor: default;
+}
+
+.bottom-nav__item.is-placeholder .bi {
+  opacity: 0.6;
 }
 
 .bottom-nav__soon {
   margin-left: auto;
+  color: var(--sheet-gold);
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 
-/* Phones: a plain paper panel with the bars' thin gold line instead of the
-   card frame, which competes with the bar right below it */
+/* Phones: a little in from the sides, as the docked bar has no space around it */
 @media (max-width: 640px) {
-  .bottom-nav__sheet.nn-panel--framed {
-    left: var(--nn-space-2); /* the docked bar has no space around it */
+  .bottom-nav__sheet {
+    left: var(--nn-space-2);
     right: var(--nn-space-2);
-    border: 1px solid var(--nn-frame-color);
-    border-radius: 6px;
-    background:
-      linear-gradient(var(--nn-paper-wash), var(--nn-paper-wash)),
-      url('/assets/images/webpage-images/backgrounds/paper%20background.png') center / cover,
-      var(--nn-surface);
-    padding: var(--nn-space-3) var(--nn-space-2);
-  }
-
-  .bottom-nav__sheet.nn-panel--framed::after {
-    display: none;
+    padding-inline: 10px;
   }
 }
 
