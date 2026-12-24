@@ -876,8 +876,8 @@ button.topbar__link:hover {
   }
 
   .topbar__avatar {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
   }
 
   .topbar__logo {
@@ -977,12 +977,13 @@ button.topbar__link:hover {
 }
 
 /* Small screens: the painted bell, without the shield (the bar is light here; the
-   current page keeps the old framed look) */
+   current page keeps the old framed look). The magnifier and the bell look the same
+   size, a little smaller than the avatar, all on one centre line. */
 @media (max-width: 991px) {
   .topbar__search-open-art {
     display: block;
     width: auto;
-    height: calc(32 * var(--u));
+    height: 29px;
   }
 
   .topbar__bell:has(> .nav-art) > .bi {
@@ -990,8 +991,22 @@ button.topbar__link:hover {
   }
 
   .topbar__bell > .nav-art {
-    width: calc(40 * var(--u));
-    height: calc(40 * var(--u));
+    width: 32px;
+    height: 32px;
+  }
+
+  /* The bell fills more of its picture than the magnifier, so it is a little shorter;
+     its picture has room below the bell, so it is moved down 3px to sit on the others'
+     centre line (measured from a screenshot) */
+  .topbar__bell .nav-art__rest {
+    height: 27px;
+    transform: translate(-50%, calc(-50% + 3px));
+  }
+
+  /* The same space between the avatar and the bell as between the bell and the
+     magnifier (the avatar's ring margin made it wider) */
+  .topbar__user-toggle {
+    margin-inline: 4px 0;
   }
 
   .topbar__bell .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) {
