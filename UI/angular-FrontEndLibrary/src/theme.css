@@ -1734,11 +1734,50 @@ dialog.nn-panel--framed {
 .is-active > .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 1; }
 .is-active > .nav-art .nav-art__sunk { transform: translate(-50%, -50%) scale(0.94); }
 
-.nav-art--library  { --h: 28; --y: 1; --sh: 26.8; --sy: 1; }
+.nav-art--library  { --h: 36.4; --y: 1; --sh: 34.8; --sy: 1; } /* the tall book (gold-book-tall-light): as wide as before */
 .nav-art--discover { --h: 43; --sh: 36.8; }
-.nav-art--friends  { --h: 33; --sh: 30.8; }
-.nav-art--mybooks  { --h: 30; --y: 1; --sh: 28.8; }
+.nav-art--friends  { --h: 36; --sh: 30.8; } /* stretched taller, see below */
+.nav-art--mybooks  { --h: 36; --y: 1; --sh: 32.3; } /* the tall chest (gold-chest-tall-light), stretched taller, see below */
 .nav-art--admin    { --h: 45; --sh: 36.8; }
+
+/* The users and the chest are stretched taller but kept as wide as at their old
+   heights (33 and 33.6 units) */
+.nav-art--friends .nav-art__rest { width: calc(33 * 160 / 132 * var(--u)); }
+.nav-art--mybooks .nav-art__rest { width: calc(33.6 * 149 / 134 * var(--u)); }
+
+/* Ours, on the same pattern: the bell (its nudge from before) and the user's
+   avatar, a round photo with a gold edge in place of an icon */
+.nav-art--bell { --h: 36; --y: -1; --sh: 32.8; }
+.nav-art--user { --h: 47; --sh: 72; }
+
+.nav-art--user .nav-art__rest,
+.nav-art--user .nav-art__sunk {
+  aspect-ratio: 1;
+  background-color: var(--nn-surface);
+  object-fit: cover;
+}
+
+.nav-art--user .nav-art__rest {
+  width: calc(var(--h) * var(--u));
+  border: 2px solid var(--nn-gold);
+  border-radius: 50%;
+}
+
+/* Selected, the photo fills the shield: over its background (the shell), under its
+   shadow and frame, cut to the frame's outline. The mask is the shell's shape at the
+   frame's size (77.5 x 88 units, its middle 41 units down), measured in the photo's
+   own box: its middle is 42.5 down and it's scaled 0.94, hence the / 0.94. */
+.nav-art--user .nav-art__sunk {
+  --mask-w: calc(77.5 / 0.94);
+  --mask-h: calc(88 / 0.94);
+  width: calc(var(--sh) * var(--u));
+  -webkit-mask: url('/assets/images/nav-bar/art/active-shell.webp') no-repeat;
+  mask: url('/assets/images/nav-bar/art/active-shell.webp') no-repeat;
+  -webkit-mask-size: calc(var(--mask-w) * var(--u)) calc(var(--mask-h) * var(--u));
+  mask-size: calc(var(--mask-w) * var(--u)) calc(var(--mask-h) * var(--u));
+  -webkit-mask-position: calc((var(--sh) - var(--mask-w)) / 2 * var(--u)) calc(((var(--sh) - var(--mask-h)) / 2 - 1.5 / 0.94) * var(--u));
+  mask-position: calc((var(--sh) - var(--mask-w)) / 2 * var(--u)) calc(((var(--sh) - var(--mask-h)) / 2 - 1.5 / 0.94) * var(--u));
+}
 
 @media (prefers-reduced-motion: reduce) {
   .nav-art img { transition: none; }

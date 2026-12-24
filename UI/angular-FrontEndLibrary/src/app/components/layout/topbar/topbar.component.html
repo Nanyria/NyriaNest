@@ -216,7 +216,7 @@
         (click)="toggleNotifications()"
       >
         <i class="bi nn-icon-notification" nnIcon="nn-icon-notification" aria-hidden="true"></i>
-        <img class="topbar__bell-art" src="assets/images/nav-bar/art/bell.webp" alt="" aria-hidden="true" />
+        <ng-container *ngTemplateOutlet="navArt; context: { $implicit: bellArt }"></ng-container>
       </button>
 
       @if (openMenu === 'notifications') {
@@ -286,6 +286,15 @@
           alt=""
           class="topbar__avatar"
         />
+        <!-- Desktop: the avatar in the nav links' art, sunk into the same shield on the user
+             menu's pages (theme.css "Navbar art", nav-art--user) -->
+        <span class="nav-art nav-art--user" aria-hidden="true">
+          <img class="nav-art__rest" [src]="currentUser?.profilePictureUrl || defaultPicture" (error)="onAvatarError($event)" alt="" />
+          <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
+          <img class="nav-art__sunk" [src]="currentUser?.profilePictureUrl || defaultPicture" (error)="onAvatarError($event)" alt="" />
+          <img class="nav-art__depth" src="assets/images/nav-bar/art/active-depth.webp" alt="" />
+          <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
+        </span>
       </button>
 
       @if (openMenu === 'user') {

@@ -3,7 +3,7 @@
 // The desktop topbar's painted icon (assets/images/nav-bar/art, theme.css "Navbar art"):
 // name picks the nav-art--… sizes, rest is the normal icon, sunk the one in the shield
 export interface NavArt {
-  name: 'library' | 'discover' | 'friends' | 'mybooks' | 'admin';
+  name: 'library' | 'discover' | 'friends' | 'mybooks' | 'admin' | 'bell';
   rest: string;
   sunk: string;
 }

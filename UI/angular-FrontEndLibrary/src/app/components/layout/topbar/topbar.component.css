@@ -962,7 +962,8 @@ button.topbar__link:hover {
    The nav links' nav-art, the bell and the magnifier are desktop only: small screens
    keep the <i> icons, and never both show. */
 .topbar__link > .nav-art,
-.topbar__bell-art,
+.topbar__bell > .nav-art,
+.topbar__user-toggle > .nav-art,
 .topbar__search-art {
   display: none;
 }
@@ -988,12 +989,55 @@ button.topbar__link:hover {
 }
 
 @media (min-width: 992px) {
-  .topbar__link > .nav-art {
+  .topbar__link > .nav-art,
+  .topbar__bell > .nav-art,
+  .topbar__user-toggle > .nav-art {
     display: grid;
   }
 
-  .topbar__link:has(> .nav-art) > .bi:first-child {
+  .topbar__link:has(> .nav-art) > .bi:first-child,
+  .topbar__bell:has(> .nav-art) > .bi,
+  .topbar__user-toggle:has(> .nav-art) > .topbar__avatar {
     display: none;
+  }
+
+  /* The bell and the user button the same way: the art box sets their size, and the
+     user button's green ring gives way to the shield too */
+  .topbar__bell,
+  .topbar__bell:hover,
+  .topbar__user-toggle,
+  .topbar__user-toggle.is-active,
+  .topbar__user-toggle:hover,
+  .topbar__user-toggle.is-active:hover {
+    margin-inline: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .topbar__user-toggle.is-active::before,
+  .topbar__user-toggle.is-active::after {
+    content: none;
+  }
+
+  .topbar__bell.is-active,
+  .topbar__user-toggle.is-active {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The unread dot at the painted bell's top right */
+  .topbar__bell.has-unread::after {
+    top: calc(50% - 18 * var(--u));
+    right: calc(50% - 16 * var(--u));
+  }
+
+  /* The bell's and user menu's panels start below the shield too */
+  .topbar__notif-panel,
+  .topbar__user > .topbar__menu-panel {
+    top: calc(100% + (var(--nn-navbar-height) - 54 * var(--u)) / 2 + 25px);
   }
 
   /* The art box sets the links' size: no padding, border or hover background, and
@@ -1025,6 +1069,14 @@ button.topbar__link:hover {
     gap: calc(18 * var(--u));
   }
 
+  /* The dropdowns' and the bell's buttons sit in a wrapper: as flex, it has no text
+     line under them, so they sit level with the plain links */
+  .topbar__dropdown,
+  .topbar__notifications,
+  .topbar__user {
+    display: flex;
+  }
+
   /* A light gold focus ring that shows on the dark green */
   .topbar__link:focus-visible,
   .topbar__bell:focus-visible,
@@ -1039,24 +1091,6 @@ button.topbar__link:hover {
   .topbar__menu-panel--start {
     top: calc(100% + (var(--nn-navbar-height) - 54 * var(--u)) / 2 + 25px);
     z-index: 30;
-  }
-
-  /* The bell: 39 units tall, nudged up 1 */
-  .topbar__bell:has(> .topbar__bell-art) > .bi {
-    display: none;
-  }
-
-  .topbar__bell-art {
-    display: block;
-    width: auto;
-    height: calc(39 * var(--u));
-    transform: translateY(calc(-1 * var(--u)));
-  }
-
-  /* The bell and avatar hover: a faint light box, as the sunken one is lost on green */
-  .topbar__bell:hover,
-  .topbar__user-toggle:not(.is-active):hover {
-    background-color: color-mix(in srgb, var(--nn-on-primary) 12%, transparent);
   }
 
   /* The magnifier: 32 units tall, in the field where the icon was */
