@@ -959,18 +959,62 @@ button.topbar__link:hover {
 }
 
 /* ---------- Painted art (theme.css "Navbar art") ----------
-   The nav links' nav-art, the bell and the magnifier are desktop only: small screens
-   keep the <i> icons, and never both show. */
+   The nav links' and the avatar's nav-art are desktop only: small screens keep the
+   <i> icons, and never both show. The bell and the magnifiers are painted everywhere. */
 .topbar__link > .nav-art,
-.topbar__bell > .nav-art,
 .topbar__user-toggle > .nav-art,
-.topbar__search-art {
+.topbar__search-open-art {
   display: none;
+}
+
+/* The magnifier: 32 units tall, in the field where the icon was, and on the small
+   screens' search button */
+.topbar__search > .bi:first-child,
+.topbar__search-open:has(> .topbar__search-open-art) > .bi {
+  display: none;
+}
+
+.topbar__search-art {
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  z-index: 1;
+  width: auto;
+  height: calc(32 * var(--u));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Small screens: the painted bell, without the shield (the bar is light here; the
+   current page keeps the old framed look) */
+@media (max-width: 991px) {
+  .topbar__search-open-art {
+    display: block;
+    width: auto;
+    height: calc(32 * var(--u));
+  }
+
+  .topbar__bell:has(> .nav-art) > .bi {
+    display: none;
+  }
+
+  .topbar__bell > .nav-art {
+    width: calc(40 * var(--u));
+    height: calc(40 * var(--u));
+  }
+
+  .topbar__bell .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) {
+    display: none;
+  }
+
+  .topbar__bell.is-active .nav-art__rest {
+    opacity: 1;
+  }
 }
 
 @media (min-width: 992px) {
   .topbar__link > .nav-art,
-  .topbar__bell > .nav-art,
   .topbar__user-toggle > .nav-art {
     display: grid;
   }
@@ -1058,23 +1102,6 @@ button.topbar__link:hover {
   .topbar__brand:focus-visible {
     outline: 2px solid var(--nn-gold-soft);
     outline-offset: 3px;
-  }
-
-  /* The magnifier: 32 units tall, in the field where the icon was */
-  .topbar__search > .bi:first-child {
-    display: none;
-  }
-
-  .topbar__search-art {
-    display: block;
-    position: absolute;
-    top: 50%;
-    left: 9px;
-    z-index: 1;
-    width: auto;
-    height: calc(32 * var(--u));
-    transform: translateY(-50%);
-    pointer-events: none;
   }
 }
 
