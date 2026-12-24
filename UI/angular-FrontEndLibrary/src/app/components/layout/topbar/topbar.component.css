@@ -566,14 +566,36 @@ button.topbar__link:hover {
   }
 
   /* Spacing (#206): every icon (menu, bell, avatar) 16px apart, box to box; the logo
-     32px from the menu (the bar's 24px gap plus 8px), so it reads as its own item;
-     the search centred in the space between the two groups */
+     32px from the menu (the bar's 24px gap plus 8px), so it reads as its own item */
   .topbar__nav {
     gap: var(--nn-space-4);
   }
 
+  /* Three columns: the main links on the left, the search in the middle of the bar and
+     the admin, bell and avatar on the right. The side columns share the space left
+     equally, so the search stays centred unless one side runs out of room. The logo
+     and the frame's ornaments are placed on their own and take no column. */
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(200px, 420px) minmax(max-content, 1fr);
+  }
+
+  .topbar__nav {
+    grid-column: 1;
+    justify-self: start;
+  }
+
   .topbar__search {
-    margin-right: auto;
+    grid-column: 2;
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  .topbar__actions {
+    grid-column: 3;
+    justify-self: end;
+    margin-left: 0;
   }
 
   /* The logo (#206): the dragon kite (DragonLogo, mirrored so the dragon faces right,
