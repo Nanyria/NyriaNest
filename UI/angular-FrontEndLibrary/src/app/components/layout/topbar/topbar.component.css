@@ -492,16 +492,6 @@ button.topbar__link:hover {
 
 /* Phones: the bell isn't at the screen edge, so a panel hung from it would run off the
    left side. Pin it under the bar instead, with the page's 16px margins. */
-@media (max-width: 640px) {
-  .topbar__notif-panel {
-    position: fixed;
-    top: var(--topbar-height, 64px);
-    left: 16px;
-    right: 16px;
-    width: auto;
-  }
-}
-
 .topbar__menu-rule {
   margin: var(--nn-space-1) var(--nn-space-2);
   border: 0;
@@ -1105,22 +1095,162 @@ button.topbar__link:hover {
   }
 }
 
-/* ---------- Desktop dropdowns: dark green panels hanging from the bar ---------- */
-/* Every dropdown but the search suggestions touches the bar's bottom edge. On the current
-   page the shield hangs over the top of its menu, so the buttons sit above their panels.
-   The shield always means "you are here"; an open menu shows as a brighter icon with a
-   diamond on the bar's edge. */
-@media (min-width: 992px) {
-  .topbar {
-    --menu-line: var(--nn-art-gold); /* outer border */
-    --menu-gold: var(--nn-art-gold-light); /* icons, current page, diamonds */
-    --menu-ink: var(--nn-art-gold-shine); /* text */
-    --menu-ink-soft: #c9bf9f; /* "Soon" entries */
-    --menu-faint: color-mix(in srgb, var(--nn-art-gold-light) 45%, transparent);
-    --menu-rule: color-mix(in srgb, var(--nn-art-gold-light) 22%, transparent);
-    --menu-hover: color-mix(in srgb, var(--nn-art-gold-light) 18%, transparent);
-  }
+/* ---------- Dropdowns: dark green panels hanging from the bar ---------- */
+/* Every dropdown but the search suggestions: the frame, rows and colours at every size.
+   Desktop hangs each from its icon (below); small screens hang the bell's and the
+   profile's across the screen, the bottom bar's menus upside down (bottom-nav). */
+.topbar {
+  --menu-line: var(--nn-art-gold); /* outer border */
+  --menu-gold: var(--nn-art-gold-light); /* icons, current page, diamonds */
+  --menu-ink: var(--nn-art-gold-shine); /* text */
+  --menu-ink-soft: #c9bf9f; /* "Soon" entries */
+  --menu-faint: color-mix(in srgb, var(--nn-art-gold-light) 45%, transparent);
+  --menu-rule: color-mix(in srgb, var(--nn-art-gold-light) 22%, transparent);
+  --menu-hover: color-mix(in srgb, var(--nn-art-gold-light) 18%, transparent);
+  --menu-bg: var(--nn-navbar-bg); /* the bar's green */
+}
 
+/* ---- The panel: every dropdown except the search suggestions ---- */
+.topbar__menu-panel:not(.topbar__search-results) {
+  padding: 12px 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 10px rgba(42, 22, 14, 0.4));
+}
+
+/* Outer gold edge, its bottom corners scooped out */
+.topbar__menu-panel:not(.topbar__search-results)::before,
+.topbar__menu-panel:not(.topbar__search-results)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.topbar__menu-panel:not(.topbar__search-results)::before {
+  inset: 0;
+  background: var(--menu-line);
+  mask:
+    radial-gradient(circle at 0 100%, transparent 12px, #000 12.6px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 12px, #000 12.6px) 100% 0 / 51% 100% no-repeat;
+}
+
+/* The green, with the faint inner line drawn on it: two sides, the bottom, two corners */
+.topbar__menu-panel:not(.topbar__search-results)::after {
+  inset: 0 1.5px 1.5px;
+  background:
+    linear-gradient(var(--menu-faint) 0 0) 3.5px 0 / 1px calc(100% - 15.5px) no-repeat,
+    linear-gradient(var(--menu-faint) 0 0) calc(100% - 3.5px) 0 / 1px calc(100% - 15.5px) no-repeat,
+    linear-gradient(var(--menu-faint) 0 0) 50% calc(100% - 3.5px) / calc(100% - 31px) 1px no-repeat,
+    radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 0 100% / 15.5px 15.5px no-repeat,
+    radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 100% 100% / 15.5px 15.5px no-repeat,
+    var(--menu-bg);
+  mask:
+    radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 100% 0 / 51% 100% no-repeat;
+}
+
+/* ---- Rows: the menus (not the notifications) ---- */
+.topbar__menu-panel[role='menu'] > [role='menuitem'] {
+  position: relative;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 10px 0 18px;
+  border-radius: 0;
+  color: var(--menu-ink);
+  font-size: 1.05rem;
+}
+
+.topbar__menu-panel[role='menu'] > [role='menuitem'] ~ [role='menuitem'] { border-top: 1px solid var(--menu-rule); }
+.topbar__menu-panel[role='menu'] > .topbar__menu-rule { display: none; } /* the rows have their own lines */
+
+/* One icon width, so the text lines up whichever icon a row has */
+.topbar__menu-panel[role='menu'] .bi {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 26px;
+  color: var(--menu-gold);
+}
+
+/* The simple one-colour icon in the menus, not the filled one nnIcon draws (Challenges,
+   the only filled icon in a menu, has a simple version) */
+.topbar__menu-panel[role='menu'] .bi.nn-icon--filled > .nn-icon-svg { display: none; }
+.topbar__menu-panel[role='menu'] .bi.nn-icon--filled::before { display: inline-block; }
+
+.topbar__menu-panel[role='menu'] .nn-icon-challenges {
+  --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/challanges.svg');
+  --nn-icon-scale: 1;
+}
+
+.topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover { background-color: var(--menu-hover); }
+.topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover .bi { filter: brightness(1.25); }
+
+.topbar__menu-panel[role='menu'] > [role='menuitem']:focus-visible {
+  outline: 2px solid var(--menu-ink);
+  outline-offset: -3px;
+}
+
+.topbar__menu-panel[role='menu'] > .is-current {
+  color: var(--menu-gold);
+  font-weight: 400;
+}
+
+.topbar__menu-panel[role='menu'] > .is-current::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 7px;
+  height: 7px;
+  background: var(--menu-gold);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.topbar__menu-panel[role='menu'] > .is-placeholder { color: var(--menu-ink-soft); }
+.topbar__menu-panel[role='menu'] > .is-placeholder .bi { opacity: 0.6; }
+.topbar__menu-panel[role='menu'] .topbar__soon { color: var(--menu-gold); }
+
+/* "Soon" flush under the label: the icon and the label (a bare text node, so an
+   anonymous grid item) on the first line, in line with each other, "Soon" under the label */
+.topbar__menu-panel[role='menu'] > .is-placeholder {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: 10px;
+  padding-block: 6px;
+  line-height: 1; /* no space under the label for "Soon" */
+}
+
+.topbar__menu-panel[role='menu'] > .is-placeholder .bi { align-self: center; }
+
+.topbar__menu-panel[role='menu'] > .is-placeholder .topbar__soon {
+  grid-column: 2;
+  margin: -2px 0 0; /* the space above its capitals */
+  padding: 0;
+  font-size: 0.55rem;
+  line-height: 1;
+}
+
+/* ---- Notifications: the green frame ---- */
+.topbar__notif-panel .topbar__notif-title { color: var(--menu-gold); }
+
+.topbar__menu-panel .topbar__notif-head .topbar__notif-link,
+.topbar__menu-panel .topbar__notif-head .topbar__notif-link:hover,
+.topbar__menu-panel .topbar__notif-all { color: var(--menu-ink); }
+
+.topbar__menu-panel .topbar__notif-all:hover { background-color: var(--menu-hover); }
+
+.topbar__notif-panel > .topbar__menu-rule { display: none; }
+.topbar__notif-panel > .topbar__notif-all { margin-top: var(--nn-space-2); }
+
+/* Desktop: each panel touches the bar's bottom edge, centred under its icon. On the
+   current page the shield hangs over the top of its menu, so the buttons sit above their
+   panels. The shield always means "you are here"; an open menu shows as a brighter icon
+   with a diamond on the bar's edge. */
+@media (min-width: 992px) {
   /* The buttons above their panels (.is-active too, which had z-index 1 for the shield) */
   .topbar__link,
   .topbar__link.is-active,
@@ -1140,16 +1270,9 @@ button.topbar__link:hover {
     z-index: 5;
   }
 
-  /* ---- The panel: every dropdown except the search suggestions ---- */
   .topbar__menu-panel:not(.topbar__search-results) {
     top: calc(50% + var(--nn-navbar-height) / 2); /* the bar's bottom edge */
     z-index: 1; /* under the shield, which hangs over it */
-    padding: 12px 8px 16px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    filter: drop-shadow(0 6px 10px rgba(42, 22, 14, 0.4));
   }
 
   /* Every panel centred under its icon, the bell's and profile's too */
@@ -1172,120 +1295,6 @@ button.topbar__link:hover {
     padding-top: calc(32 * var(--u));
   }
 
-  /* Outer gold edge, its bottom corners scooped out */
-  .topbar__menu-panel:not(.topbar__search-results)::before,
-  .topbar__menu-panel:not(.topbar__search-results)::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-  }
-
-  .topbar__menu-panel:not(.topbar__search-results)::before {
-    inset: 0;
-    background: var(--menu-line);
-    mask:
-      radial-gradient(circle at 0 100%, transparent 12px, #000 12.6px) 0 0 / 51% 100% no-repeat,
-      radial-gradient(circle at 100% 100%, transparent 12px, #000 12.6px) 100% 0 / 51% 100% no-repeat;
-  }
-
-  /* The green, with the faint inner line drawn on it: two sides, the bottom, two corners */
-  .topbar__menu-panel:not(.topbar__search-results)::after {
-    inset: 0 1.5px 1.5px;
-    background:
-      linear-gradient(var(--menu-faint) 0 0) 3.5px 0 / 1px calc(100% - 15.5px) no-repeat,
-      linear-gradient(var(--menu-faint) 0 0) calc(100% - 3.5px) 0 / 1px calc(100% - 15.5px) no-repeat,
-      linear-gradient(var(--menu-faint) 0 0) 50% calc(100% - 3.5px) / calc(100% - 31px) 1px no-repeat,
-      radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 0 100% / 15.5px 15.5px no-repeat,
-      radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 100% 100% / 15.5px 15.5px no-repeat,
-      var(--nn-navbar-bg);
-    mask:
-      radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 0 0 / 51% 100% no-repeat,
-      radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 100% 0 / 51% 100% no-repeat;
-  }
-
-  /* ---- Rows: the menus (not the notifications) ---- */
-  .topbar__menu-panel[role='menu'] > [role='menuitem'] {
-    position: relative;
-    gap: 10px;
-    min-height: 42px;
-    padding: 0 10px 0 18px;
-    border-radius: 0;
-    color: var(--menu-ink);
-    font-size: 1.05rem;
-  }
-
-  .topbar__menu-panel[role='menu'] > [role='menuitem'] ~ [role='menuitem'] { border-top: 1px solid var(--menu-rule); }
-  .topbar__menu-panel[role='menu'] > .topbar__menu-rule { display: none; } /* the rows have their own lines */
-
-  /* One icon width, so the text lines up whichever icon a row has */
-  .topbar__menu-panel[role='menu'] .bi {
-    display: inline-flex;
-    flex-shrink: 0;
-    justify-content: center;
-    width: 26px;
-    color: var(--menu-gold);
-  }
-
-  /* The simple one-colour icon in the menus, not the filled one nnIcon draws (Challenges,
-     the only filled icon in a menu, has a simple version) */
-  .topbar__menu-panel[role='menu'] .bi.nn-icon--filled > .nn-icon-svg { display: none; }
-  .topbar__menu-panel[role='menu'] .bi.nn-icon--filled::before { display: inline-block; }
-
-  .topbar__menu-panel[role='menu'] .nn-icon-challenges {
-    --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/challanges.svg');
-    --nn-icon-scale: 1;
-  }
-
-  .topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover { background-color: var(--menu-hover); }
-  .topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover .bi { filter: brightness(1.25); }
-
-  .topbar__menu-panel[role='menu'] > [role='menuitem']:focus-visible {
-    outline: 2px solid var(--menu-ink);
-    outline-offset: -3px;
-  }
-
-  .topbar__menu-panel[role='menu'] > .is-current {
-    color: var(--menu-gold);
-    font-weight: 400;
-  }
-
-  .topbar__menu-panel[role='menu'] > .is-current::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 5px;
-    width: 7px;
-    height: 7px;
-    background: var(--menu-gold);
-    transform: translateY(-50%) rotate(45deg);
-  }
-
-  .topbar__menu-panel[role='menu'] > .is-placeholder { color: var(--menu-ink-soft); }
-  .topbar__menu-panel[role='menu'] > .is-placeholder .bi { opacity: 0.6; }
-  .topbar__menu-panel[role='menu'] .topbar__soon { color: var(--menu-gold); }
-
-  /* "Soon" flush under the label: the icon and the label (a bare text node, so an
-     anonymous grid item) on the first line, in line with each other, "Soon" under the label */
-  .topbar__menu-panel[role='menu'] > .is-placeholder {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-content: center;
-    column-gap: 10px;
-    padding-block: 6px;
-    line-height: 1; /* no space under the label for "Soon" */
-  }
-
-  .topbar__menu-panel[role='menu'] > .is-placeholder .bi { align-self: center; }
-
-  .topbar__menu-panel[role='menu'] > .is-placeholder .topbar__soon {
-    grid-column: 2;
-    margin: -2px 0 0; /* the space above its capitals */
-    padding: 0;
-    font-size: 0.55rem;
-    line-height: 1;
-  }
-
   /* ---- The open icon: brighter, with a diamond on the bar's edge ---- */
   .topbar__link[aria-expanded='true']:not(.is-active) .nav-art__rest { filter: brightness(1.2); }
 
@@ -1301,21 +1310,52 @@ button.topbar__link:hover {
     transform: translate(-50%, -50%) rotate(45deg);
   }
 
-  /* ---- Notifications: green frame, parchment inside ---- */
-  .topbar__notif-panel .topbar__notif-title { color: var(--menu-gold); }
-
-  .topbar__menu-panel .topbar__notif-head .topbar__notif-link,
-  .topbar__menu-panel .topbar__notif-head .topbar__notif-link:hover,
-  .topbar__menu-panel .topbar__notif-all { color: var(--menu-ink); }
-
-  .topbar__menu-panel .topbar__notif-all:hover { background-color: var(--menu-hover); }
-
   .topbar__notif-body {
     padding: var(--nn-space-1);
     border-radius: var(--nn-radius-sm);
     background-color: var(--nn-surface);
   }
 
-  .topbar__notif-panel > .topbar__menu-rule { display: none; }
-  .topbar__notif-panel > .topbar__notif-all { margin-top: var(--nn-space-2); }
+
+}
+
+/* Small screens: the bell's and the profile's panels hang from the topbar's bottom edge
+   across the screen, as wide as the bottom bar's menus, with a gold line along the top.
+   A menu takes its bar's colour: the topbar is light here, so they are parchment, with
+   ink text and gold-ink icons. The page behind is dimmed, as for the bottom bar's menus. */
+@media (max-width: 991px) {
+  .topbar {
+    --menu-gold: var(--nn-gold-ink);
+    --menu-ink: var(--nn-ink);
+    --menu-ink-soft: var(--nn-ink-muted);
+    --menu-faint: color-mix(in srgb, var(--nn-art-gold) 45%, transparent);
+    --menu-rule: color-mix(in srgb, var(--nn-art-gold) 30%, transparent);
+    --menu-hover: var(--nn-surface-sunken);
+    --menu-bg: var(--nn-surface);
+  }
+
+  .topbar__menu-panel:not(.topbar__search-results) {
+    position: fixed;
+    top: var(--topbar-height, 64px);
+    right: var(--nn-space-2);
+    left: var(--nn-space-2);
+    width: auto;
+  }
+
+  .topbar__menu-panel:not(.topbar__search-results)::after {
+    top: 1.5px;
+  }
+
+  .topbar__backdrop {
+    position: fixed;
+    inset: var(--topbar-height, 64px) 0 0;
+    z-index: 29; /* under the panels (30) */
+    background-color: color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  }
+}
+
+@media (min-width: 992px) {
+  .topbar__backdrop {
+    display: none;
+  }
 }
