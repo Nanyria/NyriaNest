@@ -304,7 +304,9 @@
       </button>
 
       @if (openMenu === 'user') {
-        <div class="topbar__menu-panel nn-panel" role="menu">
+        <div class="topbar__menu-panel nn-panel" role="menu" [attr.aria-label]="currentUser?.userName">
+          <!-- Small screens: your user name as the title, like the bottom bar's menus -->
+          <span class="topbar__menu-title" aria-hidden="true">{{ currentUser?.userName }}</span>
           <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
             <i class="bi bi-envelope"></i>Messages
             <span class="topbar__soon">Soon</span>

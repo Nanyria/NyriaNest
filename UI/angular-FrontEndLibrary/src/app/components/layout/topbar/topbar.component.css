@@ -1361,6 +1361,21 @@ button.topbar__link:hover {
     top: 1.5px;
   }
 
+  /* The profile menu's title: your user name, like the bottom bar's menus' titles */
+  .topbar__menu-title {
+    display: block;
+    margin-bottom: 6px;
+    overflow: hidden;
+    font-family: var(--nn-font-heading);
+    -webkit-text-stroke: 0.02em currentColor;
+    font-size: 1.3rem;
+    font-weight: 400;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--menu-gold);
+  }
+
   .topbar__backdrop {
     position: fixed;
     inset: var(--topbar-height, 64px) 0 0;
@@ -1370,7 +1385,8 @@ button.topbar__link:hover {
 }
 
 @media (min-width: 992px) {
-  .topbar__backdrop {
+  .topbar__backdrop,
+  .topbar__menu-title {
     display: none;
   }
 }
