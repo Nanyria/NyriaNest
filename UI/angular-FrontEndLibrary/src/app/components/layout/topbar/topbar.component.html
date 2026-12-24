@@ -85,9 +85,6 @@
         </span>
       }
     }
-    @if (isAdmin) {
-      <ng-container *ngTemplateOutlet="dropdown; context: { $implicit: adminGroup }"></ng-container>
-    }
   </nav>
 
   @if (!isAdminPage) {
@@ -208,6 +205,12 @@
   }
 
   <div class="topbar__actions">
+    <!-- Admin sits with the bell and avatar, so the main links are the same for everyone
+         (desktop; on small screens it is under More) -->
+    @if (isAdmin) {
+      <ng-container *ngTemplateOutlet="dropdown; context: { $implicit: adminGroup }"></ng-container>
+    }
+
     <div class="topbar__notifications">
       <button
         type="button"

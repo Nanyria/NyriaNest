@@ -826,7 +826,8 @@ button.topbar__link:hover {
 
 /* The menu moves into the drawer, opened with the hamburger button */
 @media (max-width: 991px) {
-  .topbar__nav {
+  .topbar__nav,
+  .topbar__actions > .topbar__dropdown {
     display: none;
   }
 
