@@ -201,13 +201,13 @@ button.topbar__link:hover {
 
 /* The search icon, in the field and on the small screens' search button, a size
    up from the field's default so it reads like the menu icons */
-.topbar__search > .bi:first-child,
+.topbar__search > .bi,
 .topbar__search-open .bi {
   font-size: 1.55rem; /* the same height as the menu icons */
   line-height: 1;
 }
 
-.topbar__search > .bi:first-child {
+.topbar__search > .bi {
   left: 10px;
 }
 
@@ -531,14 +531,6 @@ button.topbar__link:hover {
     container-type: inline-size;
   }
 
-  .topbar {
-    padding-inline: max(
-      var(--nn-navbar-pad),
-      calc(var(--nn-shell-side) + var(--nn-space-4)),
-      calc((100% - var(--nn-page-max-width)) / 2 + var(--nn-space-4))
-    );
-  }
-
   .topbar__link {
     padding-inline: 10px;
   }
@@ -563,39 +555,6 @@ button.topbar__link:hover {
   .topbar__bell:hover,
   .topbar__user-toggle:not(.is-active):hover {
     background-color: var(--nn-surface-sunken);
-  }
-
-  /* Spacing (#206): every icon (menu, bell, avatar) 16px apart, box to box; the logo
-     32px from the menu (the bar's 24px gap plus 8px), so it reads as its own item */
-  .topbar__nav {
-    gap: var(--nn-space-4);
-  }
-
-  /* Three columns: the main links on the left, the search in the middle of the bar and
-     the admin, bell and avatar on the right. The side columns share the space left
-     equally, so the search stays centred unless one side runs out of room. The logo
-     and the frame's ornaments are placed on their own and take no column. */
-  .topbar {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(200px, 420px) minmax(max-content, 1fr);
-  }
-
-  .topbar__nav {
-    grid-column: 1;
-    justify-self: start;
-  }
-
-  .topbar__search {
-    grid-column: 2;
-    width: 100%;
-    max-width: none;
-    margin-inline: 0;
-  }
-
-  .topbar__actions {
-    grid-column: 3;
-    justify-self: end;
-    margin-left: 0;
   }
 
   /* The logo (#206): the dragon kite (DragonLogo, mirrored so the dragon faces right,
@@ -710,7 +669,7 @@ button.topbar__link:hover {
     font-size: 0.875rem;
   }
 
-  .topbar__search > .bi:first-child {
+  .topbar__search > .bi {
     left: 9px;
     font-size: 1.3rem;
   }
@@ -837,12 +796,6 @@ button.topbar__link:hover {
 
   .topbar__bell.is-active::after {
     right: -4px;
-  }
-}
-
-@media (min-width: 992px) and (max-width: 1279px) {
-  .topbar__search {
-    min-width: 120px;
   }
 }
 
@@ -982,7 +935,7 @@ button.topbar__link:hover {
 
 /* The magnifier: 32 units tall, in the field where the icon was, and on the small
    screens' search button */
-.topbar__search > .bi:first-child,
+.topbar__search > .bi,
 .topbar__search-open:has(> .topbar__search-open-art) > .bi {
   display: none;
 }
@@ -999,8 +952,8 @@ button.topbar__link:hover {
   pointer-events: none;
 }
 
-/* Small screens: the painted bell, without the shield (the bar is light here; the
-   current page keeps the old framed look). The magnifier and the bell look the same
+/* Small screens: the painted bell, without the shield or the shelf's pedestal (the bar
+   is light here; the current page keeps the old framed look). The magnifier and the bell look the same
    size, a little smaller than the avatar, all on one centre line. */
 @media (max-width: 991px) {
   .topbar__search-open-art {
@@ -1032,7 +985,7 @@ button.topbar__link:hover {
     margin-inline: 4px 0;
   }
 
-  .topbar__bell .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) {
+  .topbar__bell .nav-art :is(.nav-art__pedestal, .nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) {
     display: none;
   }
 
@@ -1042,78 +995,12 @@ button.topbar__link:hover {
 }
 
 @media (min-width: 992px) {
-  .topbar__link > .nav-art,
-  .topbar__user-toggle > .nav-art {
-    display: grid;
-  }
-
+  /* The painted icon in place of the <i>, and of the avatar's own <img> (the bookshelf
+     at the end sizes them) */
   .topbar__link:has(> .nav-art) > .bi:first-child,
   .topbar__bell:has(> .nav-art) > .bi,
   .topbar__user-toggle:has(> .nav-art) > .topbar__avatar {
     display: none;
-  }
-
-  /* The bell and the user button the same way: the art box sets their size, and the
-     user button's green ring gives way to the shield too */
-  .topbar__bell,
-  .topbar__bell:hover,
-  .topbar__user-toggle,
-  .topbar__user-toggle.is-active,
-  .topbar__user-toggle:hover,
-  .topbar__user-toggle:not(.is-active):hover, /* the old sunken hover box, above */
-  .topbar__user-toggle.is-active:hover {
-    margin-inline: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .topbar__user-toggle.is-active::before,
-  .topbar__user-toggle.is-active::after {
-    content: none;
-  }
-
-  .topbar__bell.is-active,
-  .topbar__user-toggle.is-active {
-    position: relative;
-    z-index: 1;
-  }
-
-  /* The unread dot at the painted bell's top right */
-  .topbar__bell.has-unread::after {
-    top: calc(50% - 18 * var(--u));
-    right: calc(50% - 16 * var(--u));
-  }
-
-  /* The art box sets the links' size: no padding, border or hover background, and
-     the old selected look (green box, gold line, diamonds) gives way to the shield */
-  .topbar__link,
-  .topbar__link.is-active,
-  a.topbar__link:hover,
-  button.topbar__link:hover,
-  .topbar__link.is-active:hover {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .topbar__link.is-active::before,
-  .topbar__link.is-active::after {
-    content: none;
-  }
-
-  /* The shield hangs below the bar, over the page */
-  .topbar__link.is-active {
-    position: relative;
-    z-index: 1;
-  }
-
-  .topbar__nav {
-    gap: calc(18 * var(--u));
   }
 
   /* The dropdowns' and the bell's buttons sit in a wrapper: as flex, it has no text
@@ -1125,9 +1012,6 @@ button.topbar__link:hover {
   }
 
   /* A light gold focus ring that shows on the dark green */
-  .topbar__link:focus-visible,
-  .topbar__bell:focus-visible,
-  .topbar__user-toggle:focus-visible,
   .topbar__brand:focus-visible {
     outline: 2px solid var(--nn-gold-soft);
     outline-offset: 3px;
@@ -1310,8 +1194,7 @@ button.topbar__link:hover {
   }
 
   .topbar__menu-panel:not(.topbar__search-results) {
-    top: calc(50% + var(--nn-navbar-height) / 2); /* the bar's bottom edge */
-    z-index: 1; /* under the shield, which hangs over it */
+    z-index: 1; /* under the shield, which hangs over it (the bookshelf sets where) */
   }
 
   /* Every panel centred under its icon, the bell's and profile's too */
@@ -1326,33 +1209,6 @@ button.topbar__link:hover {
   .topbar__menu-panel--start {
     min-width: 220px;
   }
-
-  /* On the current page's own menu: room for the shield */
-  .topbar__link.is-active + .topbar__menu-panel--start,
-  .topbar__bell.is-active + .topbar__notif-panel,
-  .topbar__user-toggle.is-active + .topbar__menu-panel {
-    padding-top: calc(32 * var(--u));
-  }
-
-  /* ---- The open icon: brighter, with a diamond on the bar's edge ---- */
-  .topbar__link[aria-expanded='true']:not(.is-active)::after {
-    content: '';
-    position: absolute;
-    top: calc(50% + var(--nn-navbar-height) / 2);
-    left: 50%;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--nn-art-gold-deepest);
-    background: var(--menu-gold);
-    transform: translate(-50%, -50%) rotate(45deg);
-  }
-
-  .topbar__notif-body {
-    padding: var(--nn-space-1);
-    border-radius: var(--nn-radius-sm);
-    background-color: var(--nn-surface);
-  }
-
 
 }
 
@@ -1470,4 +1326,350 @@ button.topbar__link:hover {
     transform: translate(-50%, -50%) rotate(45deg);
     transition: none;
   }
+}
+
+/* ---------- The bookshelf: the desktop navbar ----------
+   From nav-bookshelf.css, adjusted to this branch: the icons keep their balanced sizes
+   (theme.css "Navbar art": --h, --y, --sh, --sy and the pinned widths), with one art
+   unit as 1/96 of the bar on the shelf and the shield 100/88 of that; the hover look, the menu rows
+   and the shared menu frame stay as set above; the avatar keeps the shield on its pages.
+   The bar is --shelf-h high (below): --topbar-height in .nn-shell is that + --topbar-space.
+   Images: assets/images/nav-bar/art/. */
+@media (min-width: 992px) {
+  /* ================= The shelf ================= */
+  .topbar {
+    --side: calc(400 * var(--px)); /* room kept on each side of the search for the icons, so it stays centred */
+    --books-left: url('/assets/images/nav-bar/art/books-left.webp');
+    --books-right: url('/assets/images/nav-bar/art/books-right.webp');
+    --nn-navbar-bg: var(--nn-primary-deep);
+    /* The whole shelf is drawn for a 96px bar and scaled to --shelf-h (also set
+       --topbar-height in .nn-shell: --shelf-h + 8px). Every size below is in --px. */
+    --shelf-h: 60px;
+    --px: calc(var(--shelf-h) / 96);
+    --u: var(--px); /* one art unit on the shelf */
+    --su: calc(var(--px) * 100 / 88); /* one unit in the shield, which is drawn larger */
+
+    display: grid;
+    grid-template-columns:
+      minmax(max-content, 1fr)
+      clamp(280px, calc(100% - 2 * var(--side)), 540px)
+      minmax(max-content, 1fr);
+    align-items: start;
+    gap: 0;
+    margin-top: 0;
+    /* The icons start and end where the pages' content does (#206): the shell's side
+       margin plus nn-page's 16px, or on very wide screens where nn-page stops */
+    padding-inline: max(
+      var(--nn-navbar-pad),
+      calc(var(--nn-shell-side) + var(--nn-space-4)),
+      calc((100% - var(--nn-page-max-width)) / 2 + var(--nn-space-4))
+    );
+  }
+
+  .topbar > .nn-navbar-frame__ornaments { display: none; }
+
+  /* Top strip, front edge, books, shading, green */
+  .topbar::before {
+    inset: 0;
+    border-radius: 0;
+    background:
+      url('/assets/images/nav-bar/art/shelf-top.webp') 0 0 / auto calc(7 * var(--px)) repeat-x,
+      url('/assets/images/nav-bar/art/shelf-plank.webp') 0 100% / auto calc(20 * var(--px)) repeat-x,
+      var(--books-left) calc(3 * var(--px)) calc(8 * var(--px)) / auto calc(70 * var(--px)) no-repeat,
+      var(--books-right) calc(100% - calc(3 * var(--px))) calc(8 * var(--px)) / auto calc(70 * var(--px)) no-repeat,
+      linear-gradient(rgba(0, 0, 0, 0.5), transparent) 0 calc(7 * var(--px)) / 100% calc(14 * var(--px)) no-repeat,
+      linear-gradient(transparent, rgba(0, 0, 0, 0.35)) 0 calc(56 * var(--px)) / 100% calc(20 * var(--px)) no-repeat,
+      linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent calc(60 * var(--px)), transparent calc(100% - calc(60 * var(--px))), rgba(0, 0, 0, 0.45)),
+      var(--nn-navbar-bg);
+    backdrop-filter: none;
+    box-shadow: 0 calc(4 * var(--px)) calc(12 * var(--px)) rgba(42, 22, 14, 0.45);
+  }
+
+  /* The logo, centred in the page's left margin as before (above), in front of the books */
+  .topbar__brand {
+    --nn-logo-height: calc(120 * var(--px));
+    top: calc(5 * var(--px));
+    z-index: 4;
+  }
+
+  /* The icons 24px apart, box to box: a little more room than #206's 16px, so they
+     stand apart on the shelf */
+  .topbar__nav,
+  .topbar__actions {
+    align-items: flex-start;
+    gap: var(--nn-space-5);
+  }
+
+  .topbar__nav {
+    grid-column: 1;
+    padding: 0 var(--nn-space-4) 0 0;
+  }
+
+  .topbar__actions,
+  .topbar__nav + .topbar__actions {
+    grid-column: 3;
+    justify-self: end;
+    margin: 0;
+    padding: 0 0 0 var(--nn-space-4);
+  }
+
+  /* ================= The icons ================= */
+  .topbar__dropdown,
+  .topbar__notifications,
+  .topbar__user {
+    position: relative;
+    height: calc(96 * var(--px));
+  }
+
+  .topbar .topbar__link,
+  .topbar .topbar__link:hover,
+  .topbar .topbar__bell,
+  .topbar .topbar__bell:hover,
+  .topbar .topbar__user-toggle,
+  .topbar .topbar__user-toggle:hover {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    width: calc(74 * var(--px));
+    height: calc(96 * var(--px));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .topbar .topbar__link.is-active,
+  .topbar .topbar__bell.is-active,
+  .topbar .topbar__user-toggle.is-active { z-index: 3; }
+
+  /* The old diamonds round the current page: the shield replaces them */
+  .topbar .topbar__link.is-active::before,
+  .topbar .topbar__link.is-active::after,
+  .topbar .topbar__bell.is-active::before,
+  .topbar .topbar__bell.is-active::after,
+  .topbar .topbar__user-toggle.is-active::before,
+  .topbar .topbar__user-toggle.is-active::after { display: none; }
+
+  .topbar .topbar__link:focus-visible,
+  .topbar .topbar__bell:focus-visible,
+  .topbar .topbar__user-toggle:focus-visible {
+    outline: 2px solid var(--nn-art-gold-shine);
+    outline-offset: -calc(8 * var(--px));
+    border-radius: calc(14 * var(--px));
+  }
+
+  .topbar__link .nn-nav-count {
+    position: absolute;
+    top: calc(9 * var(--px));
+    right: -calc(4 * var(--px));
+    z-index: 1;
+    margin: 0;
+  }
+
+  .nav-art,
+  .topbar__link > .nav-art,
+  .topbar__bell > .nav-art,
+  .topbar__user-toggle > .nav-art {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    width: calc(74 * var(--px));
+    height: calc(96 * var(--px));
+  }
+
+  .nav-art img {
+    position: absolute;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.08s linear;
+  }
+
+  .nav-art .nav-art__pedestal {
+    top: calc(78 * var(--px)); /* its foot, on top of the shelf */
+    width: calc(44 * var(--px));
+    height: auto;
+    transform: translate(-50%, -100%);
+    filter: drop-shadow(0 calc(2 * var(--px)) calc(2 * var(--px)) rgba(0, 0, 0, 0.55));
+  }
+
+  /* Hovers above the pedestal; every icon has its middle on the same line, plus its
+     own nudge (--y) */
+  .nav-art .nav-art__rest {
+    top: calc(40 * var(--px));
+    height: calc(var(--h) * var(--u));
+    transform: translate(-50%, calc(-50% + var(--y, 0) * var(--u)));
+    filter: drop-shadow(0 calc(4 * var(--px)) calc(4 * var(--px)) rgba(0, 0, 0, 0.6));
+    transition: opacity 0.08s linear, transform 0.1s ease-out, filter 0.1s ease-out;
+  }
+
+  /* The current page: groove and gold, icon, shadow, frame, in that order */
+  .nav-art .nav-art__shell { top: calc(5.7 * var(--px)); height: calc(112.5 * var(--px)); }
+  .nav-art .nav-art__depth,
+  .nav-art .nav-art__frame { top: calc(12 * var(--px)); height: calc(100 * var(--px)); }
+  .nav-art .nav-art__depth { transition: opacity 0.24s ease-out; }
+
+  .nav-art .nav-art__sunk {
+    top: calc(calc(63.7 * var(--px)) + var(--sy, 0) * var(--su));
+    height: calc(var(--sh) * var(--su));
+    transform: translate(-50%, calc(-50% - calc(6 * var(--px)))) scale(1.08);
+    transition: transform 0.2s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.08s linear;
+  }
+
+  .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 0; }
+  .is-active > .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 1; }
+  :is(.topbar__link, .topbar__bell, .topbar__user-toggle).is-active > .nav-art :is(.nav-art__rest, .nav-art__pedestal) { opacity: 0; }
+  .is-active > .nav-art .nav-art__sunk { transform: translate(-50%, -50%) scale(0.94); }
+
+  /* The avatar sunk in the shield: its mask (theme.css) is measured in shield units */
+  .nav-art--user .nav-art__sunk { --u: var(--su); }
+
+  .topbar__bell.has-unread:not(.is-active)::after {
+    top: calc(20 * var(--px));
+    right: calc(20 * var(--px));
+    width: calc(12 * var(--px));
+    height: calc(12 * var(--px));
+    border: 2px solid var(--nn-art-gold-shine);
+    box-shadow: none;
+  }
+
+  /* Hover and open (the look set above): keep the icon's shadow under the glow */
+  :is(.topbar__link, .topbar__bell, .topbar__user-toggle):not(.is-active):is(:hover, [aria-expanded='true']) .nav-art__rest {
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6)) brightness(1.2) drop-shadow(0 0 5px color-mix(in srgb, var(--nn-art-gold-light) 65%, transparent));
+  }
+
+  /* ================= The search ================= */
+  /* The scroll has its own size (--scroll-h), taller than the shelf's scale would make
+     it, so the text and the filter button fit inside; it is centred on the green, between
+     the shelf's top strip (7 of 96) and its plank (from 76 of 96). Its parts are drawn
+     for a 56px scroll, in --sx. */
+  .topbar {
+    --scroll-h: 42px;
+    --scroll-top: calc((83 * var(--px) - var(--scroll-h)) / 2 + 1px); /* centred, then 1px lower: it looks centred so */
+    --sx: calc(var(--scroll-h) / 56);
+  }
+
+  .topbar__search {
+    grid-column: 2;
+    isolation: isolate;
+    height: var(--scroll-h);
+    min-width: 0;
+    max-width: none;
+    margin: var(--scroll-top) 0 0;
+    filter: drop-shadow(0 calc(3 * var(--sx)) calc(4 * var(--sx)) rgba(0, 0, 0, 0.5));
+  }
+
+  /* The scroll: parchment, then its two rolled ends */
+  .topbar__search::before,
+  .topbar__search::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .topbar__search::before {
+    inset: 0 calc(18 * var(--sx));
+    background: url('/assets/images/nav-bar/art/scroll-mid.webp') 50% 0 / auto calc(56 * var(--sx)) repeat-x;
+  }
+
+  .topbar__search::after {
+    inset: 0;
+    background:
+      url('/assets/images/nav-bar/art/scroll-left.webp') 0 0 / auto calc(56 * var(--sx)) no-repeat,
+      url('/assets/images/nav-bar/art/scroll-right.webp') 100% 0 / auto calc(56 * var(--sx)) no-repeat;
+  }
+
+  .topbar .topbar__search .nn-input,
+  .topbar .topbar__search .nn-input:focus {
+    width: calc(100% - calc(48 * var(--sx)));
+    height: calc(34 * var(--sx));
+    margin: 0 calc(24 * var(--sx));
+    padding: 0 calc(56 * var(--sx)) 0 calc(44 * var(--sx));
+    border: 0;
+    border-radius: calc(4 * var(--sx));
+    background: none;
+    box-shadow: none;
+    color: var(--nn-ink-strong);
+    font-size: 0.95rem;
+  }
+
+  /* A shade darker than other fields' hints, so it reads on the scroll's parchment */
+  .topbar .topbar__search .nn-input::placeholder {
+    color: var(--nn-ink);
+  }
+
+  .topbar .topbar__search .nn-input:focus-visible { outline: 2px solid var(--nn-primary); }
+
+  .topbar__search > :first-child {
+    position: absolute;
+    left: calc(32 * var(--sx));
+    pointer-events: none;
+  }
+
+  .topbar__search > img:first-child {
+    width: auto;
+    height: calc(30 * var(--sx));
+  }
+
+  .topbar__search .topbar__filter {
+    top: calc(11 * var(--sx));
+    right: calc(28 * var(--sx));
+    bottom: calc(11 * var(--sx));
+    width: calc(40 * var(--sx));
+    font-size: 1.05rem;
+  }
+
+  /* Its dividing line, inside the field's height */
+  .topbar__search .topbar__filter::before {
+    top: 3px;
+    bottom: 3px;
+  }
+
+  .topbar__search .topbar__search-results {
+    top: calc(var(--shelf-h) - var(--scroll-top) + 6px); /* clear of the shelf */
+    left: calc(18 * var(--sx));
+    right: calc(18 * var(--sx));
+  }
+
+  /* ================= The menus ================= */
+  /* The frame, rows and colours are the shared ones above; here only where they hang */
+  .topbar__menu-panel:not(.topbar__search-results) {
+    top: 100%; /* the underside of the shelf */
+  }
+
+  /* On the current page's own menu: room for the shield */
+  .topbar__link.is-active + .topbar__menu-panel--start,
+  .topbar__bell.is-active + .topbar__notif-panel,
+  .topbar__user-toggle.is-active + .topbar__menu-panel { padding-top: calc(26 * var(--px)); }
+
+  /* The open icon's diamond, on the shelf's front edge */
+  .topbar__link[aria-expanded='true']:not(.is-active)::after {
+    content: '';
+    position: absolute;
+    top: calc(86 * var(--px));
+    left: 50%;
+    width: calc(10 * var(--px));
+    height: calc(10 * var(--px));
+    border: 1px solid var(--nn-art-gold-deepest);
+    background: var(--menu-gold);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .topbar__bell[aria-expanded='true']:not(.is-active)::before,
+  .topbar__user-toggle[aria-expanded='true']:not(.is-active)::before {
+    top: calc(86 * var(--px));
+  }
+}
+
+@media (min-width: 992px) and (prefers-reduced-motion: reduce) {
+  .nav-art img,
+  .nav-art .nav-art__rest,
+  .nav-art .nav-art__sunk,
+  .nav-art .nav-art__depth { transition: none; }
 }

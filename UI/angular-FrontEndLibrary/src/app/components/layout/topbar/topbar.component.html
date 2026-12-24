@@ -10,11 +10,12 @@
   </a>
 
   <!-- Desktop: the painted icon in place of the <i> (theme.css "Navbar art"), from the nav
-       data's art. The images in this order are the stacking order; __rest is the normal
-       icon, __sunk the one in the current page's shield. Rendered as a direct child of
-       the link, which gets .is-active. -->
+       data's art. The images in this order are the stacking order: the pedestal it stands
+       on (on the shelf, desktop only), __rest the normal icon, __sunk the one in the current
+       page's shield. Rendered as a direct child of the link, which gets .is-active. -->
   <ng-template #navArt let-art>
     <span class="nav-art nav-art--{{ art.name }}" aria-hidden="true">
+      <img class="nav-art__pedestal" src="assets/images/nav-bar/art/pedestal.webp" alt="" />
       <img class="nav-art__rest" [src]="'assets/images/nav-bar/art/' + art.rest + '.webp'" alt="" />
       <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
       <img class="nav-art__sunk" [src]="'assets/images/nav-bar/art/' + art.sunk + '.webp'" alt="" />
@@ -106,8 +107,10 @@
       (submit)="search($event, searchInput.value)"
       (focusout)="onSearchFocusOut($event, searchForm)"
     >
-      <i class="bi nn-icon-search" nnIcon="nn-icon-search"></i>
+      <!-- The painted magnifier first (the bookshelf places the field's first child); the
+           drawn icon stays in the markup, hidden -->
       <img class="topbar__search-art" src="assets/images/nav-bar/art/magnifier.webp" alt="" aria-hidden="true" />
+      <i class="bi nn-icon-search" nnIcon="nn-icon-search"></i>
       <input
         #searchInput
         class="nn-input"
@@ -298,6 +301,7 @@
         <!-- Desktop: the avatar in the nav links' art, sunk into the same shield on the user
              menu's pages (theme.css "Navbar art", nav-art--user) -->
         <span class="nav-art nav-art--user" aria-hidden="true">
+          <img class="nav-art__pedestal" src="assets/images/nav-bar/art/pedestal.webp" alt="" />
           <img class="nav-art__rest" [src]="currentUser?.profilePictureUrl || defaultPicture" (error)="onAvatarError($event)" alt="" />
           <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
           <img class="nav-art__sunk" [src]="currentUser?.profilePictureUrl || defaultPicture" (error)="onAvatarError($event)" alt="" />

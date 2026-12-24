@@ -2,8 +2,9 @@
    On narrower screens the menu moves into a bar fixed to the bottom
    (app-bottom-nav). */
 .nn-shell {
-  /* The topbar's row: the bar (56px) and the space below it; it has none above (#206) */
-  --topbar-height: 64px;
+  /* The topbar's row on desktop: the 60px bookshelf bar (--shelf-h in the topbar) and
+     the 8px space below it; none above (#206). Small screens and reading set their own. */
+  --topbar-height: 68px;
   /* The pages' side margin, 64px (80px with nn-page's 16px). As the window narrows the
      margins shrink first: nn-page stops at --nn-page-max-width (1200px) and centres
      itself, so wider windows get wider margins, and the content only narrows below
