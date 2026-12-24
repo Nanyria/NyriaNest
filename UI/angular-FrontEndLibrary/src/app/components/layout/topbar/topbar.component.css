@@ -936,18 +936,18 @@ button.topbar__link:hover {
     display: none;
   }
 
-  /* The dark green bar on small screens too (theme.css "Navbar art"), solid at the top
-     of a page and once content scrolls under it */
+  /* Clear at the top of a page, so the bar sits on the page background; once
+     content scrolls under it, it fades to frosted so the icons stay readable */
   .topbar::before {
-    background-color: var(--nn-navbar-bg);
+    background-color: transparent;
     backdrop-filter: none;
     box-shadow: none;
     transition: background-color 0.25s, backdrop-filter 0.25s, box-shadow 0.25s;
   }
 
   .topbar.is-scrolled::before {
-    background-color: var(--nn-navbar-bg);
-    backdrop-filter: none;
+    background-color: color-mix(in srgb, var(--nn-page) 62%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
     box-shadow: 0 1px 10px color-mix(in srgb, var(--nn-ink-strong) 10%, transparent);
   }
 }
@@ -966,26 +966,6 @@ button.topbar__link:hover {
 .topbar__user-toggle > .nav-art,
 .topbar__search-art {
   display: none;
-}
-
-/* On the dark green bar (small screens): light icons and name */
-@media (max-width: 991px) {
-  .topbar__name {
-    color: var(--nn-on-primary);
-  }
-
-  .topbar__search-open,
-  .topbar__search-close,
-  .topbar__bell {
-    color: var(--nn-on-primary);
-  }
-
-  .topbar__search-open:hover,
-  .topbar__search-close:hover,
-  .topbar__bell:hover,
-  .topbar__bell[aria-expanded='true'] {
-    color: var(--nn-gold-soft);
-  }
 }
 
 @media (min-width: 992px) {
