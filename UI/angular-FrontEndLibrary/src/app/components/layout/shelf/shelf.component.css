@@ -2,18 +2,18 @@
    --shelf-left, --shelf-right   the same for the side walls
    --plank-reach-left, --plank-reach-right   how far the plank goes in over a post or divider */
 :host {
-  --shelf-floor: 26px;
-  --shelf-left: 16px;
-  --shelf-right: 16px;
-  --plank-height: 28px;
-  --plank-reach-left: 8px;
-  --plank-reach-right: 8px;
+  --shelf-floor: 20px;
+  --shelf-left: 12px;
+  --shelf-right: 12px;
+  --plank-height: 21px;
+  --plank-reach-left: 6px;
+  --plank-reach-right: 6px;
 
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-:host(.shelf--thick) { --plank-height: 36px; }
+:host(.shelf--thick) { --plank-height: 30px; }
 :host(.shelf--left-divider) { --shelf-left: 8px; --plank-reach-left: 4px; }
 :host(.shelf--right-divider) { --shelf-right: 8px; --plank-reach-right: 4px; }
 

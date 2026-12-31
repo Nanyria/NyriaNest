@@ -1,16 +1,23 @@
 /* --bookcase-post   width of an outer post; the shelves stand between the posts
-   --bookcase-side   free space on each side, where the braces are */
+   --bookcase-side   free space on each side, where the braces are: the page's side margins,
+                     so the posts line up with the navbar's edges
+   The bookcase fills the whole width; the wood is sized for the 60px desktop navbar. */
 :host {
-  --bookcase-post: 24px;
-  --bookcase-side: 100px;
+  --bookcase-post: 18px;
+  --bookcase-side: max(var(--nn-shell-side), (100% - var(--nn-page-max-width)) / 2);
 
   position: relative;
   display: block;
   box-sizing: border-box;
-  width: min(var(--nn-bookcase-width), 100% - 2 * var(--bookcase-side));
-  margin: 0 auto;
-  padding: 0 var(--bookcase-post);
+  padding: 0 calc(var(--bookcase-side) + var(--bookcase-post));
+}
+/* The shadow under the bookcase, from post to post */
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--bookcase-side);
   box-shadow: 0 10px 22px rgba(66, 34, 12, 0.32);
+  pointer-events: none;
 }
 
 /* The wood is always a layer of its own: the filter would also change text and icons in it */
@@ -30,41 +37,45 @@
   box-shadow: 2px 0 6px rgba(50, 22, 6, 0.4);
   filter: var(--nn-wood-filter);
 }
-.bookcase__post--left { left: 0; }
-.bookcase__post--right { right: 0; }
+.bookcase__post--left { left: var(--bookcase-side); }
+.bookcase__post--right { right: var(--bookcase-side); }
 
-/* Behind the posts; its straight cut edge is hidden by them */
+/* From the screen edge to the middle of the post, behind it. The SVG stretches with the
+   margin; the lines keep their width, so the wood is as thick at every screen size */
 .bookcase__brace {
-  top: -6px;
-  width: 124px;
-  height: 258px;
-  background: var(--nn-wood-brace) center / 100% 100% no-repeat;
-  filter: var(--nn-wood-filter) drop-shadow(3px 5px 4px rgba(66, 34, 12, 0.35));
+  top: 7px;
+  width: calc(var(--bookcase-side) + var(--bookcase-post) / 2);
+  height: 155px;
+  max-height: calc(100% - 40px);
+  overflow: visible;
+  fill: none;
+  filter: var(--nn-wood-filter) drop-shadow(4px -4px 0 #24130a) drop-shadow(4px -3px 0 #1d0f08)
+    drop-shadow(2px 6px 4px rgba(66, 34, 12, 0.35));
 }
-.bookcase__brace--left { left: -100px; }
-.bookcase__brace--right { right: -100px; transform: scaleX(-1); }
+.bookcase__brace path {
+  vector-effect: non-scaling-stroke;
+}
+.bookcase__brace--left { left: 0; }
+.bookcase__brace--right { right: 0; transform: scaleX(-1); }
 
 /* Over the posts and the ends of the bottom plank */
 .bookcase__corner {
   z-index: 5;
   bottom: -4px;
-  width: 38px;
-  height: 41px;
+  width: 30px;
+  height: 32px;
   background: var(--nn-wood-corner) center / 100% 100% no-repeat;
   filter: var(--nn-wood-filter) drop-shadow(0 3px 3px rgba(30, 12, 4, 0.45));
 }
-.bookcase__corner--left { left: -7px; }
-.bookcase__corner--right { right: -7px; transform: scaleX(-1); }
+.bookcase__corner--left { left: calc(var(--bookcase-side) - 6px); }
+.bookcase__corner--right { right: calc(var(--bookcase-side) - 6px); transform: scaleX(-1); }
 
-/* No room for the braces */
-@media (max-width: 1199px) {
-  :host { --bookcase-side: 12px; }
-  .bookcase__brace { display: none; }
-}
 /* Phones and tablets: the bookcase fills the screen, and goes on up into the topbar, which is
-   its top shelf there. The posts are as wide as the topbar's (--nn-bookcase-post-small) */
+   its top shelf there. The posts are as wide as the topbar's (--nn-bookcase-post-small), and
+   there are no braces or bottom corners */
 @media (max-width: 991px) {
   :host { --bookcase-side: 0px; --bookcase-post: var(--nn-bookcase-post-small); }
   .bookcase__post { background-size: 200% auto; background-position: 50% 0; }
+  .bookcase__brace,
   .bookcase__corner { display: none; }
 }

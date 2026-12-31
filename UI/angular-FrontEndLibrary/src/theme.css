@@ -149,13 +149,11 @@
      shadows. The filter goes on layers with only wood, or text and icons change with it. */
   --nn-wood-filter: brightness(1);
   --nn-paper-filter: brightness(1);
-  --nn-bookcase-width: 1344px; /* its posts included */
   --nn-bookcase-post-small: 14px; /* tablets; phones: 10px, below */
   --nn-wood-post: url('./assets/images/bookcase/post.webp');
   --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
   --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
   --nn-wood-corner: url('./assets/images/bookcase/corner.webp');
-  --nn-wood-brace: url('./assets/images/bookcase/brace.webp');
   --nn-wood-panel: url('./assets/images/bookcase/panel.webp');
   --nn-wood-arch: url('./assets/images/bookcase/arch.webp');
   --nn-wood-arch-end: url('./assets/images/bookcase/arch-end.webp');

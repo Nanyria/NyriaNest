@@ -1,10 +1,16 @@
-/* --title-column   half of the column between the title and the content */
+/* --title-column   half of the column between the title and the content
+   --title-arch      how wide the arch's ends are; the middle is stretched
+   The desktop sizes fit the 60px navbar; the plank under it is the same as a shelf's. */
 :host {
-  --title-height: 92px;
-  --title-floor: 18px;
-  --title-column: 9px;
+  --title-height: 72px;
+  --title-floor: 14px;
+  --title-column: 7px;
   --title-arch-left: var(--nn-wood-arch-wide);
-  --title-wall-inner: 16px;
+  --title-arch: 47px;
+  --title-wall-inner: 12px;
+  --plank-height: 21px;
+  --plank-reach-left: 6px;
+  --plank-reach-right: 6px;
 
   display: block;
 }
@@ -18,6 +24,7 @@
   --title-floor: 26px;
   --title-column: 6px;
   --title-arch-left: var(--nn-wood-arch-tall-left);
+  --title-arch: 60px;
   --title-wall-inner: 10px;
 }
 
@@ -32,16 +39,16 @@
   flex: 1;
   gap: 14px;
   /* The arch's top and the floor are left out, so the title is in the middle of the back wall */
-  padding: 11px 24px var(--title-floor) 34px;
+  padding: 8px 24px var(--title-floor) 34px;
 }
-:host(.title-shelf--tall) .title-shelf__room--title { flex: 0 0 290px; padding-left: 30px; padding-right: 16px; gap: 11px; }
+:host(.title-shelf--tall) .title-shelf__room--title { flex: 0 0 290px; padding-top: 11px; padding-left: 30px; padding-right: 16px; gap: 11px; }
 .title-shelf__room--content { flex: 1; margin-left: calc(2 * var(--title-column)); }
 .title-shelf__content { position: relative; z-index: 2; }
 .title-shelf__room--content .title-shelf__content { width: 100%; height: 100%; }
 
 .title-shelf__icon {
   position: relative;
-  height: 44px;
+  height: 36px;
   width: auto;
   filter: drop-shadow(0 4px 4px rgba(50, 22, 6, 0.35));
 }
@@ -50,7 +57,7 @@
   margin: 0;
   overflow: hidden;
   font-family: var(--nn-font-accent);
-  font-size: 42px;
+  font-size: 33px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--nn-ink-strong);
@@ -71,15 +78,15 @@
   right: 0;
   height: var(--title-floor);
   background: var(--nn-shelf-floor);
-  clip-path: polygon(var(--wall-left, 16px) 0, calc(100% - var(--wall-right, 16px)) 0, 100% 100%, 0 100%);
+  clip-path: polygon(var(--wall-left, 12px) 0, calc(100% - var(--wall-right, 12px)) 0, 100% 100%, 0 100%);
 }
 .title-shelf__wall {
   top: 0;
   background: var(--nn-shelf-wall);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--title-floor)), 0 100%);
 }
-.title-shelf__wall--left { left: 0; width: var(--wall-left, 16px); }
-.title-shelf__wall--right { right: 0; width: var(--wall-right, 16px); transform: scaleX(-1); }
+.title-shelf__wall--left { left: 0; width: var(--wall-left, 12px); }
+.title-shelf__wall--right { right: 0; width: var(--wall-right, 12px); transform: scaleX(-1); }
 .title-shelf__room--title { --wall-right: var(--title-wall-inner); }
 .title-shelf__room--content { --wall-left: var(--title-wall-inner); }
 
@@ -91,13 +98,18 @@
   left: 0;
   right: calc(-1 * var(--title-column));
   border: 0 solid transparent;
-  border-width: 0 60px;
-  border-image: var(--title-arch-left) 0 120 fill / 0 60px stretch;
+  border-width: 0 var(--title-arch);
+  border-image: var(--title-arch-left) 0 120 fill / 0 var(--title-arch) stretch;
 }
 .title-shelf__room--content .title-shelf__arch {
   left: calc(-1 * var(--title-column));
   right: 0;
   border-image-source: var(--nn-wood-arch-tall-right);
+}
+/* A low title shelf with nothing beside the title: the arch ends at the post, so its right
+   column shows like the left one (on phones and tablets the title room is hidden anyway) */
+.title-shelf__room--title:has(+ .title-shelf__content:empty) .title-shelf__arch {
+  right: 0;
 }
 
 /* Small laptops: five tabs leave little room beside them */

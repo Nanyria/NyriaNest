@@ -1,5 +1,15 @@
-<span class="bookcase__brace bookcase__brace--left" aria-hidden="true"></span>
-<span class="bookcase__brace bookcase__brace--right" aria-hidden="true"></span>
+<!-- The braces: one curve drawn in layers of wood, from thick and dark to thin and light. The
+     SVG stretches with the page margin, while the lines keep their width (bookcase.component.css) -->
+<svg class="bookcase__brace bookcase__brace--left" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  @for (layer of wood; track $index) {
+    <path d="M0 0A100 100 0 0 1 100 100" [attr.stroke]="layer.colour" [attr.stroke-width]="layer.width" [attr.stroke-dasharray]="layer.dash ?? null" />
+  }
+</svg>
+<svg class="bookcase__brace bookcase__brace--right" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  @for (layer of wood; track $index) {
+    <path d="M0 0A100 100 0 0 1 100 100" [attr.stroke]="layer.colour" [attr.stroke-width]="layer.width" [attr.stroke-dasharray]="layer.dash ?? null" />
+  }
+</svg>
 <span class="bookcase__post bookcase__post--left" aria-hidden="true"></span>
 <span class="bookcase__post bookcase__post--right" aria-hidden="true"></span>
 
