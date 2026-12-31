@@ -1,5 +1,7 @@
 <app-bookcase>
-  <app-title-shelf heading="Discover" icon="/assets/images/nav-bar/art/compass.webp"></app-title-shelf>
+  <app-title-shelf heading="Discover" icon="/assets/images/nav-bar/art/compass.webp">
+    <app-shelf-tabs label="Discover" back="/discover" [tabs]="tabs"></app-shelf-tabs>
+  </app-title-shelf>
   <!-- The last shelf has a thick plank, so the bookcase's bottom corners fit -->
   <app-shelf plank="thick"></app-shelf>
 </app-bookcase>
