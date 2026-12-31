@@ -244,7 +244,6 @@
 .member__reviews {
   --strip-pad: 0;
   --strip-arrow-size: 32px;
-  --strip-arrow-font: 0.9rem;
   margin-bottom: 14px;
 }
 

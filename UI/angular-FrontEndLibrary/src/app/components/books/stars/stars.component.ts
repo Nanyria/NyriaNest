@@ -18,7 +18,7 @@ import { outOfFiveLabel, starIcons } from '../../../Helpers/ratings';
   styles: [
     `
       .stars {
-        color: var(--nn-gold);
+        color: var(--nn-star);
         white-space: nowrap;
       }
     `,

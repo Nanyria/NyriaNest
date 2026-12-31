@@ -1,36 +1,31 @@
 /* ---------- Sections: the theme's framed panels (nn-panel--framed) ---------- */
 .library__section {
   /* Scroll arrows centred on the panel's side edges */
-  --strip-arrow-offset: calc(-1 * var(--nn-frame-pad-x) - 21px);
+  --strip-arrow-center: calc(-1 * var(--nn-frame-pad-x));
+}
+
+/* Genres: less room under the cards' ornaments, which still clear the bottom star */
+.library__section--genres {
+  padding-bottom: 16px;
 }
 
 .library__section + .library__section {
   margin-top: var(--nn-space-3);
 }
 
-/* Content above the frame, so the scroll arrows on the side edges cover its line */
-.library__section > * {
+/* A panel with a plaque title: room above for the plaque's top half as well */
+.library__section + .nn-panel--plaqued {
+  margin-top: calc(var(--nn-plaque-h) / 2 + var(--nn-space-3));
+}
+
+/* Content above the frame, so the scroll arrows on the side edges cover its line. Not
+   the plaque title: the theme places it on the top border. */
+.library__section > :not(app-plaque-title) {
   position: relative;
 }
 
 
-/* The theme's section icon colour, as on Manage books. Larger than the theme's icon
-   size for now: the genres' compass (an SVG of thin lines, no font size of its own)
-   needs the room, and the four sections keep one size. They overhang their row, so
-   the title's row doesn't grow. */
-.library__section-icon {
-  --library-icon-size: calc(var(--nn-section-icon-size) * 1.6);
-  flex-shrink: 0;
-  width: var(--library-icon-size);
-  height: var(--library-icon-size);
-  margin-block: -6px;
-  color: var(--nn-gold-ink);
-  font-size: var(--library-icon-size);
-  text-align: center;
-  line-height: 1;
-}
-
-/* "View all" and the like: a link-styled button */
+/* "See all" and the like: a link-styled button */
 .library__action {
   padding: 0;
   border: none;
@@ -41,15 +36,15 @@
   cursor: pointer;
 }
 
-/* ---------- Search and filters on small screens ---------- */
-/* ---------- Genre cards: the grid when expanded (the cards are app-genre-card) ---------- */
-.genre-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: var(--nn-space-3);
-  padding: 4px 2px 10px;
+/* On its own at the top right, under a plaque title: a little higher (still clear of the
+   inner line and the corner), and only 4px above the content instead of the panel's 12px */
+.library__action--end {
+  align-self: flex-end;
+  margin-top: -6px;
+  margin-bottom: calc(var(--nn-space-1) - var(--nn-space-3));
 }
 
+/* ---------- Search and filters on small screens ---------- */
 /* ---------- Results ---------- */
 .library__toolbar {
   display: flex;

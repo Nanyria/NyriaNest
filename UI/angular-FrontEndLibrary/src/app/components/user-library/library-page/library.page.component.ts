@@ -37,6 +37,7 @@ import {
 import { readingFilterLabel } from '../../../Helpers/reading-state';
 import { GENRE_CARDS } from '../../../Helpers/genre-styles/genre-cards';
 import { GenreCardComponent } from '../genre-card/genre-card.component';
+import { PlaqueTitleComponent } from '../../layout/plaque-title/plaque-title.component';
 
 @Component({
   selector: 'app-library',
@@ -49,6 +50,7 @@ import { GenreCardComponent } from '../genre-card/genre-card.component';
     ScrollStripComponent,
     FormsModule,
     GenreCardComponent,
+    PlaqueTitleComponent,
     RouterLink,
   ],
 })
@@ -61,7 +63,6 @@ export class LibraryComponent implements AfterViewInit {
   readonly loadError = signal(false);
 
   viewMode: 'grid' | 'list' = 'grid';
-  genresExpanded = false;
 
 
   readonly libraryFilters = LIBRARY_FILTERS;

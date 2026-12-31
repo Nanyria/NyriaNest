@@ -1,0 +1,44 @@
+/* Centred on the panel's top border, between its outer and inner line. The panel
+   (nn-panel--plaqued) sets the height in --nn-plaque-h. */
+:host {
+  --plaque-h: var(--nn-plaque-h, 38px);
+  --plaque-spare: 12px; /* between the text and the leaves */
+  --plaque-art: url('/assets/images/ornaments/gold-frame-green-light.svg');
+  position: absolute;
+  top: calc(var(--nn-frame-line-y, 0px) / 2);
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* Drawn as a border image cut in nine: the leafy ends (the first and last 520 of the
+   artwork's 2172 x 626) keep their shape, the top and bottom edges (46) stretch only
+   along their length, and the plain middle (fill) stretches to fit. The border widths are
+   those slices at the plaque's height, so the width is the text, the spare room and the
+   two ends. */
+.plaque {
+  --s: calc(var(--plaque-h) / 626);
+  box-sizing: border-box;
+  height: var(--plaque-h);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-width: calc(46 * var(--s)) calc(520 * var(--s));
+  border-image: var(--plaque-art) 46 520 fill stretch;
+  padding: 0 var(--plaque-spare);
+  color: var(--nn-art-gold); /* the artwork's gold, if the gradient below isn't supported */
+  font-size: var(--nn-section-title-size);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The artwork's main gold at the top and bottom of the letters, its highlight in the
+   middle, as if the letters were embossed like the frame */
+.plaque__text {
+  background: linear-gradient(180deg, var(--nn-art-gold) 15%, var(--nn-art-gold-highlight) 50%, var(--nn-art-gold) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

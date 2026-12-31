@@ -10,60 +10,29 @@
     <span class="nn-page-header__divider" aria-hidden="true"></span>
   </header>
 
-  <!-- Illustrated genre cards; the row scrolls sideways or expands to a grid -->
-  <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="genres-title">
-    <div class="nn-section-head">
-      <h2 id="genres-title" class="nn-section-title"><svg class="library__section-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
-        <circle cx="32" cy="32" r="18" stroke-width="1" />
-        <circle cx="32" cy="32" r="13" stroke-width="0.6" opacity="0.6" />
-        <path d="M32 2 L36 28 L62 32 L36 36 L32 62 L28 36 L2 32 L28 28 Z" stroke-width="1.2" />
-        <path d="M32 14 L34 30 L50 32 L34 34 L32 50 L30 34 L14 32 L30 30 Z" fill="currentColor" stroke="none" opacity="0.35" />
-        <circle cx="32" cy="32" r="2.5" fill="currentColor" stroke="none" />
-      </svg>Explore genres
-        <span class="nn-section-title__rule" aria-hidden="true"></span>
-      </h2>
-      <button
-        type="button"
-        class="nn-link nn-section-head__action library__action"
-        [attr.aria-expanded]="genresExpanded"
-        (click)="genresExpanded = !genresExpanded"
-      >
-        {{ genresExpanded ? 'Show less' : 'View all' }}
-        <i class="bi" [class.bi-arrow-right]="!genresExpanded" [class.bi-arrow-up]="genresExpanded"></i>
-      </button>
-    </div>
+  <!-- Illustrated genre cards in a row that scrolls sideways -->
+  <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section library__section--genres" aria-labelledby="genres-title">
+    <app-plaque-title titleId="genres-title">Genres</app-plaque-title>
 
-    @if (genresExpanded) {
-      <div class="genre-grid" role="group" aria-label="Filter by genre">
-        @for (genre of genreCards; track genre.value) {
-          <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
-        }
-      </div>
-    } @else {
-      <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre">
-        @for (genre of genreCards; track genre.value) {
-          <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
-        }
-      </app-scroll-strip>
-    }
+    <app-scroll-strip #genreStrip class="nn-genre-strip" label="Filter by genre" prevLabel="Previous genres" nextLabel="Next genres">
+      @for (genre of genreCards; track genre.value) {
+        <app-genre-card [card]="genre" [active]="query().genre === genre.value" (picked)="onGenreSelected(query().genre === $event ? allGenres : $event)" />
+      }
+    </app-scroll-strip>
   </section>
 
   @if (isResultsMode()) {
     <!-- Results: every book matching the search and filters -->
-    <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="results-title">
-      <div class="nn-section-head">
-        <h2 id="results-title" class="nn-section-title">
-          <i class="bi bi-search library__section-icon" aria-hidden="true"></i>{{ resultsTitle() }}
-          @if (!loading()) {
-            <span class="nn-section-title__count">({{ visibleBooks().length }})</span>
-          }
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
-        <button type="button" class="nn-link nn-section-head__action library__action" (click)="clearFilters()">
+    <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section" aria-labelledby="results-title">
+      <app-plaque-title titleId="results-title">{{ resultsTitle() }}@if (!loading()) { ({{ visibleBooks().length }})}</app-plaque-title>
+      <!-- Only for See all's list, which has no filter chips: with filters set, each chip
+           removes itself, and the empty message has its own Clear filters -->
+      @if (!activeFilters().length) {
+        <button type="button" class="nn-link library__action library__action--end" (click)="clearFilters()">
           <i class="bi bi-arrow-left"></i>
-          {{ activeFilters().length ? 'Clear filters' : 'Back to browse' }}
+          Back to browse
         </button>
-      </div>
+      }
 
       <div class="library__toolbar">
         <div class="library__active-filters">
@@ -151,17 +120,12 @@
     </section>
   } @else {
     <!-- Browse: shelves that scroll sideways -->
-    <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="arrivals-title">
-      <div class="nn-section-head">
-        <h2 id="arrivals-title" class="nn-section-title">
-          <i class="bi bi-book-half library__section-icon" aria-hidden="true"></i>New arrivals
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
-        <button type="button" class="nn-link nn-section-head__action library__action" (click)="seeAll('newest')">
-          See all <i class="bi bi-arrow-right"></i>
-        </button>
-      </div>
-      <app-scroll-strip label="New arrivals">
+    <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section" aria-labelledby="arrivals-title">
+      <app-plaque-title titleId="arrivals-title">New arrivals</app-plaque-title>
+      <button type="button" class="nn-link library__action library__action--end" aria-label="See all new arrivals" (click)="seeAll('newest')">
+        See all <i class="bi bi-arrow-right"></i>
+      </button>
+      <app-scroll-strip label="New arrivals" prevLabel="Previous books" nextLabel="Next books">
         <app-book-cover-list
           [books]="newArrivalBooks()"
           [user]="user"
@@ -173,17 +137,12 @@
       </app-scroll-strip>
     </section>
 
-    <section class="nn-panel nn-panel--framed nn-panel--titled library__section" aria-labelledby="popular-title">
-      <div class="nn-section-head">
-        <h2 id="popular-title" class="nn-section-title">
-          <i class="bi bi-stars library__section-icon" aria-hidden="true"></i>Reader favorites
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
-        <button type="button" class="nn-link nn-section-head__action library__action" (click)="seeAll('rating')">
-          See all <i class="bi bi-arrow-right"></i>
-        </button>
-      </div>
-      <app-scroll-strip label="Reader favorites">
+    <section class="nn-panel nn-panel--framed nn-panel--plaqued library__section" aria-labelledby="popular-title">
+      <app-plaque-title titleId="popular-title">Reader favorites</app-plaque-title>
+      <button type="button" class="nn-link library__action library__action--end" aria-label="See all reader favorites" (click)="seeAll('rating')">
+        See all <i class="bi bi-arrow-right"></i>
+      </button>
+      <app-scroll-strip label="Reader favorites" prevLabel="Previous books" nextLabel="Next books">
         <app-book-cover-list
           [books]="popularBooks()"
           [user]="user"

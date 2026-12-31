@@ -23,6 +23,7 @@ import {
   CHALLENGES_NAV,
   MY_REVIEWS_NAV,
   MAIN_NAV,
+  NavArt,
   NavGroup,
   NavItem,
   SETTINGS_NAV,
@@ -58,6 +59,8 @@ export class TopbarComponent {
       : { kind: 'link', item: entry },
   );
   readonly adminGroup = ADMIN_NAV;
+  // The bell's painted icon, with the same shield as the nav links on Notifications
+  readonly bellArt: NavArt = { name: 'bell', rest: 'bell', sunk: 'bell' };
   readonly myReviews = MY_REVIEWS_NAV;
   readonly challenges = CHALLENGES_NAV;
   readonly defaultPicture = DEFAULT_PROFILE_PICTURE;

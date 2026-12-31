@@ -28,11 +28,8 @@
   } @else {
     <div class="add-book__columns">
       <!-- Left: what the admin types -->
-      <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__details" aria-labelledby="details-title">
-        <h2 id="details-title" class="nn-section-title">
-          <i class="bi bi-book" aria-hidden="true"></i>Book details
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
+      <section class="nn-panel nn-panel--framed nn-panel--plaqued add-book__panel add-book__details" aria-labelledby="details-title">
+        <app-plaque-title titleId="details-title">Book details</app-plaque-title>
 
         <div class="add-book__row">
           <div class="nn-form-field add-book__field add-book__field--title">
@@ -151,11 +148,8 @@
       </section>
 
       <!-- Right: cover and files -->
-      <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__files" aria-labelledby="files-title">
-        <h2 id="files-title" class="nn-section-title">
-          <i class="bi bi-file-earmark" aria-hidden="true"></i>Files and cover
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
+      <section class="nn-panel nn-panel--framed nn-panel--plaqued add-book__panel add-book__files" aria-labelledby="files-title">
+        <app-plaque-title titleId="files-title">Files and cover</app-plaque-title>
 
         <!-- E-books also need the EPUB field, so the cover gets a compact layout to keep the page short -->
         <app-cover-picker
@@ -186,11 +180,8 @@
 
     <!-- An admin editing someone else's book says why; the owner is told it (#83) -->
     @if (needsReason) {
-      <section class="nn-panel nn-panel--framed nn-panel--titled add-book__panel add-book__reason" aria-labelledby="reason-title">
-        <h2 id="reason-title" class="nn-section-title">
-          <i class="bi bi-chat-left-text" aria-hidden="true"></i>Reason for the change
-          <span class="nn-section-title__rule" aria-hidden="true"></span>
-        </h2>
+      <section class="nn-panel nn-panel--framed nn-panel--plaqued add-book__panel add-book__reason" aria-labelledby="reason-title">
+        <app-plaque-title titleId="reason-title">Reason for the change</app-plaque-title>
         <p class="add-book__reason-note">
           This book belongs to {{ ownerName ?? 'someone else' }}. They're told what you changed and why.
         </p>

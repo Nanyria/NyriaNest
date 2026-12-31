@@ -4,11 +4,13 @@ import {
   HostListener,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter } from 'rxjs';
 import {
   FRIENDS_NAV,
   MAIN_NAV,
+  NavArt,
   NavGroup,
   NavItem,
   SETTINGS_NAV,
@@ -21,6 +23,7 @@ interface BottomTab {
   id: string;
   label: string;
   icon: string;
+  art?: NavArt; // the painted icon, as on the desktop bar
   route?: string;
   activeFor?: string[]; // other pages the tab is highlighted on
   group?: NavGroup;
@@ -43,18 +46,18 @@ const DISCOVER = group('discover');
   templateUrl: './bottom-nav.component.html',
   styleUrls: ['./bottom-nav.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, NnIconDirective],
+  imports: [RouterModule, NgTemplateOutlet, NnIconDirective],
 })
 export class BottomNavComponent {
   openSheet: string | null = null; // id of the tab whose sheet is open
 
   readonly tabs: BottomTab[] = [
-    { id: 'home', label: HOME.label, icon: HOME.icon, route: HOME.route },
-    { id: 'library', label: LIBRARY.label, icon: LIBRARY.icon, route: LIBRARY.route },
+    { id: 'home', label: HOME.label, icon: HOME.icon, art: HOME.art, route: HOME.route },
+    { id: 'library', label: LIBRARY.label, icon: LIBRARY.icon, art: LIBRARY.art, route: LIBRARY.route },
     // The same order as the desktop bar (#206), Friends with its own tab
-    { id: DISCOVER.id, label: DISCOVER.label, icon: DISCOVER.icon, group: DISCOVER },
-    { id: 'friends', label: FRIENDS_NAV.label, icon: FRIENDS_NAV.icon, route: FRIENDS_NAV.route },
-    { id: MY_BOOKS.id, label: MY_BOOKS.label, icon: MY_BOOKS.icon, group: MY_BOOKS },
+    { id: DISCOVER.id, label: DISCOVER.label, icon: DISCOVER.icon, art: DISCOVER.art, group: DISCOVER },
+    { id: 'friends', label: FRIENDS_NAV.label, icon: FRIENDS_NAV.icon, art: FRIENDS_NAV.art, route: FRIENDS_NAV.route },
+    { id: MY_BOOKS.id, label: MY_BOOKS.label, icon: MY_BOOKS.icon, art: MY_BOOKS.art, group: MY_BOOKS },
     // The pages listed on More, so it stays highlighted on them
     {
       id: 'more',

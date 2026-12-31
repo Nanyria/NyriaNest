@@ -2,7 +2,7 @@
   <!-- Dims the page; tapping it closes the sheet -->
   <div class="bottom-nav__backdrop" (click)="openSheet = null"></div>
 
-  <nav id="bottom-nav-sheet" class="bottom-nav__sheet nn-panel nn-panel--framed" [attr.aria-label]="group.label">
+  <nav id="bottom-nav-sheet" class="bottom-nav__sheet" [attr.aria-label]="group.label">
     <h2 class="bottom-nav__sheet-title">{{ group.label }}</h2>
     <ul class="bottom-nav__list">
       @for (item of group.items; track item.label) {
@@ -23,6 +23,34 @@
   </nav>
 }
 
+<!-- A tab's icon: the painted one where the desktop bar has one (theme.css "Navbar art"),
+     three gold diamonds for More, otherwise the drawn icon. The name is read out only.
+     The images in this order are the stacking order; __sunk is the icon in the current
+     tab's shield. -->
+<ng-template #tabIcon let-tab>
+  @if (tab.art) {
+    <span class="nav-art nav-art--{{ tab.art.name }}" aria-hidden="true">
+      <img class="nav-art__rest" [src]="'assets/images/nav-bar/art/' + tab.art.rest + '.webp'" alt="" />
+      <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
+      <img class="nav-art__sunk" [src]="'assets/images/nav-bar/art/' + tab.art.sunk + '.webp'" alt="" />
+      <img class="nav-art__depth" src="assets/images/nav-bar/art/active-depth.webp" alt="" />
+      <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
+    </span>
+  } @else if (tab.id === 'more') {
+    <!-- More: the three diamonds in the painted icon's place, sunk into the shield on its pages -->
+    <span class="nav-art nav-art--more" aria-hidden="true">
+      <span class="nav-art__rest bottom-nav__diamonds"><i></i><i></i><i></i></span>
+      <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
+      <span class="nav-art__sunk bottom-nav__diamonds"><i></i><i></i><i></i></span>
+      <img class="nav-art__depth" src="assets/images/nav-bar/art/active-depth.webp" alt="" />
+      <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
+    </span>
+  } @else {
+    <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon"></i>
+  }
+  <span class="bottom-nav__label">{{ tab.label }}</span>
+</ng-template>
+
 <nav class="bottom-nav nn-navbar-frame nn-navbar-frame--bottom" aria-label="Main navigation">
   <span class="nn-navbar-frame__ornaments" aria-hidden="true"></span>
   @for (tab of tabs; track tab.id) {
@@ -33,7 +61,7 @@
         [class.is-active]="isActive(tab)"
         [attr.aria-current]="isActive(tab) ? 'page' : null"
       >
-        <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon"></i><span>{{ tab.label }}</span>
+        <ng-container *ngTemplateOutlet="tabIcon; context: { $implicit: tab }"></ng-container>
       </a>
     } @else {
       <button
@@ -45,7 +73,7 @@
         aria-controls="bottom-nav-sheet"
         (click)="toggleSheet(tab.id)"
       >
-        <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon"></i><span>{{ tab.label }}</span>
+        <ng-container *ngTemplateOutlet="tabIcon; context: { $implicit: tab }"></ng-container>
       </button>
     }
   }

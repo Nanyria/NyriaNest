@@ -66,7 +66,7 @@ export const GenreDisplayNames: Record<GenreEnums, string> = {
     [GenreEnums.Horror]: 'Horror',
     [GenreEnums.Thriller]: 'Thriller',
     [GenreEnums.Mystery]: 'Mystery',
-    [GenreEnums.ScienceFiction]: 'Science Fiction',
+    [GenreEnums.ScienceFiction]: 'Sci-fi',
     [GenreEnums.NonFiction]: 'Non-fiction',
     [GenreEnums.Fiction]: 'Fiction',
     [GenreEnums.Biography]: 'Biography',

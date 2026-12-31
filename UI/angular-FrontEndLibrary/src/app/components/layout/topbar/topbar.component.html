@@ -9,6 +9,21 @@
     <span class="topbar__name">NyriaNest</span>
   </a>
 
+  <!-- Desktop: the painted icon in place of the <i> (theme.css "Navbar art"), from the nav
+       data's art. The images in this order are the stacking order: the pedestal it stands
+       on (on the shelf, desktop only), __rest the normal icon, __sunk the one in the current
+       page's shield. Rendered as a direct child of the link, which gets .is-active. -->
+  <ng-template #navArt let-art>
+    <span class="nav-art nav-art--{{ art.name }}" aria-hidden="true">
+      <img class="nav-art__pedestal" src="assets/images/nav-bar/art/pedestal.webp" alt="" />
+      <img class="nav-art__rest" [src]="'assets/images/nav-bar/art/' + art.rest + '.webp'" alt="" />
+      <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
+      <img class="nav-art__sunk" [src]="'assets/images/nav-bar/art/' + art.sunk + '.webp'" alt="" />
+      <img class="nav-art__depth" src="assets/images/nav-bar/art/active-depth.webp" alt="" />
+      <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
+    </span>
+  </ng-template>
+
   <ng-template #dropdown let-group>
     <div class="topbar__dropdown">
       <button
@@ -20,7 +35,11 @@
         aria-haspopup="menu"
         (click)="toggleMenu(group.id)"
       >
-        <i class="bi {{ group.icon }}" [nnIcon]="group.icon"></i><span class="topbar__label">{{ group.label }}</span>
+        <i class="bi {{ group.icon }}" [nnIcon]="group.icon"></i>
+        @if (group.art) {
+          <ng-container *ngTemplateOutlet="navArt; context: { $implicit: group.art }"></ng-container>
+        }
+        <span class="topbar__label">{{ group.label }}</span>
         @if (groupCount(group); as n) {
           <span class="nn-nav-count" [attr.aria-label]="n + ' waiting'">{{ n }}</span>
         }
@@ -54,7 +73,11 @@
         <ng-container *ngTemplateOutlet="dropdown; context: { $implicit: entry.group }"></ng-container>
       } @else if (entry.item.route) {
         <a class="topbar__link" [routerLink]="entry.item.route" routerLinkActive="is-active" [attr.data-label]="entry.item.label">
-          <i class="bi {{ entry.item.icon }}" [nnIcon]="entry.item.icon"></i><span class="topbar__label">{{ entry.item.label }}</span>
+          <i class="bi {{ entry.item.icon }}" [nnIcon]="entry.item.icon"></i>
+          @if (entry.item.art) {
+            <ng-container *ngTemplateOutlet="navArt; context: { $implicit: entry.item.art }"></ng-container>
+          }
+          <span class="topbar__label">{{ entry.item.label }}</span>
         </a>
       } @else {
         <span class="topbar__link is-placeholder nn-placeholder" title="Coming soon" [attr.data-label]="entry.item.label">
@@ -62,9 +85,6 @@
           <span class="topbar__soon-tag">Soon</span>
         </span>
       }
-    }
-    @if (isAdmin) {
-      <ng-container *ngTemplateOutlet="dropdown; context: { $implicit: adminGroup }"></ng-container>
     }
   </nav>
 
@@ -77,6 +97,7 @@
       (click)="openSearch(searchInput)"
     >
       <i class="bi nn-icon-search" nnIcon="nn-icon-search"></i>
+      <img class="topbar__search-open-art" src="assets/images/nav-bar/art/magnifier.webp" alt="" aria-hidden="true" />
     </button>
 
     <form
@@ -86,6 +107,9 @@
       (submit)="search($event, searchInput.value)"
       (focusout)="onSearchFocusOut($event, searchForm)"
     >
+      <!-- The painted magnifier first (the bookshelf places the field's first child); the
+           drawn icon stays in the markup, hidden -->
+      <img class="topbar__search-art" src="assets/images/nav-bar/art/magnifier.webp" alt="" aria-hidden="true" />
       <i class="bi nn-icon-search" nnIcon="nn-icon-search"></i>
       <input
         #searchInput
@@ -178,7 +202,18 @@
     </button>
   }
 
+  <!-- Small screens: dims the page under the bell's or profile's panel; tapping it closes -->
+  @if (openMenu === 'notifications' || openMenu === 'user') {
+    <div class="topbar__backdrop" aria-hidden="true" (click)="openMenu = null"></div>
+  }
+
   <div class="topbar__actions">
+    <!-- Admin sits with the bell and avatar, so the main links are the same for everyone
+         (desktop; on small screens it is under More) -->
+    @if (isAdmin) {
+      <ng-container *ngTemplateOutlet="dropdown; context: { $implicit: adminGroup }"></ng-container>
+    }
+
     <div class="topbar__notifications">
       <button
         type="button"
@@ -193,6 +228,7 @@
         (click)="toggleNotifications()"
       >
         <i class="bi nn-icon-notification" nnIcon="nn-icon-notification" aria-hidden="true"></i>
+        <ng-container *ngTemplateOutlet="navArt; context: { $implicit: bellArt }"></ng-container>
       </button>
 
       @if (openMenu === 'notifications') {
@@ -262,10 +298,22 @@
           alt=""
           class="topbar__avatar"
         />
+        <!-- Desktop: the avatar in the nav links' art, sunk into the same shield on the user
+             menu's pages (theme.css "Navbar art", nav-art--user) -->
+        <span class="nav-art nav-art--user" aria-hidden="true">
+          <img class="nav-art__pedestal" src="assets/images/nav-bar/art/pedestal.webp" alt="" />
+          <img class="nav-art__rest" [src]="currentUser?.profilePictureUrl || defaultPicture" (error)="onAvatarError($event)" alt="" />
+          <img class="nav-art__shell" src="assets/images/nav-bar/art/active-shell.webp" alt="" />
+          <img class="nav-art__sunk" [src]="currentUser?.profilePictureUrl || defaultPicture" (error)="onAvatarError($event)" alt="" />
+          <img class="nav-art__depth" src="assets/images/nav-bar/art/active-depth.webp" alt="" />
+          <img class="nav-art__frame" src="assets/images/nav-bar/art/active-frame.webp" alt="" />
+        </span>
       </button>
 
       @if (openMenu === 'user') {
-        <div class="topbar__menu-panel nn-panel" role="menu">
+        <div class="topbar__menu-panel nn-panel" role="menu" [attr.aria-label]="currentUser?.userName">
+          <!-- Small screens: your user name as the title, like the bottom bar's menus -->
+          <span class="topbar__menu-title" aria-hidden="true">{{ currentUser?.userName }}</span>
           <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
             <i class="bi bi-envelope"></i>Messages
             <span class="topbar__soon">Soon</span>

@@ -159,7 +159,7 @@
 .book__reviews {
   margin: var(--nn-space-2) 0 0;
   font-size: 0.85rem;
-  color: var(--nn-ink-faint);
+  color: var(--nn-ink-muted);
 }
 
 .book__reviews .bi {

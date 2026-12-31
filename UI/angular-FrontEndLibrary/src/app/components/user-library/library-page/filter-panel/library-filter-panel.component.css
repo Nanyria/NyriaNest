@@ -6,11 +6,22 @@
   z-index: 21;
 }
 
-/* The card itself is the theme's nn-filter-panel; here, where it sits */
+/* The card itself is the theme's nn-filter-panel; here, where it sits: flush with the
+   topbar's bottom edge, dropping out of it like a menu. The backdrop starts below the
+   topbar's row, which on desktop has 8px of space under the bar (--topbar-space in
+   topbar.component.css), so the card reaches up over that. */
 .library-filters {
   position: absolute;
-  top: 10px;
+  top: -8px;
   right: clamp(16px, 4vw, 72px);
   width: min(420px, calc(100vw - 32px));
-  max-height: calc(100% - 20px);
+  max-height: calc(100% + 8px - 10px);
+}
+
+/* Tablets and phones: the bar fills its row */
+@media (max-width: 991px) {
+  .library-filters {
+    top: 0;
+    max-height: calc(100% - 10px);
+  }
 }

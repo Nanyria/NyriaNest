@@ -9,7 +9,7 @@ import {
   ViewChild,
 } from '@angular/core';
 
-// Horizontal row that scrolls sideways, with round gold arrows and faded edges
+// Horizontal row that scrolls sideways, with gold-framed diamond arrows and faded edges
 // where more content is hidden. Used for the genre cards and the book shelves.
 // snap: one item at a time (the user page's reviews, #188); each arrow moves one whole
 // item, and the edges don't fade. Its items are full width with scroll-snap-align: start.
@@ -23,6 +23,8 @@ import {
 export class ScrollStripComponent implements AfterViewInit, OnDestroy {
   @Input() label = ''; // accessible name of the scroll area
   @Input() snap = false;
+  @Input() prevLabel = 'Scroll left'; // the arrows' accessible names, e.g. 'Previous books'
+  @Input() nextLabel = 'Scroll right';
   @ViewChild('viewport', { static: true }) viewport!: ElementRef<HTMLElement>;
   canScrollLeft = false;
   canScrollRight = false;

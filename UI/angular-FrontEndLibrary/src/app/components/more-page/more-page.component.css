@@ -46,7 +46,13 @@ button.more__row:hover {
   width: 1.5rem;
   font-size: 1.35rem;
   text-align: center;
-  color: var(--nn-gold);
+  color: var(--nn-gold-ink);
+}
+
+/* A painted icon in the same box as the drawn ones, a little taller as it is narrow */
+.more__row-art {
+  height: 1.9rem;
+  object-fit: contain;
 }
 
 .more__row-label {

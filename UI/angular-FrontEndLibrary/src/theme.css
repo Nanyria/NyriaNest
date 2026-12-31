@@ -4,9 +4,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Almendra+SC&display=swap');
 
 :root {
+  /* What each colour means:
+     - green (primary): what you can click, and what's selected
+     - oxblood (accent): breadcrumbs, errors, deleting (and the wax seals)
+     - gold: frames, lines and ornaments; for text and icons use gold-ink on parchment,
+       and gold-soft (or the art golds) on green
+     - amber (waiting): only what waits for your answer
+     - copper (star): only ratings
+     - art: only to match the ornament artwork (plaques, arrows, scroll bar, filled icons) */
+
   /* Surfaces */
-  --nn-page: #f3e7d0;
+  --nn-page: #f4debb; /* the average colour of the parchment picture */
   --nn-surface: #faf3e5;
+  /* Lightens the paper texture inside panels */
+  --nn-paper-wash: color-mix(in srgb, var(--nn-surface) 80%, transparent);
   --nn-surface-sunken: #efe2c9;
   --nn-surface-hover: #f6ebd6;
   --nn-white: #fff; /* to mix lighter tints, e.g. color-mix(in srgb, var(--nn-surface), var(--nn-white) 30%) */
@@ -15,26 +26,40 @@
   /* Text */
   --nn-ink: #3b2619;
   --nn-ink-strong: #2a160e;
-  --nn-ink-muted: #725d4a; /* 5:1 on the page, for subtitles and helper text */
-  --nn-ink-faint: #a8937c;
+  --nn-ink-muted: #6d5846; /* 5:1 on the page, for subtitles and helper text */
+  --nn-ink-faint: #a8937c; /* disabled things only, never text you need to read */
 
   /* Brand */
   --nn-primary: #2f4a37;
   --nn-primary-hover: #233929;
-  --nn-primary-deep: #1c2e21; /* the topbar's active item's edge */
+  --nn-primary-deep: #1c2e21; /* edges on green, e.g. the topbar's active item */
   --nn-on-primary: #f7eedb;
   --nn-accent: #8e1f1c;
   --nn-accent-hover: #741816;
+  --nn-accent-deep: #5c1210; /* edges on oxblood */
   --nn-alert-border: #d99a93; /* nn-alert: the red box */
   --nn-alert-bg: #f8e4e1;
   --nn-gold: #b38a52;
   --nn-gold-soft: #d8c097;
-  --nn-gold-ink: #8a6634; /* gold dark enough for text on parchment */
+  --nn-gold-ink: #7a5728; /* gold for text and icons on parchment: at least 4.5:1 on every surface */
+  /* The gold and green of the ornament artwork (gold-frame-green-light.svg and its
+     siblings), darkest to brightest, for anything that has to match it */
+  --nn-art-gold-deepest: #4f2e0c; /* deepest shadow */
+  --nn-art-gold-outline: #734716; /* dark outline */
+  --nn-art-gold-shadow: #986321;
+  --nn-art-gold: #c2882e; /* main gold */
+  --nn-art-gold-light: #e0b059;
+  --nn-art-gold-highlight: #eed393;
+  --nn-art-gold-shine: #f9edc4; /* brightest shine */
+  --nn-art-green: #1a3820; /* middle */
+  --nn-art-green-mid: #142f1a; /* between the middle and the edges */
+  --nn-art-green-edge: #0a1e10;
+  --nn-art-green-shadow: #020a04; /* under the leaves, at 75% opacity */
   /* Waits for your answer (#153): the tab counts and counter icons of requests and returns.
      Stronger than the Requested tag, so it shows on parchment and on the dark green tab. */
   --nn-waiting: #e9b44c;
   --nn-waiting-ink: #3d2604;
-  --nn-star: #b0611c;
+  --nn-star: #b0611c; /* every rating star */
 
   /* Status colours: background, border and text of the book status tags (nn-tag--…),
      also used by counters and texts that match them */
@@ -55,7 +80,6 @@
   --nn-danger-bg: #fbedea;
   --nn-danger-bg-light: #fbf1ee;
   --nn-danger-border: #e2b2a9;
-  --nn-danger-frame: #c4655d; /* a framed card's edge when it's invalid */
   --nn-success-bg: #eef3ec;
   --nn-success-bg-strong: #e6ece3; /* a drop area while a file is over it */
   --nn-success-border: #b9cbb5;
@@ -108,6 +132,7 @@
      -webkit-text-stroke: 0.02em currentColor (in em, so in proportion at every size) */
   --nn-font-heading: var(--nn-font-accent);
   --nn-section-title-size: 1.25rem; /* panel titles (nn-section-title) */
+  --nn-plaque-h: 38px; /* the plaque titles on a panel's top border (app-plaque-title) */
   --nn-section-icon-size: 1.35rem; /* the icon in front of a panel title */
 
   /* Spacing */
@@ -138,6 +163,79 @@ body {
 body, html {
   height: 100%;
   min-height: 100%;
+}
+
+/* The page's scrollbar in the theme: a dark ink track, a soft gold handle, and at its ends
+   the diamond arrows of the scrolling rows, pointing up and down (scroll-up-*.svg and
+   scroll-down-*.svg, the scroll-next pictures turned), green on hover like those.
+   Chrome, Edge and Safari draw the arrows; Firefox only takes the colours, and only
+   gets them when it can't read the arrows' rules (Chrome ignores those rules on an
+   element that sets scrollbar-color). */
+/* Gold on dark ink: the text colour as the track, a soft gold handle that lightens to
+   the cream on green on hover */
+html {
+  --nn-scrollbar-track: var(--nn-ink);
+  --nn-scrollbar-edge: var(--nn-ink);
+  --nn-scrollbar-thumb: var(--nn-gold-soft);
+  --nn-scrollbar-thumb-hover: var(--nn-on-primary);
+}
+
+html::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+html::-webkit-scrollbar-track {
+  background-color: var(--nn-scrollbar-track);
+  border-left: 1px solid var(--nn-scrollbar-edge);
+}
+
+/* A light handle on the dark track */
+html::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 8px;
+  background-color: var(--nn-scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background-color: var(--nn-scrollbar-thumb-hover);
+}
+
+html::-webkit-scrollbar-button:vertical:start:decrement,
+html::-webkit-scrollbar-button:vertical:end:increment {
+  display: block;
+  height: 18px;
+  background: var(--nn-scrollbar-track) center / 15px auto no-repeat;
+  border-left: 1px solid var(--nn-scrollbar-edge);
+}
+
+/* One arrow at each end, not two */
+html::-webkit-scrollbar-button:vertical:start:increment,
+html::-webkit-scrollbar-button:vertical:end:decrement {
+  display: none;
+}
+
+html::-webkit-scrollbar-button:vertical:start:decrement {
+  background-image: url('/assets/images/ornaments/scroll-up-parchment.svg');
+}
+
+html::-webkit-scrollbar-button:vertical:end:increment {
+  background-image: url('/assets/images/ornaments/scroll-down-parchment.svg');
+}
+
+html::-webkit-scrollbar-button:vertical:start:decrement:hover {
+  background-image: url('/assets/images/ornaments/scroll-up-green.svg');
+}
+
+html::-webkit-scrollbar-button:vertical:end:increment:hover {
+  background-image: url('/assets/images/ornaments/scroll-down-green.svg');
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--nn-scrollbar-thumb) var(--nn-scrollbar-track);
+  }
 }
 
 /* Lets badges and other absolutely placed parts sit inside a button */
@@ -348,7 +446,7 @@ tr.nn-flash > td {
     url('/assets/images/cards/cornerDeco-fill-br.svg') calc(100% - var(--nn-frame-inset)) calc(100% - var(--nn-frame-inset-y)) / var(--nn-frame-corner) auto no-repeat,
     var(--nn-frame-top-star-fill) 50% calc(var(--nn-frame-line-y) - var(--nn-frame-star) * 0.175) / var(--nn-frame-star) auto no-repeat,
     url('/assets/images/cards/star-fill.svg') 50% calc(100% - var(--nn-frame-line-y) + var(--nn-frame-star) * 0.245) / var(--nn-frame-star) auto no-repeat,
-    linear-gradient(rgba(250, 242, 226, 0.8), rgba(250, 242, 226, 0.8)),
+    linear-gradient(var(--nn-paper-wash), var(--nn-paper-wash)),
     url('/assets/images/webpage-images/backgrounds/paper%20background.png') center / cover,
     var(--nn-surface);
 }
@@ -373,6 +471,20 @@ dialog.nn-panel--framed {
   --nn-frame-gap-top: 0px;
   --nn-frame-top-star: none;
   --nn-frame-top-star-fill: none;
+}
+
+/* A framed panel whose title sits on a plaque centred on the top border
+   (app-plaque-title, which also has the artwork and its sizes). The plaque covers the
+   top lines, so they run up to its sides, with no star. The content starts below it,
+   and the panel moves down so the plaque's top half stays clear of what is above.
+   <section class="nn-panel nn-panel--framed nn-panel--plaqued" aria-labelledby="genres-title">
+     <app-plaque-title titleId="genres-title">Genres</app-plaque-title> … </section> */
+.nn-panel--plaqued {
+  --nn-frame-gap-top: 0px;
+  --nn-frame-top-star: none;
+  --nn-frame-top-star-fill: none;
+  margin-top: calc(var(--nn-plaque-h) / 2);
+  padding-top: calc(var(--nn-plaque-h) / 2 + var(--nn-space-1));
 }
 
 /* The whole frame is one layer of gold, cut to shape by masks: the corners, the
@@ -471,7 +583,7 @@ dialog.nn-panel--framed {
 
 /* ---------- Links ---------- */
 .nn-link {
-  color: var(--nn-ink);
+  color: var(--nn-primary);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -479,7 +591,7 @@ dialog.nn-panel--framed {
 }
 
 .nn-link:hover {
-  color: var(--nn-primary);
+  color: var(--nn-primary-hover);
   text-decoration: underline;
 }
 
@@ -591,7 +703,7 @@ dialog.nn-panel--framed {
   position: relative;
   padding-top: 12px;
   padding-bottom: 12px;
-  border-color: #1c2e21;
+  border-color: var(--nn-primary-deep);
   box-shadow: inset 0 0 0 3px var(--nn-primary), inset 0 0 0 4px var(--nn-gold), var(--nn-shadow);
   font-size: 1.2rem;
   letter-spacing: 0.02em;
@@ -609,7 +721,7 @@ dialog.nn-panel--framed {
   width: 8px;
   height: 8px;
   background-color: var(--nn-gold);
-  border: 1px solid #1c2e21;
+  border: 1px solid var(--nn-primary-deep);
   transform: translateY(-50%) rotate(45deg);
 }
 
@@ -623,7 +735,7 @@ dialog.nn-panel--framed {
 
 /* Red version, e.g. Delete in a confirm dialog */
 .nn-btn--ornate.nn-btn--danger {
-  border-color: #5c1210;
+  border-color: var(--nn-accent-deep);
   box-shadow: inset 0 0 0 3px var(--nn-accent), inset 0 0 0 4px var(--nn-gold), var(--nn-shadow);
 }
 
@@ -633,7 +745,7 @@ dialog.nn-panel--framed {
 
 .nn-btn--ornate.nn-btn--danger::before,
 .nn-btn--ornate.nn-btn--danger::after {
-  border-color: #5c1210;
+  border-color: var(--nn-accent-deep);
 }
 
 .nn-btn--block {
@@ -1031,8 +1143,10 @@ dialog.nn-panel--framed {
 /* Parchment page background. The paper already has darker stained edges,
    so it only gets a light wash to keep text and panels easy to read */
 .nn-parchment {
+  /* The page colour laid lightly over the parchment picture, evening out its texture */
+  --nn-parchment-wash: color-mix(in srgb, var(--nn-page) 30%, transparent);
   background:
-    linear-gradient(rgba(243, 231, 208, 0.3), rgba(243, 231, 208, 0.3)),
+    linear-gradient(var(--nn-parchment-wash), var(--nn-parchment-wash)),
     url('/assets/images/backgrounds/paperBackground.jpg') center / cover,
     var(--nn-page);
 }
@@ -1555,6 +1669,120 @@ dialog.nn-panel--framed {
   .nn-navbar-frame__ornaments {
     display: none;
   }
+}
+
+/* ---------- Navbar art ----------
+   The topbar's dark green background and its painted icons (assets/images/nav-bar/art):
+   each main nav link shows its icon, and on the current page the icon sunk into a
+   shield that hangs below the bar. The span is rendered from the nav data's art
+   (nav-items.ts), a direct child of the link that gets .is-active. */
+/* One "unit" is 1/66 of the bar's height: the artwork was drawn for a 66px bar,
+   so everything follows --nn-navbar-height */
+.topbar {
+  --u: calc(var(--nn-navbar-height) / 66);
+  --nn-navbar-bg: var(--nn-primary-deep);
+}
+
+.nav-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(74 * var(--u));
+  height: calc(54 * var(--u));
+}
+
+.nav-art img {
+  position: absolute;
+  max-width: none;
+  width: auto;
+  pointer-events: none;
+}
+
+/* The normal icon: --h and --y are its height and its small nudge, in units */
+.nav-art__rest {
+  top: 50%;
+  left: 50%;
+  height: calc(var(--h) * var(--u));
+  transform: translate(-50%, calc(-50% + var(--y, 0) * var(--u)));
+  transition: opacity 0.08s linear;
+}
+
+/* The pressed-in shield: groove and gold, icon, shadow, frame, in that order */
+.nav-art__shell,
+.nav-art__sunk,
+.nav-art__depth,
+.nav-art__frame {
+  left: 50%;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.08s linear;
+}
+
+.nav-art__shell { top: calc(-8.5 * var(--u)); height: calc(99 * var(--u)); }
+.nav-art__depth,
+.nav-art__frame { top: calc(-3 * var(--u)); height: calc(88 * var(--u)); }
+.nav-art__depth { transition: opacity 0.24s ease-out; }
+
+.nav-art__sunk {
+  top: calc((42.5 + var(--sy, 0)) * var(--u));
+  height: calc(var(--sh) * var(--u));
+  transform: translate(-50%, calc(-50% - 6 * var(--u))) scale(1.08);
+  transition: transform 0.2s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.08s linear;
+}
+
+.is-active > .nav-art .nav-art__rest { opacity: 0; }
+.is-active > .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 1; }
+.is-active > .nav-art .nav-art__sunk { transform: translate(-50%, -50%) scale(0.94); }
+
+.nav-art--home     { --h: 44; --y: -2.5; --sh: 36; } /* the house, on the bottom bar (the desktop bar has the logo); a narrow drawing, so taller, and lifted so its base lines up with the book's and chest's */
+.nav-art--more     { --h: 10; --sh: 8; } /* the bottom bar's three diamonds (bottom-nav) */
+.nav-art--library  { --h: 36.4; --y: 1; --sh: 34.8; --sy: 1; } /* the tall book (gold-book-tall-light): as wide as before */
+.nav-art--discover { --h: 43; --sh: 36.8; }
+.nav-art--friends  { --h: 36; --sh: 30.8; } /* stretched taller, see below */
+.nav-art--mybooks  { --h: 36; --y: 1; --sh: 32.3; } /* the tall chest (gold-chest-tall-light), stretched taller, see below */
+.nav-art--admin    { --h: 45; --sh: 36.8; }
+
+/* The users and the chest are stretched taller but kept as wide as at their old
+   heights (33 and 33.6 units) */
+.nav-art--friends .nav-art__rest { width: calc(33 * 160 / 132 * var(--u)); }
+.nav-art--mybooks .nav-art__rest { width: calc(33.6 * 149 / 134 * var(--u)); }
+
+/* Ours, on the same pattern: the bell (its nudge from before) and the user's
+   avatar, a round photo with a gold edge in place of an icon */
+.nav-art--bell { --h: 36; --y: -1; --sh: 32.8; }
+.nav-art--user { --h: 47; --sh: 72; }
+
+.nav-art--user .nav-art__rest,
+.nav-art--user .nav-art__sunk {
+  aspect-ratio: 1;
+  background-color: var(--nn-surface);
+  object-fit: cover;
+}
+
+.nav-art--user .nav-art__rest {
+  width: calc(var(--h) * var(--u));
+  border: 2px solid var(--nn-gold);
+  border-radius: 50%;
+}
+
+/* Selected, the photo fills the shield: over its background (the shell), under its
+   shadow and frame, cut to the frame's outline. The mask is the shell's shape at the
+   frame's size (77.5 x 88 units, its middle 41 units down), measured in the photo's
+   own box: its middle is 42.5 down and it's scaled 0.94, hence the / 0.94. */
+.nav-art--user .nav-art__sunk {
+  --mask-w: calc(77.5 / 0.94);
+  --mask-h: calc(88 / 0.94);
+  width: calc(var(--sh) * var(--u));
+  -webkit-mask: url('/assets/images/nav-bar/art/active-shell.webp') no-repeat;
+  mask: url('/assets/images/nav-bar/art/active-shell.webp') no-repeat;
+  -webkit-mask-size: calc(var(--mask-w) * var(--u)) calc(var(--mask-h) * var(--u));
+  mask-size: calc(var(--mask-w) * var(--u)) calc(var(--mask-h) * var(--u));
+  -webkit-mask-position: calc((var(--sh) - var(--mask-w)) / 2 * var(--u)) calc(((var(--sh) - var(--mask-h)) / 2 - 1.5 / 0.94) * var(--u));
+  mask-position: calc((var(--sh) - var(--mask-w)) / 2 * var(--u)) calc(((var(--sh) - var(--mask-h)) / 2 - 1.5 / 0.94) * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-art img { transition: none; }
 }
 
 /* ---------- Messages ----------
@@ -2526,14 +2754,33 @@ app-framed-row .nn-stats--framed {
    in an app-scroll-area (no scrollbar: faded edges with round arrows). Short content
    keeps the card short. */
 .nn-filter-panel__body--fixed-ends {
+  /* Half the chip rows' arrow width: how far the arrows reach past the card's sides */
+  --nn-filter-arrow-reach: 18px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* Clipped top and bottom only, so the chip rows' arrows can reach past the sides */
+  overflow-x: visible;
+  overflow-y: clip;
 }
 
 .nn-filter-panel__body--fixed-ends > app-scroll-area {
   position: relative;
+  /* Above the frame (the card's ::after): the scroll area's faded edges make it its own
+     layer, so the chip rows' arrows can only rise above the frame with it */
+  z-index: 1;
+  /* Its up and down arrows on the dividers above and below it, over their small
+     diamonds (each divider is 6px tall with a 12px margin, nn-filter-panel .nn-divider);
+     an arrow that's hidden at its end shows the diamond again */
+  --area-arrow-center: calc(-1 * (var(--nn-space-3) + 3px));
+  --area-end-room: 0px;
   flex: 0 1 auto;
+  /* Past the card's sides by half an arrow, its content padded back in, so the chip
+     rows' arrows can sit on the border: the scroll area clips what reaches past it */
+  margin-inline: calc(-1 * (var(--nn-frame-pad-x) + var(--nn-filter-arrow-reach)));
+}
+
+.nn-filter-panel__body--fixed-ends > app-scroll-area .area__content {
+  padding-inline: calc(var(--nn-frame-pad-x) + var(--nn-filter-arrow-reach));
 }
 
 /* The castle sketch as a background: at the bottom of the sections, just above the
@@ -2542,7 +2789,7 @@ app-framed-row .nn-stats--framed {
 .nn-filter-panel__body--fixed-ends > app-scroll-area::before {
   content: '';
   position: absolute;
-  inset: auto -8px 0;
+  inset: auto calc(var(--nn-frame-pad-x) + var(--nn-filter-arrow-reach) - 8px) 0;
   height: min(150px, 100%);
   background: url('/assets/images/login-page/castle-sketch.png') no-repeat center bottom / contain;
   opacity: 0.35;
@@ -2602,10 +2849,11 @@ app-framed-row .nn-stats--framed {
 }
 
 /* Chips in one row that scrolls sideways (inside app-scroll-strip), for long lists;
-   the round arrows are exactly as tall as the chips and centred on them */
+   the diamond arrows are exactly as tall as the chips (38px; the diamond is 100 x 108),
+   level with them, their top and bottom points on the card's outer border */
 .nn-filter-panel__chips--row {
-  --strip-arrow-size: 38px;
-  --strip-arrow-font: 0.9rem;
+  --strip-arrow-size: calc(38px * 100 / 108);
+  --strip-arrow-center: calc(-1 * var(--nn-frame-pad-x));
   --strip-pad: 4px 2px;
 }
 
@@ -3084,24 +3332,26 @@ app-framed-row .nn-stats--framed {
   fill: currentColor;
   transform: scale(var(--nn-icon-scale, 1));
   --icon-light: transparent;
-  /* One accent, darker than the drawings' own gold, so the details stay clear of the
-     parchment at 24-28px; tan was too close to gold to tell apart that small */
-  --icon-gold: #a87a2c;
-  --icon-tan: #a87a2c;
+  /* One accent, the ornament artwork's shadow gold (darker than its main gold), so the
+     details stay clear of the parchment at 24-28px; tan was too close to gold to tell
+     apart that small */
+  --icon-gold: var(--nn-art-gold-shadow);
+  --icon-tan: var(--nn-art-gold-shadow);
 }
 
 /* The shield and the bell are mostly fill, so one flat dark gold makes them look flat.
-   The shield: a dark gold rim around a lighter inner shield. The bell (one gold only):
-   the drawings' lighter gold against the ink outline. */
+   The shield: a shadow gold rim around an inner shield in the artwork's main gold. The
+   bell (one gold only): the artwork's main gold against the ink outline. */
 .nn-icon-admin > .nn-icon-svg {
-  --icon-tan: #c8963e;
+  --icon-tan: var(--nn-art-gold);
 }
 
 .nn-icon-notification > .nn-icon-svg {
-  --icon-gold: #c8963e;
+  --icon-gold: var(--nn-art-gold);
 }
 
-/* Explore: the star's band in the dark gold, its inside and the centre dot lighter */
+/* Explore: the star's band in the shadow gold, its inside and the centre dot in the
+   lighter main gold */
 .nn-icon-explore > .nn-icon-svg {
-  --icon-tan: #c8963e;
+  --icon-tan: var(--nn-art-gold);
 }

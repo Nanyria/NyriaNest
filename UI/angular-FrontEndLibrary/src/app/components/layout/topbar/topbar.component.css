@@ -201,13 +201,13 @@ button.topbar__link:hover {
 
 /* The search icon, in the field and on the small screens' search button, a size
    up from the field's default so it reads like the menu icons */
-.topbar__search > .bi:first-child,
+.topbar__search > .bi,
 .topbar__search-open .bi {
   font-size: 1.55rem; /* the same height as the menu icons */
   line-height: 1;
 }
 
-.topbar__search > .bi:first-child {
+.topbar__search > .bi {
   left: 10px;
 }
 
@@ -492,16 +492,6 @@ button.topbar__link:hover {
 
 /* Phones: the bell isn't at the screen edge, so a panel hung from it would run off the
    left side. Pin it under the bar instead, with the page's 16px margins. */
-@media (max-width: 640px) {
-  .topbar__notif-panel {
-    position: fixed;
-    top: var(--topbar-height, 64px);
-    left: 16px;
-    right: 16px;
-    width: auto;
-  }
-}
-
 .topbar__menu-rule {
   margin: var(--nn-space-1) var(--nn-space-2);
   border: 0;
@@ -541,14 +531,6 @@ button.topbar__link:hover {
     container-type: inline-size;
   }
 
-  .topbar {
-    padding-inline: max(
-      var(--nn-navbar-pad),
-      calc(var(--nn-shell-side) + var(--nn-space-4)),
-      calc((100% - var(--nn-page-max-width)) / 2 + var(--nn-space-4))
-    );
-  }
-
   .topbar__link {
     padding-inline: 10px;
   }
@@ -573,17 +555,6 @@ button.topbar__link:hover {
   .topbar__bell:hover,
   .topbar__user-toggle:not(.is-active):hover {
     background-color: var(--nn-surface-sunken);
-  }
-
-  /* Spacing (#206): every icon (menu, bell, avatar) 16px apart, box to box; the logo
-     32px from the menu (the bar's 24px gap plus 8px), so it reads as its own item;
-     the search centred in the space between the two groups */
-  .topbar__nav {
-    gap: var(--nn-space-4);
-  }
-
-  .topbar__search {
-    margin-right: auto;
   }
 
   /* The logo (#206): the dragon kite (DragonLogo, mirrored so the dragon faces right,
@@ -698,7 +669,7 @@ button.topbar__link:hover {
     font-size: 0.875rem;
   }
 
-  .topbar__search > .bi:first-child {
+  .topbar__search > .bi {
     left: 9px;
     font-size: 1.3rem;
   }
@@ -828,15 +799,10 @@ button.topbar__link:hover {
   }
 }
 
-@media (min-width: 992px) and (max-width: 1279px) {
-  .topbar__search {
-    min-width: 120px;
-  }
-}
-
 /* The menu moves into the drawer, opened with the hamburger button */
 @media (max-width: 991px) {
-  .topbar__nav {
+  .topbar__nav,
+  .topbar__actions > .topbar__dropdown {
     display: none;
   }
 
@@ -886,8 +852,8 @@ button.topbar__link:hover {
   }
 
   .topbar__avatar {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
   }
 
   .topbar__logo {
@@ -956,4 +922,754 @@ button.topbar__link:hover {
   .topbar::before {
     transition: none;
   }
+}
+
+/* ---------- Painted art (theme.css "Navbar art") ----------
+   The nav links' and the avatar's nav-art are desktop only: small screens keep the
+   <i> icons, and never both show. The bell and the magnifiers are painted everywhere. */
+.topbar__link > .nav-art,
+.topbar__user-toggle > .nav-art,
+.topbar__search-open-art {
+  display: none;
+}
+
+/* The magnifier: 32 units tall, in the field where the icon was, and on the small
+   screens' search button */
+.topbar__search > .bi,
+.topbar__search-open:has(> .topbar__search-open-art) > .bi {
+  display: none;
+}
+
+.topbar__search-art {
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  z-index: 1;
+  width: auto;
+  height: calc(32 * var(--u));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Small screens: the painted bell, without the shield or the shelf's pedestal (the bar
+   is light here; the current page keeps the old framed look). The magnifier and the bell look the same
+   size, a little smaller than the avatar, all on one centre line. */
+@media (max-width: 991px) {
+  .topbar__search-open-art {
+    display: block;
+    width: auto;
+    height: 29px;
+  }
+
+  .topbar__bell:has(> .nav-art) > .bi {
+    display: none;
+  }
+
+  .topbar__bell > .nav-art {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* The bell fills more of its picture than the magnifier, so it is a little shorter;
+     its picture has room below the bell, so it is moved down 3px to sit on the others'
+     centre line (measured from a screenshot) */
+  .topbar__bell .nav-art__rest {
+    height: 27px;
+    transform: translate(-50%, calc(-50% + 3px));
+  }
+
+  /* The same space between the avatar and the bell as between the bell and the
+     magnifier (the avatar's ring margin made it wider) */
+  .topbar__user-toggle {
+    margin-inline: 4px 0;
+  }
+
+  .topbar__bell .nav-art :is(.nav-art__pedestal, .nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) {
+    display: none;
+  }
+
+  .topbar__bell.is-active .nav-art__rest {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 992px) {
+  /* The painted icon in place of the <i>, and of the avatar's own <img> (the bookshelf
+     at the end sizes them) */
+  .topbar__link:has(> .nav-art) > .bi:first-child,
+  .topbar__bell:has(> .nav-art) > .bi,
+  .topbar__user-toggle:has(> .nav-art) > .topbar__avatar {
+    display: none;
+  }
+
+  /* The dropdowns' and the bell's buttons sit in a wrapper: as flex, it has no text
+     line under them, so they sit level with the plain links */
+  .topbar__dropdown,
+  .topbar__notifications,
+  .topbar__user {
+    display: flex;
+  }
+
+  /* A light gold focus ring that shows on the dark green */
+  .topbar__brand:focus-visible {
+    outline: 2px solid var(--nn-gold-soft);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------- Dropdowns: dark green panels hanging from the bar ---------- */
+/* Every dropdown but the search suggestions: the frame, rows and colours at every size.
+   Desktop hangs each from its icon (below); small screens hang the bell's and the
+   profile's across the screen, the bottom bar's menus upside down (bottom-nav). */
+.topbar {
+  --menu-line: var(--nn-art-gold); /* outer border */
+  --menu-gold: var(--nn-art-gold-light); /* icons, current page, diamonds */
+  --menu-ink: var(--nn-art-gold-shine); /* text */
+  --menu-ink-soft: #c9bf9f; /* "Soon" entries */
+  --menu-faint: color-mix(in srgb, var(--nn-art-gold-light) 45%, transparent);
+  --menu-rule: color-mix(in srgb, var(--nn-art-gold-light) 22%, transparent);
+  --menu-hover: color-mix(in srgb, var(--nn-art-gold-light) 18%, transparent);
+  --menu-bg: var(--nn-navbar-bg); /* the bar's green */
+}
+
+/* ---- The panel: every dropdown except the search suggestions ---- */
+.topbar__menu-panel:not(.topbar__search-results) {
+  padding: 12px 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 10px rgba(42, 22, 14, 0.4));
+}
+
+/* Outer gold edge, its bottom corners scooped out */
+.topbar__menu-panel:not(.topbar__search-results)::before,
+.topbar__menu-panel:not(.topbar__search-results)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.topbar__menu-panel:not(.topbar__search-results)::before {
+  inset: 0;
+  background: var(--menu-line);
+  mask:
+    radial-gradient(circle at 0 100%, transparent 12px, #000 12.6px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 12px, #000 12.6px) 100% 0 / 51% 100% no-repeat;
+}
+
+/* The green, with the faint inner line drawn on it: two sides, the bottom, two corners */
+.topbar__menu-panel:not(.topbar__search-results)::after {
+  inset: 0 1.5px 1.5px;
+  background:
+    linear-gradient(var(--menu-faint) 0 0) 3.5px 0 / 1px calc(100% - 15.5px) no-repeat,
+    linear-gradient(var(--menu-faint) 0 0) calc(100% - 3.5px) 0 / 1px calc(100% - 15.5px) no-repeat,
+    linear-gradient(var(--menu-faint) 0 0) 50% calc(100% - 3.5px) / calc(100% - 31px) 1px no-repeat,
+    radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 0 100% / 15.5px 15.5px no-repeat,
+    radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 17px, var(--menu-faint) 17.4px 17.8px, transparent 18.2px) 100% 100% / 15.5px 15.5px no-repeat,
+    var(--menu-bg);
+  mask:
+    radial-gradient(circle at -1.5px calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at calc(100% + 1.5px) calc(100% + 1.5px), transparent 13.5px, #000 14.1px) 100% 0 / 51% 100% no-repeat;
+}
+
+/* ---- Rows: the menus (not the notifications) ---- */
+.topbar__menu-panel[role='menu'] > [role='menuitem'] {
+  position: relative;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 10px 0 18px;
+  border-radius: 0;
+  color: var(--menu-ink);
+  font-size: 1.05rem;
+}
+
+.topbar__menu-panel[role='menu'] > [role='menuitem'] ~ [role='menuitem'] { border-top: 1px solid var(--menu-rule); }
+.topbar__menu-panel[role='menu'] > .topbar__menu-rule { display: none; } /* the rows have their own lines */
+
+/* One icon width, so the text lines up whichever icon a row has */
+.topbar__menu-panel[role='menu'] .bi {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 26px;
+  color: var(--menu-gold);
+}
+
+/* The simple one-colour icon in the menus, not the filled one nnIcon draws (Challenges,
+   the only filled icon in a menu, has a simple version) */
+.topbar__menu-panel[role='menu'] .bi.nn-icon--filled > .nn-icon-svg { display: none; }
+.topbar__menu-panel[role='menu'] .bi.nn-icon--filled::before { display: inline-block; }
+
+.topbar__menu-panel[role='menu'] .nn-icon-challenges {
+  --nn-icon: url('/assets/images/nav-bar/nav-bar-icons/challanges.svg');
+  --nn-icon-scale: 1;
+}
+
+.topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover { background-color: var(--menu-hover); }
+.topbar__menu-panel[role='menu'] > [role='menuitem']:not(.is-placeholder):hover .bi { filter: brightness(1.25); }
+
+.topbar__menu-panel[role='menu'] > [role='menuitem']:focus-visible {
+  outline: 2px solid var(--menu-ink);
+  outline-offset: -3px;
+}
+
+.topbar__menu-panel[role='menu'] > .is-current {
+  color: var(--menu-gold);
+  font-weight: 400;
+}
+
+.topbar__menu-panel[role='menu'] > .is-current::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 7px;
+  height: 7px;
+  background: var(--menu-gold);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.topbar__menu-panel[role='menu'] > .is-placeholder { color: var(--menu-ink-soft); }
+.topbar__menu-panel[role='menu'] > .is-placeholder .bi { opacity: 0.6; }
+.topbar__menu-panel[role='menu'] .topbar__soon { color: var(--menu-gold); }
+
+/* "Soon" flush under the label: the icon and the label (a bare text node, so an
+   anonymous grid item) on the first line, in line with each other, "Soon" under the label */
+.topbar__menu-panel[role='menu'] > .is-placeholder {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: 10px;
+  padding-block: 6px;
+  line-height: 1; /* no space under the label for "Soon" */
+}
+
+.topbar__menu-panel[role='menu'] > .is-placeholder .bi { align-self: center; }
+
+.topbar__menu-panel[role='menu'] > .is-placeholder .topbar__soon {
+  grid-column: 2;
+  margin: -2px 0 0; /* the space above its capitals */
+  padding: 0;
+  font-size: 0.55rem;
+  line-height: 1;
+}
+
+/* ---- Notifications: the green frame ---- */
+.topbar__notif-panel .topbar__notif-title { color: var(--menu-gold); }
+
+.topbar__menu-panel .topbar__notif-head .topbar__notif-link,
+.topbar__menu-panel .topbar__notif-head .topbar__notif-link:hover,
+.topbar__menu-panel .topbar__notif-all { color: var(--menu-ink); }
+
+.topbar__menu-panel .topbar__notif-all:hover { background-color: var(--menu-hover); }
+
+.topbar__notif-panel > .topbar__menu-rule { display: none; }
+.topbar__notif-panel > .topbar__notif-all { margin-top: var(--nn-space-2); }
+
+/* Desktop: each panel touches the bar's bottom edge, centred under its icon. On the
+   current page the shield hangs over the top of its menu, so the buttons sit above their
+   panels. The shield always means "you are here"; an open menu shows as a brighter icon
+   with a diamond on the bar's edge. */
+@media (min-width: 992px) {
+  /* The buttons above their panels (.is-active too, which had z-index 1 for the shield) */
+  .topbar__link,
+  .topbar__link.is-active,
+  .topbar__bell,
+  .topbar__bell.is-active,
+  .topbar__user-toggle,
+  .topbar__user-toggle.is-active {
+    position: relative;
+    z-index: 2;
+  }
+
+  .topbar__dropdown { position: relative; }
+
+  .topbar__dropdown:has(> .topbar__menu-panel),
+  .topbar__notifications:has(> .topbar__menu-panel),
+  .topbar__user:has(> .topbar__menu-panel) {
+    z-index: 5;
+  }
+
+  .topbar__menu-panel:not(.topbar__search-results) {
+    z-index: 1; /* under the shield, which hangs over it (the bookshelf sets where) */
+  }
+
+  /* Every panel centred under its icon, the bell's and profile's too */
+  .topbar__menu-panel--start,
+  .topbar__notif-panel,
+  .topbar__user > .topbar__menu-panel {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .topbar__menu-panel--start {
+    min-width: 220px;
+  }
+
+}
+
+/* Small screens: the bell's and the profile's panels hang from the topbar's bottom edge
+   across the screen, as wide as the bottom bar's menus, with a gold line along the top.
+   A menu takes its bar's colour: the topbar is light here, so they are parchment, with
+   ink text and gold-ink icons. The page behind is dimmed, as for the bottom bar's menus. */
+@media (max-width: 991px) {
+  .topbar {
+    --menu-gold: var(--nn-gold-ink);
+    --menu-ink: var(--nn-ink);
+    --menu-ink-soft: var(--nn-ink-muted);
+    --menu-faint: color-mix(in srgb, var(--nn-art-gold) 45%, transparent);
+    --menu-rule: color-mix(in srgb, var(--nn-art-gold) 30%, transparent);
+    --menu-hover: var(--nn-surface-sunken);
+    --menu-bg: var(--nn-surface);
+  }
+
+  .topbar__menu-panel:not(.topbar__search-results) {
+    position: fixed;
+    top: var(--topbar-height, 64px);
+    right: var(--nn-space-2);
+    left: var(--nn-space-2);
+    width: auto;
+  }
+
+  .topbar__menu-panel:not(.topbar__search-results)::after {
+    top: 1.5px;
+  }
+
+  /* The profile menu's title: your user name, like the bottom bar's menus' titles */
+  .topbar__menu-title {
+    display: block;
+    margin-bottom: 6px;
+    overflow: hidden;
+    font-family: var(--nn-font-heading);
+    -webkit-text-stroke: 0.02em currentColor;
+    font-size: 1.3rem;
+    font-weight: 400;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--menu-gold);
+  }
+
+  .topbar__backdrop {
+    position: fixed;
+    inset: var(--topbar-height, 64px) 0 0;
+    z-index: 29; /* under the panels (30) */
+    background-color: color-mix(in srgb, var(--nn-ink-strong) 35%, transparent);
+  }
+}
+
+@media (min-width: 992px) {
+  .topbar__backdrop,
+  .topbar__menu-title {
+    display: none;
+  }
+}
+
+/* ---------- Hover and open: the icon a little brighter and larger ----------
+   Hovering an icon, or its menu being open, brightens it, gives it a soft gold glow and grows it a little; not the
+   current page's shield, which already says "you are here". On desktop an open menu also
+   has the gold diamond on the bar's edge (the bell and avatar too). Growing is left out
+   for reduced motion. */
+.nav-art__rest,
+.topbar__search-open-art,
+.topbar__avatar {
+  transition: opacity 0.08s linear, transform 0.1s ease-out, filter 0.1s ease-out;
+  will-change: transform, filter; /* ready on its own layer, so the glow starts at once */
+}
+
+:is(.topbar__link, .topbar__bell, .topbar__user-toggle):not(.is-active):is(:hover, [aria-expanded='true']) .nav-art__rest,
+.topbar__search-open:hover .topbar__search-open-art,
+.topbar__user-toggle:not(.is-active):is(:hover, [aria-expanded='true']) > .topbar__avatar {
+  filter: brightness(1.2) drop-shadow(0 0 5px color-mix(in srgb, var(--nn-art-gold-light) 65%, transparent)); /* brighter, with a soft gold glow */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.topbar__link, .topbar__bell, .topbar__user-toggle):not(.is-active):is(:hover, [aria-expanded='true']) .nav-art__rest {
+    transform: translate(-50%, calc(-50% + var(--y, 0) * var(--u))) scale(1.1);
+  }
+
+  .topbar__search-open:hover .topbar__search-open-art,
+  .topbar__user-toggle:not(.is-active):is(:hover, [aria-expanded='true']) > .topbar__avatar {
+    transform: scale(1.1);
+  }
+}
+
+/* Small screens: the bell sits 3px lower (see above), so it grows from there */
+@media (max-width: 991px) and (prefers-reduced-motion: no-preference) {
+  .topbar__bell:is(:hover, [aria-expanded='true']) .nav-art__rest {
+    transform: translate(-50%, calc(-50% + 3px)) scale(1.1);
+  }
+}
+
+/* Desktop: the open bell and avatar get the nav menus' diamond on the bar's edge, in
+   place of their tooltip, which is hidden while the menu is open */
+@media (min-width: 992px) {
+  .topbar__bell[aria-expanded='true']:not(.is-active)::before,
+  .topbar__user-toggle[aria-expanded='true']:not(.is-active)::before {
+    content: '';
+    display: block;
+    top: calc(50% + var(--nn-navbar-height) / 2);
+    right: auto;
+    left: 50%;
+    z-index: 3;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 1px solid var(--nn-art-gold-deepest);
+    border-radius: 0;
+    background: var(--nn-art-gold-light);
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(45deg);
+    transition: none;
+  }
+}
+
+/* ---------- The bookshelf: the desktop navbar ----------
+   From nav-bookshelf.css, adjusted to this branch: the icons keep their balanced sizes
+   (theme.css "Navbar art": --h, --y, --sh, --sy and the pinned widths), with one art
+   unit as 1/96 of the bar on the shelf and the shield 100/88 of that; the hover look, the menu rows
+   and the shared menu frame stay as set above; the avatar keeps the shield on its pages.
+   The bar is --shelf-h high (below): --topbar-height in .nn-shell is that + --topbar-space.
+   Images: assets/images/nav-bar/art/. */
+@media (min-width: 992px) {
+  /* ================= The shelf ================= */
+  .topbar {
+    --side: calc(400 * var(--px)); /* room kept on each side of the search for the icons, so it stays centred */
+    --books-left: url('/assets/images/nav-bar/art/books-left.webp');
+    --books-right: url('/assets/images/nav-bar/art/books-right.webp');
+    --nn-navbar-bg: var(--nn-primary-deep);
+    /* The whole shelf is drawn for a 96px bar and scaled to --shelf-h (also set
+       --topbar-height in .nn-shell: --shelf-h + 8px). Every size below is in --px. */
+    --shelf-h: 60px;
+    --px: calc(var(--shelf-h) / 96);
+    --u: var(--px); /* one art unit on the shelf */
+    --su: calc(var(--px) * 100 / 88); /* one unit in the shield, which is drawn larger */
+
+    display: grid;
+    grid-template-columns:
+      minmax(max-content, 1fr)
+      clamp(280px, calc(100% - 2 * var(--side)), 540px)
+      minmax(max-content, 1fr);
+    align-items: start;
+    gap: 0;
+    margin-top: 0;
+    /* The icons start and end where the pages' content does (#206): the shell's side
+       margin plus nn-page's 16px, or on very wide screens where nn-page stops */
+    padding-inline: max(
+      var(--nn-navbar-pad),
+      calc(var(--nn-shell-side) + var(--nn-space-4)),
+      calc((100% - var(--nn-page-max-width)) / 2 + var(--nn-space-4))
+    );
+  }
+
+  .topbar > .nn-navbar-frame__ornaments { display: none; }
+
+  /* Top strip, front edge, books, shading, green */
+  .topbar::before {
+    inset: 0;
+    border-radius: 0;
+    background:
+      url('/assets/images/nav-bar/art/shelf-top.webp') 0 0 / auto calc(7 * var(--px)) repeat-x,
+      url('/assets/images/nav-bar/art/shelf-plank.webp') 0 100% / auto calc(20 * var(--px)) repeat-x,
+      var(--books-left) calc(3 * var(--px)) calc(8 * var(--px)) / auto calc(70 * var(--px)) no-repeat,
+      var(--books-right) calc(100% - calc(3 * var(--px))) calc(8 * var(--px)) / auto calc(70 * var(--px)) no-repeat,
+      linear-gradient(rgba(0, 0, 0, 0.5), transparent) 0 calc(7 * var(--px)) / 100% calc(14 * var(--px)) no-repeat,
+      linear-gradient(transparent, rgba(0, 0, 0, 0.35)) 0 calc(56 * var(--px)) / 100% calc(20 * var(--px)) no-repeat,
+      linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent calc(60 * var(--px)), transparent calc(100% - calc(60 * var(--px))), rgba(0, 0, 0, 0.45)),
+      var(--nn-navbar-bg);
+    backdrop-filter: none;
+    box-shadow: 0 calc(4 * var(--px)) calc(12 * var(--px)) rgba(42, 22, 14, 0.45);
+  }
+
+  /* The logo, centred in the page's left margin as before (above), in front of the books */
+  .topbar__brand {
+    --nn-logo-height: calc(120 * var(--px));
+    top: calc(5 * var(--px));
+    z-index: 4;
+  }
+
+  /* The icons 24px apart, box to box: a little more room than #206's 16px, so they
+     stand apart on the shelf */
+  .topbar__nav,
+  .topbar__actions {
+    align-items: flex-start;
+    gap: var(--nn-space-5);
+  }
+
+  .topbar__nav {
+    grid-column: 1;
+    padding: 0 var(--nn-space-4) 0 0;
+  }
+
+  .topbar__actions,
+  .topbar__nav + .topbar__actions {
+    grid-column: 3;
+    justify-self: end;
+    margin: 0;
+    padding: 0 0 0 var(--nn-space-4);
+  }
+
+  /* ================= The icons ================= */
+  .topbar__dropdown,
+  .topbar__notifications,
+  .topbar__user {
+    position: relative;
+    height: calc(96 * var(--px));
+  }
+
+  .topbar .topbar__link,
+  .topbar .topbar__link:hover,
+  .topbar .topbar__bell,
+  .topbar .topbar__bell:hover,
+  .topbar .topbar__user-toggle,
+  .topbar .topbar__user-toggle:hover {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    width: calc(74 * var(--px));
+    height: calc(96 * var(--px));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .topbar .topbar__link.is-active,
+  .topbar .topbar__bell.is-active,
+  .topbar .topbar__user-toggle.is-active { z-index: 3; }
+
+  /* The old diamonds round the current page: the shield replaces them */
+  .topbar .topbar__link.is-active::before,
+  .topbar .topbar__link.is-active::after,
+  .topbar .topbar__bell.is-active::before,
+  .topbar .topbar__bell.is-active::after,
+  .topbar .topbar__user-toggle.is-active::before,
+  .topbar .topbar__user-toggle.is-active::after { display: none; }
+
+  .topbar .topbar__link:focus-visible,
+  .topbar .topbar__bell:focus-visible,
+  .topbar .topbar__user-toggle:focus-visible {
+    outline: 2px solid var(--nn-art-gold-shine);
+    outline-offset: -calc(8 * var(--px));
+    border-radius: calc(14 * var(--px));
+  }
+
+  .topbar__link .nn-nav-count {
+    position: absolute;
+    top: calc(9 * var(--px));
+    right: -calc(4 * var(--px));
+    z-index: 1;
+    margin: 0;
+  }
+
+  .nav-art,
+  .topbar__link > .nav-art,
+  .topbar__bell > .nav-art,
+  .topbar__user-toggle > .nav-art {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    width: calc(74 * var(--px));
+    height: calc(96 * var(--px));
+  }
+
+  .nav-art img {
+    position: absolute;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.08s linear;
+  }
+
+  .nav-art .nav-art__pedestal {
+    top: calc(78 * var(--px)); /* its foot, on top of the shelf */
+    width: calc(44 * var(--px));
+    height: auto;
+    transform: translate(-50%, -100%);
+    filter: drop-shadow(0 calc(2 * var(--px)) calc(2 * var(--px)) rgba(0, 0, 0, 0.55));
+  }
+
+  /* Hovers above the pedestal; every icon has its middle on the same line, plus its
+     own nudge (--y) */
+  .nav-art .nav-art__rest {
+    top: calc(40 * var(--px));
+    height: calc(var(--h) * var(--u));
+    transform: translate(-50%, calc(-50% + var(--y, 0) * var(--u)));
+    filter: drop-shadow(0 calc(4 * var(--px)) calc(4 * var(--px)) rgba(0, 0, 0, 0.6));
+    transition: opacity 0.08s linear, transform 0.1s ease-out, filter 0.1s ease-out;
+  }
+
+  /* The current page: groove and gold, icon, shadow, frame, in that order */
+  .nav-art .nav-art__shell { top: calc(5.7 * var(--px)); height: calc(112.5 * var(--px)); }
+  .nav-art .nav-art__depth,
+  .nav-art .nav-art__frame { top: calc(12 * var(--px)); height: calc(100 * var(--px)); }
+  .nav-art .nav-art__depth { transition: opacity 0.24s ease-out; }
+
+  .nav-art .nav-art__sunk {
+    top: calc(calc(63.7 * var(--px)) + var(--sy, 0) * var(--su));
+    height: calc(var(--sh) * var(--su));
+    transform: translate(-50%, calc(-50% - calc(6 * var(--px)))) scale(1.08);
+    transition: transform 0.2s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.08s linear;
+  }
+
+  .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 0; }
+  .is-active > .nav-art :is(.nav-art__shell, .nav-art__sunk, .nav-art__depth, .nav-art__frame) { opacity: 1; }
+  :is(.topbar__link, .topbar__bell, .topbar__user-toggle).is-active > .nav-art :is(.nav-art__rest, .nav-art__pedestal) { opacity: 0; }
+  .is-active > .nav-art .nav-art__sunk { transform: translate(-50%, -50%) scale(0.94); }
+
+  /* The avatar sunk in the shield: its mask (theme.css) is measured in shield units */
+  .nav-art--user .nav-art__sunk { --u: var(--su); }
+
+  .topbar__bell.has-unread:not(.is-active)::after {
+    top: calc(20 * var(--px));
+    right: calc(20 * var(--px));
+    width: calc(12 * var(--px));
+    height: calc(12 * var(--px));
+    border: 2px solid var(--nn-art-gold-shine);
+    box-shadow: none;
+  }
+
+  /* Hover and open (the look set above): keep the icon's shadow under the glow */
+  :is(.topbar__link, .topbar__bell, .topbar__user-toggle):not(.is-active):is(:hover, [aria-expanded='true']) .nav-art__rest {
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6)) brightness(1.2) drop-shadow(0 0 5px color-mix(in srgb, var(--nn-art-gold-light) 65%, transparent));
+  }
+
+  /* ================= The search ================= */
+  /* The scroll has its own size (--scroll-h), taller than the shelf's scale would make
+     it, so the text and the filter button fit inside; it is centred on the green, between
+     the shelf's top strip (7 of 96) and its plank (from 76 of 96). Its parts are drawn
+     for a 56px scroll, in --sx. */
+  .topbar {
+    --scroll-h: 42px;
+    --scroll-top: calc((83 * var(--px) - var(--scroll-h)) / 2 + 1px); /* centred, then 1px lower: it looks centred so */
+    --sx: calc(var(--scroll-h) / 56);
+  }
+
+  .topbar__search {
+    grid-column: 2;
+    isolation: isolate;
+    height: var(--scroll-h);
+    min-width: 0;
+    max-width: none;
+    margin: var(--scroll-top) 0 0;
+    filter: drop-shadow(0 calc(3 * var(--sx)) calc(4 * var(--sx)) rgba(0, 0, 0, 0.5));
+  }
+
+  /* The scroll: parchment, then its two rolled ends */
+  .topbar__search::before,
+  .topbar__search::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .topbar__search::before {
+    inset: 0 calc(18 * var(--sx));
+    background: url('/assets/images/nav-bar/art/scroll-mid.webp') 50% 0 / auto calc(56 * var(--sx)) repeat-x;
+  }
+
+  .topbar__search::after {
+    inset: 0;
+    background:
+      url('/assets/images/nav-bar/art/scroll-left.webp') 0 0 / auto calc(56 * var(--sx)) no-repeat,
+      url('/assets/images/nav-bar/art/scroll-right.webp') 100% 0 / auto calc(56 * var(--sx)) no-repeat;
+  }
+
+  .topbar .topbar__search .nn-input,
+  .topbar .topbar__search .nn-input:focus {
+    width: calc(100% - calc(48 * var(--sx)));
+    height: calc(34 * var(--sx));
+    margin: 0 calc(24 * var(--sx));
+    padding: 0 calc(56 * var(--sx)) 0 calc(44 * var(--sx));
+    border: 0;
+    border-radius: calc(4 * var(--sx));
+    background: none;
+    box-shadow: none;
+    color: var(--nn-ink-strong);
+    font-size: 0.95rem;
+  }
+
+  /* A shade darker than other fields' hints, so it reads on the scroll's parchment */
+  .topbar .topbar__search .nn-input::placeholder {
+    color: var(--nn-ink);
+  }
+
+  .topbar .topbar__search .nn-input:focus-visible { outline: 2px solid var(--nn-primary); }
+
+  .topbar__search > :first-child {
+    position: absolute;
+    left: calc(32 * var(--sx));
+    pointer-events: none;
+  }
+
+  .topbar__search > img:first-child {
+    width: auto;
+    height: calc(30 * var(--sx));
+  }
+
+  .topbar__search .topbar__filter {
+    top: calc(11 * var(--sx));
+    right: calc(28 * var(--sx));
+    bottom: calc(11 * var(--sx));
+    width: calc(40 * var(--sx));
+    font-size: 1.05rem;
+  }
+
+  /* Its dividing line, inside the field's height */
+  .topbar__search .topbar__filter::before {
+    top: 3px;
+    bottom: 3px;
+  }
+
+  .topbar__search .topbar__search-results {
+    top: calc(var(--shelf-h) - var(--scroll-top) + 6px); /* clear of the shelf */
+    left: calc(18 * var(--sx));
+    right: calc(18 * var(--sx));
+  }
+
+  /* ================= The menus ================= */
+  /* The frame, rows and colours are the shared ones above; here only where they hang */
+  .topbar__menu-panel:not(.topbar__search-results) {
+    top: 100%; /* the underside of the shelf */
+  }
+
+  /* On the current page's own menu: room for the shield */
+  .topbar__link.is-active + .topbar__menu-panel--start,
+  .topbar__bell.is-active + .topbar__notif-panel,
+  .topbar__user-toggle.is-active + .topbar__menu-panel { padding-top: calc(26 * var(--px)); }
+
+  /* The open icon's diamond, on the shelf's front edge */
+  .topbar__link[aria-expanded='true']:not(.is-active)::after {
+    content: '';
+    position: absolute;
+    top: calc(86 * var(--px));
+    left: 50%;
+    width: calc(10 * var(--px));
+    height: calc(10 * var(--px));
+    border: 1px solid var(--nn-art-gold-deepest);
+    background: var(--menu-gold);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .topbar__bell[aria-expanded='true']:not(.is-active)::before,
+  .topbar__user-toggle[aria-expanded='true']:not(.is-active)::before {
+    top: calc(86 * var(--px));
+  }
+}
+
+@media (min-width: 992px) and (prefers-reduced-motion: reduce) {
+  .nav-art img,
+  .nav-art .nav-art__rest,
+  .nav-art .nav-art__sunk,
+  .nav-art .nav-art__depth { transition: none; }
 }

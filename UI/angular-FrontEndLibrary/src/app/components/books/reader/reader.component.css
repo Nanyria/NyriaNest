@@ -128,7 +128,7 @@
   margin: 0;
   line-height: 40px;
   font-size: 0.8125rem;
-  color: var(--nn-ink-faint);
+  color: var(--nn-ink-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
