@@ -20,6 +20,7 @@ export class BookcaseDemoComponent {
     { name: 'Dark', filter: 'brightness(.72) saturate(.7)' },
     { name: 'Reddish', filter: 'hue-rotate(-12deg) saturate(1.25) brightness(.95)' },
   ];
+  readonly page = signal<'Library' | 'My bookshelf'>('Library');
   readonly wood = signal(this.woods[0]);
   readonly books = ['Emma', 'Dracula', 'Heidi', 'Lilith', 'Walden', 'Jane Eyre', 'Moby Dick', 'Phantastes'];
 }

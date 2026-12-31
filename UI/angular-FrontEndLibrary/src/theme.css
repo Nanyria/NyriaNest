@@ -150,6 +150,7 @@
   --nn-wood-filter: brightness(1);
   --nn-paper-filter: brightness(1);
   --nn-bookcase-width: 1344px; /* its posts included */
+  --nn-bookcase-post-small: 14px; /* tablets; phones: 10px, below */
   --nn-wood-post: url('./assets/images/bookcase/post.webp');
   --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
   --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
@@ -3432,8 +3433,49 @@ app-framed-row .nn-stats--framed {
 .nn-scroll--large {
   padding: 40px 42px 34px;
 }
-.nn-scroll--large::before {
+.nn-scroll.nn-scroll--large::before {
   inset: 0 -4px;
   border-width: 28px 24px;
   border-image-width: 28px 24px;
+}
+
+/* ---------- A page in a bookcase ----------
+   app-title-shelf puts nn-shell--bookcase on the app shell. The bookcase sets its own margins,
+   so the shell's are taken away, and it starts right at the topbar's edge. */
+.nn-shell.nn-shell--bookcase .nn-shell__main {
+  padding-inline: 0;
+}
+.nn-shell.nn-shell--bookcase .nn-shell__main > :not(router-outlet) {
+  margin-inline: 0;
+  padding-inline: 0;
+  padding-top: calc(var(--topbar-height, 0px) - 8px); /* without the space below the bar */
+}
+@media (max-width: 991px) {
+  /* The top shelf with its plank, and the wooden bottom bar */
+  body .nn-shell.nn-shell--bookcase:not(.nn-shell--reading) {
+    --topbar-height: calc(102px + env(safe-area-inset-top, 0px));
+    --bottom-nav-total: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+  .nn-shell.nn-shell--bookcase .nn-shell__main > :not(router-outlet) {
+    padding-top: var(--topbar-height, 0px);
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --nn-bookcase-post-small: 10px;
+  }
+  body .nn-shell.nn-shell--bookcase:not(.nn-shell--reading) {
+    --topbar-height: calc(82px + env(safe-area-inset-top, 0px));
+    --bottom-nav-total: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+  .nn-scroll {
+    padding: 27px 22px 26px;
+  }
+  .nn-scroll::before {
+    border-width: 19px 16px;
+    border-image-width: 19px 16px;
+  }
+  .nn-scroll--large {
+    padding: 38px 26px 34px;
+  }
 }

@@ -1,5 +1,5 @@
-.demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 60px; padding-bottom: 60px; }
-.demo__woods { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 -36px; }
+.demo { padding-bottom: 24px; }
+.demo__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 28px 12px 0; }
 .demo__note { margin: 0; padding: 50px 34px 70px; }
 .demo__books { display: flex; justify-content: space-around; gap: 8px; overflow: hidden; padding: 34px 30px 9px; }
 .demo__book { flex: 0 1 100px; min-width: 0; height: 150px; padding: 24px 8px; border-radius: 3px; background: var(--nn-primary); color: var(--nn-on-primary); text-align: center; box-shadow: var(--nn-cover-shadow); }
@@ -11,4 +11,7 @@
 .demo__tab::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #3a1c0c; }
 .demo__tab::after { content: ''; position: absolute; inset: 0; border: 0 solid transparent; border-width: 0 43px; border-image: var(--nn-wood-arch) 0 86 fill / 0 43px stretch; filter: var(--nn-wood-filter); }
 .demo__tab--end::after { border-image-source: var(--nn-wood-arch-end); }
-@media (max-width: 900px) { .demo__scrolls { grid-template-columns: 1fr; } .demo__tabs { width: 100%; } .demo__book { padding: 24px 2px; overflow: hidden; font-size: 11px; } .demo__label { font-size: 9px; } }
+@media (max-width: 991px) { .demo__scrolls { grid-template-columns: 1fr; } .demo__tabs { width: 100%; } }
+/* As many books per row as on the pages: five on tablets, three on phones */
+@media (max-width: 991px) { .demo__books > :nth-child(n + 6), .demo__labels > :nth-child(n + 6) { display: none; } }
+@media (max-width: 640px) { .demo__books > :nth-child(n + 4), .demo__labels > :nth-child(n + 4) { display: none; } }

@@ -6,6 +6,9 @@
   --title-arch-left: var(--nn-wood-arch-wide);
   --title-wall-inner: 16px;
 
+  display: block;
+}
+.title-shelf__row {
   position: relative;
   display: flex;
   height: var(--title-height);
@@ -97,21 +100,29 @@
   border-image-source: var(--nn-wood-arch-tall-right);
 }
 
-/* No room side by side: the title on its own shelf, the content under it */
-@media (max-width: 900px) {
+/* Small laptops: five tabs leave little room beside them */
+@media (max-width: 1199px) {
+  .title-shelf__heading { font-size: 32px; }
+}
+
+/* Phones and tablets: the title is in the topbar */
+@media (max-width: 991px) {
   :host,
-  :host(.title-shelf--tall) {
-    --title-height: auto;
-    --title-column: 0px;
-    --title-wall-inner: 16px;
-    flex-wrap: wrap;
+  :host(.title-shelf--tall) { --title-height: auto; --title-floor: 18px; --title-column: 0px; --plank-height: 18px; --plank-reach-left: 4px; --plank-reach-right: 4px; }
+  .title-shelf__room--title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .title-shelf__room--title,
-  :host(.title-shelf--tall) .title-shelf__room--title { flex: 0 0 100%; box-sizing: border-box; min-height: 84px; }
-  .title-shelf__room--title .title-shelf__arch { border-image-source: var(--nn-wood-arch-wide); }
-  .title-shelf__room--content,
-  .title-shelf__content { flex: 0 0 100%; min-width: 0; }
+  .title-shelf__content { flex: 1; min-width: 0; }
+  .title-shelf__room--content { --wall-left: 11px; --wall-right: 11px; }
+  .title-shelf__room--content .title-shelf__arch { display: none; }
 }
 @media (max-width: 640px) {
-  .title-shelf__heading { font-size: 32px; }
+  :host,
+  :host(.title-shelf--tall) { --title-floor: 14px; --plank-height: 14px; }
+  .title-shelf__room--content { --wall-left: 7px; --wall-right: 7px; }
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { PlankComponent } from '../plank/plank.component';
 
 /** What a shelf ends in on one side: an outer post of the bookcase, or an nn-shelf-divider */
 export type ShelfSide = 'post' | 'divider';
@@ -19,6 +20,7 @@ export type ShelfSide = 'post' | 'divider';
 @Component({
   selector: 'app-shelf',
   standalone: true,
+  imports: [PlankComponent],
   templateUrl: './shelf.component.html',
   styleUrls: ['./shelf.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +33,7 @@ export type ShelfSide = 'post' | 'divider';
 export class ShelfComponent {
   readonly left = input<ShelfSide>('post');
   readonly right = input<ShelfSide>('post');
-  /** normal 28px, thick 36px (with labels on it, or last in the bookcase); none when
+  /** normal 28px, thick 36px (with labels on it, or last in the bookcase), both lower on small screens; none when
    *  something else is under the shelf, like the tool panel or a shared plank */
   readonly plank = input<'normal' | 'thick' | 'none'>('normal');
 }

@@ -5,6 +5,7 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './Services/auth.service';
+import { BookcasePageService } from './Services/bookcase-page.service';
 import { ReadingModeService } from './Services/reading-mode.service';
 import { TopbarComponent } from './components/layout/topbar/topbar.component';
 import { BottomNavComponent } from './components/layout/bottom-nav/bottom-nav.component';
@@ -25,6 +26,8 @@ export class AppComponent {
 
   // The reader (#27) hides the topbar and bottom bar, unless its bar brings them back
   readonly readingMode = inject(ReadingModeService);
+  // A page that stands in a bookcase: its bars look like part of it on small screens
+  readonly bookcase = inject(BookcasePageService);
 
   constructor(private authService: AuthService) {}
 

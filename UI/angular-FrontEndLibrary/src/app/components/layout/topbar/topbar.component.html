@@ -1,5 +1,20 @@
 <header class="topbar nn-navbar-frame" [class.is-searching]="searchOpen" [class.is-scrolled]="isScrolled">
   <span class="nn-navbar-frame__ornaments" aria-hidden="true"></span>
+  <!-- Phones and tablets, on a page with a bookcase: the bar is the bookcase's top shelf. The
+       page's own h1 (app-title-shelf) is what screen readers get. Styles: topbar.bookcase.css -->
+  @if (bookcaseTitle(); as title) {
+    <span class="topbar__shelf" aria-hidden="true">
+      <span class="topbar__shelf-floor"></span>
+      <span class="topbar__shelf-wall topbar__shelf-wall--left"></span>
+      <span class="topbar__shelf-wall topbar__shelf-wall--right"></span>
+      <span class="topbar__shelf-arch"></span>
+      <span class="topbar__shelf-post topbar__shelf-post--left"></span>
+      <span class="topbar__shelf-post topbar__shelf-post--right"></span>
+      <app-plank class="topbar__shelf-plank"></app-plank>
+      <img class="topbar__shelf-icon" [src]="title.icon" alt="" />
+      <span class="topbar__shelf-title">{{ title.heading }}</span>
+    </span>
+  }
   <a class="topbar__brand" routerLink="/home" routerLinkActive="is-active" ariaCurrentWhenActive="page" aria-label="NyriaNest, home" data-label="Home">
     <span class="topbar__seal" aria-hidden="true"></span>
     <picture class="topbar__logo-picture">

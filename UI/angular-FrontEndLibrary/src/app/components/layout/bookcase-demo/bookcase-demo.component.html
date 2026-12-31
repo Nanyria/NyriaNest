@@ -1,41 +1,45 @@
-<div class="demo nn-theme nn-parchment" [style.--nn-wood-filter]="wood().filter">
-  <p class="demo__woods">
+<!-- Not a real page: only the bookcase parts, one bookcase at a time -->
+<div class="demo" [style.--nn-wood-filter]="wood().filter">
+  @if (page() === 'Library') {
+    <app-bookcase>
+      <app-title-shelf heading="Library" icon="/assets/images/nav-bar/art/book.webp" size="tall" plank="none">
+        <p class="demo__note">Tall title shelf: the genre cards go here</p>
+      </app-title-shelf>
+      <app-shelf plank="thick">
+        <div class="demo__books">@for (b of books; track b) { <span class="demo__book">{{ b }}</span> }</div>
+        <div shelfFront class="demo__labels">@for (b of books; track b) { <span class="demo__label">★ 4.5 (3)</span> }</div>
+      </app-shelf>
+      <app-shelf plank="thick">
+        <div class="demo__books">@for (b of books; track b) { <span class="demo__book">{{ b }}</span> }</div>
+        <div shelfFront class="demo__labels">@for (b of books; track b) { <span class="demo__label">★ 4.5 (3)</span> }</div>
+      </app-shelf>
+    </app-bookcase>
+  } @else {
+    <app-bookcase>
+      <app-title-shelf heading="My bookshelf" icon="/assets/images/nav-bar/art/chest.webp">
+        <div class="demo__tabs"><span class="demo__tab">My books</span><span class="demo__tab">Requests</span><span class="demo__tab demo__tab--end">Add</span></div>
+      </app-title-shelf>
+      <app-shelf>
+        <div class="nn-shelf-row">
+          <app-shelf right="divider" plank="none"><p class="demo__note">Shelf before a divider</p></app-shelf>
+          <span class="nn-shelf-divider" aria-hidden="true"></span>
+          <app-shelf left="divider" plank="none"><p class="demo__note">Shelf after a divider</p></app-shelf>
+        </div>
+      </app-shelf>
+      <app-shelf plank="thick">
+        <div class="demo__scrolls">
+          <div class="nn-scroll">A scroll (nn-scroll)</div>
+          <div class="nn-scroll">It fits<br />any<br />size</div>
+          <div class="nn-scroll nn-scroll--large">A large scroll (nn-scroll--large)</div>
+        </div>
+      </app-shelf>
+    </app-bookcase>
+  }
+
+  <p class="demo__buttons">
+    <button type="button" class="nn-btn" (click)="page.set(page() === 'Library' ? 'My bookshelf' : 'Library')">Other bookcase</button>
     @for (w of woods; track w.name) {
       <button type="button" class="nn-btn" [attr.aria-pressed]="w === wood()" (click)="wood.set(w)">{{ w.name }}</button>
     }
   </p>
-
-  <app-bookcase>
-    <app-title-shelf heading="Library" icon="/assets/images/logos/HeaderLogo.svg" size="tall">
-      <p class="demo__note">Tall title shelf: the genre cards go here</p>
-    </app-title-shelf>
-    <app-shelf plank="thick">
-      <div class="demo__books">@for (b of books; track b) { <span class="demo__book">{{ b }}</span> }</div>
-      <div shelfFront class="demo__labels">@for (b of books; track b) { <span class="demo__label">★ 4.5 (3)</span> }</div>
-    </app-shelf>
-    <app-shelf plank="thick">
-      <div class="demo__books">@for (b of books; track b) { <span class="demo__book">{{ b }}</span> }</div>
-      <div shelfFront class="demo__labels">@for (b of books; track b) { <span class="demo__label">★ 4.5 (3)</span> }</div>
-    </app-shelf>
-  </app-bookcase>
-
-  <app-bookcase>
-    <app-title-shelf heading="Friends" icon="/assets/images/logos/HeaderLogo.svg">
-      <div class="demo__tabs"><span class="demo__tab">Friends</span><span class="demo__tab">Requests</span><span class="demo__tab demo__tab--end">Add</span></div>
-    </app-title-shelf>
-    <app-shelf>
-      <div class="nn-shelf-row">
-        <app-shelf right="divider" plank="none"><p class="demo__note">Shelf before a divider</p></app-shelf>
-        <span class="nn-shelf-divider" aria-hidden="true"></span>
-        <app-shelf left="divider" plank="none"><p class="demo__note">Shelf after a divider</p></app-shelf>
-      </div>
-    </app-shelf>
-    <app-shelf plank="thick">
-      <div class="demo__scrolls">
-        <div class="nn-scroll">A scroll (nn-scroll)</div>
-        <div class="nn-scroll">It fits<br />any<br />size</div>
-        <div class="nn-scroll nn-scroll--large">A large scroll (nn-scroll--large)</div>
-      </div>
-    </app-shelf>
-  </app-bookcase>
 </div>

@@ -56,12 +56,15 @@
 .bookcase__corner--left { left: -7px; }
 .bookcase__corner--right { right: -7px; transform: scaleX(-1); }
 
-/* No room for the braces: the bookcase takes the width */
+/* No room for the braces */
 @media (max-width: 1199px) {
   :host { --bookcase-side: 12px; }
   .bookcase__brace { display: none; }
 }
-@media (max-width: 640px) {
-  :host { --bookcase-side: 0px; --bookcase-post: 12px; }
+/* Phones and tablets: the bookcase fills the screen, and goes on up into the topbar, which is
+   its top shelf there. The posts are as wide as the topbar's (--nn-bookcase-post-small) */
+@media (max-width: 991px) {
+  :host { --bookcase-side: 0px; --bookcase-post: var(--nn-bookcase-post-small); }
+  .bookcase__post { background-size: 200% auto; background-position: 50% 0; }
   .bookcase__corner { display: none; }
 }

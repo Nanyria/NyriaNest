@@ -44,7 +44,7 @@ const DISCOVER = group('discover');
   selector: 'app-bottom-nav',
   standalone: true,
   templateUrl: './bottom-nav.component.html',
-  styleUrls: ['./bottom-nav.component.css'],
+  styleUrls: ['./bottom-nav.component.css', './bottom-nav.bookcase.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterModule, NgTemplateOutlet, NnIconDirective],
 })

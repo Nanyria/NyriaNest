@@ -5,10 +5,5 @@
   <div class="shelf__content"><ng-content></ng-content></div>
 </div>
 @if (plank() !== 'none') {
-  <div class="shelf__plank">
-    <span class="shelf__wood" aria-hidden="true"></span>
-    <span class="shelf__end shelf__end--left" aria-hidden="true"></span>
-    <span class="shelf__end shelf__end--right" aria-hidden="true"></span>
-    <div class="shelf__front"><ng-content select="[shelfFront]"></ng-content></div>
-  </div>
+  <app-plank><ng-content select="[shelfFront]"></ng-content></app-plank>
 }
