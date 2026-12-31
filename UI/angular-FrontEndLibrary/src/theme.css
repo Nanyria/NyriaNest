@@ -142,6 +142,40 @@
   --nn-space-4: 16px;
   --nn-space-5: 24px;
   --nn-space-6: 32px;
+  /* The wooden bookcase (app-bookcase, app-shelf, app-title-shelf). The pictures are linked
+     here, relative, so the build gives them names the browser can keep for a year.
+     To change the colour of all the wood or paper, change its filter, e.g.
+     brightness(.72) saturate(.7) for dark wood. Never "none": the filters are combined with
+     shadows. The filter goes on layers with only wood, or text and icons change with it. */
+  --nn-wood-filter: brightness(1);
+  --nn-paper-filter: brightness(1);
+  --nn-bookcase-width: 1344px; /* its posts included */
+  --nn-wood-post: url('./assets/images/bookcase/post.webp');
+  --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
+  --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
+  --nn-wood-corner: url('./assets/images/bookcase/corner.webp');
+  --nn-wood-brace: url('./assets/images/bookcase/brace.webp');
+  --nn-wood-panel: url('./assets/images/bookcase/panel.webp');
+  --nn-wood-arch: url('./assets/images/bookcase/arch.webp');
+  --nn-wood-arch-end: url('./assets/images/bookcase/arch-end.webp');
+  --nn-wood-arch-wide: url('./assets/images/bookcase/arch-wide.webp');
+  --nn-wood-arch-tall-left: url('./assets/images/bookcase/arch-tall-left.webp');
+  --nn-wood-arch-tall-right: url('./assets/images/bookcase/arch-tall-right.webp');
+  --nn-paper-scroll: url('./assets/images/bookcase/scroll.webp');
+  --nn-paper-wall: url('./assets/images/bookcase/paper.webp');
+  /* A shelf's back wall (paper, darker at the edges), floor and side wall */
+  --nn-shelf-back:
+    linear-gradient(rgba(40, 16, 4, 0.6), rgba(70, 34, 12, 0.22) 28px, rgba(60, 30, 10, 0) 74px),
+    linear-gradient(90deg, rgba(40, 18, 6, 0.42), rgba(60, 30, 10, 0) 70px, rgba(60, 30, 10, 0) calc(100% - 70px), rgba(40, 18, 6, 0.42)),
+    linear-gradient(rgba(60, 30, 10, 0) 50%, rgba(50, 24, 8, 0.24)),
+    #ecd3a8 var(--nn-paper-wall) 0 0 / 1544px auto;
+  --nn-shelf-floor:
+    linear-gradient(rgba(16, 6, 2, 0.62), rgba(16, 6, 2, 0) 80%),
+    var(--nn-wood-plank) 0 -34px / auto 110px repeat-x;
+  --nn-shelf-wall:
+    linear-gradient(90deg, rgba(16, 6, 2, 0.25), rgba(16, 6, 2, 0.68)),
+    linear-gradient(rgba(16, 6, 2, 0.6), rgba(16, 6, 2, 0) 60px),
+    var(--nn-wood-post) 0 0 / 30px auto repeat-y;
 }
 
 /* ---------- Global ----------
@@ -3354,4 +3388,52 @@ app-framed-row .nn-stats--framed {
    lighter main gold */
 .nn-icon-explore > .nn-icon-svg {
   --icon-tan: var(--nn-art-gold);
+}
+
+/* ---------- Bookcase ----------
+   Shelves side by side in an app-bookcase, with an nn-shelf-divider between them; the plank they
+   share goes under the row (see app-shelf) */
+.nn-shelf-row {
+  display: flex;
+}
+.nn-shelf-row > app-shelf {
+  flex: 1;
+}
+/* Stands on the shelf and reaches down to its front edge; the shelves beside it draw its
+   sides (left/right="divider") */
+.nn-shelf-divider {
+  flex: 0 0 12px;
+  background:
+    linear-gradient(rgba(16, 6, 2, 0.5), rgba(16, 6, 2, 0) 44px),
+    linear-gradient(90deg, rgba(16, 6, 2, 0.55), rgba(236, 180, 118, 0.6) 2px, rgba(236, 180, 118, 0.28) 4px, rgba(236, 180, 118, 0) 6px, rgba(16, 6, 2, 0) 8px, rgba(16, 6, 2, 0.6)),
+    var(--nn-wood-post) -4px 0 / 34px auto repeat-y;
+  filter: var(--nn-wood-filter);
+}
+
+/* A paper scroll behind a card, whatever its size: the rolls and knobs keep their shape and
+   the paper is stretched. The knobs stick out 3px, so keep 18px or more between scrolls. */
+.nn-scroll {
+  position: relative;
+  isolation: isolate;
+  padding: 26px 28px;
+}
+.nn-scroll::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -3px;
+  border: 0 solid transparent;
+  border-width: 21px 18px;
+  border-image: var(--nn-paper-scroll) 69 58 fill / 21px 18px stretch;
+  filter: var(--nn-paper-filter) drop-shadow(0 4px 5px rgba(50, 22, 6, 0.5));
+  pointer-events: none;
+}
+/* A tall one, like To do on Home: thicker rolls */
+.nn-scroll--large {
+  padding: 40px 42px 34px;
+}
+.nn-scroll--large::before {
+  inset: 0 -4px;
+  border-width: 28px 24px;
+  border-image-width: 28px 24px;
 }

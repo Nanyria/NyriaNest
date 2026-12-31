@@ -1,0 +1,67 @@
+/* --bookcase-post   width of an outer post; the shelves stand between the posts
+   --bookcase-side   free space on each side, where the braces are */
+:host {
+  --bookcase-post: 24px;
+  --bookcase-side: 100px;
+
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: min(var(--nn-bookcase-width), 100% - 2 * var(--bookcase-side));
+  margin: 0 auto;
+  padding: 0 var(--bookcase-post);
+  box-shadow: 0 10px 22px rgba(66, 34, 12, 0.32);
+}
+
+/* The wood is always a layer of its own: the filter would also change text and icons in it */
+.bookcase__post,
+.bookcase__brace,
+.bookcase__corner {
+  position: absolute;
+  pointer-events: none;
+}
+
+.bookcase__post {
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  width: var(--bookcase-post);
+  background: var(--nn-wood-post) 0 0 / 100% auto repeat-y;
+  box-shadow: 2px 0 6px rgba(50, 22, 6, 0.4);
+  filter: var(--nn-wood-filter);
+}
+.bookcase__post--left { left: 0; }
+.bookcase__post--right { right: 0; }
+
+/* Behind the posts; its straight cut edge is hidden by them */
+.bookcase__brace {
+  top: -6px;
+  width: 124px;
+  height: 258px;
+  background: var(--nn-wood-brace) center / 100% 100% no-repeat;
+  filter: var(--nn-wood-filter) drop-shadow(3px 5px 4px rgba(66, 34, 12, 0.35));
+}
+.bookcase__brace--left { left: -100px; }
+.bookcase__brace--right { right: -100px; transform: scaleX(-1); }
+
+/* Over the posts and the ends of the bottom plank */
+.bookcase__corner {
+  z-index: 5;
+  bottom: -4px;
+  width: 38px;
+  height: 41px;
+  background: var(--nn-wood-corner) center / 100% 100% no-repeat;
+  filter: var(--nn-wood-filter) drop-shadow(0 3px 3px rgba(30, 12, 4, 0.45));
+}
+.bookcase__corner--left { left: -7px; }
+.bookcase__corner--right { right: -7px; transform: scaleX(-1); }
+
+/* No room for the braces: the bookcase takes the width */
+@media (max-width: 1199px) {
+  :host { --bookcase-side: 12px; }
+  .bookcase__brace { display: none; }
+}
+@media (max-width: 640px) {
+  :host { --bookcase-side: 0px; --bookcase-post: 12px; }
+  .bookcase__corner { display: none; }
+}

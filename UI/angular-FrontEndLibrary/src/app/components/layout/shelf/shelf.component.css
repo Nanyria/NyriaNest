@@ -1,0 +1,83 @@
+/* --shelf-floor   how much of the floor you see: the depth
+   --shelf-left, --shelf-right   the same for the side walls
+   --shelf-reach-left, --shelf-reach-right   how far the plank goes in over a post or divider */
+:host {
+  --shelf-floor: 26px;
+  --shelf-left: 16px;
+  --shelf-right: 16px;
+  --shelf-plank: 28px;
+  --shelf-reach-left: 8px;
+  --shelf-reach-right: 8px;
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:host(.shelf--thick) { --shelf-plank: 36px; }
+:host(.shelf--left-divider) { --shelf-left: 8px; --shelf-reach-left: 4px; }
+:host(.shelf--right-divider) { --shelf-right: 8px; --shelf-reach-right: 4px; }
+
+.shelf__room {
+  position: relative;
+  flex: 1;
+  background: var(--nn-shelf-back);
+}
+.shelf__content {
+  position: relative;
+  height: 100%;
+}
+
+/* Seen from the middle and a little from above, so the floor and the inner walls show */
+.shelf__floor,
+.shelf__wall {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  filter: var(--nn-wood-filter);
+}
+.shelf__floor {
+  left: 0;
+  right: 0;
+  height: var(--shelf-floor);
+  background: var(--nn-shelf-floor);
+  clip-path: polygon(var(--shelf-left) 0, calc(100% - var(--shelf-right)) 0, 100% 100%, 0 100%);
+}
+.shelf__wall {
+  top: 0;
+  background: var(--nn-shelf-wall);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--shelf-floor)), 0 100%);
+}
+.shelf__wall--left { left: 0; width: var(--shelf-left); }
+.shelf__wall--right { right: 0; width: var(--shelf-right); transform: scaleX(-1); }
+
+.shelf__plank {
+  position: relative;
+  z-index: 4; /* its ends go in over the posts */
+  flex-shrink: 0;
+  height: var(--shelf-plank);
+}
+.shelf__wood {
+  position: absolute;
+  inset: 0;
+  background: var(--nn-wood-plank) 0 0 / auto 100% repeat-x;
+  box-shadow: 0 7px 9px rgba(50, 22, 6, 0.45);
+  filter: var(--nn-wood-filter);
+}
+.shelf__end {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  aspect-ratio: 60 / 73;
+  background: var(--nn-wood-plank-end) center / 100% 100% no-repeat;
+  filter: var(--nn-wood-filter) drop-shadow(-1px 1px 2px rgba(30, 12, 4, 0.5));
+}
+.shelf__end--left { left: calc(-1 * var(--shelf-reach-left)); }
+.shelf__end--right { right: calc(-1 * var(--shelf-reach-right)); transform: scaleX(-1); }
+.shelf__front {
+  position: relative;
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  :host { --shelf-left: 8px; --shelf-right: 8px; --shelf-floor: 18px; --shelf-reach-left: 4px; --shelf-reach-right: 4px; }
+}

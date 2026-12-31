@@ -183,7 +183,17 @@ namespace NyriaNest.Api
             app.UseRateLimiter();
 
             app.UseDefaultFiles();
-            app.UseStaticFiles();
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                OnPrepareResponse = context =>
+                {
+                    // The Angular build puts a hash in these names, so a changed file gets a new name
+                    if (context.Context.Request.Path.StartsWithSegments("/media"))
+                    {
+                        context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                    }
+                }
+            });
 
             app.MapControllers();
             app.MapFallback("/api/{**rest}", () => Results.NotFound());
