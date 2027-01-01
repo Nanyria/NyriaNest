@@ -10,6 +10,8 @@ export interface ShelfTab {
   route: string;
   /** Still to come: drawn like the others, but not a link */
   soon?: boolean;
+  /** Current only on its own address, not on the ones under it (a section's front page) */
+  exact?: boolean;
 }
 
 // The arched wooden tabs in a bookcase page's title shelf: <app-title-shelf>'s content.
@@ -45,6 +47,6 @@ export class ShelfTabsComponent {
 
   isCurrent(tab: ShelfTab): boolean {
     const path = this.currentPath();
-    return path === tab.route || path.startsWith(tab.route + '/');
+    return path === tab.route || (!tab.exact && path.startsWith(tab.route + '/'));
   }
 }

@@ -28,6 +28,9 @@ import { MemberPageComponent } from './components/Users/member-page/member-page.
 import { UserReviewsPageComponent } from './components/Users/user-reviews-page/user-reviews-page.component';
 import { DiscoverReviewsPageComponent } from './components/discover/discover-reviews-page/discover-reviews-page.component';
 import { DiscoverPageComponent } from './components/discover/discover-page/discover-page.component';
+import { DiscoverOverviewComponent } from './components/discover/discover-overview/discover-overview.component';
+import { DiscoverBooksPageComponent } from './components/discover/discover-books-page/discover-books-page.component';
+import { NEW_ARRIVALS, READER_FAVORITES } from './components/discover/discover-books-page/discover-books';
 export const routes: Routes = [
   { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // logged in: the guard sends you to /home
   // Only while the bookcase is being built: its parts on one page. Delete with bookcase-demo
@@ -60,10 +63,20 @@ export const routes: Routes = [
       { path: 'users/:userName', component: MemberPageComponent },
       // Their reviews (#188): "See all" on the user page, and My reviews in the user menu
       { path: 'users/:userName/reviews', component: UserReviewsPageComponent },
-      // Discover: the first page in the wooden bookcase (the compass in the navbar)
-      { path: 'discover', component: DiscoverPageComponent },
-      // Discover > Reviews (#194): other readers' reviews of books I can get
+      // Discover > Reviews (#194): other readers' reviews of books I can get. A page of its own
+      // until it moves into the bookcase (then a child of Discover); before Discover, so it wins
       { path: 'discover/reviews', component: DiscoverReviewsPageComponent },
+      // Discover: the first part of the app in the wooden bookcase (the compass in the navbar),
+      // a frame around its pages as My bookshelf is
+      {
+        path: 'discover',
+        component: DiscoverPageComponent,
+        children: [
+          { path: '', component: DiscoverOverviewComponent },
+          { path: 'new-arrivals', component: DiscoverBooksPageComponent, data: { books: NEW_ARRIVALS } },
+          { path: 'favorites', component: DiscoverBooksPageComponent, data: { books: READER_FAVORITES } },
+        ],
+      },
       // A short address for my own reviews (#188)
       {
         path: 'reviews',

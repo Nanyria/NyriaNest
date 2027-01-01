@@ -1,0 +1,67 @@
+<app-book-shelf
+  heading="New arrivals"
+  allLabel="All new arrivals"
+  allRoute="/discover/new-arrivals"
+  [state]="newState()"
+  [books]="newBooks()"
+  [user]="user()"
+  (opened)="openBook($event)"
+  (readListToggled)="toggleReadingList($event)"
+  (retry)="reload()"
+/>
+<app-book-shelf
+  heading="Reader favorites"
+  tag="rating"
+  allLabel="All reader favorites"
+  allRoute="/discover/favorites"
+  [state]="favoriteState()"
+  [books]="favoriteBooks()"
+  [user]="user()"
+  emptyText="No one has rated a book yet."
+  (opened)="openBook($event)"
+  (readListToggled)="toggleReadingList($event)"
+  (retry)="reload()"
+/>
+
+<!-- The last shelf: its thick plank takes the bookcase's bottom corners. The three newest
+     reviews, each on a paper scroll: side by side on desktop, a row you swipe on smaller screens -->
+<app-shelf plank="thick">
+  <section class="reviews" aria-labelledby="latest-reviews-title" [attr.aria-busy]="reviewsState() === 'loading'">
+    <h2 class="nn-shelf-sign" id="latest-reviews-title">Latest reviews</h2>
+    <a class="nn-shelf-sign nn-shelf-sign--right" routerLink="/discover/reviews" [queryParams]="{ sort: 'newest' }" aria-label="All reviews">
+      All<i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </a>
+
+    @switch (reviewsState()) {
+      @case ('loading') {
+        <p class="nn-page-state nn-muted reviews__state">Loading reviews…</p>
+      }
+      @case ('error') {
+        <div class="nn-page-state reviews__state" role="alert">
+          <p>Couldn't load the reviews.</p>
+          <button type="button" class="nn-btn nn-btn--outline" (click)="latestReviews.reload()">Try again</button>
+        </div>
+      }
+      @case ('empty') {
+        <p class="nn-page-state nn-muted reviews__state">No reviews yet.</p>
+      }
+      @default {
+        <app-scroll-strip class="reviews__strip" label="Latest reviews" [snap]="true" prevLabel="Previous review" nextLabel="Next review">
+          <ul class="reviews__list">
+            @for (r of reviewItems(); track r.id) {
+              <li class="reviews__item nn-scroll">
+                <app-review-card [review]="r" [fit]="true" [cover]="r.coverImagePath ?? null" [openable]="true" [withAside]="true" [byline]="true" (headClick)="openReview(r)">
+                  <span reviewCardWho class="reviews__who">
+                    <span class="reviews__title">{{ r.title }}</span>
+                    <span class="reviews__author">{{ r.author }}</span>
+                  </span>
+                  <app-user-link reviewCardAside class="reviews__reviewer" [userName]="r.userName" [title]="r.userName" />
+                </app-review-card>
+              </li>
+            }
+          </ul>
+        </app-scroll-strip>
+      }
+    }
+  </section>
+</app-shelf>

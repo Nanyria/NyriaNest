@@ -103,8 +103,8 @@
 }
 
 /* The lighter field colour, as on Manage books. background-color only, so
-   nn-select keeps its arrow image. */
-.fb .nn-input,
+   nn-select keeps its arrow image. (The wooden panel's search is a scroll instead.) */
+.fb:not(.fb--wood) .nn-input,
 .fb .nn-select {
   background-color: var(--nn-field);
 }
@@ -210,4 +210,220 @@
 .fb__no-options {
   margin: 0;
   font-size: 0.95rem;
+}
+
+/* The row's two ends: no boxes of their own in the light bar, so it lays out as before */
+.fb__start,
+.fb__end {
+  display: contents;
+}
+
+/* ---------- In a wooden panel (app-shelf-tools) ----------
+   The sort and what you're looking at in the panel's left column, the search (and the
+   panel's switch) in its right one, either side of the plaque: from 768px the bar's boxes
+   are a subgrid of the panel's three columns. Wooden buttons (nn-wood-btn), the search on a
+   paper scroll (nn-scroll-field), light text. The panel keeps its height, so the chips are
+   in one row that scrolls sideways. */
+@media (min-width: 768px) {
+  :host(.fb-host--panel),
+  .fb--wood,
+  .fb--wood .fb__row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  .fb--wood .fb__start {
+    grid-column: 1;
+  }
+
+  .fb--wood .fb__end {
+    grid-column: 3;
+  }
+}
+
+.fb--wood .fb__start,
+.fb--wood .fb__end {
+  display: flex;
+  align-items: center;
+  gap: 10px var(--nn-space-3);
+  min-width: 0;
+}
+
+.fb--wood .fb__end {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fb--wood .fb__search {
+  flex: 0 1 312px;
+  min-width: 160px;
+}
+
+/* The buttons in the middle of the row */
+.fb--wood .fb__sort {
+  align-self: center;
+}
+
+/* Open, or sorted some other way than the default: lit up, as under the pointer */
+.fb--wood .nn-wood-btn[aria-expanded='true'],
+.fb--wood .nn-wood-btn.is-changed {
+  filter: brightness(1.25) drop-shadow(0 1px 1px rgba(16, 6, 2, 0.5));
+}
+
+/* One row: the count, the chips (they scroll), Clear all right after them */
+.fb--wood .fb__summary {
+  flex-wrap: nowrap;
+}
+
+.fb--wood .fb__total,
+.fb--wood .fb__sorted,
+.fb--wood .fb__clear {
+  flex: none;
+}
+
+/* Only as wide as the chips, up to the room there is; small arrows that fit inside the
+   frame, only when the chips don't fit; the chips closer together than the strip's usual
+   gap (which is --nn-space-3) */
+.fb__chips {
+  --strip-pad: 2px;
+  --strip-arrow-size: 22px;
+  --nn-space-3: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.fb--wood .fb__chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The numbers in the count a little larger than "books" */
+.fb--wood .fb__num {
+  font-size: 19px;
+}
+
+.fb--wood .fb__count {
+  box-shadow: 0 0 0 2px #fffcf6;
+}
+
+.fb--wood .fb__total,
+.fb--wood .fb__sorted,
+.fb--wood .fb__clear {
+  color: #f9edc4;
+  text-shadow: 0 1px 2px rgba(12, 4, 1, 0.85);
+}
+
+.fb--wood .fb__total,
+.fb--wood .fb__sorted {
+  font-family: var(--nn-font-display);
+  font-size: 16px;
+}
+
+.fb--wood .fb__total {
+  font-weight: 700;
+}
+
+.fb--wood .fb__sorted {
+  font-style: italic;
+  opacity: 0.85;
+}
+
+.fb--wood .fb__clear {
+  text-decoration: underline;
+}
+
+.fb--wood .fb__clear:hover {
+  color: #fff;
+}
+
+.fb--wood .fb__chip {
+  border-color: #8a5a2b;
+  background-color: #fffcf6;
+}
+
+.fb--wood .fb__chip--notice {
+  border-style: dashed;
+  background-color: #f3e6cc;
+}
+
+/* Below 768px: one row, the count (and the chips and Clear all) right after the sort
+   button, then the rolled-up search and the switch. The search unfurls over the count. */
+@media (max-width: 767px) {
+  .fb--wood .fb__row {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .fb--wood .fb__start,
+  .fb--wood .fb__end {
+    display: contents;
+  }
+
+  .fb--wood .fb__summary {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+}
+
+/* Tablets and phones: the search is a rolled-up scroll (the two rolls and the magnifier)
+   that unfurls when it's used: tapped or reached with Tab, or with a search in it. It sits
+   at the row's end, by the switch, and opens towards the sort button. */
+@media (max-width: 991px) {
+  .fb--wood .fb__search {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 52px;
+    margin-left: auto;
+    transition: max-width 0.35s ease;
+  }
+
+  /* The magnifier moves from the middle of the rolled-up scroll to its place at the left */
+  .fb--wood .fb__search > img:first-child {
+    transition: left 0.35s ease, transform 0.35s ease;
+  }
+
+  /* Unfurled, it takes the room before it first (on phones it covers the count) */
+  .fb--wood .fb__search:is(:focus-within, :has(.nn-input:not(:placeholder-shown))) {
+    flex-grow: 1000;
+    max-width: 420px;
+  }
+
+  /* Rolled up: no text or Filters button showing, only the magnifier */
+  .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-input {
+    color: transparent;
+    cursor: pointer;
+  }
+
+  .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-input::placeholder {
+    color: transparent;
+  }
+
+  .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-field__action {
+    visibility: hidden;
+  }
+
+  .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) > img:first-child {
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Below 768px, unfurled, it takes the whole room between the sort button and the switch,
+   so the count is covered, not cut off */
+@media (max-width: 767px) {
+  .fb--wood .fb__search:is(:focus-within, :has(.nn-input:not(:placeholder-shown))) {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 991px) and (prefers-reduced-motion: reduce) {
+  .fb--wood .fb__search,
+  .fb--wood .fb__search > img:first-child {
+    transition: none;
+  }
 }

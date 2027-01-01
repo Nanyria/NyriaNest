@@ -35,8 +35,11 @@
 }
 
 /* The artwork's main gold at the top and bottom of the letters, its highlight in the
-   middle, as if the letters were embossed like the frame */
+   middle, as if the letters were embossed like the frame. A little lower than the line's middle:
+   the capitals have no descenders, so centred by the line they look too high */
 .plaque__text {
+  position: relative;
+  top: 0.1em;
   background: linear-gradient(180deg, var(--nn-art-gold) 15%, var(--nn-art-gold-highlight) 50%, var(--nn-art-gold) 85%);
   -webkit-background-clip: text;
   background-clip: text;

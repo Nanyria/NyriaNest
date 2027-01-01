@@ -1,0 +1,20 @@
+:host {
+  display: block;
+}
+
+.inlay {
+  display: block;
+  width: var(--inlay-size, 22px);
+  height: var(--inlay-size, 22px);
+  overflow: visible;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The light edge just below the cut, the dark groove, the gold in it, and its shine */
+.inlay__edge   { color: rgba(255, 190, 120, 0.18); stroke-width: 4.2; transform: translateY(1px); }
+.inlay__groove { color: #140601; stroke-width: 4.4; }
+.inlay__gold   { color: #7a4f15; stroke-width: 2.6; }
+.inlay__shine  { color: #e6c178; stroke-width: 1.3; transform: translateY(0.45px); }

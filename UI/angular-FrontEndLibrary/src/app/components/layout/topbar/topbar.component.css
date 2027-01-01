@@ -192,12 +192,8 @@ button.topbar__link:hover {
   margin-left: auto;
 }
 
-/* The bar has the fields' own surface colour, so the search uses the lighter
-   field colour to stand out */
-.topbar__search .nn-input {
-  background-color: var(--nn-field);
-  padding-left: 52px; /* room for the larger search icon */
-}
+/* The search is a paper scroll (nn-scroll-field, theme.css) at every width; on small
+   screens it opens across the bar */
 
 /* The search icon, in the field and on the small screens' search button, a size
    up from the field's default so it reads like the menu icons */
@@ -661,17 +657,6 @@ button.topbar__link:hover {
   .topbar__bell.has-unread::after {
     top: 9px;
     right: 8px;
-  }
-
-  .topbar__search .nn-input {
-    padding-block: 8px;
-    padding-left: 44px;
-    font-size: 0.875rem;
-  }
-
-  .topbar__search > .bi {
-    left: 9px;
-    font-size: 1.3rem;
   }
 
   .topbar__logo {
@@ -1544,10 +1529,10 @@ button.topbar__link:hover {
   }
 
   /* ================= The search ================= */
-  /* The scroll has its own size (--scroll-h), taller than the shelf's scale would make
-     it, so the text and the filter button fit inside; it is centred on the green, between
-     the shelf's top strip (7 of 96) and its plank (from 76 of 96). Its parts are drawn
-     for a 56px scroll, in --sx. */
+  /* The paper scroll is the theme's nn-scroll-field; here only its size and place. It has
+     its own size (--scroll-h), taller than the shelf's scale would make it, so the text
+     and the filter button fit inside; it is centred on the green, between the shelf's top
+     strip (7 of 96) and its plank (from 76 of 96). */
   .topbar {
     --scroll-h: 42px;
     --scroll-top: calc((83 * var(--px) - var(--scroll-h)) / 2 + 1px); /* centred, then 1px lower: it looks centred so */
@@ -1556,79 +1541,9 @@ button.topbar__link:hover {
 
   .topbar__search {
     grid-column: 2;
-    isolation: isolate;
-    height: var(--scroll-h);
     min-width: 0;
     max-width: none;
     margin: var(--scroll-top) 0 0;
-    filter: drop-shadow(0 calc(3 * var(--sx)) calc(4 * var(--sx)) rgba(0, 0, 0, 0.5));
-  }
-
-  /* The scroll: parchment, then its two rolled ends */
-  .topbar__search::before,
-  .topbar__search::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-  }
-
-  .topbar__search::before {
-    inset: 0 calc(18 * var(--sx));
-    background: url('/assets/images/nav-bar/art/scroll-mid.webp') 50% 0 / auto calc(56 * var(--sx)) repeat-x;
-  }
-
-  .topbar__search::after {
-    inset: 0;
-    background:
-      url('/assets/images/nav-bar/art/scroll-left.webp') 0 0 / auto calc(56 * var(--sx)) no-repeat,
-      url('/assets/images/nav-bar/art/scroll-right.webp') 100% 0 / auto calc(56 * var(--sx)) no-repeat;
-  }
-
-  .topbar .topbar__search .nn-input,
-  .topbar .topbar__search .nn-input:focus {
-    width: calc(100% - calc(48 * var(--sx)));
-    height: calc(34 * var(--sx));
-    margin: 0 calc(24 * var(--sx));
-    padding: 0 calc(56 * var(--sx)) 0 calc(44 * var(--sx));
-    border: 0;
-    border-radius: calc(4 * var(--sx));
-    background: none;
-    box-shadow: none;
-    color: var(--nn-ink-strong);
-    font-size: 0.95rem;
-  }
-
-  /* A shade darker than other fields' hints, so it reads on the scroll's parchment */
-  .topbar .topbar__search .nn-input::placeholder {
-    color: var(--nn-ink);
-  }
-
-  .topbar .topbar__search .nn-input:focus-visible { outline: 2px solid var(--nn-primary); }
-
-  .topbar__search > :first-child {
-    position: absolute;
-    left: calc(32 * var(--sx));
-    pointer-events: none;
-  }
-
-  .topbar__search > img:first-child {
-    width: auto;
-    height: calc(30 * var(--sx));
-  }
-
-  .topbar__search .topbar__filter {
-    top: calc(11 * var(--sx));
-    right: calc(28 * var(--sx));
-    bottom: calc(11 * var(--sx));
-    width: calc(40 * var(--sx));
-    font-size: 1.05rem;
-  }
-
-  /* Its dividing line, inside the field's height */
-  .topbar__search .topbar__filter::before {
-    top: 3px;
-    bottom: 3px;
   }
 
   .topbar__search .topbar__search-results {
@@ -1672,4 +1587,51 @@ button.topbar__link:hover {
   .nav-art .nav-art__rest,
   .nav-art .nav-art__sunk,
   .nav-art .nav-art__depth { transition: none; }
+}
+
+/* ---------- Small screens: the search as a rolled-up scroll ----------
+   The search button is the paper scroll rolled up (nn-scroll-field, 52px, the magnifier in
+   the middle), and the search unfurls from it across the bar, the magnifier sliding to its
+   place at the left, as the wooden panel's search does. The magnifier keeps its 29px, and
+   the scroll is sized around it as the wooden panel's is: the magnifier 30/56 of its
+   height, rolled up 52/40 as wide as high. So both the button and the open search are 54px
+   high here, and the button 70px wide. */
+@media (max-width: 991px) {
+  .topbar {
+    --scroll-h: calc(29px * 56 / 30);
+  }
+
+  .topbar__search-open {
+    justify-content: center;
+    align-items: center;
+    width: calc(var(--scroll-h) * 52 / 40);
+    height: var(--scroll-h, 42px);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .topbar__search-open:hover:not(:disabled) {
+    background-color: transparent;
+  }
+}
+
+@media (max-width: 991px) and (prefers-reduced-motion: no-preference) {
+  .topbar.is-searching .topbar__search {
+    animation: topbar-unfurl 0.35s ease both;
+  }
+
+  .topbar.is-searching .topbar__search > img:first-child {
+    animation: topbar-unfurl-art 0.35s ease both;
+  }
+}
+
+@keyframes topbar-unfurl {
+  from { max-width: calc(var(--scroll-h) * 52 / 40); }
+  to { max-width: 100%; }
+}
+
+@keyframes topbar-unfurl-art {
+  from { left: 50%; transform: translate(-50%, -50%); }
+  to { left: calc(32 * var(--sx)); transform: translateY(-50%); }
 }

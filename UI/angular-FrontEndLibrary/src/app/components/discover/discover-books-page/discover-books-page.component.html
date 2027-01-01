@@ -1,0 +1,43 @@
+<!-- Sort and search on the wooden panel under the title shelf; the books are only a grid
+     until the list view comes -->
+<app-shelf-tools [heading]="page.heading" view="grid" [viewDisabled]="true">
+  <app-filter-bar
+    [searchPlaceholder]="page.searchPlaceholder"
+    [sortOptions]="sortOptions"
+    [defaultSort]="page.defaultSort"
+    [resultCount]="shownBooks().length"
+    [totalCount]="picked().length"
+  />
+</app-shelf-tools>
+
+@if (state() === 'ready') {
+  @for (row of shelves(); track $index) {
+    <app-book-shelf
+      [state]="'ready'"
+      [books]="row"
+      [user]="user()"
+      [perShelf]="perShelf()"
+      [tag]="page.tag"
+      (opened)="openBook($event)"
+      (readListToggled)="toggleReadingList($event)"
+    />
+  }
+} @else {
+  <app-book-shelf [state]="state()" [perShelf]="perShelf()" [emptyText]="emptyText()" (retry)="libraryBooks.reload()" />
+}
+
+<!-- The pager on the last shelf, when there's more than one page; its plank is thick, so the
+     bookcase's bottom corners fit -->
+@if (shownBooks().length > pageSize) {
+  <app-shelf plank="thick">
+    <div class="discover-books__pager">
+      <app-pager
+        [page]="currentPage()"
+        [pageSize]="pageSize"
+        [totalCount]="shownBooks().length"
+        [itemsOnPage]="pageBooks().length"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+  </app-shelf>
+}

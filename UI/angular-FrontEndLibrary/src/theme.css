@@ -3552,3 +3552,136 @@ app-framed-row .nn-stats--framed {
     padding: 38px 26px 34px;
   }
 }
+
+/* ---------- A search field on a paper scroll (nn-scroll-field) ----------
+   The topbar's search, and the wooden filter panel's. Put it on an nn-field:
+     <div class="nn-field nn-scroll-field"><i class="bi bi-search"></i><input class="nn-input" …>
+       <button class="nn-field__action" …></button></div>
+   Parchment between two rolled ends, drawn for a 56px scroll and scaled to --scroll-h
+   (42px unless the page sets it) in --sx; the icon, the text and the action button sit
+   inside the rolled ends. */
+.nn-theme .nn-scroll-field {
+  --sx: calc(var(--scroll-h, 42px) / 56);
+  isolation: isolate;
+  height: var(--scroll-h, 42px);
+  filter: drop-shadow(0 calc(3 * var(--sx)) calc(4 * var(--sx)) rgba(0, 0, 0, 0.5));
+}
+
+.nn-theme .nn-scroll-field::before,
+.nn-theme .nn-scroll-field::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.nn-theme .nn-scroll-field::before {
+  inset: 0 calc(18 * var(--sx));
+  background: url('/assets/images/nav-bar/art/scroll-mid.webp') 50% 0 / auto calc(56 * var(--sx)) repeat-x;
+}
+
+.nn-theme .nn-scroll-field::after {
+  inset: 0;
+  background:
+    url('/assets/images/nav-bar/art/scroll-left.webp') 0 0 / auto calc(56 * var(--sx)) no-repeat,
+    url('/assets/images/nav-bar/art/scroll-right.webp') 100% 0 / auto calc(56 * var(--sx)) no-repeat;
+}
+
+.nn-theme .nn-scroll-field .nn-input,
+.nn-theme .nn-scroll-field .nn-input:focus {
+  width: calc(100% - calc(48 * var(--sx)));
+  height: calc(34 * var(--sx));
+  margin: 0 calc(24 * var(--sx));
+  padding: 0 calc(56 * var(--sx)) 0 calc(44 * var(--sx));
+  border: 0;
+  border-radius: calc(4 * var(--sx));
+  background: none;
+  box-shadow: none;
+  color: var(--nn-ink-strong);
+  font-size: 0.95rem;
+}
+
+/* A shade darker than other fields' hints, so it reads on the parchment */
+.nn-theme .nn-scroll-field .nn-input::placeholder {
+  color: var(--nn-ink);
+}
+
+.nn-theme .nn-scroll-field .nn-input:focus-visible {
+  outline: 2px solid var(--nn-primary);
+}
+
+/* The icon (or the topbar's painted magnifier), inside the left roll */
+.nn-theme .nn-scroll-field > :first-child {
+  position: absolute;
+  left: calc(32 * var(--sx));
+  pointer-events: none;
+}
+
+.nn-theme .nn-scroll-field > img:first-child {
+  top: 50%;
+  z-index: 1;
+  width: auto;
+  height: calc(30 * var(--sx));
+  transform: translateY(-50%);
+}
+
+/* The action button (Filters), inside the right roll, with its dividing line inside
+   the field's height */
+.nn-theme .nn-scroll-field .nn-field__action {
+  top: calc(11 * var(--sx));
+  right: calc(28 * var(--sx));
+  bottom: calc(11 * var(--sx));
+  width: calc(40 * var(--sx));
+  font-size: 1.05rem;
+}
+
+.nn-theme .nn-scroll-field .nn-field__action::before {
+  top: 3px;
+  bottom: 3px;
+}
+
+/* ---------- A wooden button (nn-wood-btn) ----------
+   A small block of the bookcase's corner wood with its icon carved in and filled with gold,
+   for the buttons on a wooden panel (the filter bar's sort and view switch). The icon is
+   app-inlay-icon: <button class="nn-wood-btn"><app-inlay-icon name="sort" /></button>
+   It sits in a recess: a dark cut around it with the light catching the cut's lower edge,
+   and it's lit from above like the panel's frame: light along its top, shade along its
+   bottom. The shadows are box-shadows, so they never move a fixed element inside a panel. */
+.nn-wood-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 31px;
+  height: 30px;
+  --inlay-size: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--nn-wood-corner) center / 100% 100% no-repeat;
+  box-shadow:
+    0 0 0 1px rgba(20, 8, 2, 0.75),
+    0 1px 0 1px rgba(255, 214, 160, 0.18),
+    inset 0 1px 0 rgba(255, 226, 180, 0.28),
+    inset 0 -2px 3px rgba(20, 8, 2, 0.45);
+  font-size: 18px;
+  filter: drop-shadow(0 1px 1px rgba(16, 6, 2, 0.5));
+  cursor: pointer;
+}
+
+.nn-wood-btn:hover { filter: brightness(1.25) drop-shadow(0 1px 1px rgba(16, 6, 2, 0.5)); }
+.nn-wood-btn:active { transform: translateY(1px); }
+.nn-wood-btn:focus-visible { outline: 2px solid #f0c75e; outline-offset: 2px; }
+
+/* One that does nothing yet (aria-disabled): the wood stays, only the carving is dimmed,
+   and it doesn't light up or move */
+.nn-wood-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.nn-wood-btn[aria-disabled='true'] > * { opacity: 0.45; filter: grayscale(0.7); }
+.nn-wood-btn[aria-disabled='true']:hover { filter: drop-shadow(0 1px 1px rgba(16, 6, 2, 0.5)); }
+.nn-wood-btn[aria-disabled='true']:active { transform: none; }
+
+/* Phones: bigger, for fingers */
+@media (max-width: 640px) {
+  .nn-wood-btn { width: 41px; height: 41px; font-size: 22px; --inlay-size: 24px; }
+}

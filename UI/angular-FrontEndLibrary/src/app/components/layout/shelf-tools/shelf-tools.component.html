@@ -1,0 +1,30 @@
+<div class="st__row">
+  <ng-content />
+
+  @if (heading()) {
+    <app-plaque-title class="st__sign">{{ heading() }}</app-plaque-title>
+  }
+
+  <!-- Without a filter bar to hold it, the switch sits at the panel's right end -->
+  @if (!barInside()) {
+    <div class="st__end">
+      <ng-container [ngTemplateOutlet]="viewSwitch" />
+    </div>
+  }
+</div>
+
+<!-- The switch between grid and list (nn-wood-btn), showing the view it switches to -->
+<ng-template #viewSwitch>
+  @if (view() !== null) {
+    <button
+      type="button"
+      class="nn-wood-btn"
+      [attr.aria-disabled]="viewDisabled() || null"
+      [attr.aria-label]="viewDisabled() ? switchLabel() + ' (not available yet)' : switchLabel()"
+      [attr.title]="viewDisabled() ? switchLabel() + ': not available yet' : switchLabel()"
+      (click)="switchView()"
+    >
+      <app-inlay-icon [name]="otherView()" />
+    </button>
+  }
+</ng-template>

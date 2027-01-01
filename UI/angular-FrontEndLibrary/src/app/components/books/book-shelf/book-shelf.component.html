@@ -1,9 +1,11 @@
 <app-shelf plank="thick">
-  <section class="book-shelf" [attr.aria-labelledby]="headingId" [attr.aria-busy]="state() === 'loading'">
-    <h2 class="nn-shelf-sign" [id]="headingId">{{ heading() }}</h2>
-    <a class="nn-shelf-sign nn-shelf-sign--right" [routerLink]="allRoute()" [queryParams]="allParams()" [attr.aria-label]="allLabel()">
-      All<i class="bi bi-chevron-right" aria-hidden="true"></i>
-    </a>
+  <section class="book-shelf" [class.book-shelf--unnamed]="!heading()" [attr.aria-labelledby]="heading() ? headingId : null" [attr.aria-busy]="state() === 'loading'">
+    @if (heading()) {
+      <h2 class="nn-shelf-sign" [id]="headingId">{{ heading() }}</h2>
+      <a class="nn-shelf-sign nn-shelf-sign--right" [routerLink]="allRoute()" [queryParams]="allParams()" [attr.aria-label]="allLabel()">
+        All<i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </a>
+    }
 
     @switch (state()) {
       @case ('loading') {
@@ -19,37 +21,45 @@
         <p class="nn-page-state nn-muted book-shelf__state">{{ emptyText() }}</p>
       }
       @default {
-        <!-- Each book and its label in one item, so they scroll together; the row reaches down
-             over the plank, where the labels are -->
-        <app-scroll-strip class="book-shelf__strip" [label]="heading()" [prevLabel]="'Earlier in ' + heading()" [nextLabel]="'More in ' + heading()">
-          <ul class="book-shelf__books">
-            @for (book of books(); track book.bookId) {
-              <li class="book-shelf__item">
-                <app-shelf-book
-                  [book]="book"
-                  [user]="user()"
-                  (opened)="opened.emit($event)"
-                  (readListToggled)="readListToggled.emit($event)"
-                />
-                <span class="book-shelf__tag-row">
-                  @if (tag() === 'rating') {
-                    <span class="book-shelf__tag" role="img" [attr.aria-label]="ratingLabel(book)">
-                      @for (icon of starIcons(book.ratingCount > 0 ? book.averageRating : null); track $index) {
-                        <i class="bi" [class]="icon" aria-hidden="true"></i>
-                      }
-                      @if (book.ratingCount > 0) {
-                        <span class="book-shelf__count" aria-hidden="true">({{ book.ratingCount }})</span>
-                      }
-                    </span>
-                  } @else if (addedLabel(book.dateAdded); as added) {
-                    <span class="book-shelf__tag">{{ added }}</span>
-                  }
-                </span>
-              </li>
-            }
-          </ul>
-        </app-scroll-strip>
+        @if (perShelf(); as count) {
+          <!-- A fixed number of books spread across the shelf, in their places (a page of shelves) -->
+          <div class="book-shelf__spread" [style.--per-shelf]="count">
+            <ng-container *ngTemplateOutlet="row" />
+          </div>
+        } @else {
+          <!-- Each book and its label in one item, so they scroll together; the row reaches down
+               over the plank, where the labels are -->
+          <app-scroll-strip class="book-shelf__strip" [label]="heading()" [prevLabel]="'Earlier in ' + heading()" [nextLabel]="'More in ' + heading()">
+            <ng-container *ngTemplateOutlet="row" />
+          </app-scroll-strip>
+        }
       }
     }
   </section>
 </app-shelf>
+
+<ng-template #row>
+  <ul class="book-shelf__books">
+    @for (book of books(); track book.bookId) {
+      <li class="book-shelf__item">
+        <app-shelf-book
+          [book]="book"
+          [user]="user()"
+          (opened)="opened.emit($event)"
+          (readListToggled)="readListToggled.emit($event)"
+        />
+        <span class="book-shelf__tag-row">
+          @if (tag() === 'rating') {
+            <span class="book-shelf__tag" role="img" [attr.aria-label]="ratingLabel(book)">
+              @for (icon of starIcons(book.ratingCount > 0 ? book.averageRating : null); track $index) {
+                <i class="bi" [class]="icon" aria-hidden="true"></i>
+              }
+            </span>
+          } @else if (addedLabel(book.dateAdded); as added) {
+            <span class="book-shelf__tag">{{ added }}</span>
+          }
+        </span>
+      </li>
+    }
+  </ul>
+</ng-template>

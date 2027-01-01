@@ -1,7 +1,7 @@
-/* --book-width   one book; the row scrolls for the rest. Narrower on smaller screens
+/* --book-width   one book, 90 x 135 on every screen as in the Library; the row scrolls for the rest
    --book-space   the space on each side of a book; half the gap between two books */
 :host {
-  --book-width: 96px;
+  --book-width: 90px;
   --book-space: 8px;
 
   display: block;
@@ -10,6 +10,11 @@
   position: relative;
   height: 100%;
   padding: 34px 16px 0; /* room for the signs above the books */
+}
+
+/* A shelf without signs: only room for the hover lift above the books */
+.book-shelf.book-shelf--unnamed {
+  padding-top: 14px;
 }
 
 /* Loading, error or empty: on the shelf, about as high as the books, so it doesn't jump */
@@ -50,12 +55,15 @@
   padding: 0 var(--book-space);
 }
 /* The book stands on the floor, a little in from its front edge. The label may be wider than
-   the book: it reaches into the space beside it */
+   the book: it reaches into the space beside it. Its top is on the plank's front edge, the light
+   line 30% of the way down the plank's wood */
 .book-shelf__tag-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  box-sizing: border-box;
   height: var(--plank-height);
+  padding-top: calc(var(--plank-height) * 0.3);
   margin: calc(var(--shelf-floor) * 0.4) calc(-1 * var(--book-space)) 0;
 }
 .book-shelf__tag {
@@ -81,16 +89,28 @@
   color: var(--nn-star);
   font-size: 10px;
 }
-.book-shelf__count {
-  margin-left: 3px;
+/* perShelf: that many places across the shelf, spread out; a shorter shelf fills them from the
+   left. Like the strip, it reaches down over the plank and lies above it */
+.book-shelf__spread {
+  position: relative;
+  z-index: 5;
+  margin-bottom: calc(-1 * var(--plank-height));
+  padding-top: 6px;
+}
+.book-shelf__spread .book-shelf__books {
+  display: grid;
+  grid-template-columns: repeat(var(--per-shelf), minmax(0, calc(var(--book-width) + 2 * var(--book-space))));
+  justify-content: space-between;
+}
+.book-shelf__spread .book-shelf__item {
+  box-sizing: border-box;
 }
 
 @media (max-width: 991px) {
-  :host { --book-width: 80px; }
   .book-shelf { padding: 32px 10px 0; }
 }
 @media (max-width: 640px) {
-  :host { --book-width: 72px; --book-space: 5px; }
+  :host { --book-space: 5px; }
   .book-shelf { padding: 30px 6px 0; }
   .book-shelf__tag { padding: 0 4px; font-size: 12px; }
   .book-shelf__tag .bi { font-size: 9px; }
