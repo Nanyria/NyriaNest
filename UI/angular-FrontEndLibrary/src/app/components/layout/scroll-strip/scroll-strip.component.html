@@ -17,7 +17,8 @@
     class="strip__viewport"
     role="group"
     [attr.aria-label]="label || null"
-    (scroll)="updateArrows()"
+    (scroll)="onScroll()"
+    (scrollend)="settle()"
     (focusin)="reveal($event)"
   >
     <ng-content></ng-content>

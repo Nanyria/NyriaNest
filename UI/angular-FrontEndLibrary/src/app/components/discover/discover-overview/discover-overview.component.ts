@@ -18,8 +18,8 @@ import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { TipDirective } from '../../layout/tip/tip.directive';
 
 // Discover's front page (/discover), under the title shelf (DiscoverPageComponent): the Library's
-// newest books and its best rated, each on a shelf of its own (app-book-shelf), and the three
-// newest reviews on paper scrolls.
+// newest books and its best rated, each on a shelf of its own (app-book-shelf), and the ten
+// newest reviews on hung paper scrolls.
 @Component({
   selector: 'app-discover-overview',
   standalone: true,
@@ -69,8 +69,8 @@ export class DiscoverOverviewComponent {
     panelKind(this.libraryBooks.state(), (books) => !books.some((b) => b.ratingCount > 0)),
   );
 
-  /** The three newest reviews, as on Home */
-  readonly latestReviews = loader(() => this.reviews.getFeed({ sort: 'newest', pageSize: 3 }).pipe(map((r) => apiResult(r).items)));
+  /** The ten newest reviews, three in view on desktop and the rest behind the strip's arrows */
+  readonly latestReviews = loader(() => this.reviews.getFeed({ sort: 'newest', pageSize: 10 }).pipe(map((r) => apiResult(r).items)));
   readonly reviewItems = computed(() => {
     const s = this.latestReviews.state();
     return s.kind === 'ready' ? s.value : [];

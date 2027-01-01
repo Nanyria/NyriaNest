@@ -7,8 +7,12 @@
    The shelf leaves room at the top for its signs (nn-shelf-sign), as a book shelf does */
 .reviews {
   position: relative;
+  /* container-type makes this a stacking context, so the strip's arrows can only rise above the
+     bookcase's posts (z-index 3) with it */
+  z-index: 4;
   container-type: inline-size; /* the scrolls' width is a share of the shelf's (cqw) */
-  padding: 34px 16px calc(var(--shelf-floor) * 0.6);
+  --reviews-pad-x: 16px;
+  padding: 34px var(--reviews-pad-x) calc(var(--shelf-floor) * 0.6);
 }
 .reviews__state {
   display: flex;
@@ -24,14 +28,18 @@
 }
 
 /* Three side by side; on smaller screens one at a time, with the next one peeking in. The
-   scrolls' knobs stick out 3px, so 18px between them */
+   hung scrolls' paper reaches 10px above a card and 15px out at its sides, so the strip leaves
+   12px above and 17px at the sides, and 32px between them (2px between the papers) */
 .reviews__strip {
-  --strip-pad: 4px 3px 10px;
+  --strip-pad: 12px 17px 10px;
   --strip-arrow-size: 36px;
+  /* The arrows sit on the bookcase's outer posts: past the shelf's padding, to the post's middle */
+  --strip-arrow-center: calc(-1 * (var(--reviews-pad-x) + var(--bookcase-post) / 2));
 }
 .reviews__list {
+  isolation: isolate; /* the hung scrolls' wall shadows stay behind every scroll */
   display: flex;
-  gap: 18px;
+  gap: 32px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -44,7 +52,7 @@
   --review-cover-width: 40px;
   --review-cover-height: 60px;
   --review-stars-size: 0.75rem;
-  flex: 0 0 calc((100cqw - 6px - 2 * 18px) / 3);
+  flex: 0 0 calc((100cqw - 34px - 2 * 32px) / 3);
   box-sizing: border-box;
   height: 150px;
   padding: 20px 24px;
@@ -81,10 +89,10 @@
 }
 
 @media (max-width: 991px) {
-  .reviews { padding-inline: 10px; }
-  .reviews__item { flex-basis: calc((100cqw - 6px) * 0.85); }
+  .reviews { --reviews-pad-x: 10px; }
+  .reviews__item { flex-basis: calc((100cqw - 34px) * 0.85); }
 }
 @media (max-width: 640px) {
-  .reviews { padding-inline: 6px; }
-  .reviews__item { flex-basis: calc((100cqw - 6px) * 0.88); }
+  .reviews { --reviews-pad-x: 6px; }
+  .reviews__item { flex-basis: calc((100cqw - 34px) * 0.88); }
 }

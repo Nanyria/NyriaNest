@@ -9,7 +9,8 @@
 .book-shelf {
   position: relative;
   height: 100%;
-  padding: 34px 16px 0; /* room for the signs above the books */
+  --book-shelf-pad-x: 16px;
+  padding: 34px var(--book-shelf-pad-x) 0; /* room for the signs above the books */
 }
 
 /* A shelf without signs: only room for the hover lift above the books */
@@ -39,6 +40,8 @@
   margin-bottom: calc(-1 * var(--plank-height));
   --strip-pad: 6px 2px 0; /* room for the hover lift */
   --strip-arrow-size: 36px;
+  /* The arrows sit on the bookcase's outer posts: past the shelf's padding, to the post's middle */
+  --strip-arrow-center: calc(-1 * (var(--book-shelf-pad-x) + var(--bookcase-post) / 2));
 }
 .book-shelf__books {
   display: flex;
@@ -107,11 +110,11 @@
 }
 
 @media (max-width: 991px) {
-  .book-shelf { padding: 32px 10px 0; }
+  .book-shelf { --book-shelf-pad-x: 10px; padding-top: 32px; }
 }
 @media (max-width: 640px) {
   :host { --book-space: 5px; }
-  .book-shelf { padding: 30px 6px 0; }
+  .book-shelf { --book-shelf-pad-x: 6px; padding-top: 30px; }
   .book-shelf__tag { padding: 0 4px; font-size: 12px; }
   .book-shelf__tag .bi { font-size: 9px; }
 }

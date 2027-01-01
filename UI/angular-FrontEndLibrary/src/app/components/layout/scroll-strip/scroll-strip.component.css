@@ -39,9 +39,11 @@
   display: none;
 }
 
-/* Snap: one item at a time, no faded edges */
+/* Snap: one item at a time, no faded edges. An item snaps to the padding's edge, not the
+   viewport's, so what --strip-pad leaves at the sides stays there */
 .strip--snap .strip__viewport {
   scroll-snap-type: x mandatory;
+  scroll-padding: var(--strip-pad, 4px 2px 10px);
   overscroll-behavior-x: contain;
   mask-image: none;
 }
