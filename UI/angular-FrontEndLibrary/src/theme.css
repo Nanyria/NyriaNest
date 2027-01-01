@@ -181,6 +181,7 @@
   --nn-paper-filter: brightness(1);
   --nn-bookcase-post-small: 14px; /* tablets; phones: 10px, below */
   --nn-wood-post: url('./assets/images/bookcase/post.webp');
+  --nn-wood-wall: url('./assets/images/bookcase/wall-boards.webp'); /* boards, for a wooden back wall */
   --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
   --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
   --nn-wood-corner: url('./assets/images/bookcase/corner.webp');
@@ -3592,6 +3593,12 @@ app-framed-row .nn-stats--framed {
    needs isolation: isolate. */
 .nn-scroll--hung {
   isolation: auto;
+  /* Set in the bookcase: a soft shade from the compartment above, fading down over the paper and
+  out towards the sides, and a faint one at the foot. It's the card's own background, so it lies
+  over the paper (which is at -1) and under the words */
+  background:
+    radial-gradient(50% 110px at 50% 0, rgba(40, 18, 6, 0.24), rgba(40, 18, 6, 0.17) 45%, rgba(40, 18, 6, 0.07) 80%, rgba(40, 18, 6, 0)),
+    radial-gradient(50% 60px at 50% 100%, rgba(40, 18, 6, 0.08), rgba(40, 18, 6, 0));
 }
 .nn-scroll--hung::before {
   inset: -10px -15px 0;

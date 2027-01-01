@@ -2,31 +2,50 @@
   display: block;
 }
 
-/* Inside the compartment: the padding of the pager's shelf on New arrivals */
-.discover-reviews {
-  padding: 16px 24px calc(var(--shelf-floor) + 4px);
+/* The compartment's back wall is boards of wood, darker at the top and the sides, and follows
+   the wood's colour setting (the shelf draws it in .shelf__back) */
+.reviews-shelf {
+  --nn-shelf-back:
+    linear-gradient(rgba(16, 6, 2, 0.62), rgba(30, 12, 4, 0.22) 30px, rgba(30, 12, 4, 0) 90px),
+    linear-gradient(90deg, rgba(16, 6, 2, 0.5), rgba(30, 12, 4, 0) 80px, rgba(30, 12, 4, 0) calc(100% - 80px), rgba(16, 6, 2, 0.5)),
+    #8b5c36 var(--nn-wood-wall) 0 0 / 600px;
+  --nn-shelf-back-filter: var(--nn-wood-filter);
 }
-@media (max-width: 991px) {
-  .discover-reviews {
-    padding-inline: 14px;
-  }
+
+/* Inside the compartment. The hung scrolls' paper reaches 10px above a card and 15px out at
+   its sides (9px and 14px on phones), so 12px of wood shows around it */
+.discover-reviews {
+  padding: 22px 27px calc(var(--shelf-floor) + 4px);
 }
 @media (max-width: 640px) {
   .discover-reviews {
-    padding-inline: 8px;
+    padding: 21px 26px calc(var(--shelf-floor) + 4px);
   }
+}
+
+/* Text straight on the wood, cream: the loading, error and empty messages, and the pager's
+   "Showing 1–10 of 21 reviews" and buttons. Set as the theme's colours here only, not on the
+   whole compartment, so the scrolls keep their ink; outline buttons darken under the pointer */
+.discover-reviews .nn-page-state,
+.feed-pager {
+  --nn-ink: #f9edc4;
+  --nn-ink-muted: #e6d3ab;
+  --nn-surface-hover: rgba(16, 6, 2, 0.3);
+  --nn-border-strong: var(--nn-art-gold-light);
+  color: var(--nn-ink);
+  text-shadow: 0 1px 2px rgba(12, 4, 1, 0.8);
 }
 
 /* ---------- The feed: two columns from 800px, one below ----------
    Every row is as high as the highest (1fr), so all closed cards are the same height: that
    of a card whose text is cut off. The scrolls' knobs stick out 3px, so 18px or more across;
    the round arrow sticks out 16px below a card, so 18px down; the hung scrolls' paper
-   reaches 15px out at each side, so 36px across. */
+   reaches 15px out at each side, so 32px across (2px between them). */
 .feed {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 18px 36px;
+  gap: 18px 32px;
   isolation: isolate; /* the hung scrolls' layers stay inside the list (nn-scroll--hung) */
   margin: 0;
   padding: 0;
@@ -136,7 +155,7 @@
 /* The page buttons under the feed, clear of the last row's ribbons (27px, 32px pulled) */
 .feed-pager {
   display: block;
-  margin-top: 36px;
+  margin-top: 26px;
 }
 
 /* Tablets: the columns are narrower, so less room inside the cards */
