@@ -182,6 +182,12 @@
   --nn-bookcase-post-small: 14px; /* tablets; phones: 10px, below */
   --nn-wood-post: url('./assets/images/bookcase/post.webp');
   --nn-wood-wall: url('./assets/images/bookcase/wall-boards.webp'); /* boards, for a wooden back wall */
+  /* The boards as a back wall, darker at the top (the shade of what is above) and at the sides;
+     a background, with --nn-wood-filter on its own layer (Discover's reviews) */
+  --nn-wood-wall-shaded:
+    linear-gradient(rgba(16, 6, 2, 0.62), rgba(30, 12, 4, 0.22) 30px, rgba(30, 12, 4, 0) 90px),
+    linear-gradient(90deg, rgba(16, 6, 2, 0.5), rgba(30, 12, 4, 0) 80px, rgba(30, 12, 4, 0) calc(100% - 80px), rgba(16, 6, 2, 0.5)),
+    #8b5c36 var(--nn-wood-wall) 0 0 / 600px;
   --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
   --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
   --nn-wood-corner: url('./assets/images/bookcase/corner.webp');

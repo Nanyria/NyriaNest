@@ -5,10 +5,7 @@
 /* The compartment's back wall is boards of wood, darker at the top and the sides, and follows
    the wood's colour setting (the shelf draws it in .shelf__back) */
 .reviews-shelf {
-  --nn-shelf-back:
-    linear-gradient(rgba(16, 6, 2, 0.62), rgba(30, 12, 4, 0.22) 30px, rgba(30, 12, 4, 0) 90px),
-    linear-gradient(90deg, rgba(16, 6, 2, 0.5), rgba(30, 12, 4, 0) 80px, rgba(30, 12, 4, 0) calc(100% - 80px), rgba(16, 6, 2, 0.5)),
-    #8b5c36 var(--nn-wood-wall) 0 0 / 600px;
+  --nn-shelf-back: var(--nn-wood-wall-shaded);
   --nn-shelf-back-filter: var(--nn-wood-filter);
 }
 

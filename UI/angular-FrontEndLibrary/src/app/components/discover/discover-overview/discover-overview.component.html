@@ -26,7 +26,7 @@
 <!-- The last shelf: its thick plank takes the bookcase's bottom corners. The ten newest
      reviews, each on a hung paper scroll: three in view on desktop, one at a time on smaller
      screens, with arrows that move one review -->
-<app-shelf plank="thick">
+<app-shelf class="reviews-shelf" plank="thick">
   <section class="reviews" aria-labelledby="latest-reviews-title" [attr.aria-busy]="reviewsState() === 'loading'">
     <h2 class="nn-shelf-sign" id="latest-reviews-title">Latest reviews</h2>
     <a class="nn-shelf-sign nn-shelf-sign--right" routerLink="/discover/reviews" [queryParams]="{ sort: 'newest' }" aria-label="All reviews">
