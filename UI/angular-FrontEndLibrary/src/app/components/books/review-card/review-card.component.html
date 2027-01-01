@@ -18,7 +18,7 @@
     <!-- Actions of an openable card: they can't go in the head, which is a button (#190) -->
     <span class="review-card__actions"><ng-content select="[reviewCardEnd]" /></span>
   </div>
-  @if (byline()) {
+  @if (byline() && cover() === undefined) {
     <app-stars class="review-card__stars review-card__stars--below" [rating]="review().rating" />
   }
 } @else {
@@ -29,6 +29,9 @@
     <img class="nn-cover nn-table__cover review-card__cover" [src]="cover() || fallbackCover" alt="" />
   }
   <span class="review-card__who"><ng-content select="[reviewCardWho]" /></span>
+  @if (byline() && cover() !== undefined) {
+    <app-stars class="review-card__stars review-card__stars--beside" [rating]="review().rating" />
+  }
   @if (!withAside()) {
     <ng-container *ngTemplateOutlet="meta" />
   }

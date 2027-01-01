@@ -3459,6 +3459,59 @@ app-framed-row .nn-stats--framed {
   border-image-width: 28px 24px;
 }
 
+/* A shelf's name on a green sign hanging from the plank above, at the shelf's top left; its top
+   goes in under that plank (z-index 4). --right: one at the top right, such as "All ›" (a link).
+   The shelf leaves about 34px at its top for them. .nn-theme, so a heading's or link's own
+   colours don't win. */
+.nn-theme .nn-shelf-sign {
+  position: absolute;
+  z-index: 3;
+  top: -4px;
+  left: 26px;
+  margin: 0;
+  padding: 6px 14px 4px;
+  border: 1px solid #c2882e;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(#14281b, #1f3b2a 40%);
+  box-shadow:
+    inset 0 0 0 3px #1f3b2a,
+    inset 0 0 0 4px rgba(224, 176, 89, 0.55),
+    0 4px 6px rgba(50, 22, 6, 0.45);
+  color: #e8bf6a;
+  font-family: var(--nn-font-accent);
+  font-size: 16px; /* Cinzel is drawn 12% smaller, so about 14px */
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.nn-theme .nn-shelf-sign--right {
+  left: auto;
+  right: 26px;
+  text-decoration: none;
+}
+.nn-shelf-sign--right .bi {
+  margin-left: 6px;
+  font-size: 0.75em;
+}
+.nn-theme a.nn-shelf-sign:hover,
+.nn-theme a.nn-shelf-sign:focus-visible {
+  color: #f6d88e;
+  text-decoration: underline;
+}
+.nn-theme a.nn-shelf-sign:focus-visible {
+  outline: 2px solid rgba(224, 176, 89, 0.9);
+  outline-offset: 2px;
+}
+@media (max-width: 991px) {
+  .nn-theme .nn-shelf-sign { left: 18px; }
+  .nn-theme .nn-shelf-sign--right { left: auto; right: 18px; }
+}
+@media (max-width: 640px) {
+  .nn-theme .nn-shelf-sign { left: 12px; padding: 5px 10px 3px; font-size: 15px; }
+  .nn-theme .nn-shelf-sign--right { left: auto; right: 12px; }
+}
+
 /* ---------- A page in a bookcase ----------
    app-title-shelf puts nn-shell--bookcase on the app shell. The bookcase sets its own margins,
    so the shell's are taken away, and it starts right at the topbar's edge. */

@@ -1,7 +1,7 @@
 <app-shelf plank="thick">
   <section class="book-shelf" [attr.aria-labelledby]="headingId" [attr.aria-busy]="state() === 'loading'">
-    <h2 class="book-shelf__sign" [id]="headingId">{{ heading() }}</h2>
-    <a class="book-shelf__sign book-shelf__sign--all" [routerLink]="allRoute()" [queryParams]="allParams()" [attr.aria-label]="allLabel()">
+    <h2 class="nn-shelf-sign" [id]="headingId">{{ heading() }}</h2>
+    <a class="nn-shelf-sign nn-shelf-sign--right" [routerLink]="allRoute()" [queryParams]="allParams()" [attr.aria-label]="allLabel()">
       All<i class="bi bi-chevron-right" aria-hidden="true"></i>
     </a>
 

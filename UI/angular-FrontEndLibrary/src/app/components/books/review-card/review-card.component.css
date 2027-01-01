@@ -57,6 +57,8 @@
 
 :host(.review-card--book) .review-card__cover {
   grid-area: cover;
+  width: var(--review-cover-width, 36px);
+  height: var(--review-cover-height, 52px);
 }
 
 :host(.review-card--book) .review-card__who {
@@ -72,6 +74,21 @@
 :host(.review-card--book) .review-card__date {
   grid-area: date;
   justify-self: end;
+}
+
+/* byline with a cover: [cover | title, author, and the stars at the cover's foot] */
+:host(.review-card--book.review-card--byline) .review-card__head {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'cover who'
+    'cover stars';
+}
+:host(.review-card--book.review-card--byline) .review-card__stars--beside {
+  justify-self: start;
+  align-self: end;
+  font-size: var(--review-stars-size, inherit);
+  line-height: 1;
 }
 
 /* Openable with an aside (the reviewer): the button takes the room the aside leaves */
