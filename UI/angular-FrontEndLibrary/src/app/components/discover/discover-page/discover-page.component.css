@@ -1,7 +1,1 @@
 /* Discover's own styles; the bookcase parts bring their own */
-
-/* Only while the shelf is still empty: it keeps its height, so its plank doesn't touch the
-   title shelf's and the braces get their full height. Remove when the books are in (step 4) */
-app-shelf {
-  min-height: 150px;
-}

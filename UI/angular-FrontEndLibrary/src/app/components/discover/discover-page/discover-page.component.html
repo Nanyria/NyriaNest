@@ -2,6 +2,30 @@
   <app-title-shelf heading="Discover" icon="/assets/images/nav-bar/art/compass.webp">
     <app-shelf-tabs label="Discover" back="/discover" [tabs]="tabs"></app-shelf-tabs>
   </app-title-shelf>
-  <!-- The last shelf has a thick plank, so the bookcase's bottom corners fit -->
-  <app-shelf plank="thick"></app-shelf>
+
+  <app-book-shelf
+    heading="New arrivals"
+    allLabel="All new arrivals"
+    [allParams]="newestLink"
+    [state]="newState()"
+    [books]="newBooks()"
+    [user]="user()"
+    (opened)="openBook($event)"
+    (readListToggled)="toggleReadingList($event)"
+    (retry)="reload()"
+  />
+  <!-- The last shelf; a book shelf always has a thick plank, so the bookcase's bottom corners fit -->
+  <app-book-shelf
+    heading="Reader favorites"
+    tag="rating"
+    allLabel="All reader favorites"
+    [allParams]="topRatedLink"
+    [state]="favoriteState()"
+    [books]="favoriteBooks()"
+    [user]="user()"
+    emptyText="No one has rated a book yet."
+    (opened)="openBook($event)"
+    (readListToggled)="toggleReadingList($event)"
+    (retry)="reload()"
+  />
 </app-bookcase>
