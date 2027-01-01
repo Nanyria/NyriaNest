@@ -89,16 +89,9 @@
               <ul class="feed">
                 @for (r of f.items; track r.id) {
                   @let height = openHeights().get(r.id);
-                  <!-- Earlier scrolls lie on top, so their ribbons hang over the row below, and an open
-                       card covers it -->
-                  <li
-                    #item
-                    class="feed__item"
-                    [class.is-open]="height !== undefined"
-                    [style.height.px]="height ?? null"
-                    [style.z-index]="f.items.length - $index"
-                  >
-                    <div class="feed__card nn-scroll">
+                  <li #item class="feed__item" [class.is-open]="height !== undefined" [style.height.px]="height ?? null">
+                    <!-- A hung scroll: its ribbon lies over the row below, its shadow under it -->
+                    <div class="feed__card nn-scroll nn-scroll--hung">
                       <app-review-card
                         [review]="r"
                         [cover]="r.coverImagePath ?? null"

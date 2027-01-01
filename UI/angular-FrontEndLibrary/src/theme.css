@@ -192,6 +192,7 @@
   --nn-wood-arch-tall-left: url('./assets/images/bookcase/arch-tall-left.webp');
   --nn-wood-arch-tall-right: url('./assets/images/bookcase/arch-tall-right.webp');
   --nn-paper-scroll: url('./assets/images/bookcase/scroll.webp');
+  --nn-paper-scroll-hung: url('./assets/images/bookcase/scroll-hung.webp'); /* nn-scroll--hung */
   --nn-paper-wall: url('./assets/images/bookcase/paper.webp');
   /* A shelf's back wall (paper, darker at the edges), floor and side wall */
   --nn-shelf-back:
@@ -3580,6 +3581,45 @@ app-framed-row .nn-stats--framed {
   .nn-scroll .nn-card-toggle::before,
   .nn-scroll .nn-card-toggle .nn-card-toggle__icon {
     transition: none;
+  }
+}
+
+/* A hung scroll (Discover > Reviews): brackets at the top it hangs from, knobs at the bottom
+   (scroll-hung.webp, cut in nine as nn-scroll is). The paper reaches 10px above the card and
+   15px out at the sides, so keep 36px or more between them side by side; the text stays where
+   it is. Not isolated: every hung scroll's paper (-1) and shadow (-2) share the list's stacking
+   context, so the shadows all lie under the paper and the ribbons over it. The list around them
+   needs isolation: isolate. */
+.nn-scroll--hung {
+  isolation: auto;
+}
+.nn-scroll--hung::before {
+  inset: -10px -15px 0;
+  border-width: 40px 30px 21px;
+  border-image: var(--nn-paper-scroll-hung) 186 137 97 fill / 40px 30px 21px stretch;
+  filter: var(--nn-paper-filter) drop-shadow(0 1px 1.5px rgba(22, 8, 2, 0.45));
+}
+/* Its shadow on the wall behind, under every scroll's paper */
+.nn-scroll--hung::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 3px 9px 3px 7px;
+  border-radius: 4px;
+  box-shadow:
+    2px 3px 4px rgba(22, 8, 2, 0.6),
+    12px 15px 16px rgba(22, 8, 2, 0.58);
+  pointer-events: none;
+}
+/* Phones: the picture a little smaller, and the ribbon's roll with it */
+@media (max-width: 640px) {
+  .nn-scroll--hung {
+    --scroll-roll: 17px;
+  }
+  .nn-scroll--hung::before {
+    inset: -9px -14px 0;
+    border-width: 36px 27px 19px;
+    border-image-width: 36px 27px 19px;
   }
 }
 

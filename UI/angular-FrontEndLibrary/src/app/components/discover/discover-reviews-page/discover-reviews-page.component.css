@@ -20,13 +20,14 @@
 /* ---------- The feed: two columns from 800px, one below ----------
    Every row is as high as the highest (1fr), so all closed cards are the same height: that
    of a card whose text is cut off. The scrolls' knobs stick out 3px, so 18px or more across;
-   the round arrow sticks out 16px below a card, so 18px down. */
+   the round arrow sticks out 16px below a card, so 18px down; the hung scrolls' paper
+   reaches 15px out at each side, so 36px across. */
 .feed {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 18px 24px;
-  isolation: isolate; /* the cells' z-index stays inside the list */
+  gap: 18px 36px;
+  isolation: isolate; /* the hung scrolls' layers stay inside the list (nn-scroll--hung) */
   margin: 0;
   padding: 0;
   list-style: none;
@@ -138,11 +139,8 @@
   margin-top: 36px;
 }
 
-/* Tablets: the columns are narrower, so less room around and between the cards */
+/* Tablets: the columns are narrower, so less room inside the cards */
 @media (max-width: 991px) {
-  .feed {
-    column-gap: 18px;
-  }
   .feed__card {
     padding-inline: 22px;
   }
