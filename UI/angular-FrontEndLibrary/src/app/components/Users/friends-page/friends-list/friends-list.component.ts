@@ -15,6 +15,7 @@ import { FramedRowComponent } from '../../../layout/framed-row/framed-row.compon
 import { FriendSharingComponent } from '../../friend-sharing/friend-sharing.component';
 import { barPercent } from '../../../../Helpers/stat-bar';
 import { FriendShow, SHOW_LABELS, toFriendShow } from '../friends-views';
+import { TipDirective } from '../../../layout/tip/tip.directive';
 
 // The Friends page's Friends tab (/friends): my friends and what I share with each (#84).
 // Four cards (All friends, Shares with me, and the two sharing limits, which filter too),
@@ -25,7 +26,7 @@ import { FriendShow, SHOW_LABELS, toFriendShow } from '../friends-views';
   templateUrl: './friends-list.component.html',
   styleUrls: ['./friends-list.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, FramedRowComponent, FriendSharingComponent],
+  imports: [TipDirective, DatePipe, NgTemplateOutlet, UserLinkComponent, MenuDirective, FilterBarComponent, FramedRowComponent, FriendSharingComponent],
 })
 export class FriendsListComponent {
   private store = inject(FriendsStore);

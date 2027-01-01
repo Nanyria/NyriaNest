@@ -21,7 +21,7 @@
       class="nn-wood-btn"
       [attr.aria-disabled]="viewDisabled() || null"
       [attr.aria-label]="viewDisabled() ? switchLabel() + ' (not available yet)' : switchLabel()"
-      [attr.title]="viewDisabled() ? switchLabel() + ': not available yet' : switchLabel()"
+      [nnTip]="viewDisabled() ? switchLabel() + ': not available yet' : switchLabel()"
       (click)="switchView()"
     >
       <app-inlay-icon [name]="otherView()" />

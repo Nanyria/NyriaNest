@@ -35,6 +35,7 @@ import {
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { readingPercent } from '../../../Helpers/reading-state';
 import { formatStars, ratingCountLabel } from '../../../Helpers/ratings';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 /** An icon button under the cover; the label is its hover text and accessible name */
 export interface BookAction {
@@ -77,7 +78,7 @@ const REVIEWS_SHOWN = 3;
   templateUrl: './book-details-dialog.component.html',
   styleUrls: ['./book-details-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UserLinkComponent, MenuDirective, ScrollAreaComponent, ReviewCardComponent, MyReviewEditorComponent, ReasonDialogComponent],
+  imports: [TipDirective, UserLinkComponent, MenuDirective, ScrollAreaComponent, ReviewCardComponent, MyReviewEditorComponent, ReasonDialogComponent],
 })
 export class BookDetailsDialogComponent {
   /** The book to show; null closes the dialog */

@@ -17,6 +17,7 @@ import {
   isNavGroup,
 } from '../nav-items';
 import { NnIconDirective } from '../nn-icon/nn-icon.directive';
+import { TipDirective } from '../tip/tip.directive';
 
 // A tab either opens a page or a sheet with a group's links above the bar
 interface BottomTab {
@@ -46,7 +47,7 @@ const DISCOVER = link('/discover');
   templateUrl: './bottom-nav.component.html',
   styleUrls: ['./bottom-nav.component.css', './bottom-nav.bookcase.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, NgTemplateOutlet, NnIconDirective],
+  imports: [TipDirective, RouterModule, NgTemplateOutlet, NnIconDirective],
 })
 export class BottomNavComponent {
   openSheet: string | null = null; // id of the tab whose sheet is open

@@ -172,7 +172,7 @@
             [attr.aria-expanded]="isOpen(friend)"
             [attr.aria-controls]="'friend-sharing-' + friend.id"
             [attr.aria-label]="'Sharing with ' + friend.friendUserName"
-            [title]="isOpen(friend) ? 'Hide sharing settings' : 'Show sharing settings'"
+            [nnTip]="isOpen(friend) ? 'Hide sharing settings' : 'Show sharing settings'"
             (click)="toggleCard(friend)"
           >
             <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
@@ -186,7 +186,7 @@
 <!-- One icon on a card's top right: filled green when on, outline when off; the corner badge
      shows the direction (green ↑ = I share it, gold ↓ = they share it) -->
 <ng-template #shareIcon let-on="on" let-icon="icon" let-dir="dir" let-label="label">
-  <span class="friends__glance-icon" [class.is-on]="on" role="img" [attr.aria-label]="label" [title]="label">
+  <span class="friends__glance-icon" [class.is-on]="on" role="img" [attr.aria-label]="label" [nnTip]="label">
     <i class="bi" [class]="on ? icon + '-fill' : icon" aria-hidden="true"></i>
     <span class="friends__glance-badge" [class.friends__glance-badge--theirs]="dir === 'down'" aria-hidden="true">
       <i class="bi" [class.bi-arrow-up]="dir === 'up'" [class.bi-arrow-down]="dir === 'down'"></i>

@@ -20,6 +20,7 @@ import { ReviewCardComponent } from '../../books/review-card/review-card.compone
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import { ToastService } from '../../../Services/toast.service';
 import { REPORTED_TOAST, reportReviewOptions } from '../../../Helpers/review-reports';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 const PAGE_SIZE = 10; // even, so the two columns fill
 
@@ -40,7 +41,7 @@ type EmptyKind = 'past-last-page' | 'no-books' | 'no-friends-reviews' | 'all-rea
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, FilterBarComponent, ReviewCardComponent, UserLinkComponent, PagerComponent,
-    ReasonDialogComponent, ShelfComponent, ShelfToolsComponent, InlayIconComponent,
+    ReasonDialogComponent, ShelfComponent, ShelfToolsComponent, InlayIconComponent, TipDirective,
   ],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other list pages
 })

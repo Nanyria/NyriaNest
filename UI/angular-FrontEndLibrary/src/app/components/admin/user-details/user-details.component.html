@@ -144,7 +144,7 @@
                       <div>
                         <div class="nn-table__title">{{ l.book.title }}</div>
                         <div class="nn-table__author">{{ l.book.author }}</div>
-                        <span class="nn-tag" [title]="l.ownerUserName ? 'Owner' : 'Shared library'">
+                        <span class="nn-tag" [nnTip]="l.ownerUserName ? 'Owner' : 'Shared library'">
                           <i class="bi" [class]="l.ownerUserName ? 'bi-person' : 'bi-collection'" aria-hidden="true"></i>
                           @if (l.ownerUserName) {
                             <span class="visually-hidden">Owner:</span>

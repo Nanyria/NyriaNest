@@ -9,6 +9,7 @@ import { ScrollStripComponent } from '../scroll-strip/scroll-strip.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { InlayIconComponent } from '../inlay-icon/inlay-icon.component';
 import { ShelfToolsComponent } from '../shelf-tools/shelf-tools.component';
+import { TipDirective } from '../tip/tip.directive';
 
 export interface FilterOption {
   value: string; // as it goes in the URL
@@ -60,7 +61,7 @@ let nextId = 0;
   templateUrl: './filter-bar.component.html',
   styleUrls: ['./filter-bar.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, FilterCardComponent, FilterSectionComponent, ScrollStripComponent, InlayIconComponent, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, FilterCardComponent, FilterSectionComponent, ScrollStripComponent, InlayIconComponent, NgTemplateOutlet, TipDirective],
   host: { '[class.fb-host--panel]': 'wood' },
 })
 export class FilterBarComponent {

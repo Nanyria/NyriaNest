@@ -45,7 +45,7 @@
         <span class="nn-stat__label">E-books</span>
       </button>
     </li>
-    <li class="nn-stat nn-placeholder" title="Coming soon: needs the API to filter on several formats">
+    <li class="nn-stat nn-placeholder" nnTip="Coming soon: needs the API to filter on several formats">
       <i class="bi bi-journal-bookmark nn-stat__icon" aria-hidden="true"></i>
       <span class="nn-stat__number">–</span>
       <span class="nn-stat__label">Physical books</span>
@@ -115,13 +115,13 @@
                         <div class="nn-table__author">{{ b.author }}</div>
                         @let owner = ownerTag(b);
                         @if (owner.shared) {
-                          <span class="nn-tag mb-owner mb-owner--shared" title="Shared library">
+                          <span class="nn-tag mb-owner mb-owner--shared" nnTip="Shared library">
                             <i class="bi" [class]="'bi-' + owner.icon" aria-hidden="true"></i>
                             {{ owner.text }}
                           </span>
                         } @else {
                           <!-- The owner's details page (#63, from #135) -->
-                          <a class="nn-tag mb-owner mb-owner--link" [routerLink]="['/admin/users', b.ownerId]" title="Owner: open their details">
+                          <a class="nn-tag mb-owner mb-owner--link" [routerLink]="['/admin/users', b.ownerId]" nnTip="Owner: open their details">
                             <i class="bi" [class]="'bi-' + owner.icon" aria-hidden="true"></i>
                             <span class="visually-hidden">Owner:</span>
                             {{ owner.text }}

@@ -15,6 +15,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { formatMoment } from '../../../Helpers/loan-dates';
 import { StarsComponent } from '../stars/stars.component';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 /** What a review card shows: the fields every review type has (BookReview, UserReview, UserPageReview) */
 export interface ShownReview {
@@ -53,7 +54,7 @@ let nextId = 0;
   templateUrl: './review-card.component.html',
   styleUrls: ['./review-card.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StarsComponent, NgTemplateOutlet],
+  imports: [StarsComponent, NgTemplateOutlet, TipDirective],
   host: {
     '[class.review-card--fit]': 'fit()',
     '[class.review-card--book]': 'cover() !== undefined',

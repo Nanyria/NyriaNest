@@ -28,6 +28,7 @@ import {
   deleteUserMessage,
 } from '../../../Helpers/user-admin-rules';
 import { FoldPanelComponent } from '../../layout/fold-panel/fold-panel.component';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 type ViewState =
   | { kind: 'loading' }
@@ -52,7 +53,7 @@ const REASON_LABEL = 'Reason (the owner and the borrower see it)';
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [
+  imports: [TipDirective, 
     FoldPanelComponent,
     NgTemplateOutlet,
     RouterLink,

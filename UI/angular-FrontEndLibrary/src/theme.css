@@ -130,6 +130,15 @@
   --nn-radius: 10px;
   --nn-radius-lg: 14px;
   --nn-radius-pill: 999px;
+  /* Hover labels, as the navbar's: a small dark box under what it names (nn-tip, data-tip,
+     the topbar's names) */
+  --nn-tip-bg: var(--nn-ink-strong);
+  --nn-tip-color: var(--nn-page);
+  --nn-tip-radius: var(--nn-radius-sm);
+  --nn-tip-padding: 4px 10px;
+  --nn-tip-size: 0.9rem;
+  --nn-tip-gap: 6px; /* between the label and what it names */
+  --nn-tip-fade: opacity 0.15s, transform 0.15s;
   --nn-shadow: 0 1px 2px rgba(59, 38, 25, 0.08), 0 4px 14px rgba(59, 38, 25, 0.06);
   --nn-shadow-raised: 0 2px 4px rgba(59, 38, 25, 0.10), 0 10px 24px rgba(59, 38, 25, 0.10);
   /* Darker shadows in the strongest ink: a book cover, raised on hover, and a small
@@ -2001,34 +2010,66 @@ dialog.nn-panel--framed {
 }
 
 /* ---------- Tooltip ----------
-   Any element with data-tip shows that text in a small pill above it, on hover
-   and keyboard focus. The element needs position: relative. Used by the round
-   add button, the Friends tab's framed counters and the book dialog's icon buttons.
-   The pill is for the eyes only ("/ ''"): screen readers get the element's own
-   name (its aria-label or text), not the pill a second time. */
+   The hover label, as the navbar's (the --nn-tip-* values): a small dark box under what it
+   names, on hover and keyboard focus. nn-tip is the box itself; any element with data-tip
+   draws one as its ::after, and needs position: relative. data-tip is used by the round add
+   button, the Friends tab's framed counters and the book dialog's icon buttons. The label is
+   for the eyes only ("/ ''"): screen readers get the element's own name (its aria-label or
+   text), not the label a second time. */
+.nn-tip,
+[data-tip]::after {
+  padding: var(--nn-tip-padding);
+  border-radius: var(--nn-tip-radius);
+  background-color: var(--nn-tip-bg);
+  color: var(--nn-tip-color);
+  font-family: var(--nn-font-body);
+  font-size: var(--nn-tip-size);
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 [data-tip]::after {
   content: attr(data-tip) / '';
   position: absolute;
-  bottom: calc(100% + 6px);
+  top: calc(100% + var(--nn-tip-gap));
   left: 50%;
-  z-index: 2;
-  padding: 3px 10px;
-  border-radius: var(--nn-radius-pill);
-  background-color: var(--nn-ink-strong);
-  color: var(--nn-surface);
-  font-family: var(--nn-font-body);
-  font-size: 0.85rem;
-  white-space: nowrap;
+  z-index: 31;
   opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 2px);
-  transition: opacity 0.12s, transform 0.12s;
+  transform: translate(-50%, -4px);
+  transition: var(--nn-tip-fade);
 }
 
 [data-tip]:hover::after,
 [data-tip]:focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* The nnTip box (tip.directive.ts): one popover for the page, placed by the directive. The
+   browser's popover look is undone; a long label wraps instead of running off the window,
+   and it fades and slides in as the navbar's does */
+.nn-tip[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  max-width: min(320px, calc(100vw - 16px));
+  white-space: normal;
+  overflow-wrap: break-word;
+  transition: var(--nn-tip-fade);
+}
+@starting-style {
+  .nn-tip[popover]:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-tip[popover] {
+    transition: none;
+  }
 }
 
 /* ---------- Pointer ----------

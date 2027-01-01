@@ -15,6 +15,7 @@ import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { onAvatarError } from '../friends-page/friends.store';
 import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 const RECENT_REVIEWS = 5;
 
@@ -55,7 +56,7 @@ function stepFrom(url: UrlTree | undefined, userName: string): BreadcrumbStep | 
   templateUrl: './member-page.component.html',
   styleUrls: ['./member-page.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [DatePipe, RouterLink, MenuDirective, ReviewCardComponent, ScrollStripComponent],
+  imports: [TipDirective, DatePipe, RouterLink, MenuDirective, ReviewCardComponent, ScrollStripComponent],
 })
 export class MemberPageComponent {
   private route = inject(ActivatedRoute);

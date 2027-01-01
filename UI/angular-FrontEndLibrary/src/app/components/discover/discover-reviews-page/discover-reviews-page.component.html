@@ -20,7 +20,7 @@
       [class.is-changed]="query().includeRead"
       [attr.aria-pressed]="!!query().includeRead"
       aria-label="Show books I've read"
-      [title]="query().includeRead ? 'Showing read books' : 'Hiding read books'"
+      [nnTip]="query().includeRead ? 'Showing read books' : 'Hiding read books'"
       (click)="setParam('includeRead', query().includeRead ? null : 'true')"
     >
       <app-inlay-icon [name]="query().includeRead ? 'eye' : 'eye-off'" />
@@ -112,13 +112,13 @@
                         (openChange)="toggled(r.id, $event, item)"
                       >
                         <span reviewCardWho class="feed__who">
-                          <span class="feed__line feed__title" [title]="r.title">{{ r.title }}</span>
-                          <span class="feed__line feed__author" [title]="r.author">{{ r.author }}</span>
+                          <span class="feed__line feed__title" [nnTip]="r.title">{{ r.title }}</span>
+                          <span class="feed__line feed__author" [nnTip]="r.author">{{ r.author }}</span>
                         </span>
                         <!-- The reviewer over the date at the right (byline), as on Discover's Latest
                              reviews, with a small picture in front; a long name ends in …
                              (the whole name on hover) -->
-                        <span reviewCardAside class="feed__reviewer" [title]="r.userName">
+                        <span reviewCardAside class="feed__reviewer" [nnTip]="r.userName">
                           <img class="nn-avatar feed__avatar" [src]="r.profilePictureUrl || defaultPicture" alt="" />
                           <app-user-link class="feed__reviewer-name" [userName]="r.userName" />
                         </span>
@@ -130,7 +130,7 @@
                           class="feed__report"
                           [disabled]="isReported(r)"
                           [attr.aria-label]="(isReported(r) ? 'Reported: the review by ' : 'Report the review by ') + r.userName"
-                          [title]="isReported(r) ? 'Reported' : 'Report review'"
+                          [nnTip]="isReported(r) ? 'Reported' : 'Report review'"
                           (click)="report(r)"
                         >
                           @if (isReported(r)) {

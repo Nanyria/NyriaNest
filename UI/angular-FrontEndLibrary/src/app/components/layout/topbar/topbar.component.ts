@@ -33,6 +33,7 @@ import {
 } from '../nav-items';
 import { NnIconDirective } from '../nn-icon/nn-icon.directive';
 import { PlankComponent } from '../plank/plank.component';
+import { TipDirective } from '../tip/tip.directive';
 
 type TopbarEntry =
   | { kind: 'link'; item: NavItem }
@@ -44,7 +45,7 @@ type TopbarEntry =
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css', './topbar.bookcase.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective, PlankComponent],
+  imports: [TipDirective, RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective, PlankComponent],
 })
 export class TopbarComponent {
   currentUser: ILoggedInUser | null = null;

@@ -13,7 +13,7 @@
           [class.nn-wood-btn]="wood"
           [class.is-changed]="sort() !== defaultSort()"
           [attr.aria-label]="'Sort: ' + sortLabel()"
-          [attr.title]="'Sort: ' + sortLabel()"
+          [nnTip]="'Sort: ' + sortLabel()"
           aria-haspopup="menu"
           [attr.aria-expanded]="sortOpen()"
           [attr.aria-controls]="sortMenuId"

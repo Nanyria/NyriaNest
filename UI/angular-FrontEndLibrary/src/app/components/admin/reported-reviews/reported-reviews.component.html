@@ -44,7 +44,7 @@
               <span class="nn-table__title rr-line">{{ r.title }}</span>
               <span class="nn-table__author rr-line">{{ r.author }}</span>
             </span>
-            <a reviewCardAside class="rr-writer" [routerLink]="['/admin/users', r.userId]" [title]="r.userName">
+            <a reviewCardAside class="rr-writer" [routerLink]="['/admin/users', r.userId]" [nnTip]="r.userName">
               <img class="nn-avatar nn-avatar--small" [src]="r.profilePictureUrl || defaultPicture" alt="" />
               <span class="rr-writer__name">{{ r.userName }}</span>
             </a>

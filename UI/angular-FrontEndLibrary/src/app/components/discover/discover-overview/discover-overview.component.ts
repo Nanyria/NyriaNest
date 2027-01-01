@@ -15,6 +15,7 @@ import { ReviewCardComponent } from '../../books/review-card/review-card.compone
 import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.component';
 import { ShelfComponent } from '../../layout/shelf/shelf.component';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 // Discover's front page (/discover), under the title shelf (DiscoverPageComponent): the Library's
 // newest books and its best rated, each on a shelf of its own (app-book-shelf), and the three
@@ -24,6 +25,7 @@ import { UserLinkComponent } from '../../layout/user-link/user-link.component';
   standalone: true,
   imports: [
     BookShelfComponent,
+    TipDirective,
     ReviewCardComponent,
     RouterLink,
     ScrollStripComponent,

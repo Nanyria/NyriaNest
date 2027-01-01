@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { epubFileError, formatFileSize } from '../../../../Helpers/book-form';
+import { TipDirective } from '../../../layout/tip/tip.directive';
 
 // The Add book page's EPUB field: a drop area, the picked or rejected file, or
 // (edit mode) the file the book already has. The form stays with the page: the
@@ -9,6 +10,7 @@ import { epubFileError, formatFileSize } from '../../../../Helpers/book-form';
 @Component({
   selector: 'app-epub-picker',
   standalone: true,
+  imports: [TipDirective],
   templateUrl: './epub-picker.component.html',
   styleUrls: ['../file-drop.css', './epub-picker.component.css'],
   // Reads the controls' state (dirty, touched, invalid), which signals don't track

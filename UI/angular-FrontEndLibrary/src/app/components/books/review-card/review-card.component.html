@@ -62,7 +62,7 @@
     [attr.aria-expanded]="open()"
     [attr.aria-controls]="review().reviewText && words() === 'all' ? textId : null"
     aria-label="The whole review"
-    [title]="open() ? 'Show less' : 'Show the whole review'"
+    [nnTip]="open() ? 'Show less' : 'Show the whole review'"
     (click)="toggle()"
   >
     <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>

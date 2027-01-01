@@ -14,11 +14,11 @@
     </span>
     <!-- Labels hide on narrower screens so the buttons stay on the same row -->
     <span class="add-book__file-actions">
-      <label class="nn-btn nn-btn--outline add-book__file-btn" title="Replace file">
+      <label class="nn-btn nn-btn--outline add-book__file-btn" nnTip="Replace file">
         <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="add-book__btn-label">Replace</span>
         <input type="file" accept=".epub" class="add-book__file-input" aria-label="Replace EPUB file" (change)="onSelected($event)" />
       </label>
-      <button type="button" class="nn-btn nn-btn--outline add-book__file-btn add-book__file-btn--remove" title="Remove file" aria-label="Remove EPUB file" (click)="remove()">
+      <button type="button" class="nn-btn nn-btn--outline add-book__file-btn add-book__file-btn--remove" nnTip="Remove file" aria-label="Remove EPUB file" (click)="remove()">
         <i class="bi bi-trash3" aria-hidden="true"></i><span class="add-book__btn-label">Remove</span>
       </button>
     </span>
@@ -50,11 +50,11 @@
       <span>{{ storedSize() !== null ? formatSize(storedSize()!) + ' · ' : '' }}EPUB · current file</span>
     </span>
     <span class="add-book__file-actions">
-      <label class="nn-btn nn-btn--outline add-book__file-btn" title="Replace file">
+      <label class="nn-btn nn-btn--outline add-book__file-btn" nnTip="Replace file">
         <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="add-book__btn-label">Replace</span>
         <input type="file" accept=".epub" class="add-book__file-input" aria-label="Replace EPUB file" (change)="onSelected($event)" />
       </label>
-      <button type="button" class="nn-btn nn-btn--outline add-book__file-btn add-book__file-btn--remove" title="Remove file" aria-label="Remove EPUB file" (click)="setRemoveStored(true)">
+      <button type="button" class="nn-btn nn-btn--outline add-book__file-btn add-book__file-btn--remove" nnTip="Remove file" aria-label="Remove EPUB file" (click)="setRemoveStored(true)">
         <i class="bi bi-trash3" aria-hidden="true"></i><span class="add-book__btn-label">Remove</span>
       </button>
     </span>

@@ -39,6 +39,7 @@ import { MyReviewEditorComponent } from '../../books/my-review-editor/my-review-
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import { ToastService } from '../../../Services/toast.service';
 import { REPORTED_TOAST, reportReviewOptions } from '../../../Helpers/review-reports';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 type State =
   | { kind: 'loading' }
@@ -65,7 +66,7 @@ const KIND_LABELS: Record<ReviewKind, string> = { full: 'Full reviews', stars: '
   templateUrl: './user-reviews-page.component.html',
   styleUrls: ['./user-reviews-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FilterBarComponent, PagerComponent, MenuDirective, StarsComponent, MyReviewEditorComponent, ReasonDialogComponent],
+  imports: [TipDirective, RouterLink, FilterBarComponent, PagerComponent, MenuDirective, StarsComponent, MyReviewEditorComponent, ReasonDialogComponent],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other list pages
 })
 export class UserReviewsPageComponent {

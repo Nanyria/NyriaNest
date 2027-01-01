@@ -36,17 +36,17 @@
   top: calc(100% + 4px);
   left: 28px; /* under the logo */
   z-index: 31;
-  padding: 4px 10px;
-  border-radius: var(--nn-radius-sm);
-  background-color: var(--nn-ink-strong);
-  color: var(--nn-page);
+  padding: var(--nn-tip-padding); /* the hover label's look (theme.css, --nn-tip-*) */
+  border-radius: var(--nn-tip-radius);
+  background-color: var(--nn-tip-bg);
+  color: var(--nn-tip-color);
   font-family: var(--nn-font-body);
-  font-size: 0.9rem;
+  font-size: var(--nn-tip-size);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -4px);
-  transition: opacity 0.15s, transform 0.15s;
+  transition: var(--nn-tip-fade);
 }
 
 .topbar__brand:not(.is-active):hover::after,
@@ -696,20 +696,20 @@ button.topbar__link:hover {
   .topbar__user-toggle:not(.is-active)::before {
     content: attr(data-label);
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + var(--nn-tip-gap));
     left: 50%;
     z-index: 31;
-    padding: 4px 10px;
-    border-radius: var(--nn-radius-sm);
-    background-color: var(--nn-ink-strong);
-    color: var(--nn-page);
-    font-size: 0.9rem;
+    padding: var(--nn-tip-padding); /* the hover label's look (theme.css, --nn-tip-*) */
+    border-radius: var(--nn-tip-radius);
+    background-color: var(--nn-tip-bg);
+    color: var(--nn-tip-color);
+    font-size: var(--nn-tip-size);
     font-weight: 400;
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     transform: translate(-50%, -4px);
-    transition: opacity 0.15s, transform 0.15s;
+    transition: var(--nn-tip-fade);
   }
 
   .topbar__link:not(.is-active):hover::before,

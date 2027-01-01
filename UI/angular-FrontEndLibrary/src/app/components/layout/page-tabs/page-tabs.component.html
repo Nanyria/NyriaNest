@@ -2,7 +2,7 @@
 <nav class="tabs" [attr.aria-label]="label()">
   @for (tab of tabs(); track tab.label) {
     @if (tab.soon) {
-      <span class="tabs__tab tabs__tab--soon" aria-disabled="true" [title]="tab.label + ': coming soon'">
+      <span class="tabs__tab tabs__tab--soon" aria-disabled="true" [nnTip]="tab.label + ': coming soon'">
         <i class="bi {{ tab.icon }}" [nnIcon]="tab.icon" aria-hidden="true"></i>
         <span class="tabs__label">{{ tab.label }}</span>
         <span class="tabs__count tabs__soon">Soon</span>

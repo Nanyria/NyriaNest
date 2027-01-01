@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { TipDirective } from '../tip/tip.directive';
 
 /** One arched tab: a page of the section */
 export interface ShelfTab {
@@ -22,7 +23,7 @@ export interface ShelfTab {
 @Component({
   selector: 'app-shelf-tabs',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, TipDirective],
   templateUrl: './shelf-tabs.component.html',
   styleUrls: ['./shelf-tabs.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

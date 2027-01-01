@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, TemplateRef, ViewChild, computed, input, output, signal } from '@angular/core';
 import { InlayIconComponent } from '../inlay-icon/inlay-icon.component';
 import { PlaqueTitleComponent } from '../plaque-title/plaque-title.component';
+import { TipDirective } from '../tip/tip.directive';
 
 export type ShelfView = 'grid' | 'list';
 
@@ -19,7 +20,7 @@ export type ShelfView = 'grid' | 'list';
   templateUrl: './shelf-tools.component.html',
   styleUrls: ['./shelf-tools.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, PlaqueTitleComponent, InlayIconComponent],
+  imports: [NgTemplateOutlet, PlaqueTitleComponent, InlayIconComponent, TipDirective],
 })
 export class ShelfToolsComponent {
   /** The panel's name, on the plaque (the page's h1 is in the title shelf) */
