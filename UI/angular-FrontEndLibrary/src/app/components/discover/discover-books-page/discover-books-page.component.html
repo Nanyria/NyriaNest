@@ -1,12 +1,12 @@
 <!-- Sort and search on the wooden panel under the title shelf; the books are only a grid
      until the list view comes -->
-<app-shelf-tools heading="New arrivals" view="grid" [viewDisabled]="true">
+<app-shelf-tools [heading]="page.heading" view="grid" [viewDisabled]="true">
   <app-filter-bar
-    searchPlaceholder="Search new arrivals"
+    [searchPlaceholder]="page.searchPlaceholder"
     [sortOptions]="sortOptions"
-    defaultSort="newest"
+    [defaultSort]="page.defaultSort"
     [resultCount]="shownBooks().length"
-    [totalCount]="newest().length"
+    [totalCount]="picked().length"
   />
 </app-shelf-tools>
 
@@ -17,6 +17,7 @@
       [books]="row"
       [user]="user()"
       [perShelf]="perShelf()"
+      [tag]="page.tag"
       (opened)="openBook($event)"
       (readListToggled)="toggleReadingList($event)"
     />
@@ -29,7 +30,7 @@
      bookcase's bottom corners fit -->
 @if (shownBooks().length > pageSize) {
   <app-shelf plank="thick">
-    <div class="new-arrivals__pager">
+    <div class="discover-books__pager">
       <app-pager
         [page]="currentPage()"
         [pageSize]="pageSize"

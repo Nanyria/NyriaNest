@@ -1,7 +1,7 @@
 <app-book-shelf
   heading="New arrivals"
   allLabel="All new arrivals"
-  [allParams]="newestLink"
+  allRoute="/discover/new-arrivals"
   [state]="newState()"
   [books]="newBooks()"
   [user]="user()"
@@ -13,7 +13,7 @@
   heading="Reader favorites"
   tag="rating"
   allLabel="All reader favorites"
-  [allParams]="topRatedLink"
+  allRoute="/discover/favorites"
   [state]="favoriteState()"
   [books]="favoriteBooks()"
   [user]="user()"

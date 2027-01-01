@@ -59,8 +59,11 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
+/* At the foot of the cover, the title at its head */
 .shelf-book__author {
   display: -webkit-box;
+  flex-shrink: 0;
+  margin-top: auto;
   overflow: hidden;
   font-size: 10cqw;
   font-weight: 600;

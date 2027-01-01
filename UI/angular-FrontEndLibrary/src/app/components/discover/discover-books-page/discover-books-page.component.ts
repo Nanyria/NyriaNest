@@ -2,32 +2,30 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { fromEvent, map } from 'rxjs';
-import { newArrivals } from '../../../Helpers/library';
 import { matchesText, readChoice, readNumber } from '../../../Helpers/list-query';
 import { apiResult, loader, PanelKind } from '../../../Helpers/panel-state';
-import { BOOK_SORTS, SORT_AUTHOR, SORT_NEWEST, SORT_OLDEST, SORT_TITLE, sortBooks } from '../../../Helpers/sort-options';
 import { LibraryBook } from '../../../Models/interfaces';
 import { AuthService } from '../../../Services/auth.service';
 import { BookPopupService } from '../../../Services/book-popup.service';
 import { LibraryService } from '../../../Services/library.services';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookShelfComponent } from '../../books/book-shelf/book-shelf.component';
-import { FilterBarComponent, FilterOption } from '../../layout/filter-bar/filter-bar.component';
+import { FilterBarComponent } from '../../layout/filter-bar/filter-bar.component';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { ShelfComponent } from '../../layout/shelf/shelf.component';
 import { ShelfToolsComponent } from '../../layout/shelf-tools/shelf-tools.component';
+import { DiscoverBooks } from './discover-books';
 
-/** The newest books there are at most (#219) */
+/** The most books a page shows (#219) */
 const CAP = 100;
 /** Books on a page: three full shelves of 9 on a wide desktop */
 const PAGE_SIZE = 27;
-const SORT_OPTIONS: FilterOption[] = [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT_AUTHOR];
 
 /** Search, sort and page from the URL; the filter bar and the pager write them */
-function readQuery(p: ParamMap) {
+function readQuery(p: ParamMap, page: DiscoverBooks) {
   return {
     q: p.get('q') ?? undefined,
-    sort: readChoice(p, 'sort', BOOK_SORTS, 'newest'),
+    sort: readChoice(p, 'sort', page.sortOptions.map((o) => o.value), page.defaultSort),
     page: Math.max(1, Math.floor(readNumber(p, 'page') ?? 1) || 1),
   };
 }
@@ -40,18 +38,19 @@ function booksPerShelf(width: number): number {
   return 3;
 }
 
-// Discover > New arrivals (/discover/new-arrivals), under Discover's title shelf: the Library's
-// 100 newest books on shelves, a page of 27 at a time, with search and sort above them
+// One of Discover's pages of books, under its title shelf: New arrivals (/discover/new-arrivals)
+// or Reader favorites (/discover/favorites), as the route's data `books` says (discover-books.ts).
+// Up to 100 books on shelves, a page of 27 at a time, with search and sort above them
 // (app-filter-bar) and the pager under them. All of it is in the URL, so reload and Back keep it.
 @Component({
-  selector: 'app-new-arrivals-page',
+  selector: 'app-discover-books-page',
   standalone: true,
   imports: [BookShelfComponent, FilterBarComponent, PagerComponent, ShelfComponent, ShelfToolsComponent],
-  templateUrl: './new-arrivals-page.component.html',
-  styleUrls: ['./new-arrivals-page.component.css'],
+  templateUrl: './discover-books-page.component.html',
+  styleUrls: ['./discover-books-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NewArrivalsPageComponent {
+export class DiscoverBooksPageComponent {
   private auth = inject(AuthService);
   private library = inject(LibraryService);
   private bookPopup = inject(BookPopupService);
@@ -66,11 +65,13 @@ export class NewArrivalsPageComponent {
 
   readonly libraryBooks = loader(() => this.library.getAllBooks().pipe(map((r) => apiResult(r) ?? [])));
   readonly user = toSignal(this.auth.getCurrentUser(), { initialValue: null });
-  readonly sortOptions = SORT_OPTIONS;
+  /** Which page this is: a new route, not a new address, makes a new component */
+  readonly page: DiscoverBooks = this.route.snapshot.data['books'];
+  readonly sortOptions = this.page.sortOptions;
   readonly pageSize = PAGE_SIZE;
 
-  readonly query = toSignal(this.route.queryParamMap.pipe(map(readQuery)), {
-    initialValue: readQuery(this.route.snapshot.queryParamMap),
+  readonly query = toSignal(this.route.queryParamMap.pipe(map((p) => readQuery(p, this.page))), {
+    initialValue: readQuery(this.route.snapshot.queryParamMap, this.page),
   });
 
   private readonly width = toSignal(fromEvent(window, 'resize').pipe(map(() => window.innerWidth)), {
@@ -78,16 +79,16 @@ export class NewArrivalsPageComponent {
   });
   readonly perShelf = computed(() => booksPerShelf(this.width()));
 
-  /** The 100 newest, newest first */
-  readonly newest = computed(() => {
+  /** The page's 100 books, in its default order */
+  readonly picked = computed(() => {
     const s = this.libraryBooks.state();
-    return s.kind === 'ready' ? newArrivals(s.value, CAP) : [];
+    return s.kind === 'ready' ? this.page.pick(s.value, CAP) : [];
   });
 
   /** The ones the search leaves, in the chosen order */
   readonly shownBooks = computed(() => {
     const { q, sort } = this.query();
-    return sortBooks(this.newest().filter((b) => matchesText(q, b.title, b.author)), sort);
+    return this.page.sort(this.picked().filter((b) => matchesText(q, b.title, b.author)), sort);
   });
 
   // The page from the URL, kept inside the list: a typed ?page=99 shows the last page
@@ -114,7 +115,7 @@ export class NewArrivalsPageComponent {
     return this.shownBooks().length ? 'ready' : 'empty';
   });
   readonly emptyText = computed(() =>
-    this.newest().length ? 'No new arrivals match your search.' : 'There are no books in the Library yet.',
+    this.picked().length ? this.page.noMatchText : this.page.noBooksText,
   );
 
   goToPage(page: number): void {

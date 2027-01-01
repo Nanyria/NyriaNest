@@ -54,9 +54,6 @@
               @for (icon of starIcons(book.ratingCount > 0 ? book.averageRating : null); track $index) {
                 <i class="bi" [class]="icon" aria-hidden="true"></i>
               }
-              @if (book.ratingCount > 0) {
-                <span class="book-shelf__count" aria-hidden="true">({{ book.ratingCount }})</span>
-              }
             </span>
           } @else if (addedLabel(book.dateAdded); as added) {
             <span class="book-shelf__tag">{{ added }}</span>

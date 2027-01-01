@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { highestRated, libraryLinkParams, newArrivals } from '../../../Helpers/library';
+import { highestRated, newArrivals } from '../../../Helpers/library';
 import { apiResult, loader, panelKind } from '../../../Helpers/panel-state';
 import { FeedReview, LibraryBook } from '../../../Models/interfaces';
 import { AuthService } from '../../../Services/auth.service';
@@ -57,7 +57,6 @@ export class DiscoverOverviewComponent {
     return s.kind === 'ready' ? newArrivals(s.value) : [];
   });
   readonly newState = computed(() => panelKind(this.libraryBooks.state(), (books) => books.length === 0));
-  readonly newestLink = libraryLinkParams({ sort: 'newest', showAll: true });
 
   /** The twelve best rated; a book no one has rated isn't a favorite yet */
   readonly favoriteBooks = computed(() => {
@@ -67,7 +66,6 @@ export class DiscoverOverviewComponent {
   readonly favoriteState = computed(() =>
     panelKind(this.libraryBooks.state(), (books) => !books.some((b) => b.ratingCount > 0)),
   );
-  readonly topRatedLink = libraryLinkParams({ sort: 'rating', showAll: true });
 
   /** The three newest reviews, as on Home */
   readonly latestReviews = loader(() => this.reviews.getFeed({ sort: 'newest', pageSize: 3 }).pipe(map((r) => apiResult(r).items)));

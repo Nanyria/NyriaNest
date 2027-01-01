@@ -7,12 +7,11 @@ import { ShelfTab, ShelfTabsComponent } from '../../layout/shelf-tabs/shelf-tabs
 import { TitleShelfComponent } from '../../layout/title-shelf/title-shelf.component';
 
 // Discover's pages, as the arched tabs in its title shelf: first Discover's front page (current
-// only there, not on the pages under it). Reader favorites gets its page later; until then it
-// shows, but isn't a link.
+// only there, not on the pages under it).
 const DISCOVER_TABS: ShelfTab[] = [
   { label: 'Discover', picture: '/assets/images/web-icons-1/compass-star-small.webp', route: '/discover', exact: true },
   { label: 'New arrivals', picture: '/assets/images/web-icons-1/icon-hourglass.png', route: '/discover/new-arrivals' },
-  { label: 'Reader favorites', picture: '/assets/images/web-icons-1/star-4-point.png', route: '/discover/favorites', soon: true },
+  { label: 'Reader favorites', picture: '/assets/images/web-icons-1/star-4-point.png', route: '/discover/favorites' },
   { label: 'Reviews', picture: '/assets/images/web-icons-1/icon-quill.png', route: '/discover/reviews' },
 ];
 

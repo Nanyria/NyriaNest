@@ -216,6 +216,9 @@ function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => numbe
   }
 }
 
+/** Books in one of the Library's sorts (Discover > Reader favorites) */
+export const sortLibraryBooks = (books: LibraryBook[], sort: LibrarySort) => [...books].sort(compareBy(sort));
+
 /** Search (title, author, genre), the filters, then sorted */
 export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort: LibrarySort): LibraryBook[] {
   return books
@@ -245,11 +248,13 @@ export function searchSuggestions(books: LibraryBook[], q: string, count = 3): L
 /** The newest books, the twelve newest unless another count is given (Discover > New arrivals: 100) */
 export const newArrivals = (books: LibraryBook[], count = 12) => [...books].sort(byRecentlyAdded).slice(0, count);
 
-/** Reader favorites: the highest rated first (#187), as the "Highest rated" sort */
-export const highestRated = (books: LibraryBook[]) => [...books].sort(byHighestRated).slice(0, 12);
+/** Reader favorites: the highest rated first (#187), as the "Highest rated" sort; twelve unless
+ *  another count is given (Discover > Reader favorites: 100) */
+export const highestRated = (books: LibraryBook[], count = 12) => [...books].sort(byHighestRated).slice(0, count);
 
 /** When a book came to the library, under it on the New arrivals shelf, in calendar days of
- *  local time: "Today", "Yesterday", "3 days ago" up to 30 days, then the day, "12 Mar 2026" */
+ *  local time: "Today", "Yesterday", "3 days ago" up to 6 days, "1 week ago" to "3 weeks ago",
+ *  then the day, "12 Mar 2026" */
 export function addedLabel(dateAdded: string | null | undefined, now = new Date()): string {
   if (!dateAdded) return '';
   const added = toMoment(dateAdded);
@@ -259,7 +264,10 @@ export function addedLabel(dateAdded: string | null | undefined, now = new Date(
   const days = Math.round((day(now) - day(added)) / 86_400_000);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
-  return days <= 30 ? `${days} days ago` : formatMoment(added);
+  if (days < 7) return `${days} days ago`;
+  const weeks = Math.floor(days / 7);
+  if (weeks === 1) return '1 week ago';
+  return weeks < 4 ? `${weeks} weeks ago` : formatMoment(added);
 }
 
 /** The friends who share their books or e-books with me (from GET api/friends), A → Z, with

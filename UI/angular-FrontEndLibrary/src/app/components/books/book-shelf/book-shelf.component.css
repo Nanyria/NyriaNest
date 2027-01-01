@@ -55,12 +55,15 @@
   padding: 0 var(--book-space);
 }
 /* The book stands on the floor, a little in from its front edge. The label may be wider than
-   the book: it reaches into the space beside it */
+   the book: it reaches into the space beside it. Its top is on the plank's front edge, the light
+   line 30% of the way down the plank's wood */
 .book-shelf__tag-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  box-sizing: border-box;
   height: var(--plank-height);
+  padding-top: calc(var(--plank-height) * 0.3);
   margin: calc(var(--shelf-floor) * 0.4) calc(-1 * var(--book-space)) 0;
 }
 .book-shelf__tag {
@@ -86,10 +89,6 @@
   color: var(--nn-star);
   font-size: 10px;
 }
-.book-shelf__count {
-  margin-left: 3px;
-}
-
 /* perShelf: that many places across the shelf, spread out; a shorter shelf fills them from the
    left. Like the strip, it reaches down over the plank and lies above it */
 .book-shelf__spread {
