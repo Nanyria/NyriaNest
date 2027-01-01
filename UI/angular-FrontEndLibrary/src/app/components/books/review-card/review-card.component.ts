@@ -33,7 +33,9 @@ export interface ShownReview {
 //   </app-review-card>
 // openable: the head is one button, so actions can't go in it. With withAside, [reviewCardAside]
 // goes beside the button, left of the stars and date (Discover > Reviews: the reviewer, a link),
-// and [reviewCardEnd] goes last, outside the button (Discover's ⋯ menu, #190). byline (with
+// and [reviewCardEnd] goes last, outside the button (Discover's report flag, #190); on a
+// collapsible card it's at the bottom right under the text, only while the card is open, so the
+// review has been read first. openForActions: every card has the arrow, short ones too. byline (with
 // withAside): the aside over the date at the right, the stars on a line of their own under the head.
 // collapsible: the text shows two lines, and a round arrow (nn-card-toggle) opens the rest.
 // The arrow sits on the bottom border of the parent's row, so that row is position: relative
@@ -66,6 +68,9 @@ export class ReviewCardComponent {
 
   /** The popup's list: two lines of text, the rest behind a round arrow */
   readonly collapsible = input(false);
+  /** Collapsible: the arrow on every card, not only long ones, as [reviewCardEnd] shows only
+   *  while open (Discover > Reviews' report flag) */
+  readonly openForActions = input(false);
   /** Collapsible, but open to start with (the review the popup was opened for) */
   readonly startOpen = input(false);
   /** The user page's slides: the text fills the card's fixed height, and fades where it's cut */

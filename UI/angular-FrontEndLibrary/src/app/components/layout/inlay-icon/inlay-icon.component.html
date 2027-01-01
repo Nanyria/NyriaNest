@@ -17,6 +17,15 @@
           <circle fill="none" cx="8" cy="12" r="2.5" />
           <circle fill="none" cx="15" cy="19" r="2.5" />
         }
+        @case ('eye') {
+          <path fill="none" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+          <circle fill="none" cx="12" cy="12" r="3" />
+        }
+        <!-- The eye, struck through -->
+        @case ('eye-off') {
+          <path fill="none" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12ZM3.5 3.5l17 17" />
+          <circle fill="none" cx="12" cy="12" r="3" />
+        }
       }
     </g>
   </defs>

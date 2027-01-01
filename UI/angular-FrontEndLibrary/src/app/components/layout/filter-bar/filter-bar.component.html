@@ -116,6 +116,9 @@
       }
     </div>
 
+    <!-- A page's own button at the end of the row, in the switch's place (Discover > Reviews:
+         show or hide read books) -->
+    <ng-content select="[filterBarEnd]" />
     <!-- The wooden panel's grid/list switch, if it has one, at the end of the row -->
     @if (shelf) {
       <ng-container [ngTemplateOutlet]="shelf.viewSwitch" />

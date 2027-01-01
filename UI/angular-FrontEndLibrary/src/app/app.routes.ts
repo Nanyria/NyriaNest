@@ -63,9 +63,6 @@ export const routes: Routes = [
       { path: 'users/:userName', component: MemberPageComponent },
       // Their reviews (#188): "See all" on the user page, and My reviews in the user menu
       { path: 'users/:userName/reviews', component: UserReviewsPageComponent },
-      // Discover > Reviews (#194): other readers' reviews of books I can get. A page of its own
-      // until it moves into the bookcase (then a child of Discover); before Discover, so it wins
-      { path: 'discover/reviews', component: DiscoverReviewsPageComponent },
       // Discover: the first part of the app in the wooden bookcase (the compass in the navbar),
       // a frame around its pages as My bookshelf is
       {
@@ -75,6 +72,8 @@ export const routes: Routes = [
           { path: '', component: DiscoverOverviewComponent },
           { path: 'new-arrivals', component: DiscoverBooksPageComponent, data: { books: NEW_ARRIVALS } },
           { path: 'favorites', component: DiscoverBooksPageComponent, data: { books: READER_FAVORITES } },
+          // Reviews (#194): other readers' reviews of books I can get
+          { path: 'reviews', component: DiscoverReviewsPageComponent },
         ],
       },
       // A short address for my own reviews (#188)

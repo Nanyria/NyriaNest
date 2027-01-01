@@ -1,28 +1,37 @@
-<section class="nn-page discover">
-  <!-- The shared page header with Discover's tabs on its row, as on Friends and My books -->
-  <header class="nn-page-header nn-page-header--tabs">
-    <div class="nn-page-header__heading">
-      <nav class="nn-eyebrow nn-page-header__breadcrumb" aria-label="Breadcrumb">
-        <a routerLink="/home">Home</a> / Discover / Reviews
-      </nav>
-      <h1 class="nn-page-header__title"><span class="nn-page-header__compass" aria-hidden="true"></span>Reviews</h1>
-    </div>
-    <span class="nn-page-header__ornament" aria-hidden="true"></span>
-    <app-page-tabs class="nn-page-header__tabs" label="Discover" [tabs]="tabs" />
-  </header>
+<!-- Sort, search and the Filter card on the wooden panel under the title shelf, all in the URL;
+     the API filters and pages. The server only counts what the filters leave, so the bar says
+     "48 reviews", not "x of y". No grid/list switch: reviews are only cards; in its place the
+     button that shows or hides read books -->
+<app-shelf-tools heading="Reviews">
+  <app-filter-bar
+    [sortOptions]="sortOptions"
+    defaultSort="rating"
+    [filters]="filterDefs"
+    [totalCount]="feed()?.totalCount ?? null"
+    [resultNoun]="['review', 'reviews']"
+    searchPlaceholder="Title, author or review…"
+  >
+    <!-- Read books are hidden by default, so a short feed doesn't look like missing reviews; this
+         wooden button shows or hides them (?includeRead=true), gold while they show -->
+    <button
+      filterBarEnd
+      type="button"
+      class="nn-wood-btn"
+      [class.is-changed]="query().includeRead"
+      [attr.aria-pressed]="!!query().includeRead"
+      aria-label="Show books I've read"
+      [title]="query().includeRead ? 'Showing read books' : 'Hiding read books'"
+      (click)="setParam('includeRead', query().includeRead ? null : 'true')"
+    >
+      <app-inlay-icon [name]="query().includeRead ? 'eye' : 'eye-off'" />
+    </button>
+  </app-filter-bar>
+</app-shelf-tools>
 
-  <div class="nn-panel nn-panel--framed">
-    <!-- Sort, search and the Filter card, all in the URL; the API filters and pages. The
-         server only counts what the filters leave, so the bar says "48 reviews", not "x of y". -->
-    <app-filter-bar
-      [sortOptions]="sortOptions"
-      defaultSort="rating"
-      [filters]="filterDefs"
-      [totalCount]="feed()?.totalCount ?? null"
-      [resultNoun]="['review', 'reviews']"
-      [outsideChips]="outsideChips()"
-      searchPlaceholder="Title, author or review…"
-    />
+<!-- One compartment for all of it, not a shelf per row: an open card reaches down over the
+     next row. Its plank is thick, so the bookcase's bottom corners fit -->
+<app-shelf plank="thick">
+  <div class="discover-reviews">
 
     <!-- The filter bar stays while loading, on an error and when nothing is found, so the
          filters can always be changed -->
@@ -80,49 +89,55 @@
               <ul class="feed">
                 @for (r of f.items; track r.id) {
                   @let height = openHeights().get(r.id);
-                  <li #item class="feed__item" [class.is-open]="height !== undefined" [style.height.px]="height ?? null">
-                    <div class="feed__card">
+                  <!-- Earlier scrolls lie on top, so their ribbons hang over the row below, and an open
+                       card covers it -->
+                  <li
+                    #item
+                    class="feed__item"
+                    [class.is-open]="height !== undefined"
+                    [style.height.px]="height ?? null"
+                    [style.z-index]="f.items.length - $index"
+                  >
+                    <div class="feed__card nn-scroll">
                       <app-review-card
                         [review]="r"
                         [cover]="r.coverImagePath ?? null"
                         [withAside]="true"
+                        [byline]="true"
                         [collapsible]="true"
+                        [startOpen]="height !== undefined"
+                        [openForActions]="true"
                         [openable]="true"
                         (headClick)="open(r)"
                         (openChange)="toggled(r.id, $event, item)"
                       >
-                        <span reviewCardWho>
-                          <span class="nn-table__title feed__line">{{ r.title }}</span>
-                          <span class="nn-table__author feed__line">{{ r.author }}</span>
+                        <span reviewCardWho class="feed__who">
+                          <span class="feed__line feed__title" [title]="r.title">{{ r.title }}</span>
+                          <span class="feed__line feed__author" [title]="r.author">{{ r.author }}</span>
                         </span>
-                        <!-- Picture centred over the name; a long name ends in … (the whole name on hover) -->
+                        <!-- The reviewer over the date at the right (byline), as on Discover's Latest
+                             reviews, with a small picture in front; a long name ends in …
+                             (the whole name on hover) -->
                         <span reviewCardAside class="feed__reviewer" [title]="r.userName">
-                          <img class="nn-avatar nn-avatar--small" [src]="r.profilePictureUrl || defaultPicture" alt="" />
+                          <img class="nn-avatar feed__avatar" [src]="r.profilePictureUrl || defaultPicture" alt="" />
                           <app-user-link class="feed__reviewer-name" [userName]="r.userName" />
                         </span>
-                        <!-- #190: report the review, once -->
-                        <span reviewCardEnd>
-                          <button
-                            #menuButton
-                            type="button"
-                            class="nn-btn nn-btn--ghost nn-btn--icon"
-                            [attr.popovertarget]="'feed-review-' + r.id"
-                            [attr.aria-label]="'More actions for the review by ' + r.userName"
-                          >
-                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-                          </button>
-                          <div class="nn-menu nn-panel" popover [id]="'feed-review-' + r.id" [nnMenu]="menuButton">
-                            @if (isReported(r)) {
-                              <button type="button" disabled>
-                                <i class="bi bi-flag-fill" aria-hidden="true"></i> Reported
-                              </button>
-                            } @else {
-                              <button type="button" (click)="report(r)">
-                                <i class="bi bi-flag" aria-hidden="true"></i> Report review
-                              </button>
-                            }
-                          </div>
-                        </span>
+                        <!-- #190: report the review, once: a red flag at the bottom right of an open card,
+                             so the whole review has been read; "Reported" beside it afterwards -->
+                        <button
+                          reviewCardEnd
+                          type="button"
+                          class="feed__report"
+                          [disabled]="isReported(r)"
+                          [attr.aria-label]="(isReported(r) ? 'Reported: the review by ' : 'Report the review by ') + r.userName"
+                          [title]="isReported(r) ? 'Reported' : 'Report review'"
+                          (click)="report(r)"
+                        >
+                          @if (isReported(r)) {
+                            <span class="feed__reported">Reported</span>
+                          }
+                          <i class="bi bi-flag-fill" aria-hidden="true"></i>
+                        </button>
                       </app-review-card>
                     </div>
                   </li>
@@ -131,6 +146,7 @@
 
               <!-- "Showing 1–10 of 48 reviews" and the page buttons; the page is in the URL (?page=) -->
               <app-pager
+                class="feed-pager"
                 [page]="f.page"
                 [pageSize]="f.pageSize"
                 [totalCount]="f.totalCount"
@@ -144,7 +160,7 @@
       }
     }
   </div>
-</section>
+</app-shelf>
 
 @if (reporting(); as rep) {
   <app-reason-dialog [options]="rep.options" (closed)="onReportClosed($event)" />

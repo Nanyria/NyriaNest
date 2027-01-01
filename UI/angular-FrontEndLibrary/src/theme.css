@@ -3459,6 +3459,89 @@ app-framed-row .nn-stats--framed {
   border-image-width: 28px 24px;
 }
 
+/* On a paper scroll the round arrow (nn-card-toggle) is a ribbon pull instead (Discover >
+   Reviews): a wine-red ribbon that comes over the bottom roll and hangs 27px below the paper,
+   the arrow on it. --scroll-roll is the visible roll at the bottom of the 21px border image.
+   The arrows elsewhere (Friends, the book popup) stay round. */
+.nn-scroll {
+  --scroll-roll: 18px;
+}
+.nn-scroll .nn-card-toggle {
+  bottom: -27px;
+  width: 50px;
+  height: calc(var(--scroll-roll) + 27px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fbeecb;
+  transform: translateX(-50%);
+}
+.nn-scroll .nn-card-toggle:hover {
+  background: none;
+}
+/* The ribbon: the picture anchored at the bottom, so a taller box shows more of it */
+.nn-scroll .nn-card-toggle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 34px;
+  height: 100%;
+  background: url('./assets/images/bookcase/ribbon-pull.svg') bottom / 34px 51px no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(50, 22, 6, 0.45));
+  transition: height 0.18s ease;
+}
+/* The shading where it bends over the roll: dark, light at the top of the roll, dark again
+   under it, then the plain ribbon */
+.nn-scroll .nn-card-toggle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 34px;
+  height: calc(var(--scroll-roll) + 10px);
+  background: linear-gradient(
+    to bottom,
+    rgba(30, 6, 6, 0.55),
+    rgba(255, 236, 200, 0.2) 7px,
+    rgba(30, 6, 6, 0.5) var(--scroll-roll),
+    transparent
+  );
+  pointer-events: none;
+}
+/* The arrow near the ribbon's end; the rule above still turns it when open */
+.nn-scroll .nn-card-toggle .nn-card-toggle__icon {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  font-size: 14px;
+  line-height: 1;
+  text-align: center;
+  transition: transform 0.15s ease, translate 0.18s ease;
+}
+/* Pointed at, more ribbon slides out. Only with a mouse: a tap would leave it out */
+@media (hover: hover) {
+  .nn-scroll .nn-card-toggle:hover::before {
+    height: calc(100% + 5px);
+  }
+  .nn-scroll .nn-card-toggle:hover .nn-card-toggle__icon {
+    translate: 0 5px;
+  }
+}
+.nn-scroll .nn-card-toggle:focus-visible {
+  outline: 2px solid var(--nn-gold);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-scroll .nn-card-toggle::before,
+  .nn-scroll .nn-card-toggle .nn-card-toggle__icon {
+    transition: none;
+  }
+}
+
 /* A shelf's name on a green sign hanging from the plank above, at the shelf's top left; its top
    goes in under that plank (z-index 4). --right: one at the top right, such as "All ›" (a link).
    The shelf leaves about 34px at its top for them. .nn-theme, so a heading's or link's own

@@ -6,7 +6,7 @@ import { ParamMap, convertToParamMap } from '@angular/router';
 import { FriendshipItem, LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, genreNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
-import { formatMoment, toMoment } from './loan-dates';
+import { toMoment } from './loan-dates';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
 import { toStars } from './ratings';
 import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
@@ -253,8 +253,8 @@ export const newArrivals = (books: LibraryBook[], count = 12) => [...books].sort
 export const highestRated = (books: LibraryBook[], count = 12) => [...books].sort(byHighestRated).slice(0, count);
 
 /** When a book came to the library, under it on the New arrivals shelf, in calendar days of
- *  local time: "Today", "Yesterday", "3 days ago" up to 6 days, "1 week ago" to "3 weeks ago",
- *  then the day, "12 Mar 2026" */
+ *  local time: "Today", "Yesterday", "3 days ago" up to 6 days, "1 week ago" to "4 weeks ago",
+ *  then whole calendar months, "1 month ago" to "11 months ago", then years, "1 year ago" */
 export function addedLabel(dateAdded: string | null | undefined, now = new Date()): string {
   if (!dateAdded) return '';
   const added = toMoment(dateAdded);
@@ -267,7 +267,13 @@ export function addedLabel(dateAdded: string | null | undefined, now = new Date(
   if (days < 7) return `${days} days ago`;
   const weeks = Math.floor(days / 7);
   if (weeks === 1) return '1 week ago';
-  return weeks < 4 ? `${weeks} weeks ago` : formatMoment(added);
+  // Whole months: 15 Nov to 14 Dec is still 0, so those days stay "4 weeks ago"
+  const months =
+    (now.getFullYear() - added.getFullYear()) * 12 + now.getMonth() - added.getMonth() - (now.getDate() < added.getDate() ? 1 : 0);
+  if (months < 1) return `${weeks} weeks ago`;
+  if (months < 12) return months === 1 ? '1 month ago' : `${months} months ago`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? '1 year ago' : `${years} years ago`;
 }
 
 /** The friends who share their books or e-books with me (from GET api/friends), A → Z, with

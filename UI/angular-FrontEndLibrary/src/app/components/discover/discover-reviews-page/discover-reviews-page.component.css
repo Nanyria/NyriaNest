@@ -1,19 +1,33 @@
-/* The Discover frame: width and padding from nn-page, the header with the tabs on its row
-   (the theme's nn-page-header--tabs), then the card. As on Friends. */
-.discover {
-  --nn-page-gap: var(--nn-space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--nn-page-gap);
+:host {
+  display: block;
 }
 
-/* ---------- The feed: two columns of cards, one on narrow screens ----------
-   A row's cards share its height. */
+/* Inside the compartment: the padding of the pager's shelf on New arrivals */
+.discover-reviews {
+  padding: 16px 24px calc(var(--shelf-floor) + 4px);
+}
+@media (max-width: 991px) {
+  .discover-reviews {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .discover-reviews {
+    padding-inline: 8px;
+  }
+}
+
+/* ---------- The feed: two columns from 800px, one below ----------
+   Every row is as high as the highest (1fr), so all closed cards are the same height: that
+   of a card whose text is cut off. The scrolls' knobs stick out 3px, so 18px or more across;
+   the round arrow sticks out 16px below a card, so 18px down. */
 .feed {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--nn-space-4);
-  margin: var(--nn-space-4) 0 0;
+  grid-auto-rows: 1fr;
+  gap: 18px 24px;
+  isolation: isolate; /* the cells' z-index stays inside the list */
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -25,16 +39,19 @@
   display: flex;
 }
 
-/* The card. Its round arrow sits on its bottom border, so it's position: relative */
+/* The card, on a paper scroll (nn-scroll, theme.css). Its round arrow sits on its bottom
+   edge, so it's position: relative (nn-scroll is) */
 .feed__card {
-  position: relative;
+  /* The cover as high as the title, author and stars beside it, as on Discover's Latest
+     reviews; the stars a little smaller */
+  --review-cover-width: 46px;
+  --review-cover-height: 69px;
+  --review-stars-size: 0.9rem;
+  /* The reviewer over a smaller date, as there */
+  --review-date-size: 0.85rem;
   flex: 1;
   min-width: 0;
-  padding: var(--nn-space-4);
-  border: 1px solid var(--nn-border);
-  border-radius: var(--nn-radius);
-  background-color: var(--nn-surface);
-  box-shadow: var(--nn-shadow);
+  padding-block: 22px; /* just clear of the rolls (21px), so a closed card is the head and two lines */
 }
 
 .feed__item.is-open .feed__card {
@@ -44,37 +61,103 @@
   left: 0;
   z-index: 2; /* over the next row's cards */
   min-height: 100%;
-  box-shadow: var(--nn-shadow-raised);
 }
 
-/* Title and author, one under the other (spans, as they're inside the head's button) */
-.feed__line {
-  display: block;
+/* The report flag: a filled flag in the theme's red, no button around it; once reported it's
+   still, with "Reported" beside it */
+.feed__report {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--nn-radius-sm);
+  background: none;
+  color: var(--nn-accent);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.feed__report:hover:not(:disabled) {
+  color: #6a1513; /* --nn-accent, darker */
+}
+.feed__report:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.feed__reported {
+  font-size: 0.85rem;
 }
 
-/* Who wrote it, between the book and the stars: the picture centred over the name, in a
-   box of its own width; a longer name ends in … */
-.feed__reviewer {
+/* Title and author, one under the other (spans, as they're inside the head's button), one
+   line each, so the head is never higher than the cover; the whole of it on hover */
+.feed__who {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 2px;
-  width: 6.5rem;
-  font-size: 0.85rem;
-  text-align: center;
+  min-width: 0;
+  text-align: left;
+}
+.feed__line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed__title {
+  font-weight: 600;
+  color: var(--review-title-color, var(--nn-ink-strong)); /* the link colour while the head is pointed at */
+}
+.feed__author {
+  font-size: 0.95rem;
+  color: var(--nn-ink-muted);
 }
 
+/* Who wrote it, over the date at the right (byline): a small picture in front, then the name;
+   a longer name ends in … */
+.feed__reviewer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 1rem;
+}
+.feed__avatar {
+  width: 22px;
+  height: 22px;
+}
 .feed__reviewer-name {
   display: block;
-  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 760px) {
+/* The page buttons under the feed, clear of the last row's ribbons (27px, 32px pulled) */
+.feed-pager {
+  display: block;
+  margin-top: 36px;
+}
+
+/* Tablets: the columns are narrower, so less room around and between the cards */
+@media (max-width: 991px) {
+  .feed {
+    column-gap: 18px;
+  }
+  .feed__card {
+    padding-inline: 22px;
+  }
+}
+
+/* Below 800px (small tablets and phones): one column, as two would cut the titles short */
+@media (max-width: 799px) {
   .feed {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones */
+@media (max-width: 640px) {
+  .feed__card {
+    padding-inline: 20px;
   }
 }

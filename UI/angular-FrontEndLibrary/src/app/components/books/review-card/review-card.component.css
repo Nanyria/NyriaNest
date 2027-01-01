@@ -33,6 +33,28 @@
   outline-offset: 2px;
 }
 
+/* On a paper scroll (Discover > Reviews) no box under the pointer: the cover lifts, as the
+   books on the shelves do, and the title takes the link colour (--review-title-color, which
+   the page's title uses) */
+:host-context(.nn-scroll) .review-card__head--button:hover {
+  background: none;
+  --review-title-color: var(--nn-primary);
+}
+:host-context(.nn-scroll) .review-card__cover {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+@media (hover: hover) {
+  :host-context(.nn-scroll) .review-card__head--button:hover .review-card__cover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 8px rgba(50, 22, 6, 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host-context(.nn-scroll) .review-card__cover {
+    transition: none;
+  }
+}
+
 /* Who (projected): in line with the rest, unless the head is a grid */
 .review-card__who {
   display: contents;
@@ -143,6 +165,24 @@
   display: none;
 }
 
+/* An open collapsible card's actions: at the end of the text, floated right, so they're on its
+   last line when there's room and under it when not; the text holds the float (flow-root) */
+.review-card__text:has(> .review-card__end) {
+  display: flow-root;
+}
+.review-card__end {
+  float: right;
+  margin-left: var(--nn-space-2);
+  white-space: normal;
+}
+
+/* With no text, they're at the bottom right on a line of their own */
+.review-card__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--nn-space-1);
+}
+
 /* The heading and text: the card's size, unless the page sets --review-header-size /
    --review-text-size (Home: smaller) */
 .review-card__header {
@@ -181,4 +221,25 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+
+/* On a paper scroll (Discover > Reviews) the rest unrolls: from the two lines to the whole
+   text. Browsers without interpolate-size show it at once */
+:host-context(.nn-scroll) .review-card__text.is-unrolled {
+  interpolate-size: allow-keywords;
+  animation: review-card-unroll 0.35s ease-out;
+}
+@keyframes review-card-unroll {
+  from {
+    height: 2lh;
+    overflow: hidden;
+  }
+  to {
+    overflow: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host-context(.nn-scroll) .review-card__text.is-unrolled {
+    animation: none;
+  }
 }
