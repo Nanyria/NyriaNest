@@ -96,6 +96,7 @@
     left: 0;
     font-family: var(--nn-font-accent);
     font-size: 38px;
+    font-weight: 500;
     line-height: 1;
     text-align: center;
     white-space: nowrap;

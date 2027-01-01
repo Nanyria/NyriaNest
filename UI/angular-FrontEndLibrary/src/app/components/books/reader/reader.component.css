@@ -225,7 +225,7 @@
 .reader__toc-title {
   margin: 0;
   font-family: var(--nn-font-heading);
-  font-weight: 400;
+  font-weight: 500;
   -webkit-text-stroke: 0.02em currentColor;
   font-size: 1.125rem;
   color: var(--nn-ink-strong);
