@@ -188,6 +188,8 @@
     linear-gradient(rgba(16, 6, 2, 0.62), rgba(30, 12, 4, 0.22) 30px, rgba(30, 12, 4, 0) 90px),
     linear-gradient(90deg, rgba(16, 6, 2, 0.5), rgba(30, 12, 4, 0) 80px, rgba(30, 12, 4, 0) calc(100% - 80px), rgba(16, 6, 2, 0.5)),
     #8b5c36 var(--nn-wood-wall) 0 0 / 600px;
+  --nn-shelf-label: url('./assets/images/bookcase/shelf-label.svg'); /* a paper label tacked to a plank */
+  --nn-chain: url('./assets/images/bookcase/chain.svg'); /* one link of a gold chain, repeated downwards */
   --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
   --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
   --nn-wood-corner: url('./assets/images/bookcase/corner.webp');
@@ -3636,20 +3638,21 @@ app-framed-row .nn-stats--framed {
   }
 }
 
-/* A shelf's name on a green sign hanging from the plank above, at the shelf's top left; its top
-   goes in under that plank (z-index 4). --right: one at the top right, such as "All ›" (a link).
-   The shelf leaves about 34px at its top for them. .nn-theme, so a heading's or link's own
-   colours don't win. */
+/* A shelf's name on a green sign hanging on two gold chains from the plank above, at the shelf's
+   top left; the chains go up behind that plank (z-index 4). --right: one at the top right, such
+   as "All ›" (a link). --chain: how far below the plank it hangs; longer under a plank with
+   labels (--nn-sign-chain, set by the shelf under a book shelf, below). The shelf leaves about
+   34px at its top for them. .nn-theme, so a heading's or link's own colours don't win. */
 .nn-theme .nn-shelf-sign {
+  --chain: var(--nn-sign-chain, 5px);
   position: absolute;
   z-index: 3;
-  top: -4px;
+  top: var(--chain);
   left: 26px;
   margin: 0;
   padding: 6px 14px 4px;
   border: 1px solid #c2882e;
-  border-top: 0;
-  border-radius: 0 0 6px 6px;
+  border-radius: 5px;
   background: linear-gradient(#14281b, #1f3b2a 40%);
   box-shadow:
     inset 0 0 0 3px #1f3b2a,
@@ -3662,6 +3665,44 @@ app-framed-row .nn-stats--framed {
   line-height: 1.1;
   white-space: nowrap;
 }
+/* The chains, 11px in from each side, from the plank down into the sign's top edge */
+.nn-theme .nn-shelf-sign::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: calc(100% - 2px);
+  height: calc(var(--chain) + 3px);
+  background:
+    var(--nn-chain) 0 100% / 8px 9px repeat-y,
+    var(--nn-chain) 100% 100% / 8px 9px repeat-y;
+  filter: drop-shadow(1px 2px 1px rgba(30, 12, 4, 0.45));
+  pointer-events: none;
+}
+/* A brass bead where each chain meets the sign */
+.nn-theme .nn-shelf-sign::after {
+  --bead: radial-gradient(circle closest-side, #e9c77c 8%, #a8752c 48%, #4d2f0c 88%, transparent);
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -2px;
+  height: 6px;
+  background:
+    var(--bead) 0 0 / 6px 6px no-repeat,
+    var(--bead) 100% 0 / 6px 6px no-repeat;
+  pointer-events: none;
+}
+/* A shelf right under a book shelf's plank, where the labels hang: the signs hang lower, below
+   the labels, and the shelf takes 6px more at its top for them (--nn-shelf-under-labels, used by
+   book-shelf and Discover's latest reviews) */
+.nn-theme app-book-shelf + * {
+  --nn-sign-chain: 14px;
+  --nn-shelf-under-labels: 6px;
+}
+@media (max-width: 991px) {
+  .nn-theme app-book-shelf + * { --nn-sign-chain: 13px; }
+}
 .nn-theme .nn-shelf-sign--right {
   left: auto;
   right: 26px;
@@ -3671,14 +3712,46 @@ app-framed-row .nn-stats--framed {
   margin-left: 6px;
   font-size: 0.75em;
 }
+/* A sign that is a link ("All ›") brightens under the pointer or keyboard focus, and is pushed
+   back (its foot away from you) for as long as it has it, turning with its chains where they
+   meet the plank; its shadow on the wall comes closer and fades. Let go, it swings back through
+   its place and settles (the overshoot in the curve). The push only with a mouse or the
+   keyboard, not on a tap, and not when the user asks for less motion */
 .nn-theme a.nn-shelf-sign:hover,
 .nn-theme a.nn-shelf-sign:focus-visible {
   color: #f6d88e;
-  text-decoration: underline;
 }
 .nn-theme a.nn-shelf-sign:focus-visible {
   outline: 2px solid rgba(224, 176, 89, 0.9);
   outline-offset: 2px;
+}
+/* At rest, and the way back when let go: a swing that dies out, through its place about 8°
+   (towards you), back about 4°, 1°, and still (a damped spring, 1 - e^(-1.6t)·(1-t)·cos(4πt),
+   drawn with linear(); the (1-t) brings it to rest exactly at the end).
+   Browsers without linear() skip that line and swing through once (the cubic-bezier) */
+@media (prefers-reduced-motion: no-preference) {
+  .nn-theme a.nn-shelf-sign {
+    transform-origin: 50% calc(-1 * var(--chain));
+    transform: perspective(300px) rotateX(0);
+    transition:
+      transform 0.7s cubic-bezier(0.3, 2.2, 0.5, 1),
+      box-shadow 0.4s ease-out;
+    transition:
+      transform 1.3s linear(0, 0.149 3.13%, 0.4 6.25%, 0.702 9.38%, 1 12.5%, 1.251 15.63%, 1.426 18.75%, 1.509 21.88%, 1.503 25%, 1.423 28.13%, 1.295 31.25%, 1.145 34.38%, 1 37.5%, 0.881 40.63%, 0.802 43.75%, 0.768 46.88%, 0.775 50%, 0.815 53.13%, 0.874 56.25%, 0.94 59.38%, 1 62.5%, 1.046 65.63%, 1.074 68.75%, 1.082 71.88%, 1.075 75%, 1.058 78.13%, 1.036 81.25%, 1.016 84.38%, 1 87.5%, 0.992 90.63%, 0.99 93.75%, 0.994 96.88%, 1),
+      box-shadow 0.4s ease-out;
+  }
+  .nn-theme a.nn-shelf-sign:focus-visible {
+    transform: perspective(300px) rotateX(-16deg);
+    box-shadow: inset 0 0 0 3px #1f3b2a, inset 0 0 0 4px rgba(224, 176, 89, 0.55), 0 2px 3px rgba(50, 22, 6, 0.3);
+    transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .nn-theme a.nn-shelf-sign:hover {
+    transform: perspective(300px) rotateX(-16deg);
+    box-shadow: inset 0 0 0 3px #1f3b2a, inset 0 0 0 4px rgba(224, 176, 89, 0.55), 0 2px 3px rgba(50, 22, 6, 0.3);
+    transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+  }
 }
 @media (max-width: 991px) {
   .nn-theme .nn-shelf-sign { left: 18px; }

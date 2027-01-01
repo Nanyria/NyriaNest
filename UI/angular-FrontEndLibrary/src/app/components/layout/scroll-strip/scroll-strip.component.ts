@@ -49,7 +49,12 @@ export class ScrollStripComponent implements AfterViewInit, OnDestroy {
     // The content arrives later (books load async) and the strip resizes with
     // the window, so watch both instead of measuring once
     const el = this.viewport.nativeElement;
-    this.resizeObserver = new ResizeObserver(() => this.settle());
+    // The first call comes at once: it also finds items that were there from the start, which
+    // the MutationObserver never sees arrive
+    this.resizeObserver = new ResizeObserver(() => {
+      this.refresh();
+      this.settle();
+    });
     this.resizeObserver.observe(el);
     this.mutationObserver = new MutationObserver(() => this.refresh());
     this.mutationObserver.observe(el, { childList: true, subtree: true });

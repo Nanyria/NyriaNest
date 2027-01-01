@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { fromEvent, map } from 'rxjs';
@@ -30,12 +30,14 @@ function readQuery(p: ParamMap, page: DiscoverBooks) {
   };
 }
 
-/** Books across a shelf at this window width: 9, 7 on small laptops, 5 on tablets, 3 on phones */
-function booksPerShelf(width: number): number {
-  if (width >= 1200) return 9;
-  if (width >= 992) return 7;
-  if (width >= 641) return 5;
-  return 3;
+/** Books across a shelf: on phones 4, as the books are made smaller to fit (book-shelf.component.css);
+ *  from 641px as many 90px books as fit in the shelf's width with 20px or more between them, 9 at
+ *  the most. Each book takes 106px (90 and 8 on each side) and 4 more between and at the ends;
+ *  the shelf keeps 16px at its sides on desktop and 10px on tablets (as book-shelf does). */
+function booksPerShelf(windowWidth: number, pageWidth: number): number {
+  if (windowWidth <= 640) return 4;
+  const shelf = pageWidth - 2 * (windowWidth >= 992 ? 16 : 10);
+  return Math.min(9, Math.max(1, Math.floor((shelf - 4) / 110)));
 }
 
 // One of Discover's pages of books, under its title shelf: New arrivals (/discover/new-arrivals)
@@ -61,6 +63,10 @@ export class DiscoverBooksPageComponent {
   constructor() {
     // A change in the popup (a reading state, a request) shows here without a loading flash
     this.bookPopup.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.libraryBooks.refresh());
+    const host = inject(ElementRef).nativeElement as HTMLElement;
+    const observer = new ResizeObserver(([entry]) => this.pageWidth.set(entry.contentRect.width));
+    observer.observe(host);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
   }
 
   readonly libraryBooks = loader(() => this.library.getAllBooks().pipe(map((r) => apiResult(r) ?? [])));
@@ -77,7 +83,9 @@ export class DiscoverBooksPageComponent {
   private readonly width = toSignal(fromEvent(window, 'resize').pipe(map(() => window.innerWidth)), {
     initialValue: window.innerWidth,
   });
-  readonly perShelf = computed(() => booksPerShelf(this.width()));
+  /** The page's own width, which the shelves fill */
+  private readonly pageWidth = signal(window.innerWidth);
+  readonly perShelf = computed(() => booksPerShelf(this.width(), this.pageWidth()));
 
   /** The page's 100 books, in its default order */
   readonly picked = computed(() => {

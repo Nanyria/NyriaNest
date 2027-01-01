@@ -1,4 +1,5 @@
-/* --book-width   one book, 90 x 135 on every screen as in the Library; the row scrolls for the rest
+/* --book-width   one book, 90 x 135 as in the Library; the row scrolls for the rest. On phones
+                  smaller, so four stand side by side (below)
    --book-space   the space on each side of a book; half the gap between two books */
 :host {
   --book-width: 90px;
@@ -10,7 +11,8 @@
   position: relative;
   height: 100%;
   --book-shelf-pad-x: 16px;
-  padding: 34px var(--book-shelf-pad-x) 0; /* room for the signs above the books */
+  /* room for the signs above the books; more under a plank with labels (theme.css) */
+  padding: calc(34px + var(--nn-shelf-under-labels, 0px)) var(--book-shelf-pad-x) 0;
 }
 
 /* A shelf without signs: only room for the hover lift above the books */
@@ -33,12 +35,14 @@
   margin: 0;
 }
 
-/* The row reaches down over the plank and lies above it, so the labels are on its front */
+/* The row reaches down over the plank and lies above it, so the labels are on its front. The
+   labels hang about 8px below the plank, and a row that scrolls cuts off what is outside it,
+   so it reaches 10px further down, and takes that back with its margin */
 .book-shelf__strip {
   position: relative;
   z-index: 5;
-  margin-bottom: calc(-1 * var(--plank-height));
-  --strip-pad: 6px 2px 0; /* room for the hover lift */
+  margin-bottom: calc(-1 * var(--plank-height) - 10px);
+  --strip-pad: 6px 2px 10px; /* room for the hover lift, and for the labels below */
   --strip-arrow-size: 36px;
   /* The arrows sit on the bookcase's outer posts: past the shelf's padding, to the post's middle */
   --strip-arrow-center: calc(-1 * (var(--book-shelf-pad-x) + var(--bookcase-post) / 2));
@@ -69,31 +73,45 @@
   padding-top: calc(var(--plank-height) * 0.3);
   margin: calc(var(--shelf-floor) * 0.4) calc(-1 * var(--book-space)) 0;
 }
+/* A small paper label tacked to the plank, 4px wider than its book: 94 x 26 under a 90px book.
+   Paper, border, shading and tacks are one picture (--nn-shelf-label), which keeps its shape
+   (3.6 times as wide as high, or the tacks turn oval), and everything in it grows and shrinks
+   with it (as shares of its width: 14px text, 8px at the sides at 94px). The text keeps 8px from the sides, clear of the tacks,
+   and ends in "…" if it were ever longer; the line a little higher than the label, so it
+   looks centred */
 .book-shelf__tag {
-  display: flex;
-  align-items: center;
-  gap: 1px;
+  --label-width: calc(var(--book-width) + 4px);
+  position: relative;
+  isolation: isolate;
+  display: block;
+  flex-shrink: 0;
   box-sizing: border-box;
-  max-width: 100%;
-  height: 18px;
-  padding: 0 6px;
+  width: var(--label-width);
+  height: calc(var(--label-width) / 3.6);
+  padding: 0 calc(var(--label-width) * 0.085);
   overflow: hidden;
-  border: 1px solid #734716;
-  border-radius: 2px;
-  background: #f9edc4;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   color: #3b2619;
-  font-size: 13px;
-  line-height: 16px;
+  font-size: calc(var(--label-width) * 0.149);
+  line-height: calc(var(--label-width) / 3.6 + 1px);
+  text-align: center;
   white-space: nowrap;
   text-overflow: ellipsis;
+  filter: drop-shadow(0 2px 2px rgba(20, 8, 2, 0.55));
+}
+.book-shelf__tag::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--nn-shelf-label) 0 0 / 100% 100% no-repeat;
 }
 .book-shelf__tag .bi {
-  color: var(--nn-star);
-  font-size: 10px;
+  margin: 0 0.5px;
+  color: #9a4a14;
+  font-size: calc(var(--label-width) * 0.133);
 }
-/* perShelf: that many places across the shelf, spread out; a shorter shelf fills them from the
-   left. Like the strip, it reaches down over the plank and lies above it */
+/* perShelf: that many places across the shelf, spread out evenly, with the same space at its
+   ends as between them; a shorter shelf fills them from the left. Like the strip, it reaches down over the plank and lies above it */
 .book-shelf__spread {
   position: relative;
   z-index: 5;
@@ -103,18 +121,22 @@
 .book-shelf__spread .book-shelf__books {
   display: grid;
   grid-template-columns: repeat(var(--per-shelf), minmax(0, calc(var(--book-width) + 2 * var(--book-space))));
-  justify-content: space-between;
+  justify-content: space-evenly;
 }
 .book-shelf__spread .book-shelf__item {
   box-sizing: border-box;
 }
 
 @media (max-width: 991px) {
-  .book-shelf { --book-shelf-pad-x: 10px; padding-top: 32px; }
+  .book-shelf { --book-shelf-pad-x: 10px; padding-top: calc(32px + var(--nn-shelf-under-labels, 0px)); }
 }
 @media (max-width: 640px) {
   :host { --book-space: 5px; }
-  .book-shelf { --book-shelf-pad-x: 6px; padding-top: 30px; }
-  .book-shelf__tag { padding: 0 4px; font-size: 12px; }
-  .book-shelf__tag .bi { font-size: 9px; }
+  /* Four books across the screen, 70-90px wide: the window less the bookcase's posts, the
+     shelf's padding, the strip's 2px at each side and the space around each book */
+  .book-shelf {
+    --book-shelf-pad-x: 6px;
+    --book-width: clamp(70px, calc((100vw - 2 * var(--bookcase-post, 0px) - 2 * var(--book-shelf-pad-x) - 4px - 8 * var(--book-space)) / 4), 90px);
+    padding-top: calc(30px + var(--nn-shelf-under-labels, 0px));
+  }
 }

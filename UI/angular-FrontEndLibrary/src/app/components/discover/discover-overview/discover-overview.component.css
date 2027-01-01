@@ -8,16 +8,19 @@
 .reviews {
   position: relative;
   /* container-type makes this a stacking context, so the strip's arrows can only rise above the
-     bookcase's posts (z-index 3) with it */
-  z-index: 4;
+     bookcase's posts (z-index 3) with it: 3, later on the page, so above them, and under the
+     plank above (4), so the signs' chains go up behind it */
+  z-index: 3;
   container-type: inline-size; /* the scrolls' width is a share of the shelf's (cqw) */
   --reviews-pad-x: 16px;
-  padding: 34px var(--reviews-pad-x) calc(var(--shelf-floor) * 0.6);
+  /* The scrolls start high, beside the signs: a sign lies in front of the top roll of the scroll
+     under it, not of its text. A little more room under a plank with labels (theme.css) */
+  padding: calc(14px + var(--nn-shelf-under-labels, 0px)) var(--reviews-pad-x) calc(var(--shelf-floor) * 0.6);
 }
 
 /* The shelf's back wall is boards, as on Discover > Reviews, from the plank above down to the
-   floor (the shelf draws it in .shelf__back, so the wood's filter doesn't fall on the scrolls) */
-/* The bookcase's bottom shelf: deeper shade under the plank above, at the sides and, above the
+   floor (the shelf draws it in .shelf__back, so the wood's filter doesn't fall on the scrolls).
+   The bookcase's bottom shelf: deeper shade under the plank above, at the sides and, above the
    floor, at the bottom */
 .reviews-shelf {
   --nn-shelf-back:
