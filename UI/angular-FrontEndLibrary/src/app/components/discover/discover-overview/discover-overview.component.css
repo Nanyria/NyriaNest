@@ -17,9 +17,11 @@
 
 /* The shelf's back wall is boards, as on Discover > Reviews, from the plank above down to the
    floor (the shelf draws it in .shelf__back, so the wood's filter doesn't fall on the scrolls) */
-/* The bookcase's bottom shelf: deeper shade at the sides and, above the floor, at the bottom */
+/* The bookcase's bottom shelf: deeper shade under the plank above, at the sides and, above the
+   floor, at the bottom */
 .reviews-shelf {
   --nn-shelf-back:
+    linear-gradient(rgba(16, 6, 2, 0.45), rgba(30, 12, 4, 0.15) 36px, rgba(30, 12, 4, 0) 100px),
     linear-gradient(to top, rgba(16, 6, 2, 0.55), rgba(30, 12, 4, 0.2) 26px, rgba(30, 12, 4, 0) 70px),
     linear-gradient(90deg, rgba(16, 6, 2, 0.35), rgba(30, 12, 4, 0) 60px, rgba(30, 12, 4, 0) calc(100% - 60px), rgba(16, 6, 2, 0.35)),
     var(--nn-wood-wall-shaded);
@@ -42,7 +44,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 150px;
+  min-height: 164px;
   margin: 0;
 }
 .reviews__state p {
@@ -76,7 +78,7 @@
   --review-stars-size: 0.75rem;
   flex: 0 0 calc((100cqw - 34px - 2 * 32px) / 3);
   box-sizing: border-box;
-  height: 150px;
+  height: 164px; /* room for the first line of the review's text */
   padding: 20px 24px;
   scroll-snap-align: start;
 }
