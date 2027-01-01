@@ -1,15 +1,7 @@
-<!-- The braces: one curve drawn in layers of wood, from thick and dark to thin and light. The
-     SVG stretches with the page margin, while the lines keep their width (bookcase.component.css) -->
-<svg class="bookcase__brace bookcase__brace--left" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-  @for (layer of wood; track $index) {
-    <path d="M0 0A100 100 0 0 1 100 100" [attr.stroke]="layer.colour" [attr.stroke-width]="layer.width" [attr.stroke-dasharray]="layer.dash ?? null" />
-  }
-</svg>
-<svg class="bookcase__brace bookcase__brace--right" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-  @for (layer of wood; track $index) {
-    <path d="M0 0A100 100 0 0 1 100 100" [attr.stroke]="layer.colour" [attr.stroke-width]="layer.width" [attr.stroke-dasharray]="layer.dash ?? null" />
-  }
-</svg>
+<!-- The braces: a carved corbel on each side, under the navbar, as wide as the page margin
+     (the #brace template below, bookcase.component.css) -->
+<div class="bookcase__brace bookcase__brace--left" aria-hidden="true"><ng-container [ngTemplateOutlet]="brace" /></div>
+<div class="bookcase__brace bookcase__brace--right" aria-hidden="true"><ng-container [ngTemplateOutlet]="brace" /></div>
 <span class="bookcase__post bookcase__post--left" aria-hidden="true"></span>
 <span class="bookcase__post bookcase__post--right" aria-hidden="true"></span>
 
@@ -17,3 +9,18 @@
 
 <span class="bookcase__corner bookcase__corner--left" aria-hidden="true"></span>
 <span class="bookcase__corner bookcase__corner--right" aria-hidden="true"></span>
+
+<!-- Three ledges, the carved board under them and its foot; every part takes its share of the margin -->
+<ng-template #brace>
+  <span class="brace__board">
+    <svg class="brace__edge" viewBox="0 0 100 100" preserveAspectRatio="none">
+      @for (line of carving; track $index) {
+        <path d="M0 0C35 24 80 46 100 100L107 119" [attr.stroke]="line.color" [attr.stroke-width]="line.width" />
+      }
+    </svg>
+  </span>
+  <span class="brace__foot"></span>
+  <span class="brace__ledge brace__ledge--3"></span>
+  <span class="brace__ledge brace__ledge--2"></span>
+  <span class="brace__ledge brace__ledge--1"></span>
+</ng-template>

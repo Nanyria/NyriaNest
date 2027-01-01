@@ -33,7 +33,7 @@ export type ShelfSide = 'post' | 'divider';
 export class ShelfComponent {
   readonly left = input<ShelfSide>('post');
   readonly right = input<ShelfSide>('post');
-  /** normal 21px, thick 30px on desktop (with labels on it, or last in the bookcase), both lower on small screens; none when
+  /** normal 18px, thick 26px on desktop (with labels on it, or last in the bookcase), both lower on small screens; none when
    *  something else is under the shelf, like the tool panel or a shared plank */
   readonly plank = input<'normal' | 'thick' | 'none'>('normal');
 }

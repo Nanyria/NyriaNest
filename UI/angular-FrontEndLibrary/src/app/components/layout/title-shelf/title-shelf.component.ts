@@ -5,7 +5,7 @@ import { PlankComponent } from '../plank/plank.component';
 
 // The top shelf of a page's bookcase: the page's title and icon under a wooden arch, and
 // beside it what is put in it. Put it first in app-bookcase.
-//   low (72px): the title takes the space the content leaves; for the tabs, whose own arches
+//   low (60px): the title takes the space the content leaves; for the tabs, whose own arches
 //     go on where the title's arch ends
 //   tall (160px): a column stands after the title and the content gets an arch of its own;
 //     for the library's genre cards
@@ -24,7 +24,7 @@ import { PlankComponent } from '../plank/plank.component';
 })
 export class TitleShelfComponent {
   readonly heading = input.required<string>();
-  readonly icon = input.required<string>(); // picture beside the title, 36px high
+  readonly icon = input.required<string>(); // picture beside the title, 30px high
   readonly size = input<'low' | 'tall'>('low');
   /** none when the tool panel comes right under it */
   readonly plank = input<'normal' | 'none'>('normal');

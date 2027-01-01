@@ -3,7 +3,7 @@
                      so the posts line up with the navbar's edges
    The bookcase fills the whole width; the wood is sized for the 60px desktop navbar. */
 :host {
-  --bookcase-post: 18px;
+  --bookcase-post: 15px;
   --bookcase-side: max(var(--nn-shell-side), (100% - var(--nn-page-max-width)) / 2);
 
   position: relative;
@@ -40,35 +40,79 @@
 .bookcase__post--left { left: var(--bookcase-side); }
 .bookcase__post--right { right: var(--bookcase-side); }
 
-/* From the screen edge to the middle of the post, behind it. The SVG stretches with the
-   margin; the lines keep their width, so the wood is as thick at every screen size */
+/* The carved braces, from the screen edge to the post: three ledges under the navbar, a
+   board with a carved curve and a small foot (the #brace template). Every part takes its
+   share of the margin, so they spread out together */
 .bookcase__brace {
-  top: 7px;
-  width: calc(var(--bookcase-side) + var(--bookcase-post) / 2);
-  height: 155px;
-  max-height: calc(100% - 40px);
-  overflow: visible;
-  fill: none;
-  filter: var(--nn-wood-filter) drop-shadow(4px -4px 0 #24130a) drop-shadow(4px -3px 0 #1d0f08)
-    drop-shadow(2px 6px 4px rgba(66, 34, 12, 0.35));
-}
-.bookcase__brace path {
-  vector-effect: non-scaling-stroke;
+  --brace-foot: max(6px, (100vw - var(--nn-page-max-width)) * 0.035);
+  top: 0;
+  width: var(--bookcase-side);
+  height: 106px; /* it ends at the same place on the post on every screen */
+  filter: var(--nn-wood-filter) drop-shadow(-1px 4px 4px rgba(50, 22, 6, 0.45));
 }
 .bookcase__brace--left { left: 0; }
 .bookcase__brace--right { right: 0; transform: scaleX(-1); }
+
+.brace__ledge,
+.brace__board,
+.brace__foot,
+.brace__edge {
+  position: absolute;
+  right: -3px; /* a little in behind the post */
+}
+.brace__ledge {
+  background:
+    linear-gradient(90deg, rgba(16, 6, 2, 0.75), rgba(16, 6, 2, 0) 7px),
+    linear-gradient(rgba(12, 4, 1, 0.6), rgba(12, 4, 1, 0) 5px),
+    var(--nn-wood-plank) 0 0 / auto 100% repeat-x;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%, 7px 80%, 4px 62%, 2px 48%, 1px 30%);
+}
+.brace__ledge--1 { top: 0; width: 100%; height: 9px; }
+.brace__ledge--2 { top: 8px; width: 79%; height: 13px; }
+.brace__ledge--3 { top: 20px; width: 62%; height: 15px; }
+/* The mask cuts out the curve: the same line as in the template */
+.brace__board {
+  top: 34px;
+  width: min(55%, 62% - 10px);
+  height: 61px;
+  background:
+    linear-gradient(rgba(12, 4, 1, 0.7), rgba(12, 4, 1, 0) 14px),
+    linear-gradient(270deg, rgba(16, 6, 2, 0.5), rgba(16, 6, 2, 0) 24px),
+    var(--nn-wood-board) 0 0 / 60px auto;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0C35 24 80 46 100 100H101V0Z'/%3E%3C/svg%3E") 0 0 / calc(100% - var(--brace-foot)) 100% no-repeat,
+    linear-gradient(#000, #000) 100% 0 / calc(var(--brace-foot) + 1px) 100% no-repeat;
+}
+.brace__edge {
+  top: 0;
+  right: var(--brace-foot);
+  width: calc(100% - var(--brace-foot));
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+.brace__edge path { vector-effect: non-scaling-stroke; }
+.brace__foot {
+  top: 94px;
+  width: calc(var(--brace-foot) + 3px);
+  height: 12px;
+  background:
+    linear-gradient(rgba(12, 4, 1, 0.5), rgba(12, 4, 1, 0) 5px),
+    var(--nn-wood-plank) -40px 0 / auto 100% repeat-x;
+  border-radius: 2px 0 0 100% / 2px 0 0 100%;
+}
 
 /* Over the posts and the ends of the bottom plank */
 .bookcase__corner {
   z-index: 5;
   bottom: -4px;
-  width: 30px;
-  height: 32px;
+  width: 24px;
+  height: 26px;
   background: var(--nn-wood-corner) center / 100% 100% no-repeat;
   filter: var(--nn-wood-filter) drop-shadow(0 3px 3px rgba(30, 12, 4, 0.45));
 }
-.bookcase__corner--left { left: calc(var(--bookcase-side) - 6px); }
-.bookcase__corner--right { right: calc(var(--bookcase-side) - 6px); transform: scaleX(-1); }
+.bookcase__corner--left { left: calc(var(--bookcase-side) - 5px); }
+.bookcase__corner--right { right: calc(var(--bookcase-side) - 5px); transform: scaleX(-1); }
 
 /* Phones and tablets: the bookcase fills the screen, and goes on up into the topbar, which is
    its top shelf there. The posts are as wide as the topbar's (--nn-bookcase-post-small), and
