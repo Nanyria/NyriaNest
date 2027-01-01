@@ -6,6 +6,11 @@
         <p class="demo__note">Tall title shelf: the genre cards go here</p>
       </app-title-shelf>
       <app-shelf plank="thick">
+        <div class="demo__shelf-books">
+          @for (b of sampleBooks; track b.bookId) { <app-shelf-book [book]="b" [user]="sampleUser" /> }
+        </div>
+      </app-shelf>
+      <app-shelf plank="thick">
         <div class="demo__books">@for (b of books; track b) { <span class="demo__book">{{ b }}</span> }</div>
         <div shelfFront class="demo__labels">@for (b of books; track b) { <span class="demo__label">★ 4.5 (3)</span> }</div>
       </app-shelf>

@@ -15,3 +15,6 @@
 /* As many books per row as on the pages: five on tablets, three on phones */
 @media (max-width: 991px) { .demo__books > :nth-child(n + 6), .demo__labels > :nth-child(n + 6) { display: none; } }
 @media (max-width: 640px) { .demo__books > :nth-child(n + 4), .demo__labels > :nth-child(n + 4) { display: none; } }
+/* The sample books (app-shelf-book), as wide as a book on a desktop shelf */
+.demo__shelf-books { display: flex; justify-content: space-around; gap: 16px; padding: 30px 30px 6px; }
+.demo__shelf-books app-shelf-book { flex: 0 1 96px; min-width: 0; }

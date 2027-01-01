@@ -1,0 +1,131 @@
+/* The book is as wide as the shelf makes it; the words on the plain cover grow with it (cqw) */
+:host {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  transition: transform 0.15s;
+}
+/* Lifted a little under the pointer, or while one of its buttons has the keyboard */
+:host(:hover),
+:host(:focus-within) {
+  transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  :host { transition: none; }
+}
+
+.shelf-book__open {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.shelf-book__open:focus-visible {
+  outline: none;
+}
+.shelf-book__open:focus-visible .shelf-book__cover {
+  box-shadow: var(--nn-focus);
+}
+.shelf-book__cover {
+  border-radius: 2px;
+  box-shadow: none;
+  filter: drop-shadow(4px 2px 4px rgba(0, 0, 0, 0.6)) drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5));
+}
+
+/* The plain cover's gold title and author, inside its frame */
+.shelf-book__words {
+  position: absolute;
+  inset: 20% 18% 16%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3.5cqw;
+  overflow: hidden;
+  color: #ecd08c;
+  font-family: var(--nn-font-display);
+  text-align: center;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  overflow-wrap: anywhere;
+}
+.shelf-book__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13cqw;
+  font-weight: 700;
+  line-height: 1.05;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.shelf-book__author {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 10cqw;
+  font-weight: 600;
+  line-height: 1.1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Top left: "Mine", or the owner's picture. The marks grow with the book (cqw) up to
+   their size on a 96px desktop book, and stop shrinking where they would get unreadable */
+.shelf-book__mine {
+  position: absolute;
+  top: clamp(3px, 5cqw, 5px);
+  left: clamp(2px, 4cqw, 4px);
+  padding: 0 clamp(3px, 7cqw, 7px);
+  border: 1px solid var(--nn-primary-deep);
+  border-radius: 999px;
+  background: var(--nn-primary);
+  color: var(--nn-on-primary);
+  font-size: clamp(8px, 12.5cqw, 12px);
+  line-height: 1.35;
+  box-shadow: 0 1px 3px rgba(42, 22, 14, 0.35);
+  pointer-events: none;
+}
+.shelf-book__owner {
+  position: absolute;
+  top: clamp(3px, 5cqw, 5px);
+  left: clamp(2px, 4cqw, 4px);
+  width: clamp(14px, 25cqw, 24px);
+  height: clamp(14px, 25cqw, 24px);
+  border: clamp(1px, 2cqw, 2px) solid var(--nn-on-primary);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 1px 3px rgba(42, 22, 14, 0.45);
+}
+
+/* Top right: the reading list ribbon, as on the Library's cards */
+.shelf-book__ribbon {
+  position: absolute;
+  top: -3px;
+  right: clamp(2px, 4cqw, 4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(15px, 23cqw, 22px);
+  height: clamp(19px, 29cqw, 28px);
+  padding: 0 0 clamp(3px, 5cqw, 5px);
+  border: 0;
+  background-color: var(--nn-surface);
+  color: var(--nn-gold-ink);
+  font-size: clamp(9px, 14cqw, 0.85rem);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  opacity: 0.9;
+  cursor: pointer;
+}
+.shelf-book__ribbon:hover,
+.shelf-book__ribbon:focus-visible {
+  opacity: 1;
+}
+.shelf-book__ribbon:focus-visible {
+  outline: none;
+  background-color: var(--nn-gold-soft);
+}
+.shelf-book__ribbon.is-saved {
+  background-color: var(--nn-gold);
+  color: var(--nn-surface);
+  opacity: 1;
+}
