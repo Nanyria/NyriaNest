@@ -1,0 +1,28 @@
+:host {
+  position: relative;
+  z-index: 4; /* its ends go in over the posts */
+  display: block;
+  flex-shrink: 0;
+  height: var(--plank-height, 28px);
+}
+.plank__wood {
+  position: absolute;
+  inset: 0;
+  background: var(--nn-wood-plank) 0 0 / auto 100% repeat-x;
+  box-shadow: 0 7px 9px rgba(50, 22, 6, 0.45);
+  filter: var(--nn-wood-filter);
+}
+.plank__end {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  aspect-ratio: 60 / 73;
+  background: var(--nn-wood-plank-end) center / 100% 100% no-repeat;
+  filter: var(--nn-wood-filter) drop-shadow(-1px 1px 2px rgba(30, 12, 4, 0.5));
+}
+.plank__end--left { left: calc(-1 * var(--plank-reach-left, 8px)); }
+.plank__end--right { right: calc(-1 * var(--plank-reach-right, 8px)); transform: scaleX(-1); }
+.plank__front {
+  position: relative;
+  height: 100%;
+}

@@ -1,0 +1,32 @@
+/* On a page that stands in a bookcase (nn-shell--bookcase) the bottom bar is a wooden panel, the
+   same as behind sort and search. The wood goes on down behind the phone's home indicator. */
+:host-context(.nn-shell--bookcase) {
+  --bottom-nav-space: 0px;
+  --bottom-nav-height: 78px;
+}
+:host-context(.nn-shell--bookcase) .bottom-nav {
+  margin-bottom: 0;
+}
+:host-context(.nn-shell--bookcase) .bottom-nav::before {
+  inset: 0;
+  border: 0 solid transparent;
+  border-width: 11px 22px;
+  border-image: var(--nn-wood-panel) 22 44 fill / 11px 22px round stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  filter: var(--nn-wood-filter) drop-shadow(0 -4px 8px rgba(30, 12, 4, 0.35));
+}
+:host-context(.nn-shell--bookcase) .nn-navbar-frame__ornaments {
+  display: none;
+}
+@media (max-width: 640px) {
+  :host-context(.nn-shell--bookcase) {
+    --bottom-nav-height: 66px;
+  }
+  :host-context(.nn-shell--bookcase) .bottom-nav::before {
+    border-width: 9px 18px;
+    border-image-width: 9px 18px;
+  }
+}

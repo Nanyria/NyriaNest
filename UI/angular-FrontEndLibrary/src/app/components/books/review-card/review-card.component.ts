@@ -40,6 +40,9 @@ export interface ShownReview {
 // and leaves 16px below it.
 // fit: the card fills its parent's height (a fixed-height slide) and the text shows as much
 // as fits, fading out where it's cut.
+// byline with a cover (Discover's latest reviews): the stars go under the title and author,
+// beside the cover. A parent can set --review-cover-width, --review-cover-height and
+// --review-stars-size.
 let nextId = 0;
 
 @Component({
@@ -49,7 +52,11 @@ let nextId = 0;
   styleUrls: ['./review-card.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [StarsComponent, NgTemplateOutlet],
-  host: { '[class.review-card--fit]': 'fit()', '[class.review-card--book]': 'cover() !== undefined' },
+  host: {
+    '[class.review-card--fit]': 'fit()',
+    '[class.review-card--book]': 'cover() !== undefined',
+    '[class.review-card--byline]': 'byline()',
+  },
 })
 export class ReviewCardComponent {
   readonly review = input.required<ShownReview>();
@@ -66,7 +73,7 @@ export class ReviewCardComponent {
   /** The book's cover, left of the head (the user page's slides). Given (null = no cover of its
    *  own, the brown book), the head is two rows: title and author beside stars and date. */
   readonly cover = input<string | null | undefined>(undefined);
-  readonly fallbackCover = 'assets/images/book-covers/BrownBook.svg';
+  readonly fallbackCover = 'assets/images/book-covers/BrownBook.webp';
   /** The head is one button that emits headClick (no actions in the head then) */
   readonly openable = input(false);
   /** Openable with a [reviewCardAside] (Discover > Reviews: the reviewer): the button holds the

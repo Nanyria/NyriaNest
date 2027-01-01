@@ -31,7 +31,7 @@
   font-family: var(--nn-font-heading);
   -webkit-text-stroke: 0.02em currentColor;
   font-size: 0.8rem;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--nn-ink-muted);

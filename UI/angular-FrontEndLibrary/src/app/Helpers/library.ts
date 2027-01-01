@@ -6,6 +6,7 @@ import { ParamMap, convertToParamMap } from '@angular/router';
 import { FriendshipItem, LibraryBook } from '../Models/interfaces';
 import { BookStatusEnum, BookTypeEnums, genreNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
+import { formatMoment, toMoment } from './loan-dates';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
 import { toStars } from './ratings';
 import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
@@ -245,6 +246,20 @@ export const newArrivals =(books: LibraryBook[]) => [...books].sort(byRecentlyAd
 
 /** Reader favorites: the highest rated first (#187), as the "Highest rated" sort */
 export const highestRated = (books: LibraryBook[]) => [...books].sort(byHighestRated).slice(0, 12);
+
+/** When a book came to the library, under it on the New arrivals shelf, in calendar days of
+ *  local time: "Today", "Yesterday", "3 days ago" up to 30 days, then the day, "12 Mar 2026" */
+export function addedLabel(dateAdded: string | null | undefined, now = new Date()): string {
+  if (!dateAdded) return '';
+  const added = toMoment(dateAdded);
+  if (Number.isNaN(added.getTime())) return '';
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  // Rounded, as a day is 23 or 25 hours when the clocks change
+  const days = Math.round((day(now) - day(added)) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return days <= 30 ? `${days} days ago` : formatMoment(added);
+}
 
 /** The friends who share their books or e-books with me (from GET api/friends), A → Z, with
  *  their picture: the filter panel's friend picker, on any page (#45) */

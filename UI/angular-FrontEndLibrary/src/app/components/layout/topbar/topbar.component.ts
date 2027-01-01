@@ -3,11 +3,13 @@ import {
   ElementRef,
   HostListener,
   ChangeDetectionStrategy,
+  inject,
 } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../../Services/auth.service';
+import { BookcasePageService } from '../../../Services/bookcase-page.service';
 import { LibraryUiService } from '../../../Services/library-ui.service';
 import { NotificationService } from '../../../Services/notification.service';
 import { ToastService } from '../../../Services/toast.service';
@@ -30,6 +32,7 @@ import {
   isNavGroup,
 } from '../nav-items';
 import { NnIconDirective } from '../nn-icon/nn-icon.directive';
+import { PlankComponent } from '../plank/plank.component';
 
 type TopbarEntry =
   | { kind: 'link'; item: NavItem }
@@ -39,15 +42,16 @@ type TopbarEntry =
   selector: 'app-topbar',
   standalone: true,
   templateUrl: './topbar.component.html',
-  styleUrls: ['./topbar.component.css'],
+  styleUrls: ['./topbar.component.css', './topbar.bookcase.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective],
+  imports: [RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective, PlankComponent],
 })
 export class TopbarComponent {
   currentUser: ILoggedInUser | null = null;
   openMenu: string | null = null; // id of the open dropdown, 'user' for the user menu
   searchQuery = '';
   searchOpen = false; // small screens: the search field covers the bar
+  readonly bookcaseTitle = inject(BookcasePageService).title; // small screens: the page's title on the top shelf
   isScrolled = window.scrollY > 0; // phones: clear at the top, frosted below it
 
   // No Home link here: the logo leads home

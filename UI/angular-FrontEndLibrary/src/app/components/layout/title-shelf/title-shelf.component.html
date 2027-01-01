@@ -1,0 +1,25 @@
+<div class="title-shelf__row">
+  <div class="title-shelf__room title-shelf__room--title">
+    <span class="title-shelf__floor" aria-hidden="true"></span>
+    <span class="title-shelf__wall title-shelf__wall--left" aria-hidden="true"></span>
+    <span class="title-shelf__wall title-shelf__wall--right" aria-hidden="true"></span>
+    <span class="title-shelf__arch" aria-hidden="true"></span>
+    <img class="title-shelf__icon" [src]="icon()" alt="" />
+    <h1 class="title-shelf__heading">{{ heading() }}</h1>
+  </div>
+  @if (size() === 'tall') {
+    <div class="title-shelf__room title-shelf__room--content">
+      <span class="title-shelf__floor" aria-hidden="true"></span>
+      <span class="title-shelf__wall title-shelf__wall--left" aria-hidden="true"></span>
+      <span class="title-shelf__wall title-shelf__wall--right" aria-hidden="true"></span>
+      <span class="title-shelf__arch" aria-hidden="true"></span>
+      <div class="title-shelf__content"><ng-container [ngTemplateOutlet]="content"></ng-container></div>
+    </div>
+  } @else {
+    <div class="title-shelf__content"><ng-container [ngTemplateOutlet]="content"></ng-container></div>
+  }
+</div>
+@if (plank() !== 'none') {
+  <app-plank></app-plank>
+}
+<ng-template #content><ng-content></ng-content></ng-template>

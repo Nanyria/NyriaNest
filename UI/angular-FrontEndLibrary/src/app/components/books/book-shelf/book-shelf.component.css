@@ -1,0 +1,97 @@
+/* --book-width   one book; the row scrolls for the rest. Narrower on smaller screens
+   --book-space   the space on each side of a book; half the gap between two books */
+:host {
+  --book-width: 96px;
+  --book-space: 8px;
+
+  display: block;
+}
+.book-shelf {
+  position: relative;
+  height: 100%;
+  padding: 34px 16px 0; /* room for the signs above the books */
+}
+
+/* Loading, error or empty: on the shelf, about as high as the books, so it doesn't jump */
+.book-shelf__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: calc(var(--book-width) * 1.5 + 6px);
+  margin: 0;
+  padding-bottom: var(--shelf-floor);
+}
+.book-shelf__state p {
+  margin: 0;
+}
+
+/* The row reaches down over the plank and lies above it, so the labels are on its front */
+.book-shelf__strip {
+  position: relative;
+  z-index: 5;
+  margin-bottom: calc(-1 * var(--plank-height));
+  --strip-pad: 6px 2px 0; /* room for the hover lift */
+  --strip-arrow-size: 36px;
+}
+.book-shelf__books {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.book-shelf__item {
+  display: flex;
+  flex: 0 0 var(--book-width);
+  flex-direction: column;
+  box-sizing: content-box;
+  min-width: 0; /* as wide as the book, whatever the label */
+  padding: 0 var(--book-space);
+}
+/* The book stands on the floor, a little in from its front edge. The label may be wider than
+   the book: it reaches into the space beside it */
+.book-shelf__tag-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--plank-height);
+  margin: calc(var(--shelf-floor) * 0.4) calc(-1 * var(--book-space)) 0;
+}
+.book-shelf__tag {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 18px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid #734716;
+  border-radius: 2px;
+  background: #f9edc4;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  color: #3b2619;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.book-shelf__tag .bi {
+  color: var(--nn-star);
+  font-size: 10px;
+}
+.book-shelf__count {
+  margin-left: 3px;
+}
+
+@media (max-width: 991px) {
+  :host { --book-width: 80px; }
+  .book-shelf { padding: 32px 10px 0; }
+}
+@media (max-width: 640px) {
+  :host { --book-width: 72px; --book-space: 5px; }
+  .book-shelf { padding: 30px 6px 0; }
+  .book-shelf__tag { padding: 0 4px; font-size: 12px; }
+  .book-shelf__tag .bi { font-size: 9px; }
+}

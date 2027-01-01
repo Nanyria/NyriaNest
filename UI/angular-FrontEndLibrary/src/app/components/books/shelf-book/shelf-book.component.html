@@ -1,0 +1,34 @@
+<!-- The whole cover opens the book; the ribbon is a button of its own on top of it, not inside -->
+<button type="button" class="shelf-book__open" [attr.aria-label]="book().title + ' by ' + book().author" (click)="opened.emit(book())">
+  <img class="nn-cover shelf-book__cover" [src]="book().coverImagePath || plainCover" alt="" loading="lazy" />
+  @if (!hasCover()) {
+    <span class="shelf-book__words" aria-hidden="true">
+      <span class="shelf-book__title">{{ book().title }}</span>
+      <span class="shelf-book__author">{{ book().author }}</span>
+    </span>
+  }
+</button>
+
+<!-- Whose book it is: "Mine", or a friend's picture -->
+@if (book().isMine) {
+  <span class="shelf-book__mine">Mine</span>
+} @else if (book().ownerName) {
+  <img
+    class="shelf-book__owner"
+    [src]="book().ownerProfilePictureUrl || defaultPicture"
+    [alt]="'Owned by ' + book().ownerName"
+    [title]="'Owned by ' + book().ownerName"
+  />
+}
+
+<button
+  type="button"
+  class="shelf-book__ribbon"
+  [class.is-saved]="saved()"
+  [attr.aria-pressed]="kept() ? null : saved()"
+  [attr.aria-label]="ribbonLabel() + ': ' + book().title"
+  [title]="ribbonTitle()"
+  (click)="pressRibbon()"
+>
+  <i class="bi" [class]="ribbonIcon()" aria-hidden="true"></i>
+</button>

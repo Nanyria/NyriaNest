@@ -41,11 +41,16 @@ export function formatDay(apiDate: string | null | undefined): string {
   });
 }
 
+/** A moment from the API as a Date: a time without an offset is UTC */
+export function toMoment(apiDate: string | Date): Date {
+  // StatusHistoryItem types it as Date, but JSON gives a string
+  if (apiDate instanceof Date) return apiDate;
+  const s = String(apiDate);
+  return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : `${s}Z`);
+}
+
 /** A moment (a history row's timestamp), shown as the day it was in local time */
 export function formatMoment(apiDate: string | Date | null | undefined): string {
   if (!apiDate) return '';
-  // StatusHistoryItem types it as Date, but JSON gives a string
-  const s = String(apiDate);
-  const moment = apiDate instanceof Date ? apiDate : new Date(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : `${s}Z`);
-  return moment.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return toMoment(apiDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }

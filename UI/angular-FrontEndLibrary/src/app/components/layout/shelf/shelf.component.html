@@ -1,0 +1,9 @@
+<div class="shelf__room">
+  <span class="shelf__floor" aria-hidden="true"></span>
+  <span class="shelf__wall shelf__wall--left" aria-hidden="true"></span>
+  <span class="shelf__wall shelf__wall--right" aria-hidden="true"></span>
+  <div class="shelf__content"><ng-content></ng-content></div>
+</div>
+@if (plank() !== 'none') {
+  <app-plank><ng-content select="[shelfFront]"></ng-content></app-plank>
+}

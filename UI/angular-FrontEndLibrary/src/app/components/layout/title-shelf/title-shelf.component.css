@@ -1,0 +1,137 @@
+/* --title-column   half of the column between the title and the content
+   --title-arch      how wide the arch's ends are; the middle is stretched
+   The desktop sizes fit the 60px navbar; the plank under it is the same as a shelf's. */
+:host {
+  --title-height: 60px;
+  --title-floor: 11px;
+  --title-column: 6px;
+  --title-arch-left: var(--nn-wood-arch-wide);
+  --title-arch: 39px;
+  --title-wall-inner: 10px;
+  --plank-height: 18px;
+  --plank-reach-left: 5px;
+  --plank-reach-right: 5px;
+
+  display: block;
+}
+.title-shelf__row {
+  position: relative;
+  display: flex;
+  height: var(--title-height);
+}
+:host(.title-shelf--tall) {
+  --title-height: 160px;
+  --title-floor: 26px;
+  --title-column: 6px;
+  --title-arch-left: var(--nn-wood-arch-tall-left);
+  --title-arch: 60px;
+  --title-wall-inner: 10px;
+}
+
+.title-shelf__room {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--nn-shelf-back);
+}
+.title-shelf__room--title {
+  flex: 1;
+  gap: 14px;
+  /* The arch's top and the floor are left out, so the title is in the middle of the back wall */
+  padding: 7px 24px var(--title-floor) 34px;
+}
+:host(.title-shelf--tall) .title-shelf__room--title { flex: 0 0 290px; padding-top: 11px; padding-left: 30px; padding-right: 16px; gap: 11px; }
+.title-shelf__room--content { flex: 1; margin-left: calc(2 * var(--title-column)); }
+.title-shelf__content { position: relative; z-index: 2; }
+/* The low shelf: the title's arch goes on over its half of the column, and the tabs start after it */
+:host(:not(.title-shelf--tall)) .title-shelf__content { margin-left: var(--title-column); }
+.title-shelf__room--content .title-shelf__content { width: 100%; height: 100%; }
+
+.title-shelf__icon {
+  position: relative;
+  height: 30px;
+  width: auto;
+  filter: drop-shadow(0 4px 4px rgba(50, 22, 6, 0.35));
+}
+.title-shelf__heading {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--nn-font-accent);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--nn-ink-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-shelf__floor,
+.title-shelf__wall,
+.title-shelf__arch {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  filter: var(--nn-wood-filter);
+}
+.title-shelf__floor {
+  left: 0;
+  right: 0;
+  height: var(--title-floor);
+  background: var(--nn-shelf-floor);
+  clip-path: polygon(var(--wall-left, 10px) 0, calc(100% - var(--wall-right, 10px)) 0, 100% 100%, 0 100%);
+}
+.title-shelf__wall {
+  top: 0;
+  background: var(--nn-shelf-wall);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--title-floor)), 0 100%);
+}
+.title-shelf__wall--left { left: 0; width: var(--wall-left, 10px); }
+.title-shelf__wall--right { right: 0; width: var(--wall-right, 10px); transform: scaleX(-1); }
+.title-shelf__room--title { --wall-right: var(--title-wall-inner); }
+.title-shelf__room--content { --wall-left: var(--title-wall-inner); }
+
+/* The ends of the picture keep their shape, the middle is stretched. It goes on over the
+   half of the column that is this arch's */
+.title-shelf__arch {
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: calc(-1 * var(--title-column));
+  border: 0 solid transparent;
+  border-width: 0 var(--title-arch);
+  border-image: var(--title-arch-left) 0 120 fill / 0 var(--title-arch) stretch;
+}
+.title-shelf__room--content .title-shelf__arch {
+  left: calc(-1 * var(--title-column));
+  right: 0;
+  border-image-source: var(--nn-wood-arch-tall-right);
+}
+/* A low title shelf with nothing beside the title: the arch ends at the post, so its right
+   column shows like the left one (on phones and tablets the title room is hidden anyway) */
+.title-shelf__room--title:has(+ .title-shelf__content:empty) .title-shelf__arch {
+  right: 0;
+}
+
+/* Phones and tablets: the title is in the topbar */
+@media (max-width: 991px) {
+  :host,
+  :host(.title-shelf--tall) { --title-height: auto; --title-floor: 18px; --title-column: 0px; --plank-height: 18px; --plank-reach-left: 4px; --plank-reach-right: 4px; }
+  .title-shelf__room--title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .title-shelf__content { flex: 1; min-width: 0; }
+  .title-shelf__room--content { --wall-left: 11px; --wall-right: 11px; }
+  .title-shelf__room--content .title-shelf__arch { display: none; }
+}
+@media (max-width: 640px) {
+  :host,
+  :host(.title-shelf--tall) { --title-floor: 14px; --plank-height: 14px; }
+  .title-shelf__room--content { --wall-left: 7px; --wall-right: 7px; }
+}

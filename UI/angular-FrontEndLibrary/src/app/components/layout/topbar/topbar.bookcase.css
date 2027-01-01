@@ -1,0 +1,160 @@
+/* Phones and tablets, on a page that stands in a bookcase (nn-shell--bookcase): the topbar is
+   the bookcase's top shelf, dark green inside, with the page's title in the middle and its
+   picture hanging on the plank. Search moves to the left. It stays in place as the page scrolls.
+   On desktop, and on pages without a bookcase, nothing here applies. */
+.topbar__shelf {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  :host-context(.nn-shell--bookcase) .topbar {
+    --shelf-post: var(--nn-bookcase-post-small);
+    --shelf-wall: 11px;
+    --shelf-floor: 14px;
+    --shelf-arch: 44px;
+    --plank-height: 18px;
+    --plank-reach-left: 4px;
+    --plank-reach-right: 4px;
+
+    padding-right: max(26px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(var(--plank-height) + var(--shelf-floor));
+    padding-left: max(26px, env(safe-area-inset-left, 0px));
+  }
+
+  /* The bar's own background, light or frosted */
+  :host-context(.nn-shell--bookcase) .topbar::before,
+  :host-context(.nn-shell--bookcase) .topbar__brand {
+    display: none;
+  }
+
+  :host-context(.nn-shell--bookcase) .topbar .topbar__shelf {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(rgba(6, 14, 9, 0.62), rgba(6, 14, 9, 0.12) 20px, rgba(6, 14, 9, 0) 46px),
+      linear-gradient(90deg, rgba(6, 14, 9, 0.5), rgba(6, 14, 9, 0) 44px, rgba(6, 14, 9, 0) calc(100% - 44px), rgba(6, 14, 9, 0.5)),
+      linear-gradient(#264030, #1d3325);
+  }
+
+  .topbar__shelf > :not(app-plank) {
+    position: absolute;
+  }
+  .topbar__shelf-floor,
+  .topbar__shelf-wall,
+  .topbar__shelf-arch,
+  .topbar__shelf-post {
+    filter: var(--nn-wood-filter);
+  }
+  .topbar__shelf-floor {
+    right: var(--shelf-post);
+    bottom: var(--plank-height);
+    left: var(--shelf-post);
+    height: var(--shelf-floor);
+    background: var(--nn-shelf-floor);
+    clip-path: polygon(var(--shelf-wall) 0, calc(100% - var(--shelf-wall)) 0, 100% 100%, 0 100%);
+  }
+  .topbar__shelf-wall {
+    top: 0;
+    bottom: var(--plank-height);
+    width: var(--shelf-wall);
+    background: var(--nn-shelf-wall);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--shelf-floor)), 0 100%);
+  }
+  .topbar__shelf-wall--left { left: var(--shelf-post); }
+  .topbar__shelf-wall--right { right: var(--shelf-post); transform: scaleX(-1); }
+  .topbar__shelf-arch {
+    top: env(safe-area-inset-top, 0px); /* below the notch; the green goes on up behind it */
+    right: var(--shelf-post);
+    bottom: var(--plank-height);
+    left: var(--shelf-post);
+    border: 0 solid transparent;
+    border-width: 0 var(--shelf-arch);
+    border-image: var(--nn-wood-arch-wide) 0 120 fill / 0 var(--shelf-arch) stretch;
+  }
+  .topbar__shelf-post {
+    top: 0;
+    bottom: 0;
+    width: var(--shelf-post);
+    background: var(--nn-wood-post) 50% 0 / 200% auto repeat-y;
+    box-shadow: 0 0 5px rgba(50, 22, 6, 0.45);
+  }
+  .topbar__shelf-post--left { left: 0; }
+  .topbar__shelf-post--right { right: 0; }
+  .topbar__shelf-plank {
+    position: absolute;
+    right: var(--shelf-post);
+    bottom: 0;
+    left: var(--shelf-post);
+  }
+
+  .topbar__shelf-title {
+    right: 0;
+    bottom: calc(var(--plank-height) + var(--shelf-floor) + 14px);
+    left: 0;
+    font-family: var(--nn-font-accent);
+    font-size: 38px;
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    color: #ecc673;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+  /* Hangs over the shelf's edge, its middle on the plank's top */
+  .topbar__shelf-icon {
+    bottom: var(--plank-height);
+    left: 50%;
+    z-index: 5;
+    width: auto;
+    height: 48px;
+    transform: translate(-50%, 50%);
+    filter: drop-shadow(0 0 1px rgba(30, 12, 4, 0.9)) drop-shadow(0 3px 3px rgba(30, 12, 4, 0.65));
+  }
+
+  :host-context(.nn-shell--bookcase) .topbar__search-open {
+    margin-right: auto;
+    margin-left: 0;
+  }
+  /* The search field covers the title while it is open */
+  :host-context(.nn-shell--bookcase) .topbar.is-searching .topbar__shelf-title {
+    display: none;
+  }
+  :host-context(.nn-shell--bookcase) .topbar__search-close {
+    color: #ecc673;
+  }
+}
+
+@media (max-width: 640px) {
+  :host-context(.nn-shell--bookcase) .topbar {
+    --shelf-wall: 7px;
+    --shelf-floor: 11px;
+    --shelf-arch: 34px;
+    --plank-height: 14px;
+
+    gap: var(--nn-space-2);
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+  }
+  .topbar__shelf-title {
+    bottom: calc(var(--plank-height) + var(--shelf-floor) + 15px);
+    font-size: clamp(21px, 7.2vw, 28px); /* "My bookshelf" fits between the icons */
+  }
+  .topbar__shelf-icon {
+    height: 37px;
+  }
+  :host-context(.nn-shell--bookcase) .topbar__actions {
+    gap: var(--nn-space-2);
+  }
+}
+
+/* Very narrow phones: the title sits in the space between search and the bell */
+@media (max-width: 374px) {
+  .topbar__shelf-title {
+    right: 108px;
+    left: 56px;
+    font-size: 21px;
+  }
+}

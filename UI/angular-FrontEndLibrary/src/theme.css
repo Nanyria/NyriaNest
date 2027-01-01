@@ -1,7 +1,28 @@
 /* theme.css — NyriaNest parchment design system.
    The app's one global stylesheet: tokens, global element rules and nn-* classes. */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Almendra+SC&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+/* Cinzel, the headings' font (--nn-font-accent), kept here (assets/fonts/cinzel, with its licence):
+   size-adjust draws it 12% smaller everywhere, so every heading's own size stays as it is */
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 88%;
+  src: url('./assets/fonts/cinzel/cinzel-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 88%;
+  src: url('./assets/fonts/cinzel/cinzel-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
   /* What each colour means:
@@ -125,7 +146,7 @@
   --nn-font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
   --nn-font-body: 'EB Garamond', Georgia, serif;
   /* Small capitals with a hand-written feel; one weight, no italic */
-  --nn-font-accent: 'Almendra SC', 'Cormorant Garamond', Georgia, serif;
+  --nn-font-accent: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
   /* Every heading (h1-h4 and titles styled as one), not breadcrumbs, numbers, the brand or
      a book's title (the cards, the popup, Currently reading keep their own font).
      Its one weight is made a little heavier with a thin outline in the text colour:
@@ -142,6 +163,40 @@
   --nn-space-4: 16px;
   --nn-space-5: 24px;
   --nn-space-6: 32px;
+  /* The wooden bookcase (app-bookcase, app-shelf, app-title-shelf). The pictures are linked
+     here, relative, so the build gives them names the browser can keep for a year.
+     To change the colour of all the wood or paper, change its filter, e.g.
+     brightness(.72) saturate(.7) for dark wood. Never "none": the filters are combined with
+     shadows. The filter goes on layers with only wood, or text and icons change with it. */
+  --nn-wood-filter: brightness(1);
+  --nn-paper-filter: brightness(1);
+  --nn-bookcase-post-small: 14px; /* tablets; phones: 10px, below */
+  --nn-wood-post: url('./assets/images/bookcase/post.webp');
+  --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
+  --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
+  --nn-wood-corner: url('./assets/images/bookcase/corner.webp');
+  --nn-wood-panel: url('./assets/images/bookcase/panel.webp');
+  --nn-wood-board: url('./assets/images/bookcase/board.webp');
+  --nn-wood-arch: url('./assets/images/bookcase/arch.webp');
+  --nn-wood-arch-end: url('./assets/images/bookcase/arch-end.webp');
+  --nn-wood-arch-wide: url('./assets/images/bookcase/arch-wide.webp');
+  --nn-wood-arch-tall-left: url('./assets/images/bookcase/arch-tall-left.webp');
+  --nn-wood-arch-tall-right: url('./assets/images/bookcase/arch-tall-right.webp');
+  --nn-paper-scroll: url('./assets/images/bookcase/scroll.webp');
+  --nn-paper-wall: url('./assets/images/bookcase/paper.webp');
+  /* A shelf's back wall (paper, darker at the edges), floor and side wall */
+  --nn-shelf-back:
+    linear-gradient(rgba(40, 16, 4, 0.6), rgba(70, 34, 12, 0.22) 28px, rgba(60, 30, 10, 0) 74px),
+    linear-gradient(90deg, rgba(40, 18, 6, 0.42), rgba(60, 30, 10, 0) 70px, rgba(60, 30, 10, 0) calc(100% - 70px), rgba(40, 18, 6, 0.42)),
+    linear-gradient(rgba(60, 30, 10, 0) 50%, rgba(50, 24, 8, 0.24)),
+    #ecd3a8 var(--nn-paper-wall) 0 0 / 1544px auto;
+  --nn-shelf-floor:
+    linear-gradient(rgba(16, 6, 2, 0.62), rgba(16, 6, 2, 0) 80%),
+    var(--nn-wood-plank) 0 -34px / auto 110px repeat-x;
+  --nn-shelf-wall:
+    linear-gradient(90deg, rgba(16, 6, 2, 0.25), rgba(16, 6, 2, 0.68)),
+    linear-gradient(rgba(16, 6, 2, 0.6), rgba(16, 6, 2, 0) 60px),
+    var(--nn-wood-post) 0 0 / 30px auto repeat-y;
 }
 
 /* ---------- Global ----------
@@ -281,7 +336,7 @@ body:has(.nn-theme) > app-root {
   font-family: var(--nn-font-heading);
   -webkit-text-stroke: 0.02em currentColor;
   color: var(--nn-ink-strong);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.15;
   margin: 0;
 }
@@ -3354,4 +3409,146 @@ app-framed-row .nn-stats--framed {
    lighter main gold */
 .nn-icon-explore > .nn-icon-svg {
   --icon-tan: var(--nn-art-gold);
+}
+
+/* ---------- Bookcase ----------
+   Shelves side by side in an app-bookcase, with an nn-shelf-divider between them; the plank they
+   share goes under the row (see app-shelf) */
+.nn-shelf-row {
+  display: flex;
+}
+.nn-shelf-row > app-shelf {
+  flex: 1;
+}
+/* Stands on the shelf and reaches down to its front edge; the shelves beside it draw its
+   sides (left/right="divider") */
+.nn-shelf-divider {
+  flex: 0 0 12px;
+  background:
+    linear-gradient(rgba(16, 6, 2, 0.5), rgba(16, 6, 2, 0) 44px),
+    linear-gradient(90deg, rgba(16, 6, 2, 0.55), rgba(236, 180, 118, 0.6) 2px, rgba(236, 180, 118, 0.28) 4px, rgba(236, 180, 118, 0) 6px, rgba(16, 6, 2, 0) 8px, rgba(16, 6, 2, 0.6)),
+    var(--nn-wood-post) -4px 0 / 34px auto repeat-y;
+  filter: var(--nn-wood-filter);
+}
+
+/* A paper scroll behind a card, whatever its size: the rolls and knobs keep their shape and
+   the paper is stretched. The knobs stick out 3px, so keep 18px or more between scrolls. */
+.nn-scroll {
+  position: relative;
+  isolation: isolate;
+  padding: 26px 28px;
+}
+.nn-scroll::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -3px;
+  border: 0 solid transparent;
+  border-width: 21px 18px;
+  border-image: var(--nn-paper-scroll) 69 58 fill / 21px 18px stretch;
+  filter: var(--nn-paper-filter) drop-shadow(0 4px 5px rgba(50, 22, 6, 0.5));
+  pointer-events: none;
+}
+/* A tall one, like To do on Home: thicker rolls */
+.nn-scroll--large {
+  padding: 40px 42px 34px;
+}
+.nn-scroll.nn-scroll--large::before {
+  inset: 0 -4px;
+  border-width: 28px 24px;
+  border-image-width: 28px 24px;
+}
+
+/* A shelf's name on a green sign hanging from the plank above, at the shelf's top left; its top
+   goes in under that plank (z-index 4). --right: one at the top right, such as "All ›" (a link).
+   The shelf leaves about 34px at its top for them. .nn-theme, so a heading's or link's own
+   colours don't win. */
+.nn-theme .nn-shelf-sign {
+  position: absolute;
+  z-index: 3;
+  top: -4px;
+  left: 26px;
+  margin: 0;
+  padding: 6px 14px 4px;
+  border: 1px solid #c2882e;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(#14281b, #1f3b2a 40%);
+  box-shadow:
+    inset 0 0 0 3px #1f3b2a,
+    inset 0 0 0 4px rgba(224, 176, 89, 0.55),
+    0 4px 6px rgba(50, 22, 6, 0.45);
+  color: #e8bf6a;
+  font-family: var(--nn-font-accent);
+  font-size: 16px; /* Cinzel is drawn 12% smaller, so about 14px */
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.nn-theme .nn-shelf-sign--right {
+  left: auto;
+  right: 26px;
+  text-decoration: none;
+}
+.nn-shelf-sign--right .bi {
+  margin-left: 6px;
+  font-size: 0.75em;
+}
+.nn-theme a.nn-shelf-sign:hover,
+.nn-theme a.nn-shelf-sign:focus-visible {
+  color: #f6d88e;
+  text-decoration: underline;
+}
+.nn-theme a.nn-shelf-sign:focus-visible {
+  outline: 2px solid rgba(224, 176, 89, 0.9);
+  outline-offset: 2px;
+}
+@media (max-width: 991px) {
+  .nn-theme .nn-shelf-sign { left: 18px; }
+  .nn-theme .nn-shelf-sign--right { left: auto; right: 18px; }
+}
+@media (max-width: 640px) {
+  .nn-theme .nn-shelf-sign { left: 12px; padding: 5px 10px 3px; font-size: 15px; }
+  .nn-theme .nn-shelf-sign--right { left: auto; right: 12px; }
+}
+
+/* ---------- A page in a bookcase ----------
+   app-title-shelf puts nn-shell--bookcase on the app shell. The bookcase sets its own margins,
+   so the shell's are taken away, and it starts right at the topbar's edge. */
+.nn-shell.nn-shell--bookcase .nn-shell__main {
+  padding-inline: 0;
+}
+.nn-shell.nn-shell--bookcase .nn-shell__main > :not(router-outlet) {
+  margin-inline: 0;
+  padding-inline: 0;
+  padding-top: calc(var(--topbar-height, 0px) - 8px); /* without the space below the bar */
+}
+@media (max-width: 991px) {
+  /* The top shelf with its plank, and the wooden bottom bar */
+  body .nn-shell.nn-shell--bookcase:not(.nn-shell--reading) {
+    --topbar-height: calc(102px + env(safe-area-inset-top, 0px));
+    --bottom-nav-total: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+  .nn-shell.nn-shell--bookcase .nn-shell__main > :not(router-outlet) {
+    padding-top: var(--topbar-height, 0px);
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --nn-bookcase-post-small: 10px;
+  }
+  body .nn-shell.nn-shell--bookcase:not(.nn-shell--reading) {
+    --topbar-height: calc(82px + env(safe-area-inset-top, 0px));
+    --bottom-nav-total: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+  .nn-scroll {
+    padding: 27px 22px 26px;
+  }
+  .nn-scroll::before {
+    border-width: 19px 16px;
+    border-image-width: 19px 16px;
+  }
+  .nn-scroll--large {
+    padding: 38px 26px 34px;
+  }
 }

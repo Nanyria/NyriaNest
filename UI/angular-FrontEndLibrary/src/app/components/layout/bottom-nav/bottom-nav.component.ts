@@ -37,14 +37,14 @@ const group = (id: string): NavGroup =>
 const HOME = link('/home');
 const LIBRARY = link('/library');
 const MY_BOOKS = group('my-books');
-const DISCOVER = group('discover');
+const DISCOVER = link('/discover');
 
 // Main navigation on small screens: a bar fixed to the bottom of the window
 @Component({
   selector: 'app-bottom-nav',
   standalone: true,
   templateUrl: './bottom-nav.component.html',
-  styleUrls: ['./bottom-nav.component.css'],
+  styleUrls: ['./bottom-nav.component.css', './bottom-nav.bookcase.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterModule, NgTemplateOutlet, NnIconDirective],
 })
@@ -55,7 +55,7 @@ export class BottomNavComponent {
     { id: 'home', label: HOME.label, icon: HOME.icon, art: HOME.art, route: HOME.route },
     { id: 'library', label: LIBRARY.label, icon: LIBRARY.icon, art: LIBRARY.art, route: LIBRARY.route },
     // The same order as the desktop bar (#206), Friends with its own tab
-    { id: DISCOVER.id, label: DISCOVER.label, icon: DISCOVER.icon, art: DISCOVER.art, group: DISCOVER },
+    { id: 'discover', label: DISCOVER.label, icon: DISCOVER.icon, art: DISCOVER.art, route: DISCOVER.route },
     { id: 'friends', label: FRIENDS_NAV.label, icon: FRIENDS_NAV.icon, art: FRIENDS_NAV.art, route: FRIENDS_NAV.route },
     { id: MY_BOOKS.id, label: MY_BOOKS.label, icon: MY_BOOKS.icon, art: MY_BOOKS.art, group: MY_BOOKS },
     // The pages listed on More, so it stays highlighted on them

@@ -56,7 +56,7 @@
   font-family: var(--nn-font-heading);
   -webkit-text-stroke: 0.02em currentColor;
   font-size: 1.6rem;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.2;
   color: var(--nn-ink-strong);
 }

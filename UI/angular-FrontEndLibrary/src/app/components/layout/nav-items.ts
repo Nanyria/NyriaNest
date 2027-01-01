@@ -54,16 +54,8 @@ export const FRIENDS_NAV: NavItem = {
 export const MAIN_NAV: NavEntry[] = [
   { label: 'Home', icon: 'nn-icon-home', route: '/home', art: { name: 'home', rest: 'home', sunk: 'home' } },
   { label: 'Library', icon: 'nn-icon-library', route: '/library', art: { name: 'library', rest: 'book', sunk: 'book' } },
-  {
-    id: 'discover',
-    label: 'Discover',
-    icon: 'nn-icon-explore',
-    art: { name: 'discover', rest: 'compass', sunk: 'compass' },
-    items: [
-      { label: 'Recommendations', icon: 'bi-stars' },
-      { label: 'Reviews', icon: 'bi-chat-left-text', route: '/discover/reviews' },
-    ],
-  },
+  // A plain link: Discover's own tabs (in the bookcase) lead on to its pages
+  { label: 'Discover', icon: 'nn-icon-explore', route: '/discover', art: { name: 'discover', rest: 'compass', sunk: 'compass' } },
   FRIENDS_NAV,
   MY_BOOKS_NAV,
 ];
@@ -103,9 +95,9 @@ export const SETTINGS_NAV: NavItem = {
   route: '/settings',
 };
 
-// Small screens: Home, Library and Friends have their own tabs in the bottom bar, any
-// other plain link goes on the More page (none at the moment)
-const BOTTOM_TAB_ROUTES = ['/home', '/library', '/friends'];
+// Small screens: Home, Library, Discover and Friends have their own tabs in the bottom bar,
+// any other plain link goes on the More page (none at the moment)
+const BOTTOM_TAB_ROUTES = ['/home', '/library', '/discover', '/friends'];
 export const MORE_LINKS: NavItem[] = MAIN_NAV.filter(
   (entry): entry is NavItem =>
     !isNavGroup(entry) && !BOTTOM_TAB_ROUTES.includes(entry.route ?? ''),

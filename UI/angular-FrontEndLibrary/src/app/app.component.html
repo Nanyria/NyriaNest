@@ -1,7 +1,7 @@
 <!--app.component.html-->
 
 @if (isAuthenticated()) {
-  <div class="nn-theme nn-parchment nn-shell" [class.nn-shell--reading]="readingMode.hidesAppMenu()">
+  <div class="nn-theme nn-parchment nn-shell" [class.nn-shell--reading]="readingMode.hidesAppMenu()" [class.nn-shell--bookcase]="!!bookcase.title()">
     <app-topbar class="nn-shell__topbar"></app-topbar>
     <main class="nn-shell__main">
       <router-outlet></router-outlet>

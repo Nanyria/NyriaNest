@@ -1,0 +1,65 @@
+/* --shelf-floor   how much of the floor you see: the depth
+   --shelf-left, --shelf-right   the same for the side walls
+   --plank-reach-left, --plank-reach-right   how far the plank goes in over a post or divider */
+:host {
+  --shelf-floor: 16px;
+  --shelf-left: 10px;
+  --shelf-right: 10px;
+  --plank-height: 18px;
+  --plank-reach-left: 5px;
+  --plank-reach-right: 5px;
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:host(.shelf--thick) { --plank-height: 26px; }
+:host(.shelf--left-divider) { --shelf-left: 8px; --plank-reach-left: 4px; }
+:host(.shelf--right-divider) { --shelf-right: 8px; --plank-reach-right: 4px; }
+
+.shelf__room {
+  position: relative;
+  flex: 1;
+  background: var(--nn-shelf-back);
+}
+.shelf__content {
+  position: relative;
+  height: 100%;
+}
+
+/* Seen from the middle and a little from above, so the floor and the inner walls show */
+.shelf__floor,
+.shelf__wall {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  filter: var(--nn-wood-filter);
+}
+.shelf__floor {
+  left: 0;
+  right: 0;
+  height: var(--shelf-floor);
+  background: var(--nn-shelf-floor);
+  clip-path: polygon(var(--shelf-left) 0, calc(100% - var(--shelf-right)) 0, 100% 100%, 0 100%);
+}
+.shelf__wall {
+  top: 0;
+  background: var(--nn-shelf-wall);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--shelf-floor)), 0 100%);
+}
+.shelf__wall--left { left: 0; width: var(--shelf-left); }
+.shelf__wall--right { right: 0; width: var(--shelf-right); transform: scaleX(-1); }
+
+/* The same steps as the app's bars: tablets, then phones */
+@media (max-width: 991px) {
+  :host { --shelf-left: 11px; --shelf-right: 11px; --shelf-floor: 20px; --plank-height: 18px; --plank-reach-left: 4px; --plank-reach-right: 4px; }
+  :host(.shelf--thick) { --plank-height: 32px; }
+  :host(.shelf--left-divider) { --shelf-left: 8px; }
+  :host(.shelf--right-divider) { --shelf-right: 8px; }
+}
+@media (max-width: 640px) {
+  :host { --shelf-left: 7px; --shelf-right: 7px; --shelf-floor: 15px; --plank-height: 16px; }
+  :host(.shelf--thick) { --plank-height: 30px; }
+  :host(.shelf--left-divider) { --shelf-left: 6px; }
+  :host(.shelf--right-divider) { --shelf-right: 6px; }
+}

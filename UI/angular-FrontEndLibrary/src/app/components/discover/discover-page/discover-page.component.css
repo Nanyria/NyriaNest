@@ -1,0 +1,87 @@
+/* Discover's own styles; the bookcase parts bring their own */
+
+/* ---------- Latest reviews ----------
+   The shelf leaves room at the top for its signs (nn-shelf-sign), as a book shelf does */
+.reviews {
+  position: relative;
+  container-type: inline-size; /* the scrolls' width is a share of the shelf's (cqw) */
+  padding: 34px 16px calc(var(--shelf-floor) * 0.6);
+}
+.reviews__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 150px;
+  margin: 0;
+}
+.reviews__state p {
+  margin: 0;
+}
+
+/* Three side by side; on smaller screens one at a time, with the next one peeking in. The
+   scrolls' knobs stick out 3px, so 18px between them */
+.reviews__strip {
+  --strip-pad: 4px 3px 10px;
+  --strip-arrow-size: 36px;
+}
+.reviews__list {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reviews__item {
+  --review-date-size: 0.75rem;
+  --review-header-size: 0.9rem;
+  --review-text-size: 0.85rem;
+  /* The cover as high as the title, author and stars beside it; the stars a little smaller */
+  --review-cover-width: 40px;
+  --review-cover-height: 60px;
+  --review-stars-size: 0.75rem;
+  flex: 0 0 calc((100cqw - 6px - 2 * 18px) / 3);
+  box-sizing: border-box;
+  height: 150px;
+  padding: 20px 24px;
+  scroll-snap-align: start;
+}
+
+/* [title | reviewer] over [author | date] (review-card's byline); each on one line, "…" when long */
+.reviews__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.reviews__title,
+.reviews__author,
+.reviews__reviewer {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reviews__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--nn-ink-strong);
+}
+.reviews__author {
+  font-size: 0.85rem;
+  color: var(--nn-ink-muted);
+}
+.reviews__reviewer {
+  display: block;
+  max-width: 100%;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 991px) {
+  .reviews { padding-inline: 10px; }
+  .reviews__item { flex-basis: calc((100cqw - 6px) * 0.85); }
+}
+@media (max-width: 640px) {
+  .reviews { padding-inline: 6px; }
+  .reviews__item { flex-basis: calc((100cqw - 6px) * 0.88); }
+}
