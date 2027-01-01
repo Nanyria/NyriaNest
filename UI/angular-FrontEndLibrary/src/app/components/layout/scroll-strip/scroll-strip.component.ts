@@ -65,6 +65,22 @@ export class ScrollStripComponent implements AfterViewInit, OnDestroy {
     el.scrollBy({ left: direction * el.clientWidth * (this.snap ? 1 : 0.8), behavior: 'smooth' });
   }
 
+  // Something inside that gets focus (e.g. a chip reached with Tab) is scrolled into sight,
+  // clear of the faded edges. Sets scrollLeft, as centerOn does, so the page doesn't move.
+  reveal(event: FocusEvent) {
+    const el = this.viewport.nativeElement;
+    const item = event.target as HTMLElement;
+    if (item === el) return;
+    const room = this.snap ? 0 : 32; // the faded edges' width
+    const view = el.getBoundingClientRect();
+    const box = item.getBoundingClientRect();
+    if (box.left < view.left + room) {
+      el.scrollLeft -= view.left + room - box.left;
+    } else if (box.right > view.right - room) {
+      el.scrollLeft += box.right - (view.right - room);
+    }
+  }
+
   // Centre an item in the strip. Sets scrollLeft directly rather than
   // scrollIntoView, which would also scroll the page.
   centerOn(selector: string) {

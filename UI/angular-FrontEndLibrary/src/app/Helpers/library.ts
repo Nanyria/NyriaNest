@@ -242,7 +242,8 @@ export function searchSuggestions(books: LibraryBook[], q: string, count = 3): L
   return shownLibraryBooks(books, readLibraryUrl(convertToParamMap({ q })), 'title').slice(0, count);
 }
 
-export const newArrivals =(books: LibraryBook[]) => [...books].sort(byRecentlyAdded).slice(0, 12);
+/** The newest books, the twelve newest unless another count is given (Discover > New arrivals: 100) */
+export const newArrivals = (books: LibraryBook[], count = 12) => [...books].sort(byRecentlyAdded).slice(0, count);
 
 /** Reader favorites: the highest rated first (#187), as the "Highest rated" sort */
 export const highestRated = (books: LibraryBook[]) => [...books].sort(byHighestRated).slice(0, 12);

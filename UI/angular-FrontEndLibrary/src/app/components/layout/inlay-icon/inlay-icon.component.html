@@ -1,0 +1,27 @@
+<svg class="inlay" viewBox="0 0 24 24" aria-hidden="true">
+  <defs>
+    <g [attr.id]="shapeId">
+      @switch (name()) {
+        @case ('sort') {
+          <path fill="none" d="M7 20V4M2.8 8.2 7 4l4.2 4.2M17 4v16M12.8 15.8 17 20l4.2-4.2" />
+        }
+        @case ('list') {
+          <path fill="none" d="M3.5 5h.01M10 5h11M3.5 12h.01M10 12h11M3.5 19h.01M10 19h11" />
+        }
+        @case ('grid') {
+          <path d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z" />
+        }
+        @case ('filter') {
+          <path fill="none" d="M2.5 5h8.5M19 5h2.5M2.5 12h1.5M12 12h9.5M2.5 19h8.5M19 19h2.5" />
+          <circle fill="none" cx="15" cy="5" r="2.5" />
+          <circle fill="none" cx="8" cy="12" r="2.5" />
+          <circle fill="none" cx="15" cy="19" r="2.5" />
+        }
+      }
+    </g>
+  </defs>
+  <use class="inlay__edge" [attr.href]="shapeHref" />
+  <use class="inlay__groove" [attr.href]="shapeHref" />
+  <use class="inlay__gold" [attr.href]="shapeHref" />
+  <use class="inlay__shine" [attr.href]="shapeHref" />
+</svg>

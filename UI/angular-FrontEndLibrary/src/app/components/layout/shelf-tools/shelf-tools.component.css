@@ -1,0 +1,87 @@
+/* The wooden panel: always 52px high on desktop, the plaque in the middle of the whole
+   panel. Three columns, the two sides as wide as each other, so the plaque stays centred
+   whatever is on either side; a filter bar inside puts its halves in the side columns
+   (subgrid, in filter-bar.component.css) and the switch at the end of the right one.
+   Above the shelves under it, so its shadow falls on the next shelf and the sort menu and
+   the Filter card open over them.
+   From 768px the panel is 52px high, the buttons and the search the same share of it as on
+   desktop; below 992px it has no plaque.
+   Keep filter, transform, backdrop-filter, contain and will-change off the panel and
+   everything around the filter bar: the Filter card is position: fixed on phones, and any
+   of them would make it open inside the panel. The wood and its shadow are on ::before. */
+:host {
+  --scroll-h: 40px; /* the search's paper scroll (nn-scroll-field, theme.css) */
+  position: relative;
+  z-index: 10;
+  display: block;
+}
+
+/* The wood, drawn as the bottom bar's is (bottom-nav.bookcase.css), with a small shadow */
+:host::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 0 solid transparent;
+  border-width: 11px 22px;
+  border-image: var(--nn-wood-panel) 22 44 fill / 11px 22px round stretch;
+  filter: var(--nn-wood-filter) drop-shadow(0 4px 6px rgba(30, 12, 4, 0.45));
+  pointer-events: none;
+}
+
+.st__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 6px 12px; /* the buttons where the frame's moulding ends */
+}
+
+/* The Library's plaque, in the row instead of on a panel's border; just inside the frame */
+.st__sign {
+  --nn-plaque-h: 36px;
+  --nn-section-title-size: 19px;
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.st__end {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .st__row {
+    height: 52px;
+  }
+}
+
+/* Tablets and phones: no plaque, so the rest has room (the title shelf above already
+   says the page's name) */
+@media (max-width: 991px) {
+  .st__sign {
+    display: none;
+  }
+}
+
+/* Below 768px: the filter bar in one row, inside the frame (11px at the top and bottom) */
+@media (max-width: 767px) {
+  .st__row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 11px 12px;
+  }
+
+  .st__end {
+    align-self: flex-end;
+  }
+}

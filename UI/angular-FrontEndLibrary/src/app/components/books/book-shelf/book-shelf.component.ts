@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
 import { addedLabel } from '../../../Helpers/library';
@@ -15,18 +16,21 @@ let nextId = 0;
 // row that scrolls sideways. Under each book, on the front of the thick plank, a paper label:
 // when it came to the library, or its rating. Loading, an error with Try again, or an empty
 // line stand on the shelf in the books' place.
+// Without a heading there are no signs (one of several shelves on a page). perShelf: that
+// many places across the shelf, the books in them from the left, instead of a row that scrolls.
 //   <app-book-shelf heading="New arrivals" allLabel="All new arrivals" [allParams]="…"
 //     [state]="…" [books]="…" [user]="…" (opened)="…" (readListToggled)="…" (retry)="…" />
 @Component({
   selector: 'app-book-shelf',
   standalone: true,
-  imports: [RouterLink, ScrollStripComponent, ShelfComponent, ShelfBookComponent],
+  imports: [NgTemplateOutlet, RouterLink, ScrollStripComponent, ShelfComponent, ShelfBookComponent],
   templateUrl: './book-shelf.component.html',
   styleUrls: ['./book-shelf.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookShelfComponent {
-  readonly heading = input.required<string>();
+  /** The sign's text; none without it */
+  readonly heading = input('');
   /** What the labels show: when the book came to the library, or its stars */
   readonly tag = input<'added' | 'rating'>('added');
   readonly books = input<LibraryBook[]>([]);
@@ -35,7 +39,9 @@ export class BookShelfComponent {
   /** Where "All ›" goes, and its name for screen readers, e.g. "All new arrivals" */
   readonly allRoute = input('/library');
   readonly allParams = input<Params>({});
-  readonly allLabel = input.required<string>();
+  readonly allLabel = input('');
+  /** Places across the shelf, instead of a row that scrolls */
+  readonly perShelf = input<number | null>(null);
   readonly loadingText = input('Loading books…');
   readonly errorText = input("Couldn't load the books.");
   readonly emptyText = input('No books here yet.');

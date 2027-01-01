@@ -6,6 +6,9 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
 import { FilterCardComponent } from '../filter-card/filter-card.component';
 import { FilterSectionComponent } from '../filter-card/filter-section.component';
 import { ScrollStripComponent } from '../scroll-strip/scroll-strip.component';
+import { NgTemplateOutlet } from '@angular/common';
+import { InlayIconComponent } from '../inlay-icon/inlay-icon.component';
+import { ShelfToolsComponent } from '../shelf-tools/shelf-tools.component';
 
 export interface FilterOption {
   value: string; // as it goes in the URL
@@ -57,7 +60,8 @@ let nextId = 0;
   templateUrl: './filter-bar.component.html',
   styleUrls: ['./filter-bar.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, FilterCardComponent, FilterSectionComponent, ScrollStripComponent],
+  imports: [ReactiveFormsModule, FilterCardComponent, FilterSectionComponent, ScrollStripComponent, InlayIconComponent, NgTemplateOutlet],
+  host: { '[class.fb-host--panel]': 'wood' },
 })
 export class FilterBarComponent {
   private route = inject(ActivatedRoute);
@@ -76,6 +80,11 @@ export class FilterBarComponent {
   readonly resultNoun = input<[string, string]>(['book', 'books']);
   /** Filters that are on but set outside the card (only the ones that are on) */
   readonly outsideChips = input<OutsideChip[]>([]);
+  /** The wooden panel (app-shelf-tools) the bar is in, if it's in one */
+  readonly shelf = inject(ShelfToolsComponent, { optional: true });
+  /** In a wooden panel: light text, wooden buttons, the search on a scroll, its halves either
+   *  side of the plaque, the chips in a row that scrolls sideways and the panel's switch */
+  readonly wood = !!this.shelf;
 
   private readonly id = nextId++;
   readonly panelId = `filter-panel-${this.id}`;
@@ -129,13 +138,14 @@ export class FilterBarComponent {
   }
 
   /** "12 books", or "3 of 12 books" while a search or filter is on */
+  /** "12 books", or "3 of 12 books" while something is on: the numbers and the noun apart,
+   *  so the wooden panel can show the numbers larger */
   readonly summary = computed(() => {
     const [one, many] = this.resultNoun();
     const total = this.totalCount();
     const shown = this.resultCount();
-    if (total === null) return '';
-    const noun = (n: number) => (n === 1 ? one : many);
-    return this.hasAnything() && shown !== null ? `${shown} of ${total} ${noun(total)}` : `${total} ${noun(total)}`;
+    if (total === null) return null;
+    return { shown: this.hasAnything() ? shown : null, total, noun: total === 1 ? one : many };
   });
 
   readonly showLabel = computed(() => {
@@ -178,6 +188,7 @@ export class FilterBarComponent {
   );
 
   constructor() {
+    this.shelf?.barInside.set(true);
     // Wait for a pause in typing before filtering
     this.search.valueChanges
       .pipe(debounceTime(300), map((q) => q.trim()), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))

@@ -16,8 +16,11 @@
     --plank-reach-left: 4px;
     --plank-reach-right: 4px;
 
+    /* The icons and the title 8px lower than the middle of the bar, so they look centred
+       on the green under the wood along the top; the bar keeps its height */
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
     padding-right: max(26px, env(safe-area-inset-right, 0px));
-    padding-bottom: calc(var(--plank-height) + var(--shelf-floor));
+    padding-bottom: calc(var(--plank-height) + var(--shelf-floor) - 8px);
     padding-left: max(26px, env(safe-area-inset-left, 0px));
   }
 
@@ -92,7 +95,7 @@
 
   .topbar__shelf-title {
     right: 0;
-    bottom: calc(var(--plank-height) + var(--shelf-floor) + 14px);
+    bottom: calc(var(--plank-height) + var(--shelf-floor) + 6px); /* 8px lower, with the icons */
     left: 0;
     font-family: var(--nn-font-accent);
     font-size: 38px;
@@ -139,7 +142,7 @@
     padding-left: max(16px, env(safe-area-inset-left, 0px));
   }
   .topbar__shelf-title {
-    bottom: calc(var(--plank-height) + var(--shelf-floor) + 15px);
+    bottom: calc(var(--plank-height) + var(--shelf-floor) + 7px); /* 8px lower, with the icons */
     font-size: clamp(21px, 7.2vw, 28px); /* "My bookshelf" fits between the icons */
   }
   .topbar__shelf-icon {

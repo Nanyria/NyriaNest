@@ -104,10 +104,10 @@
   </nav>
 
   @if (!isAdminPage) {
-    <!-- Small screens: the search opens across the bar from this button -->
+    <!-- Small screens: the search opens across the bar from this button, a rolled-up scroll -->
     <button
       type="button"
-      class="nn-btn nn-btn--ghost nn-btn--icon topbar__search-open"
+      class="nn-btn nn-btn--ghost nn-btn--icon nn-scroll-field topbar__search-open"
       aria-label="Search the library"
       (click)="openSearch(searchInput)"
     >
@@ -117,7 +117,7 @@
 
     <form
       #searchForm
-      class="nn-field topbar__search"
+      class="nn-field nn-scroll-field topbar__search"
       role="search"
       (submit)="search($event, searchInput.value)"
       (focusout)="onSearchFocusOut($event, searchForm)"

@@ -332,11 +332,17 @@ export class TopbarComponent {
     if (id === ADMIN_NAV.id && this.openMenu === id) this.reportedCount.refresh();
   }
 
-  // Close any open menu when clicking anywhere outside the topbar
+  // Close any open menu when clicking anywhere outside the topbar; on small screens the
+  // search across the bar closes too when clicking outside it (its text is kept), unless
+  // the Library's filter panel it opened is open
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     if (!this.elementRef.nativeElement.contains(event.target)) {
       this.openMenu = null;
+    }
+    const target = event.target as Element | null;
+    if (this.searchOpen && !this.filtersOpen && !target?.closest('.topbar__search, .topbar__search-open')) {
+      this.searchOpen = false;
     }
   }
 

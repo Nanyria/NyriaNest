@@ -1,0 +1,18 @@
+:host {
+  display: block;
+}
+
+.new-arrivals__pager {
+  padding: 10px 24px calc(var(--shelf-floor) + 4px);
+}
+
+@media (max-width: 991px) {
+  .new-arrivals__pager {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .new-arrivals__pager {
+    padding-inline: 8px;
+  }
+}
