@@ -71,13 +71,31 @@
   padding-block: 22px; /* just clear of the rolls (21px), so a closed card is the head and two lines */
 }
 
-.feed__item.is-open .feed__card {
+/* Also while its text rolls back up after closing (review-card's is-rolling-up): the cell has
+   its closed height again at once, so the card keeps lying over the next row instead of
+   pushing the page down */
+.feed__item.is-open .feed__card,
+.feed__item:has(.is-rolling-up) .feed__card {
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
   z-index: 2; /* over the next row's cards */
   min-height: 100%;
+}
+/* With its z-index the open card is a layer of its own, where its paper (at -1) would lie over
+   its background, the shade from above (nn-scroll--hung). So there the shade is a layer just
+   above the paper and under the words: the card's content is later in the page than the paper */
+.feed__item:is(.is-open, :has(.is-rolling-up)) .feed__card {
+  background: none;
+}
+.feed__item:is(.is-open, :has(.is-rolling-up)) .feed__card > app-review-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--scroll-shade);
+  pointer-events: none;
 }
 
 /* The report flag: a filled flag in the theme's red, no button around it; once reported it's

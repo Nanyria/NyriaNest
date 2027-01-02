@@ -51,7 +51,7 @@
   <!-- An open collapsible card's actions float at the end of the text: on its last line if
        there's room at the right, otherwise on a line of their own. All on one line, as the
        text keeps its line breaks (pre-line) -->
-  <p #text class="review-card__text" [id]="textId" [class.is-clamped]="collapsible() && !open()" [class.is-unrolled]="collapsible() && open()" [class.is-cut]="fit() && overflows()">{{ review().reviewText }}@if (collapsible() && open()) {<span class="review-card__end"><ng-container *ngTemplateOutlet="end" /></span>}</p>
+  <p #text class="review-card__text" [id]="textId" [class.is-clamped]="collapsible() && !open() && !rollingUp()" [class.is-unrolled]="collapsible() && open()" [class.is-rolling-up]="rollingUp()" [class.is-cut]="fit() && overflows()">{{ review().reviewText }}@if (collapsible() && open()) {<span class="review-card__end"><ng-container *ngTemplateOutlet="end" /></span>}</p>
 }
 <!-- Round arrow on the card's bottom border: when the words are longer than the two lines
      shown, or on every card with openForActions -->

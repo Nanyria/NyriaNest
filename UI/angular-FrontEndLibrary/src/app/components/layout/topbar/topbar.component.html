@@ -1,4 +1,4 @@
-<header class="topbar nn-navbar-frame" [class.is-searching]="searchOpen" [class.is-scrolled]="isScrolled">
+<header class="topbar nn-navbar-frame" [class.is-searching]="searchOpen" [class.is-closing]="searchClosing" [class.is-scrolled]="isScrolled">
   <span class="nn-navbar-frame__ornaments" aria-hidden="true"></span>
   <!-- Phones and tablets, on a page with a bookcase: the bar is the bookcase's top shelf. The
        page's own h1 (app-title-shelf) is what screen readers get. Styles: topbar.bookcase.css -->
@@ -211,7 +211,7 @@
       type="button"
       class="nn-btn nn-btn--ghost nn-btn--icon topbar__search-close"
       aria-label="Close search"
-      (click)="searchOpen = false"
+      (click)="closeSearch()"
     >
       <i class="bi bi-x-lg"></i>
     </button>

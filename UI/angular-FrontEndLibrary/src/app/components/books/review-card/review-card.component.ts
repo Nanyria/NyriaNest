@@ -96,10 +96,14 @@ export class ReviewCardComponent {
   readonly date = computed(() => formatMoment(this.review().createdAt));
   readonly textId = `review-text-${nextId++}`;
   readonly open = linkedSignal(() => this.startOpen());
+  /** Closing on a paper scroll: the text rolls back up to its two lines before it is clamped
+   *  (review-card-roll-up, as long as the unrolling) */
+  readonly rollingUp = signal(false);
   /** The text is longer than its space: only then is there an arrow (collapsible) or a fade (fit) */
   readonly overflows = signal(false);
 
   private readonly text = viewChild<ElementRef<HTMLElement>>('text');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     // Measured again when the size changes (a wider popup can fit it all). Collapsible compares
@@ -121,6 +125,28 @@ export class ReviewCardComponent {
       observer.observe(el);
     });
     inject(DestroyRef).onDestroy(() => observer?.disconnect());
+
+    // Closed, by its arrow or by another card opening (startOpen turns false): on a paper
+    // scroll the text rolls up first, unless less motion is asked for
+    let wasOpen = this.open();
+    let rollTimer: ReturnType<typeof setTimeout> | undefined;
+    effect(() => {
+      const open = this.open();
+      if (open) {
+        clearTimeout(rollTimer);
+        this.rollingUp.set(false);
+      } else if (wasOpen && this.onScroll() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.rollingUp.set(true);
+        rollTimer = setTimeout(() => this.rollingUp.set(false), 350);
+      }
+      wasOpen = open;
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(rollTimer));
+  }
+
+  /** On a paper scroll (Discover > Reviews), where the text unrolls and rolls up */
+  private onScroll(): boolean {
+    return !!this.host.nativeElement.closest('.nn-scroll');
   }
 
   toggle() {

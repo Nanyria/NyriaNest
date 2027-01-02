@@ -238,8 +238,24 @@
     overflow: hidden;
   }
 }
+/* Closed again, it rolls back up to its two lines just as slowly (is-rolling-up, set by the
+   component for as long as this takes), then is clamped */
+:host-context(.nn-scroll) .review-card__text.is-rolling-up {
+  interpolate-size: allow-keywords;
+  overflow: hidden;
+  animation: review-card-roll-up 0.35s ease-in forwards;
+}
+@keyframes review-card-roll-up {
+  from {
+    height: auto;
+  }
+  to {
+    height: 2lh;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  :host-context(.nn-scroll) .review-card__text.is-unrolled {
+  :host-context(.nn-scroll) .review-card__text.is-unrolled,
+  :host-context(.nn-scroll) .review-card__text.is-rolling-up {
     animation: none;
   }
 }

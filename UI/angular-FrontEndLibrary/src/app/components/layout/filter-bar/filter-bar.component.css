@@ -415,20 +415,36 @@
 }
 
 /* Tablets and phones: the search is a rolled-up scroll (the two rolls and the magnifier)
-   that unfurls when it's used: tapped or reached with Tab, or with a search in it. It sits
-   at the row's end, by the switch, and opens towards the sort button. */
+   that unrolls when it's used: tapped or reached with Tab, or with a search in it. It sits
+   at the row's end, by the switch, and opens towards the sort button: the right roll stays
+   and the paper is pinned to it, so the left roll seems to unroll it. Fast, then slowing,
+   as paper does when it's flattened out; closing, it rolls back up the same way. The text,
+   the hint and the Filters button come in at the end of the unrolling and go first. */
 @media (max-width: 991px) {
   .fb--wood .fb__search {
+    --scroll-paper-x: 100%;
+    --unroll: 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
     flex: 1 1 auto;
     min-width: 0;
     max-width: 52px;
     margin-left: auto;
-    transition: max-width 0.35s ease;
+    transition: max-width var(--unroll);
   }
 
   /* The magnifier moves from the middle of the rolled-up scroll to its place at the left */
   .fb--wood .fb__search > img:first-child {
-    transition: left 0.35s ease, transform 0.35s ease;
+    transition: left var(--unroll), transform var(--unroll);
+  }
+
+  /* Unrolled: the words fade in once most of the paper is out (the rolled-up rules below
+     fade them out at once) */
+  .fb--wood .fb__search .nn-input,
+  .fb--wood .fb__search .nn-input::placeholder {
+    transition: color 0.2s ease 0.4s;
+  }
+
+  .fb--wood .fb__search .nn-field__action {
+    transition: opacity 0.2s ease 0.4s, visibility 0s 0.4s;
   }
 
   /* Unfurled, it takes the room before it first (on phones it covers the count) */
@@ -441,14 +457,18 @@
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-input {
     color: transparent;
     cursor: pointer;
+    transition: color 0.1s ease;
   }
 
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-input::placeholder {
     color: transparent;
+    transition: color 0.1s ease;
   }
 
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-field__action {
     visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.1s ease, visibility 0s 0.1s;
   }
 
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) > img:first-child {
@@ -467,7 +487,10 @@
 
 @media (max-width: 991px) and (prefers-reduced-motion: reduce) {
   .fb--wood .fb__search,
-  .fb--wood .fb__search > img:first-child {
-    transition: none;
+  .fb--wood .fb__search > img:first-child,
+  .fb--wood .fb__search .nn-input,
+  .fb--wood .fb__search .nn-input::placeholder,
+  .fb--wood .fb__search .nn-field__action {
+    transition: none !important;
   }
 }
