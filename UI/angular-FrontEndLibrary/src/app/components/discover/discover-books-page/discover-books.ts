@@ -18,7 +18,7 @@ export interface DiscoverBooks {
   pick: (books: LibraryBook[], cap: number) => LibraryBook[];
   /** The picked books in the chosen order */
   sort: (books: LibraryBook[], sort: LibrarySort) => LibraryBook[];
-  /** Nothing matches the search */
+  /** Nothing matches the search or the filters */
   noMatchText: string;
   /** There's nothing to pick from */
   noBooksText: string;
@@ -34,7 +34,7 @@ export const NEW_ARRIVALS: DiscoverBooks = {
   pick: newArrivals,
   // The picked books come newest first, as sortBooks wants them
   sort: (books, sort) => sortBooks(books, sort as BookSort),
-  noMatchText: 'No new arrivals match your search.',
+  noMatchText: 'No new arrivals match your search or filters.',
   noBooksText: 'There are no books in the Library yet.',
 };
 
@@ -52,6 +52,6 @@ export const READER_FAVORITES: DiscoverBooks = {
     return [...rated, ...newArrivals(books.filter((b) => b.ratingCount === 0), cap - rated.length)];
   },
   sort: sortLibraryBooks,
-  noMatchText: 'No reader favorites match your search.',
+  noMatchText: 'No reader favorites match your search or filters.',
   noBooksText: 'There are no books in the Library yet.',
 };

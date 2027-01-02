@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, i
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { fromEvent, map } from 'rxjs';
+import { GenreDisplayNames, GenreEnums, genreValues } from '../../../Helpers/Enums/enum';
+import { FORMAT_FILTERS, LibraryFilters, matchesLibraryFilters, readLibraryUrl, STATUS_FILTERS } from '../../../Helpers/library';
 import { matchesText, readChoice, readNumber } from '../../../Helpers/list-query';
+import { READING_FILTERS, readingFilterLabel } from '../../../Helpers/reading-state';
 import { apiResult, loader, PanelKind } from '../../../Helpers/panel-state';
 import { LibraryBook } from '../../../Models/interfaces';
 import { AuthService } from '../../../Services/auth.service';
@@ -10,7 +13,7 @@ import { BookPopupService } from '../../../Services/book-popup.service';
 import { LibraryService } from '../../../Services/library.services';
 import { ReadingListService } from '../../../Services/reading-list.service';
 import { BookShelfComponent } from '../../books/book-shelf/book-shelf.component';
-import { FilterBarComponent } from '../../layout/filter-bar/filter-bar.component';
+import { FilterBarComponent, FilterDef } from '../../layout/filter-bar/filter-bar.component';
 import { PagerComponent } from '../../layout/pager/pager.component';
 import { ShelfComponent } from '../../layout/shelf/shelf.component';
 import { ShelfToolsComponent } from '../../layout/shelf-tools/shelf-tools.component';
@@ -21,9 +24,23 @@ const CAP = 100;
 /** Books on a page: three full shelves of 9 on a wide desktop */
 const PAGE_SIZE = 27;
 
-/** Search, sort and page from the URL; the filter bar and the pager write them */
+/** Search, sort, filters and page from the URL; the filter bar and the pager write them. The
+ *  filters are the Library's, in its words (?genre=Fantasy&format=ebook&status=available&
+ *  reading=read): genre, format, availability and my reading; not whose books or rating, which
+ *  these pages don't offer */
 function readQuery(p: ParamMap, page: DiscoverBooks) {
+  const url = readLibraryUrl(p);
+  const filters: Omit<LibraryFilters, 'q'> = {
+    genre: url.genre,
+    format: url.format,
+    status: url.status,
+    reading: url.reading,
+    library: 'all',
+    owner: '',
+    minimumRating: 0,
+  };
   return {
+    filters,
     q: p.get('q') ?? undefined,
     sort: readChoice(p, 'sort', page.sortOptions.map((o) => o.value), page.defaultSort),
     page: Math.max(1, Math.floor(readNumber(p, 'page') ?? 1) || 1),
@@ -42,7 +59,7 @@ function booksPerShelf(windowWidth: number, pageWidth: number): number {
 
 // One of Discover's pages of books, under its title shelf: New arrivals (/discover/new-arrivals)
 // or Reader favorites (/discover/favorites), as the route's data `books` says (discover-books.ts).
-// Up to 100 books on shelves, a page of 27 at a time, with search and sort above them
+// Up to 100 books on shelves, a page of 27 at a time, with search, sort and the Library's filters above them
 // (app-filter-bar) and the pager under them. All of it is in the URL, so reload and Back keep it.
 @Component({
   selector: 'app-discover-books-page',
@@ -93,10 +110,45 @@ export class DiscoverBooksPageComponent {
     return s.kind === 'ready' ? this.page.pick(s.value, CAP) : [];
   });
 
-  /** The ones the search leaves, in the chosen order */
+  /** The Filter card: the Library's filters and their words. Genre only offers the genres among
+   *  the page's books, so none leads to an empty page; my reading only when logged in */
+  readonly filterDefs = computed((): FilterDef[] => {
+    const genres = new Set(this.picked().flatMap((b) => b.genres));
+    const defs: FilterDef[] = [
+      {
+        key: 'genre',
+        label: 'Genre',
+        allLabel: 'Any genre',
+        options: genreValues
+          .filter((g) => g !== GenreEnums.All && genres.has(g))
+          .map((g) => ({ value: GenreEnums[g], label: GenreDisplayNames[g] })),
+      },
+      { key: 'format', label: 'Format', allLabel: 'Any format', kind: 'choices', options: FORMAT_FILTERS },
+      {
+        key: 'status',
+        label: 'Availability',
+        allLabel: 'Any availability',
+        kind: 'choices',
+        options: STATUS_FILTERS.filter((f) => f.value !== 'all'),
+      },
+    ];
+    if (this.user()) {
+      defs.push({
+        key: 'reading',
+        label: 'Reading',
+        allLabel: 'Any',
+        kind: 'choices',
+        options: READING_FILTERS.map((f) => ({ value: f, label: readingFilterLabel(f) })),
+      });
+    }
+    return defs;
+  });
+
+  /** The ones the filters and the search leave, in the chosen order */
   readonly shownBooks = computed(() => {
-    const { q, sort } = this.query();
-    return this.page.sort(this.picked().filter((b) => matchesText(q, b.title, b.author)), sort);
+    const { q, sort, filters } = this.query();
+    const shown = this.picked().filter((b) => matchesLibraryFilters(b, filters, this.user()) && matchesText(q, b.title, b.author));
+    return this.page.sort(shown, sort);
   });
 
   // The page from the URL, kept inside the list: a typed ?page=99 shows the last page

@@ -3,7 +3,8 @@
 // books match them, the sorts and the shelves.
 // The page keeps the chosen filters itself (some in the URL, some only on the page).
 import { ParamMap, convertToParamMap } from '@angular/router';
-import { FriendshipItem, LibraryBook } from '../Models/interfaces';
+import { FriendshipItem, ILoggedInUser, LibraryBook } from '../Models/interfaces';
+import { isBookmarked } from './bookmark';
 import { BookStatusEnum, BookTypeEnums, genreNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
 import { toMoment } from './loan-dates';
@@ -219,19 +220,32 @@ function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => numbe
 /** Books in one of the Library's sorts (Discover > Reader favorites) */
 export const sortLibraryBooks = (books: LibraryBook[], sort: LibrarySort) => [...books].sort(compareBy(sort));
 
+/** My reading state. To read is a book I haven't started that is on my reading list: every
+ *  book I haven't started is NotStarted, so the state alone would match nearly all of them */
+function matchesReading(book: LibraryBook, reading: LibraryReadingFilter, user: ILoggedInUser | null): boolean {
+  if (reading === 'all') return true;
+  if (book.readingState !== READING_FILTER_STATES[reading]) return false;
+  return reading !== 'to-read' || isBookmarked(book, user);
+}
+
+/** The Library's filters (not its search): genre, availability, whose books, format, rating and
+ *  my reading state (for that, whose reading list: the logged-in reader). Also Discover's pages
+ *  of books, which search and sort in their own way */
+export function matchesLibraryFilters(book: LibraryBook, f: Omit<LibraryFilters, 'q'>, user: ILoggedInUser | null): boolean {
+  return (
+    (f.genre === GenreEnums.All || book.genres.includes(f.genre)) &&
+    matchesStatus(book, f.status) &&
+    matchesLibrary(book, f.library, f.owner) &&
+    matchesFormat(book, f.format) &&
+    matchesMinimumRating(book, f.minimumRating) &&
+    matchesReading(book, f.reading, user)
+  );
+}
+
 /** Search (title, author, genre), the filters, then sorted */
-export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort: LibrarySort): LibraryBook[] {
+export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort: LibrarySort, user: ILoggedInUser | null = null): LibraryBook[] {
   return books
-    .filter(
-      (book) =>
-        (f.genre === GenreEnums.All || book.genres.includes(f.genre)) &&
-        matchesStatus(book, f.status) &&
-        matchesLibrary(book, f.library, f.owner) &&
-        matchesFormat(book, f.format) &&
-        matchesMinimumRating(book, f.minimumRating) &&
-        (f.reading === 'all' || book.readingState === READING_FILTER_STATES[f.reading]) &&
-        matchesText(f.q, book.title, book.author, ...genreNames(book.genres)),
-    )
+    .filter((book) => matchesLibraryFilters(book, f, user) && matchesText(f.q, book.title, book.author, ...genreNames(book.genres)))
     .sort(compareBy(sort));
 }
 
