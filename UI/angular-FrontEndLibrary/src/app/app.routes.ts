@@ -33,8 +33,6 @@ import { DiscoverBooksPageComponent } from './components/discover/discover-books
 import { NEW_ARRIVALS, READER_FAVORITES } from './components/discover/discover-books-page/discover-books';
 export const routes: Routes = [
   { path: '', component: StartPageComponent, canActivate: [AuthGuard] }, // logged in: the guard sends you to /home
-  // Only while the bookcase is being built: its parts on one page. Delete with bookcase-demo
-  { path: 'dev/bookcase', loadComponent: () => import('./components/layout/bookcase-demo/bookcase-demo.component').then((m) => m.BookcaseDemoComponent) },
   // Resetting a forgotten password (#51), in the start page's card. Open to everyone:
   // they're for people who can't log in (and Settings links to the first one).
   { path: 'forgot-password', component: StartPageComponent, data: { mode: 'forgot' } },
