@@ -1,7 +1,7 @@
 <nav class="shelf-tabs" [attr.aria-label]="label()">
   @for (tab of tabs(); track tab.route; let last = $last) {
     @if (tab.soon) {
-      <span class="shelf-tabs__tab shelf-tabs__tab--soon" [class.shelf-tabs__tab--end]="last" aria-disabled="true" [title]="tab.label + ': coming soon'">
+      <span class="shelf-tabs__tab shelf-tabs__tab--soon" [class.shelf-tabs__tab--end]="last" aria-disabled="true" [nnTip]="tab.label + ': coming soon'">
         <img class="shelf-tabs__picture" [src]="tab.picture" alt="" />
         <span class="shelf-tabs__label">{{ tab.label }}</span>
       </span>

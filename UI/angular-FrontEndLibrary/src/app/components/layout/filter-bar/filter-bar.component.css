@@ -300,6 +300,60 @@
   white-space: nowrap;
 }
 
+/* On the wooden panel a chip is a small brass plate: polished gold, lit from above, with a dark
+   outline and the letters pressed into it, as the plaque's frame */
+.fb--wood .fb__chip {
+  padding: 2px 8px 2px 10px;
+  border: 1px solid var(--nn-art-gold-outline);
+  border-radius: 3px;
+  background: linear-gradient(
+    180deg,
+    var(--nn-art-gold-highlight),
+    var(--nn-art-gold-light) 35%,
+    var(--nn-art-gold) 70%,
+    var(--nn-art-gold-shadow)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 230, 0.6),
+    inset 0 -1px 0 rgba(79, 46, 12, 0.35),
+    0 1px 2px rgba(12, 4, 1, 0.7);
+  color: #2e1905; /* darker than --nn-art-gold-deepest, to read on the brass */
+  font-weight: 600;
+  /* Pressed in: a dark edge above, a light one below, and a soft dark rim */
+  text-shadow:
+    0 -1px 0 rgba(46, 25, 5, 0.45),
+    0 1px 0 rgba(255, 244, 214, 0.8),
+    0 0 2px rgba(46, 25, 5, 0.35);
+}
+.fb--wood .fb__chip .bi {
+  display: inline-flex;
+  color: #2e1905;
+  line-height: 1;
+  -webkit-text-stroke: 0.4px currentColor; /* the icons as heavy as the letters */
+}
+/* Bootstrap Icons sit a little low (vertical-align: -0.125em); centred with the text instead */
+.fb--wood .fb__chip .bi::before {
+  vertical-align: 0;
+}
+.fb--wood .fb__chip:hover {
+  background: linear-gradient(
+    180deg,
+    var(--nn-art-gold-shine),
+    var(--nn-art-gold-highlight) 35%,
+    var(--nn-art-gold-light) 70%,
+    var(--nn-art-gold)
+  );
+}
+/* A default the page states (Hiding books you've read): a duller, worn plate, so it doesn't
+   read as a filter you turned on */
+.fb--wood .fb__chip--notice {
+  background: linear-gradient(180deg, #d9bd84, #b89658 55%, #94733c);
+  color: var(--nn-art-gold-deepest);
+}
+.fb--wood .fb__chip--notice .bi {
+  color: var(--nn-art-gold-deepest);
+}
+
 /* The numbers in the count a little larger than "books" */
 .fb--wood .fb__num {
   font-size: 19px;
@@ -339,16 +393,6 @@
   color: #fff;
 }
 
-.fb--wood .fb__chip {
-  border-color: #8a5a2b;
-  background-color: #fffcf6;
-}
-
-.fb--wood .fb__chip--notice {
-  border-style: dashed;
-  background-color: #f3e6cc;
-}
-
 /* Below 768px: one row, the count (and the chips and Clear all) right after the sort
    button, then the rolled-up search and the switch. The search unfurls over the count. */
 @media (max-width: 767px) {
@@ -371,20 +415,36 @@
 }
 
 /* Tablets and phones: the search is a rolled-up scroll (the two rolls and the magnifier)
-   that unfurls when it's used: tapped or reached with Tab, or with a search in it. It sits
-   at the row's end, by the switch, and opens towards the sort button. */
+   that unrolls when it's used: tapped or reached with Tab, or with a search in it. It sits
+   at the row's end, by the switch, and opens towards the sort button: the right roll stays
+   and the paper is pinned to it, so the left roll seems to unroll it. Fast, then slowing,
+   as paper does when it's flattened out; closing, it rolls back up the same way. The text,
+   the hint and the Filters button come in at the end of the unrolling and go first. */
 @media (max-width: 991px) {
   .fb--wood .fb__search {
+    --scroll-paper-x: 100%;
+    --unroll: 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
     flex: 1 1 auto;
     min-width: 0;
     max-width: 52px;
     margin-left: auto;
-    transition: max-width 0.35s ease;
+    transition: max-width var(--unroll);
   }
 
   /* The magnifier moves from the middle of the rolled-up scroll to its place at the left */
   .fb--wood .fb__search > img:first-child {
-    transition: left 0.35s ease, transform 0.35s ease;
+    transition: left var(--unroll), transform var(--unroll);
+  }
+
+  /* Unrolled: the words fade in once most of the paper is out (the rolled-up rules below
+     fade them out at once) */
+  .fb--wood .fb__search .nn-input,
+  .fb--wood .fb__search .nn-input::placeholder {
+    transition: color 0.2s ease 0.4s;
+  }
+
+  .fb--wood .fb__search .nn-field__action {
+    transition: opacity 0.2s ease 0.4s, visibility 0s 0.4s;
   }
 
   /* Unfurled, it takes the room before it first (on phones it covers the count) */
@@ -397,14 +457,18 @@
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-input {
     color: transparent;
     cursor: pointer;
+    transition: color 0.1s ease;
   }
 
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-input::placeholder {
     color: transparent;
+    transition: color 0.1s ease;
   }
 
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) .nn-field__action {
     visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.1s ease, visibility 0s 0.1s;
   }
 
   .fb--wood .fb__search:not(:focus-within):not(:has(.nn-input:not(:placeholder-shown))) > img:first-child {
@@ -423,7 +487,10 @@
 
 @media (max-width: 991px) and (prefers-reduced-motion: reduce) {
   .fb--wood .fb__search,
-  .fb--wood .fb__search > img:first-child {
-    transition: none;
+  .fb--wood .fb__search > img:first-child,
+  .fb--wood .fb__search .nn-input,
+  .fb--wood .fb__search .nn-input::placeholder,
+  .fb--wood .fb__search .nn-field__action {
+    transition: none !important;
   }
 }

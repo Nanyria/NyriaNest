@@ -12,6 +12,7 @@ import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { readingPercent } from '../../../Helpers/reading-state';
 import { bookmarkIcon, bookmarkLabel, bookmarkTitle, isBookmarked, isKept } from '../../../Helpers/bookmark';
 import { starIcons, workRatingLabel } from '../../../Helpers/ratings';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 // A card's status: the words, the theme's nn-tag--… colour and a Bootstrap icon
 interface CardStatus {
@@ -27,6 +28,7 @@ const LENT_OUT: CardStatus = { text: 'Lent out', cls: 'nn-tag--checked-out', ico
   templateUrl: './book-cover-list.component.html',
   styleUrls: ['./book-cover-list.component.css'],
   standalone: true,
+  imports: [TipDirective],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class BookCoverListComponent {

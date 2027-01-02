@@ -25,13 +25,13 @@
             class="book__owner-avatar book__owner-avatar--cover"
             [src]="book.ownerProfilePictureUrl || defaultPicture"
             [alt]="'Owned by ' + book.ownerName"
-            [title]="'Owned by ' + book.ownerName"
+            [nnTip]="'Owned by ' + book.ownerName"
           />
         }
         <!-- Can I get it? An icon in the bottom-left corner, the words on hover;
              none when it's free. The list shows it as a tag instead. -->
         @if ((shelf || viewMode === 'grid') && status(book); as s) {
-          <span class="book__status-icon {{ s.cls }}" role="img" [attr.aria-label]="s.text" [title]="s.text">
+          <span class="book__status-icon {{ s.cls }}" role="img" [attr.aria-label]="s.text" [nnTip]="s.text">
             <i class="bi {{ s.icon }}" aria-hidden="true"></i>
           </span>
         }
@@ -44,7 +44,7 @@
             aria-valuemax="100"
             [attr.aria-valuenow]="p.slice(0, -1)"
             [attr.aria-label]="p + ' read'"
-            [title]="p + ' read'"
+            [nnTip]="p + ' read'"
           >
             <span class="book__progress-fill" [style.width]="p"></span>
           </span>
@@ -55,7 +55,7 @@
           [class.is-saved]="isInReadList(book)"
           [attr.aria-pressed]="isKept(book) ? null : isInReadList(book)"
           [attr.aria-label]="ribbonLabel(book)"
-          [title]="ribbonTitle(book)"
+          [nnTip]="ribbonTitle(book)"
           (click)="toggleReadList(book, $event)"
           (keydown.enter)="$event.stopPropagation()"
         >
@@ -64,7 +64,7 @@
       </div>
 
       <div class="book__meta">
-        <h3 class="book__title" [title]="book.title">{{ book.title }}</h3>
+        <h3 class="book__title" [nnTip]="book.title">{{ book.title }}</h3>
         <p class="book__author">{{ book.author }}</p>
         <!-- The tags are for the list view (on the cards they sit on the cover); genres show in the
              popup only (#136) -->
@@ -77,7 +77,7 @@
                 class="book__owner-avatar"
                 [src]="book.ownerProfilePictureUrl || defaultPicture"
                 [alt]="'Owned by ' + book.ownerName"
-                [title]="'Owned by ' + book.ownerName"
+                [nnTip]="'Owned by ' + book.ownerName"
               />
             }
             @if (status(book); as s) {

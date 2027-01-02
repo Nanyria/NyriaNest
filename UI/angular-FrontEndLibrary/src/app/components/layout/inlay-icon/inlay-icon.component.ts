@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 let nextId = 0;
 
-export type InlayIconName = 'sort' | 'list' | 'grid' | 'filter';
+export type InlayIconName = 'sort' | 'list' | 'grid' | 'filter' | 'eye' | 'eye-off';
 
 // A drawn icon that looks carved into wood and filled with gold, for the wooden buttons
 // (nn-wood-btn). The shape is drawn four times over itself: a light edge just below the

@@ -38,6 +38,7 @@ import { ScrollStripComponent } from '../../layout/scroll-strip/scroll-strip.com
 import { BookCoverListComponent } from '../../books/book-cover-list/book-cover-list.component';
 import { ReviewCardComponent } from '../../books/review-card/review-card.component';
 import { FitTextDirective } from '../../layout/fit-text/fit-text.directive';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 // The Home page (#64): a welcome card, then Currently reading and To do, then Find your
 // next book, Latest reviews and Recently added. Each panel loads on its own and shows its
@@ -49,7 +50,7 @@ import { FitTextDirective } from '../../layout/fit-text/fit-text.directive';
   templateUrl: './home-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./home-page.component.css'],
-  imports: [
+  imports: [TipDirective, 
     RouterLink,
     HomePanelComponent,
     UserLinkComponent,
@@ -345,7 +346,7 @@ export class HomePageComponent {
   }
   readonly topRatedLink = libraryLinkParams({ sort: 'rating', showAll: true });
 
-  /** The Library's Reader favorites: the highest rated books */
+  /** The Library's Top rated: the highest rated books */
   readonly popularBooks = computed(() => {
     const s = this.libraryBooks.state();
     return s.kind === 'ready' ? highestRated(s.value) : [];
@@ -370,7 +371,7 @@ export class HomePageComponent {
 
   // ---------- Recently added ----------
 
-  /** The Library's six newest books (its New arrivals) */
+  /** The Library's six newest books (its Recently added) */
   readonly recentBooks = computed(() => {
     const s = this.libraryBooks.state();
     return s.kind === 'ready' ? newArrivals(s.value).slice(0, 6) : [];

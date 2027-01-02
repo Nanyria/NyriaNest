@@ -1,7 +1,12 @@
 <!-- The braces: a carved corbel on each side, under the navbar, as wide as the page margin
-     (the #brace template below, bookcase.component.css) -->
-<div class="bookcase__brace bookcase__brace--left" aria-hidden="true"><ng-container [ngTemplateOutlet]="brace" /></div>
-<div class="bookcase__brace bookcase__brace--right" aria-hidden="true"><ng-container [ngTemplateOutlet]="brace" /></div>
+     (the #brace template below, bookcase.component.css). They hang from a sticky strip, so
+     they stay under the navbar while the page scrolls, until the bookcase ends -->
+<div class="bookcase__braces" aria-hidden="true">
+  <div class="bookcase__brace-strip">
+    <div class="bookcase__brace bookcase__brace--left"><ng-container [ngTemplateOutlet]="brace" /></div>
+    <div class="bookcase__brace bookcase__brace--right"><ng-container [ngTemplateOutlet]="brace" /></div>
+  </div>
+</div>
 <span class="bookcase__post bookcase__post--left" aria-hidden="true"></span>
 <span class="bookcase__post bookcase__post--right" aria-hidden="true"></span>
 

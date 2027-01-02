@@ -130,6 +130,15 @@
   --nn-radius: 10px;
   --nn-radius-lg: 14px;
   --nn-radius-pill: 999px;
+  /* Hover labels, as the navbar's: a small dark box under what it names (nn-tip, data-tip,
+     the topbar's names) */
+  --nn-tip-bg: var(--nn-ink-strong);
+  --nn-tip-color: var(--nn-page);
+  --nn-tip-radius: var(--nn-radius-sm);
+  --nn-tip-padding: 4px 10px;
+  --nn-tip-size: 0.9rem;
+  --nn-tip-gap: 6px; /* between the label and what it names */
+  --nn-tip-fade: opacity 0.15s, transform 0.15s;
   --nn-shadow: 0 1px 2px rgba(59, 38, 25, 0.08), 0 4px 14px rgba(59, 38, 25, 0.06);
   --nn-shadow-raised: 0 2px 4px rgba(59, 38, 25, 0.10), 0 10px 24px rgba(59, 38, 25, 0.10);
   /* Darker shadows in the strongest ink: a book cover, raised on hover, and a small
@@ -172,6 +181,15 @@
   --nn-paper-filter: brightness(1);
   --nn-bookcase-post-small: 14px; /* tablets; phones: 10px, below */
   --nn-wood-post: url('./assets/images/bookcase/post.webp');
+  --nn-wood-wall: url('./assets/images/bookcase/wall-boards.webp'); /* boards, for a wooden back wall */
+  /* The boards as a back wall, darker at the top (the shade of what is above) and at the sides;
+     a background, with --nn-wood-filter on its own layer (Discover's reviews) */
+  --nn-wood-wall-shaded:
+    linear-gradient(rgba(16, 6, 2, 0.62), rgba(30, 12, 4, 0.22) 30px, rgba(30, 12, 4, 0) 90px),
+    linear-gradient(90deg, rgba(16, 6, 2, 0.5), rgba(30, 12, 4, 0) 80px, rgba(30, 12, 4, 0) calc(100% - 80px), rgba(16, 6, 2, 0.5)),
+    #8b5c36 var(--nn-wood-wall) 0 0 / 600px;
+  --nn-shelf-label: url('./assets/images/bookcase/shelf-label.svg'); /* a paper label tacked to a plank */
+  --nn-chain: url('./assets/images/bookcase/chain.svg'); /* one link of a gold chain, repeated downwards */
   --nn-wood-plank: url('./assets/images/bookcase/plank.webp');
   --nn-wood-plank-end: url('./assets/images/bookcase/plank-end.webp');
   --nn-wood-corner: url('./assets/images/bookcase/corner.webp');
@@ -183,6 +201,7 @@
   --nn-wood-arch-tall-left: url('./assets/images/bookcase/arch-tall-left.webp');
   --nn-wood-arch-tall-right: url('./assets/images/bookcase/arch-tall-right.webp');
   --nn-paper-scroll: url('./assets/images/bookcase/scroll.webp');
+  --nn-paper-scroll-hung: url('./assets/images/bookcase/scroll-hung.webp'); /* nn-scroll--hung */
   --nn-paper-wall: url('./assets/images/bookcase/paper.webp');
   /* A shelf's back wall (paper, darker at the edges), floor and side wall */
   --nn-shelf-back:
@@ -2001,34 +2020,66 @@ dialog.nn-panel--framed {
 }
 
 /* ---------- Tooltip ----------
-   Any element with data-tip shows that text in a small pill above it, on hover
-   and keyboard focus. The element needs position: relative. Used by the round
-   add button, the Friends tab's framed counters and the book dialog's icon buttons.
-   The pill is for the eyes only ("/ ''"): screen readers get the element's own
-   name (its aria-label or text), not the pill a second time. */
+   The hover label, as the navbar's (the --nn-tip-* values): a small dark box under what it
+   names, on hover and keyboard focus. nn-tip is the box itself; any element with data-tip
+   draws one as its ::after, and needs position: relative. data-tip is used by the round add
+   button, the Friends tab's framed counters and the book dialog's icon buttons. The label is
+   for the eyes only ("/ ''"): screen readers get the element's own name (its aria-label or
+   text), not the label a second time. */
+.nn-tip,
+[data-tip]::after {
+  padding: var(--nn-tip-padding);
+  border-radius: var(--nn-tip-radius);
+  background-color: var(--nn-tip-bg);
+  color: var(--nn-tip-color);
+  font-family: var(--nn-font-body);
+  font-size: var(--nn-tip-size);
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 [data-tip]::after {
   content: attr(data-tip) / '';
   position: absolute;
-  bottom: calc(100% + 6px);
+  top: calc(100% + var(--nn-tip-gap));
   left: 50%;
-  z-index: 2;
-  padding: 3px 10px;
-  border-radius: var(--nn-radius-pill);
-  background-color: var(--nn-ink-strong);
-  color: var(--nn-surface);
-  font-family: var(--nn-font-body);
-  font-size: 0.85rem;
-  white-space: nowrap;
+  z-index: 31;
   opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 2px);
-  transition: opacity 0.12s, transform 0.12s;
+  transform: translate(-50%, -4px);
+  transition: var(--nn-tip-fade);
 }
 
 [data-tip]:hover::after,
 [data-tip]:focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* The nnTip box (tip.directive.ts): one popover for the page, placed by the directive. The
+   browser's popover look is undone; a long label wraps instead of running off the window,
+   and it fades and slides in as the navbar's does */
+.nn-tip[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  max-width: min(320px, calc(100vw - 16px));
+  white-space: normal;
+  overflow-wrap: break-word;
+  transition: var(--nn-tip-fade);
+}
+@starting-style {
+  .nn-tip[popover]:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-tip[popover] {
+    transition: none;
+  }
 }
 
 /* ---------- Pointer ----------
@@ -3459,20 +3510,151 @@ app-framed-row .nn-stats--framed {
   border-image-width: 28px 24px;
 }
 
-/* A shelf's name on a green sign hanging from the plank above, at the shelf's top left; its top
-   goes in under that plank (z-index 4). --right: one at the top right, such as "All ›" (a link).
-   The shelf leaves about 34px at its top for them. .nn-theme, so a heading's or link's own
-   colours don't win. */
+/* On a paper scroll the round arrow (nn-card-toggle) is a ribbon pull instead (Discover >
+   Reviews): a wine-red ribbon that comes over the bottom roll and hangs 27px below the paper,
+   the arrow on it. --scroll-roll is the visible roll at the bottom of the 21px border image.
+   The arrows elsewhere (Friends, the book popup) stay round. */
+.nn-scroll {
+  --scroll-roll: 18px;
+}
+.nn-scroll .nn-card-toggle {
+  bottom: -27px;
+  width: 50px;
+  height: calc(var(--scroll-roll) + 27px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fbeecb;
+  transform: translateX(-50%);
+}
+.nn-scroll .nn-card-toggle:hover {
+  background: none;
+}
+/* The ribbon: the picture anchored at the bottom, so a taller box shows more of it */
+.nn-scroll .nn-card-toggle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 34px;
+  height: 100%;
+  background: url('./assets/images/bookcase/ribbon-pull.svg') bottom / 34px 51px no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(50, 22, 6, 0.45));
+  transition: height 0.18s ease;
+}
+/* The shading where it bends over the roll: dark, light at the top of the roll, dark again
+   under it, then the plain ribbon */
+.nn-scroll .nn-card-toggle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 34px;
+  height: calc(var(--scroll-roll) + 10px);
+  background: linear-gradient(
+    to bottom,
+    rgba(30, 6, 6, 0.55),
+    rgba(255, 236, 200, 0.2) 7px,
+    rgba(30, 6, 6, 0.5) var(--scroll-roll),
+    transparent
+  );
+  pointer-events: none;
+}
+/* The arrow near the ribbon's end; the rule above still turns it when open */
+.nn-scroll .nn-card-toggle .nn-card-toggle__icon {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  font-size: 14px;
+  line-height: 1;
+  text-align: center;
+  transition: transform 0.15s ease, translate 0.18s ease;
+}
+/* Pointed at, more ribbon slides out. Only with a mouse: a tap would leave it out */
+@media (hover: hover) {
+  .nn-scroll .nn-card-toggle:hover::before {
+    height: calc(100% + 5px);
+  }
+  .nn-scroll .nn-card-toggle:hover .nn-card-toggle__icon {
+    translate: 0 5px;
+  }
+}
+.nn-scroll .nn-card-toggle:focus-visible {
+  outline: 2px solid var(--nn-gold);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-scroll .nn-card-toggle::before,
+  .nn-scroll .nn-card-toggle .nn-card-toggle__icon {
+    transition: none;
+  }
+}
+
+/* A hung scroll (Discover > Reviews): brackets at the top it hangs from, knobs at the bottom
+   (scroll-hung.webp, cut in nine as nn-scroll is). The paper reaches 10px above the card and
+   15px out at the sides, so keep 36px or more between them side by side; the text stays where
+   it is. Not isolated: every hung scroll's paper (-1) and shadow (-2) share the list's stacking
+   context, so the shadows all lie under the paper and the ribbons over it. The list around them
+   needs isolation: isolate. */
+.nn-scroll--hung {
+  isolation: auto;
+  /* Set in the bookcase: a soft shade from the compartment above, fading down over the paper and
+  out towards the sides, and a faint one at the foot. It's the card's own background, so it lies
+  over the paper (which is at -1) and under the words. --scroll-shade: the same shade, for a card
+  that is a layer of its own (z-index), where its background would lie under its paper */
+  --scroll-shade:
+    radial-gradient(50% 110px at 50% 0, rgba(40, 18, 6, 0.24), rgba(40, 18, 6, 0.17) 45%, rgba(40, 18, 6, 0.07) 80%, rgba(40, 18, 6, 0)),
+    radial-gradient(50% 60px at 50% 100%, rgba(40, 18, 6, 0.08), rgba(40, 18, 6, 0));
+  background: var(--scroll-shade);
+}
+.nn-scroll--hung::before {
+  inset: -10px -15px 0;
+  border-width: 40px 30px 21px;
+  border-image: var(--nn-paper-scroll-hung) 186 137 97 fill / 40px 30px 21px stretch;
+  filter: var(--nn-paper-filter) drop-shadow(0 1px 1.5px rgba(22, 8, 2, 0.45));
+}
+/* Its shadow on the wall behind, under every scroll's paper */
+.nn-scroll--hung::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 3px 9px 3px 7px;
+  border-radius: 4px;
+  box-shadow:
+    2px 3px 4px rgba(22, 8, 2, 0.6),
+    12px 15px 16px rgba(22, 8, 2, 0.58);
+  pointer-events: none;
+}
+/* Phones: the picture a little smaller, and the ribbon's roll with it */
+@media (max-width: 640px) {
+  .nn-scroll--hung {
+    --scroll-roll: 17px;
+  }
+  .nn-scroll--hung::before {
+    inset: -9px -14px 0;
+    border-width: 36px 27px 19px;
+    border-image-width: 36px 27px 19px;
+  }
+}
+
+/* A shelf's name on a green sign hanging on two gold chains from the plank above, at the shelf's
+   top left; the chains go up behind that plank (z-index 4). --right: one at the top right, such
+   as "All ›" (a link). --chain: how far below the plank it hangs; longer under a plank with
+   labels (--nn-sign-chain, set by the shelf under a book shelf, below). The shelf leaves about
+   34px at its top for them. .nn-theme, so a heading's or link's own colours don't win. */
 .nn-theme .nn-shelf-sign {
+  --chain: var(--nn-sign-chain, 5px);
   position: absolute;
   z-index: 3;
-  top: -4px;
+  top: var(--chain);
   left: 26px;
   margin: 0;
   padding: 6px 14px 4px;
   border: 1px solid #c2882e;
-  border-top: 0;
-  border-radius: 0 0 6px 6px;
+  border-radius: 5px;
   background: linear-gradient(#14281b, #1f3b2a 40%);
   box-shadow:
     inset 0 0 0 3px #1f3b2a,
@@ -3485,6 +3667,44 @@ app-framed-row .nn-stats--framed {
   line-height: 1.1;
   white-space: nowrap;
 }
+/* The chains, 11px in from each side, from the plank down into the sign's top edge */
+.nn-theme .nn-shelf-sign::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: calc(100% - 2px);
+  height: calc(var(--chain) + 3px);
+  background:
+    var(--nn-chain) 0 100% / 8px 9px repeat-y,
+    var(--nn-chain) 100% 100% / 8px 9px repeat-y;
+  filter: drop-shadow(1px 2px 1px rgba(30, 12, 4, 0.45));
+  pointer-events: none;
+}
+/* A brass bead where each chain meets the sign */
+.nn-theme .nn-shelf-sign::after {
+  --bead: radial-gradient(circle closest-side, #e9c77c 8%, #a8752c 48%, #4d2f0c 88%, transparent);
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -2px;
+  height: 6px;
+  background:
+    var(--bead) 0 0 / 6px 6px no-repeat,
+    var(--bead) 100% 0 / 6px 6px no-repeat;
+  pointer-events: none;
+}
+/* A shelf right under a book shelf's plank, where the labels hang: the signs hang lower, below
+   the labels, and the shelf takes 6px more at its top for them (--nn-shelf-under-labels, used by
+   book-shelf and Discover's latest reviews) */
+.nn-theme app-book-shelf + * {
+  --nn-sign-chain: 14px;
+  --nn-shelf-under-labels: 6px;
+}
+@media (max-width: 991px) {
+  .nn-theme app-book-shelf + * { --nn-sign-chain: 13px; }
+}
 .nn-theme .nn-shelf-sign--right {
   left: auto;
   right: 26px;
@@ -3494,14 +3714,46 @@ app-framed-row .nn-stats--framed {
   margin-left: 6px;
   font-size: 0.75em;
 }
+/* A sign that is a link ("All ›") brightens under the pointer or keyboard focus, and is pushed
+   back (its foot away from you) for as long as it has it, turning with its chains where they
+   meet the plank; its shadow on the wall comes closer and fades. Let go, it swings back through
+   its place and settles (the overshoot in the curve). The push only with a mouse or the
+   keyboard, not on a tap, and not when the user asks for less motion */
 .nn-theme a.nn-shelf-sign:hover,
 .nn-theme a.nn-shelf-sign:focus-visible {
   color: #f6d88e;
-  text-decoration: underline;
 }
 .nn-theme a.nn-shelf-sign:focus-visible {
   outline: 2px solid rgba(224, 176, 89, 0.9);
   outline-offset: 2px;
+}
+/* At rest, and the way back when let go: a swing that dies out, through its place about 8°
+   (towards you), back about 4°, 1°, and still (a damped spring, 1 - e^(-1.6t)·(1-t)·cos(4πt),
+   drawn with linear(); the (1-t) brings it to rest exactly at the end).
+   Browsers without linear() skip that line and swing through once (the cubic-bezier) */
+@media (prefers-reduced-motion: no-preference) {
+  .nn-theme a.nn-shelf-sign {
+    transform-origin: 50% calc(-1 * var(--chain));
+    transform: perspective(300px) rotateX(0);
+    transition:
+      transform 0.7s cubic-bezier(0.3, 2.2, 0.5, 1),
+      box-shadow 0.4s ease-out;
+    transition:
+      transform 1.3s linear(0, 0.149 3.13%, 0.4 6.25%, 0.702 9.38%, 1 12.5%, 1.251 15.63%, 1.426 18.75%, 1.509 21.88%, 1.503 25%, 1.423 28.13%, 1.295 31.25%, 1.145 34.38%, 1 37.5%, 0.881 40.63%, 0.802 43.75%, 0.768 46.88%, 0.775 50%, 0.815 53.13%, 0.874 56.25%, 0.94 59.38%, 1 62.5%, 1.046 65.63%, 1.074 68.75%, 1.082 71.88%, 1.075 75%, 1.058 78.13%, 1.036 81.25%, 1.016 84.38%, 1 87.5%, 0.992 90.63%, 0.99 93.75%, 0.994 96.88%, 1),
+      box-shadow 0.4s ease-out;
+  }
+  .nn-theme a.nn-shelf-sign:focus-visible {
+    transform: perspective(300px) rotateX(-16deg);
+    box-shadow: inset 0 0 0 3px #1f3b2a, inset 0 0 0 4px rgba(224, 176, 89, 0.55), 0 2px 3px rgba(50, 22, 6, 0.3);
+    transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .nn-theme a.nn-shelf-sign:hover {
+    transform: perspective(300px) rotateX(-16deg);
+    box-shadow: inset 0 0 0 3px #1f3b2a, inset 0 0 0 4px rgba(224, 176, 89, 0.55), 0 2px 3px rgba(50, 22, 6, 0.3);
+    transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+  }
 }
 @media (max-width: 991px) {
   .nn-theme .nn-shelf-sign { left: 18px; }
@@ -3559,7 +3811,9 @@ app-framed-row .nn-stats--framed {
        <button class="nn-field__action" …></button></div>
    Parchment between two rolled ends, drawn for a 56px scroll and scaled to --scroll-h
    (42px unless the page sets it) in --sx; the icon, the text and the action button sit
-   inside the rolled ends. */
+   inside the rolled ends. --scroll-paper-x: where the paper is pinned, 50% unless set; a
+   scroll that unrolls sets the end that stays (0% left, 100% right), so the paper lies still
+   while the other roll moves and seems to come out of it. */
 .nn-theme .nn-scroll-field {
   --sx: calc(var(--scroll-h, 42px) / 56);
   isolation: isolate;
@@ -3577,7 +3831,7 @@ app-framed-row .nn-stats--framed {
 
 .nn-theme .nn-scroll-field::before {
   inset: 0 calc(18 * var(--sx));
-  background: url('/assets/images/nav-bar/art/scroll-mid.webp') 50% 0 / auto calc(56 * var(--sx)) repeat-x;
+  background: url('/assets/images/nav-bar/art/scroll-mid.webp') var(--scroll-paper-x, 50%) 0 / auto calc(56 * var(--sx)) repeat-x;
 }
 
 .nn-theme .nn-scroll-field::after {

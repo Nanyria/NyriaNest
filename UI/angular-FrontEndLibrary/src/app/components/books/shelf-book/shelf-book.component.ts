@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { ILoggedInUser, LibraryBook } from '../../../Models/interfaces';
 import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { bookmarkIcon, bookmarkLabel, bookmarkTitle, isBookmarked, isKept } from '../../../Helpers/bookmark';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 // One book standing on a shelf in the bookcase: its cover, "Mine" or the owner's picture, and
 // the reading list ribbon (the rules are in Helpers/bookmark.ts, as on the Library's cards).
@@ -11,6 +12,7 @@ import { bookmarkIcon, bookmarkLabel, bookmarkTitle, isBookmarked, isKept } from
 @Component({
   selector: 'app-shelf-book',
   standalone: true,
+  imports: [TipDirective],
   templateUrl: './shelf-book.component.html',
   styleUrls: ['./shelf-book.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

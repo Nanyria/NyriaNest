@@ -33,6 +33,7 @@ import {
 } from '../nav-items';
 import { NnIconDirective } from '../nn-icon/nn-icon.directive';
 import { PlankComponent } from '../plank/plank.component';
+import { TipDirective } from '../tip/tip.directive';
 
 type TopbarEntry =
   | { kind: 'link'; item: NavItem }
@@ -44,13 +45,15 @@ type TopbarEntry =
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css', './topbar.bookcase.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective, PlankComponent],
+  imports: [TipDirective, RouterModule, NgTemplateOutlet, DatePipe, NnIconDirective, PlankComponent],
 })
 export class TopbarComponent {
   currentUser: ILoggedInUser | null = null;
   openMenu: string | null = null; // id of the open dropdown, 'user' for the user menu
   searchQuery = '';
   searchOpen = false; // small screens: the search field covers the bar
+  searchClosing = false; // small screens: rolling back up, still covering the bar
+  private closeTimer?: ReturnType<typeof setTimeout>;
   readonly bookcaseTitle = inject(BookcasePageService).title; // small screens: the page's title on the top shelf
   isScrolled = window.scrollY > 0; // phones: clear at the top, frosted below it
 
@@ -96,7 +99,7 @@ export class TopbarComponent {
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         this.openMenu = null;
-        this.searchOpen = false;
+        this.closeSearch();
         this.hideSuggestions();
         this.searchQuery = String(this.router.parseUrl(this.router.url).queryParams['q'] ?? '');
       });
@@ -276,7 +279,7 @@ export class TopbarComponent {
   // A book in the dropdown opens its popup in place (the shell's app-shell-book-popup)
   openBook(book: LibraryBook): void {
     this.hideSuggestions();
-    this.searchOpen = false;
+    this.closeSearch();
     this.bookPopup.open(book);
   }
 
@@ -288,7 +291,7 @@ export class TopbarComponent {
   // Searching from anywhere opens the library filtered by the term
   search(event: Event, term: string) {
     event.preventDefault();
-    this.searchOpen = false;
+    this.closeSearch();
     this.hideSuggestions();
     this.router.navigate(['/library'], {
       queryParams: { q: term.trim() || null },
@@ -300,10 +303,44 @@ export class TopbarComponent {
     return this.router.url.startsWith('/admin');
   }
 
-  // Focus after the field is shown; it can't take focus while hidden
+  // Focus after the field is shown; it can't take focus while hidden. Opened again while
+  // it rolls up, it stays open
   openSearch(input: HTMLInputElement): void {
+    clearTimeout(this.closeTimer);
+    if (!this.searchOpen) this.markSearchButton();
+    this.searchClosing = false;
     this.searchOpen = true;
     setTimeout(() => input.focus());
+  }
+
+  // Small screens: the scroll unrolls from the search button and rolls back into it, level with
+  // it, so the bar is told where the button is, and which roll to pin the paper to: the one nearer the
+  // bar's end, which moves least (topbar.component.css)
+  private markSearchButton(): void {
+    const bar = (this.elementRef.nativeElement as HTMLElement).querySelector<HTMLElement>('.topbar');
+    const button = bar?.querySelector<HTMLElement>('.topbar__search-open');
+    if (!bar || !button) return;
+    const b = button.getBoundingClientRect();
+    const r = bar.getBoundingClientRect();
+    bar.style.setProperty('--search-top', `${b.top - r.top}px`);
+    bar.style.setProperty('--search-from-left', `${b.left - r.left}px`);
+    bar.style.setProperty('--search-from-width', `${b.width}px`);
+    bar.style.setProperty('--scroll-paper-x', b.left - r.left < r.right - b.right ? '0%' : '100%');
+  }
+
+  // Small screens: the scroll rolls back up (topbar-roll-up, 0.45s), and only then is the bar's
+  // rest shown again. At once on wider screens, where it isn't open, or with less motion asked for
+  closeSearch(): void {
+    if (!this.searchOpen || this.searchClosing) return;
+    if (!window.matchMedia('(max-width: 991px) and (prefers-reduced-motion: no-preference)').matches) {
+      this.searchOpen = false;
+      return;
+    }
+    this.searchClosing = true;
+    this.closeTimer = setTimeout(() => {
+      this.searchOpen = false;
+      this.searchClosing = false;
+    }, 450);
   }
 
   get filtersOpen(): boolean {
@@ -342,7 +379,7 @@ export class TopbarComponent {
     }
     const target = event.target as Element | null;
     if (this.searchOpen && !this.filtersOpen && !target?.closest('.topbar__search, .topbar__search-open')) {
-      this.searchOpen = false;
+      this.closeSearch();
     }
   }
 
@@ -354,7 +391,7 @@ export class TopbarComponent {
   @HostListener('document:keydown.escape')
   onEscape() {
     this.openMenu = null;
-    this.searchOpen = false;
+    this.closeSearch();
   }
 
   logout() {

@@ -121,10 +121,6 @@
     margin-right: auto;
     margin-left: 0;
   }
-  /* The search field covers the title while it is open */
-  :host-context(.nn-shell--bookcase) .topbar.is-searching .topbar__shelf-title {
-    display: none;
-  }
   :host-context(.nn-shell--bookcase) .topbar__search-close {
     color: #ecc673;
   }

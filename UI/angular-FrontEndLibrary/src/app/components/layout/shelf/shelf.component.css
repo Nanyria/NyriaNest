@@ -20,7 +20,16 @@
 .shelf__room {
   position: relative;
   flex: 1;
+}
+/* The back wall: paper unless a page sets --nn-shelf-back, recoloured by --nn-shelf-back-filter
+   (the paper's filter unless set; a wooden wall gives --nn-wood-filter). First in the room, so
+   the floor, the side walls and the content lie over it */
+.shelf__back {
+  position: absolute;
+  inset: 0;
   background: var(--nn-shelf-back);
+  filter: var(--nn-shelf-back-filter, var(--nn-paper-filter));
+  pointer-events: none;
 }
 .shelf__content {
   position: relative;

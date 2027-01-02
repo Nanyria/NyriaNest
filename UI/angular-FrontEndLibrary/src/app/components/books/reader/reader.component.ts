@@ -11,6 +11,7 @@ import { ReadingModeService } from '../../../Services/reading-mode.service';
 import type { ReaderState } from '../../../Helpers/reader';
 import type { ReadingPlace } from '../../../Models/interfaces';
 import type { FoliateLocation, TocItem, View } from '../../../vendor/foliate-js/view.js';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 type ReaderStatus = 'loading' | 'ready' | 'no-file' | 'forbidden' | 'error';
 type FontSize = 'small' | 'medium' | 'large';
@@ -36,7 +37,7 @@ const SAVE_DELAY_MS = 3000;
 @Component({
   selector: 'app-reader',
   standalone: true,
-  imports: [NgTemplateOutlet, MenuDirective],
+  imports: [TipDirective, NgTemplateOutlet, MenuDirective],
   templateUrl: './reader.component.html',
   styleUrl: './reader.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

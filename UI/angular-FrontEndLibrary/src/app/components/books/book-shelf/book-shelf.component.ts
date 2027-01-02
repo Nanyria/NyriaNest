@@ -11,14 +11,14 @@ import { ShelfBookComponent } from '../shelf-book/shelf-book.component';
 
 let nextId = 0;
 
-// A shelf of books in the bookcase (Discover's New arrivals and Reader favorites): its name on
+// A shelf of books in the bookcase (Discover's Recently added and Top rated): its name on
 // a green sign hanging from the plank above, "All ›" on one at the right, and the books in a
 // row that scrolls sideways. Under each book, on the front of the thick plank, a paper label:
 // when it came to the library, or its rating. Loading, an error with Try again, or an empty
 // line stand on the shelf in the books' place.
 // Without a heading there are no signs (one of several shelves on a page). perShelf: that
 // many places across the shelf, the books in them from the left, instead of a row that scrolls.
-//   <app-book-shelf heading="New arrivals" allLabel="All new arrivals" [allParams]="…"
+//   <app-book-shelf heading="Recently added" allLabel="All recently added books" [allParams]="…"
 //     [state]="…" [books]="…" [user]="…" (opened)="…" (readListToggled)="…" (retry)="…" />
 @Component({
   selector: 'app-book-shelf',
@@ -36,7 +36,7 @@ export class BookShelfComponent {
   readonly books = input<LibraryBook[]>([]);
   readonly user = input<ILoggedInUser | null>(null);
   readonly state = input.required<PanelKind>();
-  /** Where "All ›" goes, and its name for screen readers, e.g. "All new arrivals" */
+  /** Where "All ›" goes, and its name for screen readers, e.g. "All recently added books" */
   readonly allRoute = input('/library');
   readonly allParams = input<Params>({});
   readonly allLabel = input('');

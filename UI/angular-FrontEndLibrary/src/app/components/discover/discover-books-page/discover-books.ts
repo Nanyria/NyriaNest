@@ -18,31 +18,31 @@ export interface DiscoverBooks {
   pick: (books: LibraryBook[], cap: number) => LibraryBook[];
   /** The picked books in the chosen order */
   sort: (books: LibraryBook[], sort: LibrarySort) => LibraryBook[];
-  /** Nothing matches the search */
+  /** Nothing matches the search or the filters */
   noMatchText: string;
   /** There's nothing to pick from */
   noBooksText: string;
 }
 
-/** Discover > New arrivals (/discover/new-arrivals): the newest books, newest first */
+/** Discover > Recently added (/discover/new-arrivals): the newest books, newest first */
 export const NEW_ARRIVALS: DiscoverBooks = {
-  heading: 'New arrivals',
-  searchPlaceholder: 'Search new arrivals',
+  heading: 'Recently added',
+  searchPlaceholder: 'Search recently added books',
   tag: 'added',
   sortOptions: [SORT_NEWEST, SORT_OLDEST, SORT_TITLE, SORT_AUTHOR],
   defaultSort: 'newest',
   pick: newArrivals,
   // The picked books come newest first, as sortBooks wants them
   sort: (books, sort) => sortBooks(books, sort as BookSort),
-  noMatchText: 'No new arrivals match your search.',
+  noMatchText: 'No recently added books match your search or filters.',
   noBooksText: 'There are no books in the Library yet.',
 };
 
-/** Discover > Reader favorites (/discover/favorites): the rated books, highest rated first; while
+/** Discover > Top rated (/discover/favorites): the rated books, highest rated first; while
  *  there are fewer than 100 of them, the unrated ones fill the page after them, newest first */
 export const READER_FAVORITES: DiscoverBooks = {
-  heading: 'Reader favorites',
-  searchPlaceholder: 'Search reader favorites',
+  heading: 'Top rated',
+  searchPlaceholder: 'Search top rated books',
   tag: 'rating',
   // The Library's own labels: Highest rated, Most rated, Lowest rated
   sortOptions: [...(['rating', 'popular', 'lowest'] as const).map(librarySort), SORT_TITLE, SORT_AUTHOR],
@@ -52,6 +52,6 @@ export const READER_FAVORITES: DiscoverBooks = {
     return [...rated, ...newArrivals(books.filter((b) => b.ratingCount === 0), cap - rated.length)];
   },
   sort: sortLibraryBooks,
-  noMatchText: 'No reader favorites match your search.',
+  noMatchText: 'No top rated books match your search or filters.',
   noBooksText: 'There are no books in the Library yet.',
 };

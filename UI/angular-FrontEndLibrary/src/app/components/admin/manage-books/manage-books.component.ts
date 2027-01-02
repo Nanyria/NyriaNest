@@ -41,6 +41,7 @@ import {
   bookTypeValues,
   genreValues,
 } from '../../../Helpers/Enums/enum';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 type ViewState =
   | { kind: 'loading' }
@@ -70,7 +71,7 @@ function readQuery(p: ParamMap): CatalogueQuery {
   templateUrl: './manage-books.component.html',
   styleUrls: ['./manage-books.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, PagerComponent, ReasonDialogComponent, MenuDirective, FilterBarComponent],
+  imports: [TipDirective, RouterLink, PagerComponent, ReasonDialogComponent, MenuDirective, FilterBarComponent],
   host: { class: 'nn-compact' }, // the theme's tighter, lighter fields, like Add book
 })
 export class ManageBooksComponent {

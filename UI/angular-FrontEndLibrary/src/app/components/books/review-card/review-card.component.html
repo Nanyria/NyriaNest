@@ -15,8 +15,11 @@
     @if (withAside() && !byline()) {
       <span class="review-card__meta"><ng-container *ngTemplateOutlet="meta" /></span>
     }
-    <!-- Actions of an openable card: they can't go in the head, which is a button (#190) -->
-    <span class="review-card__actions"><ng-content select="[reviewCardEnd]" /></span>
+    <!-- Actions of an openable card: they can't go in the head, which is a button (#190). A
+         collapsible card has them under its text instead, while it's open (see the end) -->
+    @if (!collapsible()) {
+      <span class="review-card__actions"><ng-container *ngTemplateOutlet="end" /></span>
+    }
   </div>
   @if (byline() && cover() === undefined) {
     <app-stars class="review-card__stars review-card__stars--below" [rating]="review().rating" />
@@ -45,19 +48,29 @@
   <p class="review-card__header">{{ review().reviewHeader }}</p>
 }
 @if (review().reviewText && words() === 'all') {
-  <p #text class="review-card__text" [id]="textId" [class.is-clamped]="collapsible() && !open()" [class.is-cut]="fit() && overflows()">{{ review().reviewText }}</p>
-  <!-- Round arrow on the card's bottom border: only when the words are longer than the two lines shown -->
-  @if (collapsible() && overflows()) {
-    <button
-      type="button"
-      class="nn-card-toggle"
-      [attr.aria-expanded]="open()"
-      [attr.aria-controls]="textId"
-      aria-label="The whole review"
-      [title]="open() ? 'Show less' : 'Show the whole review'"
-      (click)="toggle()"
-    >
-      <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
-    </button>
-  }
+  <!-- An open collapsible card's actions float at the end of the text: on its last line if
+       there's room at the right, otherwise on a line of their own. All on one line, as the
+       text keeps its line breaks (pre-line) -->
+  <p #text class="review-card__text" [id]="textId" [class.is-clamped]="collapsible() && !open() && !rollingUp()" [class.is-unrolled]="collapsible() && open()" [class.is-rolling-up]="rollingUp()" [class.is-cut]="fit() && overflows()">{{ review().reviewText }}@if (collapsible() && open()) {<span class="review-card__end"><ng-container *ngTemplateOutlet="end" /></span>}</p>
 }
+<!-- Round arrow on the card's bottom border: when the words are longer than the two lines
+     shown, or on every card with openForActions -->
+@if (collapsible() && (overflows() || openForActions())) {
+  <button
+    type="button"
+    class="nn-card-toggle"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="review().reviewText && words() === 'all' ? textId : null"
+    aria-label="The whole review"
+    [nnTip]="open() ? 'Show less' : 'Show the whole review'"
+    (click)="toggle()"
+  >
+    <i class="bi bi-chevron-down nn-card-toggle__icon" aria-hidden="true"></i>
+  </button>
+}
+<!-- No text: an open collapsible card's actions at the bottom right, on a line of their own -->
+@if (collapsible() && open() && !(review().reviewText && words() === 'all')) {
+  <div class="review-card__foot"><ng-container *ngTemplateOutlet="end" /></div>
+}
+<!-- [reviewCardEnd] in one place at a time: at the top, or under the text -->
+<ng-template #end><ng-content select="[reviewCardEnd]" /></ng-template>

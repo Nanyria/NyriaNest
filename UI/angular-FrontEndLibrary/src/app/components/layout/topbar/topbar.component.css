@@ -36,17 +36,17 @@
   top: calc(100% + 4px);
   left: 28px; /* under the logo */
   z-index: 31;
-  padding: 4px 10px;
-  border-radius: var(--nn-radius-sm);
-  background-color: var(--nn-ink-strong);
-  color: var(--nn-page);
+  padding: var(--nn-tip-padding); /* the hover label's look (theme.css, --nn-tip-*) */
+  border-radius: var(--nn-tip-radius);
+  background-color: var(--nn-tip-bg);
+  color: var(--nn-tip-color);
   font-family: var(--nn-font-body);
-  font-size: 0.9rem;
+  font-size: var(--nn-tip-size);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -4px);
-  transition: opacity 0.15s, transform 0.15s;
+  transition: var(--nn-tip-fade);
 }
 
 .topbar__brand:not(.is-active):hover::after,
@@ -696,20 +696,20 @@ button.topbar__link:hover {
   .topbar__user-toggle:not(.is-active)::before {
     content: attr(data-label);
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + var(--nn-tip-gap));
     left: 50%;
     z-index: 31;
-    padding: 4px 10px;
-    border-radius: var(--nn-radius-sm);
-    background-color: var(--nn-ink-strong);
-    color: var(--nn-page);
-    font-size: 0.9rem;
+    padding: var(--nn-tip-padding); /* the hover label's look (theme.css, --nn-tip-*) */
+    border-radius: var(--nn-tip-radius);
+    background-color: var(--nn-tip-bg);
+    color: var(--nn-tip-color);
+    font-size: var(--nn-tip-size);
     font-weight: 400;
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     transform: translate(-50%, -4px);
-    transition: opacity 0.15s, transform 0.15s;
+    transition: var(--nn-tip-fade);
   }
 
   .topbar__link:not(.is-active):hover::before,
@@ -810,21 +810,52 @@ button.topbar__link:hover {
     margin-left: 0;
   }
 
-  /* Searching: the field takes the whole bar until it's closed */
-  .topbar.is-searching > :not(.topbar__search, .topbar__search-close, .nn-navbar-frame__ornaments) {
-    display: none;
-  }
-
+  /* Searching: the scroll lies over the bar, from its left end to the close button at its
+     right end; the bar stays as it is under it, so nothing is laid out again when the scroll
+     rolls back up and shows it. Once the scroll is out (0.6s), what is under it is hidden, so
+     Tab and screen readers skip it; closing shows it again at once (visibility's transition
+     is only on the way to hidden). The bookcase's shelf, the bar's picture, stays. */
   .topbar.is-searching .topbar__search {
+    position: absolute;
+    top: var(--search-top, 0px); /* level with the search button (the component sets it) */
+    left: var(--nn-navbar-pad);
+    z-index: 6; /* over the bell and profile (5 with their panels) */
     display: flex;
-    flex: 1;
+    width: var(--search-open-width);
+    min-width: 0; /* the wide screens' 120px would stop it rolling up into the button */
     max-width: none;
-    margin-left: 0;
+    margin: 0;
   }
 
   .topbar.is-searching .topbar__search-close {
+    position: absolute;
+    top: calc(var(--search-top, 0px) + (var(--scroll-h) - 40px) / 2); /* level with the scroll */
+    right: var(--nn-navbar-pad);
+    z-index: 6;
     display: inline-flex;
-    flex-shrink: 0;
+    margin: 0;
+  }
+
+  .topbar.is-searching:not(.is-closing) > :not(.topbar__search, .topbar__search-close, .topbar__search-open, .nn-navbar-frame__ornaments, .topbar__shelf),
+  .topbar.is-searching:not(.is-closing) .topbar__shelf-title {
+    visibility: hidden;
+    transition: visibility 0s 0.6s;
+  }
+
+  /* The search button is the scroll rolled up: while the scroll is there (unrolling, open or
+     rolling back into it), the button is hidden, or its rolls show behind it */
+  .topbar.is-searching .topbar__search-open {
+    visibility: hidden;
+  }
+
+  /* The bell and profile fade out as the search opens, as the close button comes over the
+     profile picture (its thin X would be lost on it), and back in as it rolls up */
+  .topbar__actions {
+    transition: opacity 0.2s ease;
+  }
+
+  .topbar.is-searching:not(.is-closing) .topbar__actions {
+    opacity: 0;
   }
 
   .topbar__brand {
@@ -1601,6 +1632,14 @@ button.topbar__link:hover {
     --scroll-h: calc(29px * 56 / 30);
   }
 
+  /* Open, the search reaches from the bar's left end to the close button (nn-btn--icon) at its
+     right end. It unrolls from the search button and rolls back into it: the component gives
+     the button's place (--search-from-left, --search-from-width) and pins the paper to the
+     roll nearer the bar's end (--scroll-paper-x), as that one moves least */
+  .topbar {
+    --search-open-width: calc(100% - 2 * var(--nn-navbar-pad) - 40px - var(--nn-space-3));
+  }
+
   .topbar__search-open {
     justify-content: center;
     align-items: center;
@@ -1616,19 +1655,85 @@ button.topbar__link:hover {
   }
 }
 
+/* Fast, then slowing, as paper does when it's flattened out; the words and the Filters button
+   come in once most of the paper is out */
 @media (max-width: 991px) and (prefers-reduced-motion: no-preference) {
   .topbar.is-searching .topbar__search {
-    animation: topbar-unfurl 0.35s ease both;
+    animation: topbar-unfurl 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
   }
 
   .topbar.is-searching .topbar__search > img:first-child {
-    animation: topbar-unfurl-art 0.35s ease both;
+    animation: topbar-unfurl-art 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+
+  .topbar.is-searching .topbar__search > .nn-input,
+  .topbar.is-searching .topbar__search > .nn-field__action {
+    animation: topbar-unfurl-words 0.6s ease both;
   }
 }
 
+/* Less motion: what is under the search is hidden at once */
+@media (max-width: 991px) and (prefers-reduced-motion: reduce) {
+  .topbar.is-searching:not(.is-closing) > :not(.topbar__search, .topbar__search-close, .topbar__search-open, .nn-navbar-frame__ornaments, .topbar__shelf),
+  .topbar.is-searching:not(.is-closing) .topbar__shelf-title {
+    transition: none;
+  }
+}
+
+@keyframes topbar-unfurl-words {
+  0%, 60% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Closing (is-closing, for 0.45s before the search is closed): it rolls back up, the words
+   going first. Shorter than the unrolling and slowing less at the end, so it doesn't seem to
+   wait there before the bar's other buttons come back (the component waits as long). Keyframes of their own, so the roll-up
+   starts from the open scroll instead of picking up the opening where it ended */
+@media (max-width: 991px) and (prefers-reduced-motion: no-preference) {
+  .topbar.is-searching.is-closing .topbar__search {
+    animation: topbar-roll-up 0.45s cubic-bezier(0.25, 0.5, 0.4, 1) both;
+  }
+
+  .topbar.is-searching.is-closing .topbar__search > img:first-child {
+    animation: topbar-roll-up-art 0.45s cubic-bezier(0.25, 0.5, 0.4, 1) both;
+  }
+
+  .topbar.is-searching.is-closing .topbar__search > .nn-input,
+  .topbar.is-searching.is-closing .topbar__search > .nn-field__action {
+    animation: topbar-roll-up-words 0.45s ease both;
+  }
+}
+
+@keyframes topbar-roll-up {
+  from {
+    left: var(--nn-navbar-pad);
+    width: var(--search-open-width);
+  }
+  to {
+    left: var(--search-from-left, var(--nn-navbar-pad));
+    width: var(--search-from-width, calc(var(--scroll-h) * 52 / 40));
+  }
+}
+
+@keyframes topbar-roll-up-art {
+  from { left: calc(32 * var(--sx)); transform: translateY(-50%); }
+  to { left: 50%; transform: translate(-50%, -50%); }
+}
+
+@keyframes topbar-roll-up-words {
+  0% { opacity: 1; }
+  25%, 100% { opacity: 0; }
+}
+
 @keyframes topbar-unfurl {
-  from { max-width: calc(var(--scroll-h) * 52 / 40); }
-  to { max-width: 100%; }
+  from {
+    left: var(--search-from-left, var(--nn-navbar-pad));
+    width: var(--search-from-width, calc(var(--scroll-h) * 52 / 40));
+  }
+  to {
+    left: var(--nn-navbar-pad);
+    width: var(--search-open-width);
+  }
 }
 
 @keyframes topbar-unfurl-art {

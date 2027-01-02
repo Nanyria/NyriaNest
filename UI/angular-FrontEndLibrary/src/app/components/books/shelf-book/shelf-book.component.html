@@ -17,7 +17,7 @@
     class="shelf-book__owner"
     [src]="book().ownerProfilePictureUrl || defaultPicture"
     [alt]="'Owned by ' + book().ownerName"
-    [title]="'Owned by ' + book().ownerName"
+    [nnTip]="'Owned by ' + book().ownerName"
   />
 }
 
@@ -27,7 +27,7 @@
   [class.is-saved]="saved()"
   [attr.aria-pressed]="kept() ? null : saved()"
   [attr.aria-label]="ribbonLabel() + ': ' + book().title"
-  [title]="ribbonTitle()"
+  [nnTip]="ribbonTitle()"
   (click)="pressRibbon()"
 >
   <i class="bi" [class]="ribbonIcon()" aria-hidden="true"></i>

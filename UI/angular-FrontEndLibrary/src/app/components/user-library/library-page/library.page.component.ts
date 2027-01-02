@@ -123,7 +123,7 @@ export class LibraryComponent implements AfterViewInit {
 
   readonly visibleBooks = computed(() => {
     const q = this.query();
-    return shownLibraryBooks(this.books(), q, q.sort);
+    return shownLibraryBooks(this.books(), q, q.sort, this.user);
   });
 
   // ---------- Browse view: shelves of books ----------

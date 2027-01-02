@@ -15,6 +15,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { formatMoment } from '../../../Helpers/loan-dates';
 import { StarsComponent } from '../stars/stars.component';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 /** What a review card shows: the fields every review type has (BookReview, UserReview, UserPageReview) */
 export interface ShownReview {
@@ -33,7 +34,9 @@ export interface ShownReview {
 //   </app-review-card>
 // openable: the head is one button, so actions can't go in it. With withAside, [reviewCardAside]
 // goes beside the button, left of the stars and date (Discover > Reviews: the reviewer, a link),
-// and [reviewCardEnd] goes last, outside the button (Discover's ⋯ menu, #190). byline (with
+// and [reviewCardEnd] goes last, outside the button (Discover's report flag, #190); on a
+// collapsible card it's at the bottom right under the text, only while the card is open, so the
+// review has been read first. openForActions: every card has the arrow, short ones too. byline (with
 // withAside): the aside over the date at the right, the stars on a line of their own under the head.
 // collapsible: the text shows two lines, and a round arrow (nn-card-toggle) opens the rest.
 // The arrow sits on the bottom border of the parent's row, so that row is position: relative
@@ -51,7 +54,7 @@ let nextId = 0;
   templateUrl: './review-card.component.html',
   styleUrls: ['./review-card.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StarsComponent, NgTemplateOutlet],
+  imports: [StarsComponent, NgTemplateOutlet, TipDirective],
   host: {
     '[class.review-card--fit]': 'fit()',
     '[class.review-card--book]': 'cover() !== undefined',
@@ -66,6 +69,9 @@ export class ReviewCardComponent {
 
   /** The popup's list: two lines of text, the rest behind a round arrow */
   readonly collapsible = input(false);
+  /** Collapsible: the arrow on every card, not only long ones, as [reviewCardEnd] shows only
+   *  while open (Discover > Reviews' report flag) */
+  readonly openForActions = input(false);
   /** Collapsible, but open to start with (the review the popup was opened for) */
   readonly startOpen = input(false);
   /** The user page's slides: the text fills the card's fixed height, and fades where it's cut */
@@ -90,10 +96,14 @@ export class ReviewCardComponent {
   readonly date = computed(() => formatMoment(this.review().createdAt));
   readonly textId = `review-text-${nextId++}`;
   readonly open = linkedSignal(() => this.startOpen());
+  /** Closing on a paper scroll: the text rolls back up to its two lines before it is clamped
+   *  (review-card-roll-up, as long as the unrolling) */
+  readonly rollingUp = signal(false);
   /** The text is longer than its space: only then is there an arrow (collapsible) or a fade (fit) */
   readonly overflows = signal(false);
 
   private readonly text = viewChild<ElementRef<HTMLElement>>('text');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     // Measured again when the size changes (a wider popup can fit it all). Collapsible compares
@@ -115,6 +125,28 @@ export class ReviewCardComponent {
       observer.observe(el);
     });
     inject(DestroyRef).onDestroy(() => observer?.disconnect());
+
+    // Closed, by its arrow or by another card opening (startOpen turns false): on a paper
+    // scroll the text rolls up first, unless less motion is asked for
+    let wasOpen = this.open();
+    let rollTimer: ReturnType<typeof setTimeout> | undefined;
+    effect(() => {
+      const open = this.open();
+      if (open) {
+        clearTimeout(rollTimer);
+        this.rollingUp.set(false);
+      } else if (wasOpen && this.onScroll() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.rollingUp.set(true);
+        rollTimer = setTimeout(() => this.rollingUp.set(false), 350);
+      }
+      wasOpen = open;
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(rollTimer));
+  }
+
+  /** On a paper scroll (Discover > Reviews), where the text unrolls and rolls up */
+  private onScroll(): boolean {
+    return !!this.host.nativeElement.closest('.nn-scroll');
   }
 
   toggle() {

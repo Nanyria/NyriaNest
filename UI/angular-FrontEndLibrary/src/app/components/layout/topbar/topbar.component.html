@@ -1,4 +1,4 @@
-<header class="topbar nn-navbar-frame" [class.is-searching]="searchOpen" [class.is-scrolled]="isScrolled">
+<header class="topbar nn-navbar-frame" [class.is-searching]="searchOpen" [class.is-closing]="searchClosing" [class.is-scrolled]="isScrolled">
   <span class="nn-navbar-frame__ornaments" aria-hidden="true"></span>
   <!-- Phones and tablets, on a page with a bookcase: the bar is the bookcase's top shelf. The
        page's own h1 (app-title-shelf) is what screen readers get. Styles: topbar.bookcase.css -->
@@ -71,7 +71,7 @@
                 }
               </a>
             } @else {
-              <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
+              <span role="menuitem" aria-disabled="true" class="is-placeholder" nnTip="Coming soon">
                 <i class="bi {{ item.icon }}" [nnIcon]="item.icon"></i>{{ item.label }}
                 <span class="topbar__soon">Soon</span>
               </span>
@@ -95,7 +95,7 @@
           <span class="topbar__label">{{ entry.item.label }}</span>
         </a>
       } @else {
-        <span class="topbar__link is-placeholder nn-placeholder" title="Coming soon" [attr.data-label]="entry.item.label">
+        <span class="topbar__link is-placeholder nn-placeholder" [attr.data-label]="entry.item.label + ': coming soon'">
           <i class="bi {{ entry.item.icon }}" [nnIcon]="entry.item.icon"></i><span class="topbar__label">{{ entry.item.label }}</span>
           <span class="topbar__soon-tag">Soon</span>
         </span>
@@ -211,7 +211,7 @@
       type="button"
       class="nn-btn nn-btn--ghost nn-btn--icon topbar__search-close"
       aria-label="Close search"
-      (click)="searchOpen = false"
+      (click)="closeSearch()"
     >
       <i class="bi bi-x-lg"></i>
     </button>
@@ -278,7 +278,7 @@
                         class="topbar__notif-item"
                         [class.is-unread]="!item.isRead"
                         [attr.aria-label]="(item.isRead ? '' : 'Unread: ') + item.message + (link ? ' ' + link.label : '')"
-                        [title]="link ? link.label : item.isRead ? '' : 'Mark as read'"
+                        [nnTip]="link ? link.label : item.isRead ? '' : 'Mark as read'"
                         (click)="openNotification(item)"
                       >
                         <span class="topbar__notif-message">{{ item.message }}</span>
@@ -329,14 +329,14 @@
         <div class="topbar__menu-panel nn-panel" role="menu" [attr.aria-label]="currentUser?.userName">
           <!-- Small screens: your user name as the title, like the bottom bar's menus -->
           <span class="topbar__menu-title" aria-hidden="true">{{ currentUser?.userName }}</span>
-          <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
+          <span role="menuitem" aria-disabled="true" class="is-placeholder" nnTip="Coming soon">
             <i class="bi bi-envelope"></i>Messages
             <span class="topbar__soon">Soon</span>
           </span>
           <a role="menuitem" [routerLink]="myReviews.route" [class.is-current]="isMyReviewsPage" [attr.aria-current]="isMyReviewsPage ? 'page' : null" (click)="openMenu = null">
             <i class="bi {{ myReviews.icon }}" [nnIcon]="myReviews.icon"></i>{{ myReviews.label }}
           </a>
-          <span role="menuitem" aria-disabled="true" class="is-placeholder" title="Coming soon">
+          <span role="menuitem" aria-disabled="true" class="is-placeholder" nnTip="Coming soon">
             <i class="bi {{ challenges.icon }} topbar__menu-nn-icon" [nnIcon]="challenges.icon" aria-hidden="true"></i>{{ challenges.label }}
             <span class="topbar__soon">Soon</span>
           </span>

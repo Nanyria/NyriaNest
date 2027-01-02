@@ -40,6 +40,22 @@
 .bookcase__post--left { left: var(--bookcase-side); }
 .bookcase__post--right { right: var(--bookcase-side); }
 
+/* The braces hang from a strip 0px high that is sticky under the navbar: while the page
+   scrolls they stay there, sliding along the posts, and stop with the bookcase at its end.
+   The strip lies in a layer over the whole bookcase, so it is as wide as the bookcase and
+   the braces' sizes (from 100%) are as before; the layer is under the posts (z-index 3) */
+.bookcase__braces {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.bookcase__brace-strip {
+  position: sticky;
+  top: calc(var(--topbar-height, 0px) - 8px); /* the navbar's foot, where the bookcase starts */
+  height: 0;
+}
+
 /* The carved braces, from the screen edge to the post: three ledges under the navbar, a
    board with a carved curve and a small foot (the #brace template). Every part takes its
    share of the margin, so they spread out together */
@@ -120,6 +136,6 @@
 @media (max-width: 991px) {
   :host { --bookcase-side: 0px; --bookcase-post: var(--nn-bookcase-post-small); }
   .bookcase__post { background-size: 200% auto; background-position: 50% 0; }
-  .bookcase__brace,
+  .bookcase__braces,
   .bookcase__corner { display: none; }
 }

@@ -88,13 +88,13 @@
                   <!-- An icon per kind (filled when on, like the Friends page's icons) and a small ✓ / ✗;
                        the words are the tooltip and for screen readers -->
                   @let physical = f.iSharePhysicalLibrary ? 'Physical books: shared' : 'Physical books: not shared';
-                  <li class="member__pill" [class.is-on]="f.iSharePhysicalLibrary" [title]="physical">
+                  <li class="member__pill" [class.is-on]="f.iSharePhysicalLibrary" [nnTip]="physical">
                     <i class="bi" [class.bi-book-fill]="f.iSharePhysicalLibrary" [class.bi-book]="!f.iSharePhysicalLibrary" aria-hidden="true"></i>
                     <i class="bi member__pill-mark" [class.bi-check-lg]="f.iSharePhysicalLibrary" [class.bi-x-lg]="!f.iSharePhysicalLibrary" aria-hidden="true"></i>
                     <span class="visually-hidden">{{ physical }}</span>
                   </li>
                   @let ebooks = f.iShareEbooks ? 'E-books: shared' : 'E-books: not shared';
-                  <li class="member__pill" [class.is-on]="f.iShareEbooks" [title]="ebooks">
+                  <li class="member__pill" [class.is-on]="f.iShareEbooks" [nnTip]="ebooks">
                     <i class="bi" [class.bi-tablet-fill]="f.iShareEbooks" [class.bi-tablet]="!f.iShareEbooks" aria-hidden="true"></i>
                     <i class="bi member__pill-mark" [class.bi-check-lg]="f.iShareEbooks" [class.bi-x-lg]="!f.iShareEbooks" aria-hidden="true"></i>
                     <span class="visually-hidden">{{ ebooks }}</span>

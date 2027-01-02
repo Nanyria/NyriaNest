@@ -11,6 +11,7 @@ import { formatDay } from '../../../Helpers/loan-dates';
 import { removeReviewOptions, reportReasonLabel, reportReasonsSummary } from '../../../Helpers/review-reports';
 import { ReviewCardComponent } from '../../books/review-card/review-card.component';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; rows: ReportedReview[] };
 
@@ -24,7 +25,7 @@ type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; rows: Re
   templateUrl: './reported-reviews.component.html',
   styleUrls: ['./reported-reviews.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReviewCardComponent, ReasonDialogComponent],
+  imports: [TipDirective, RouterLink, ReviewCardComponent, ReasonDialogComponent],
 })
 export class ReportedReviewsComponent {
   private reviewService = inject(ReviewService);

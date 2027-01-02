@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="51" viewBox="0 0 34 51">
+  <linearGradient id="wine">
+    <stop offset="0" stop-color="#5f1318"/>
+    <stop offset=".22" stop-color="#8a2026"/>
+    <stop offset=".6" stop-color="#7a1a20"/>
+    <stop offset="1" stop-color="#55100f"/>
+  </linearGradient>
+  <path d="M0 0H34V41L17 51L0 41Z" fill="url(#wine)"/>
+  <path d="M3.5 0V39L17 47L30.5 39V0" fill="none" stroke="#d9a95c" stroke-opacity=".75"/>
+</svg>

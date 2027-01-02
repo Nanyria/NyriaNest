@@ -3,10 +3,11 @@
 // books match them, the sorts and the shelves.
 // The page keeps the chosen filters itself (some in the URL, some only on the page).
 import { ParamMap, convertToParamMap } from '@angular/router';
-import { FriendshipItem, LibraryBook } from '../Models/interfaces';
+import { FriendshipItem, ILoggedInUser, LibraryBook } from '../Models/interfaces';
+import { isBookmarked } from './bookmark';
 import { BookStatusEnum, BookTypeEnums, genreNames, GenreEnums, isAvailable, isCheckedOut, isPhysical } from './Enums/enum';
 import { matchesText, readChoice, readNumber } from './list-query';
-import { formatMoment, toMoment } from './loan-dates';
+import { toMoment } from './loan-dates';
 import { DEFAULT_PROFILE_PICTURE } from './profile-pictures';
 import { toStars } from './ratings';
 import { READING_FILTERS, READING_FILTER_STATES, ReadingFilter } from './reading-state';
@@ -216,22 +217,35 @@ function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => numbe
   }
 }
 
-/** Books in one of the Library's sorts (Discover > Reader favorites) */
+/** Books in one of the Library's sorts (Discover > Top rated) */
 export const sortLibraryBooks = (books: LibraryBook[], sort: LibrarySort) => [...books].sort(compareBy(sort));
 
+/** My reading state. To read is a book I haven't started that is on my reading list: every
+ *  book I haven't started is NotStarted, so the state alone would match nearly all of them */
+function matchesReading(book: LibraryBook, reading: LibraryReadingFilter, user: ILoggedInUser | null): boolean {
+  if (reading === 'all') return true;
+  if (book.readingState !== READING_FILTER_STATES[reading]) return false;
+  return reading !== 'to-read' || isBookmarked(book, user);
+}
+
+/** The Library's filters (not its search): genre, availability, whose books, format, rating and
+ *  my reading state (for that, whose reading list: the logged-in reader). Also Discover's pages
+ *  of books, which search and sort in their own way */
+export function matchesLibraryFilters(book: LibraryBook, f: Omit<LibraryFilters, 'q'>, user: ILoggedInUser | null): boolean {
+  return (
+    (f.genre === GenreEnums.All || book.genres.includes(f.genre)) &&
+    matchesStatus(book, f.status) &&
+    matchesLibrary(book, f.library, f.owner) &&
+    matchesFormat(book, f.format) &&
+    matchesMinimumRating(book, f.minimumRating) &&
+    matchesReading(book, f.reading, user)
+  );
+}
+
 /** Search (title, author, genre), the filters, then sorted */
-export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort: LibrarySort): LibraryBook[] {
+export function shownLibraryBooks(books: LibraryBook[], f: LibraryFilters, sort: LibrarySort, user: ILoggedInUser | null = null): LibraryBook[] {
   return books
-    .filter(
-      (book) =>
-        (f.genre === GenreEnums.All || book.genres.includes(f.genre)) &&
-        matchesStatus(book, f.status) &&
-        matchesLibrary(book, f.library, f.owner) &&
-        matchesFormat(book, f.format) &&
-        matchesMinimumRating(book, f.minimumRating) &&
-        (f.reading === 'all' || book.readingState === READING_FILTER_STATES[f.reading]) &&
-        matchesText(f.q, book.title, book.author, ...genreNames(book.genres)),
-    )
+    .filter((book) => matchesLibraryFilters(book, f, user) && matchesText(f.q, book.title, book.author, ...genreNames(book.genres)))
     .sort(compareBy(sort));
 }
 
@@ -245,16 +259,16 @@ export function searchSuggestions(books: LibraryBook[], q: string, count = 3): L
   return shownLibraryBooks(books, readLibraryUrl(convertToParamMap({ q })), 'title').slice(0, count);
 }
 
-/** The newest books, the twelve newest unless another count is given (Discover > New arrivals: 100) */
+/** The newest books, the twelve newest unless another count is given (Discover > Recently added: 100) */
 export const newArrivals = (books: LibraryBook[], count = 12) => [...books].sort(byRecentlyAdded).slice(0, count);
 
-/** Reader favorites: the highest rated first (#187), as the "Highest rated" sort; twelve unless
- *  another count is given (Discover > Reader favorites: 100) */
+/** Top rated: the highest rated first (#187), as the "Highest rated" sort; twelve unless
+ *  another count is given (Discover > Top rated: 100) */
 export const highestRated = (books: LibraryBook[], count = 12) => [...books].sort(byHighestRated).slice(0, count);
 
-/** When a book came to the library, under it on the New arrivals shelf, in calendar days of
- *  local time: "Today", "Yesterday", "3 days ago" up to 6 days, "1 week ago" to "3 weeks ago",
- *  then the day, "12 Mar 2026" */
+/** When a book came to the library, under it on the Recently added shelf, in calendar days of
+ *  local time: "Today", "Yesterday", "3 days ago" up to 6 days, "1 week ago" to "4 weeks ago",
+ *  then whole calendar months, "1 month ago" to "11 months ago", then years, "1 year ago" */
 export function addedLabel(dateAdded: string | null | undefined, now = new Date()): string {
   if (!dateAdded) return '';
   const added = toMoment(dateAdded);
@@ -267,7 +281,13 @@ export function addedLabel(dateAdded: string | null | undefined, now = new Date(
   if (days < 7) return `${days} days ago`;
   const weeks = Math.floor(days / 7);
   if (weeks === 1) return '1 week ago';
-  return weeks < 4 ? `${weeks} weeks ago` : formatMoment(added);
+  // Whole months: 15 Nov to 14 Dec is still 0, so those days stay "4 weeks ago"
+  const months =
+    (now.getFullYear() - added.getFullYear()) * 12 + now.getMonth() - added.getMonth() - (now.getDate() < added.getDate() ? 1 : 0);
+  if (months < 1) return `${weeks} weeks ago`;
+  if (months < 12) return months === 1 ? '1 month ago' : `${months} months ago`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? '1 year ago' : `${years} years ago`;
 }
 
 /** The friends who share their books or e-books with me (from GET api/friends), A → Z, with

@@ -6,25 +6,21 @@ import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { FeedReview, ReviewFeed, ReviewFeedQuery } from '../../../Models/interfaces';
 import { ReviewService } from '../../../Services/review.service';
 import { BookPopupService } from '../../../Services/book-popup.service';
-import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { GenreDisplayNames, GenreEnums, genreValues } from '../../../Helpers/Enums/enum';
+import { DEFAULT_PROFILE_PICTURE } from '../../../Helpers/profile-pictures';
 import { REVIEW_FEED_SORT_OPTIONS, hasFeedFilters, readReviewFeedQuery } from '../../../Helpers/review-feed';
 import { RATING_FILTER_OPTIONS } from '../../../Helpers/user-reviews';
-import { FilterBarComponent, FilterDef, OutsideChip } from '../../layout/filter-bar/filter-bar.component';
-import { PageTab, PageTabsComponent } from '../../layout/page-tabs/page-tabs.component';
+import { FilterBarComponent, FilterDef } from '../../layout/filter-bar/filter-bar.component';
 import { UserLinkComponent } from '../../layout/user-link/user-link.component';
 import { PagerComponent } from '../../layout/pager/pager.component';
+import { ShelfComponent } from '../../layout/shelf/shelf.component';
+import { ShelfToolsComponent } from '../../layout/shelf-tools/shelf-tools.component';
+import { InlayIconComponent } from '../../layout/inlay-icon/inlay-icon.component';
 import { ReviewCardComponent } from '../../books/review-card/review-card.component';
-import { MenuDirective } from '../../layout/menu/menu.directive';
 import { ReasonDialogComponent, ReasonDialogOptions } from '../../layout/reason-dialog/reason-dialog.component';
 import { ToastService } from '../../../Services/toast.service';
 import { REPORTED_TOAST, reportReviewOptions } from '../../../Helpers/review-reports';
-
-/** Discover's pages as tabs on the card, as in the main menu; Recommendations is still to come */
-const DISCOVER_TABS: PageTab[] = [
-  { label: 'Recommendations', icon: 'bi-stars', soon: true },
-  { label: 'Reviews', icon: 'bi-chat-left-text', route: '/discover/reviews' },
-];
+import { TipDirective } from '../../layout/tip/tip.directive';
 
 const PAGE_SIZE = 10; // even, so the two columns fill
 
@@ -35,7 +31,8 @@ type State =
 
 type EmptyKind = 'past-last-page' | 'no-books' | 'no-friends-reviews' | 'all-read' | 'no-match' | 'no-reviews';
 
-/** Discover > Reviews (#194): other readers' reviews of books I can get, paged on the server. */
+/** Discover > Reviews (#194): other readers' reviews of books I can get, paged on the server;
+ *  under Discover's title shelf (DiscoverPageComponent), which has the tabs. */
 @Component({
   selector: 'app-discover-reviews-page',
   standalone: true,
@@ -43,8 +40,8 @@ type EmptyKind = 'past-last-page' | 'no-books' | 'no-friends-reviews' | 'all-rea
   styleUrls: ['./discover-reviews-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, PageTabsComponent, FilterBarComponent, ReviewCardComponent, UserLinkComponent, PagerComponent,
-    MenuDirective, ReasonDialogComponent,
+    RouterLink, FilterBarComponent, ReviewCardComponent, UserLinkComponent, PagerComponent,
+    ReasonDialogComponent, ShelfComponent, ShelfToolsComponent, InlayIconComponent, TipDirective,
   ],
   host: { class: 'nn-compact' }, // the filter bar's search box as on the other list pages
 })
@@ -60,9 +57,8 @@ export class DiscoverReviewsPageComponent {
   private readonly reportedNow = signal<ReadonlySet<number>>(new Set());
   readonly reporting = signal<{ reviewId: number; options: ReasonDialogOptions } | null>(null);
 
-  readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
 
-  readonly tabs = DISCOVER_TABS;
+  readonly defaultPicture = DEFAULT_PROFILE_PICTURE;
   readonly sortOptions = REVIEW_FEED_SORT_OPTIONS;
 
   // The Filter card. The on/off ones are 'choices' with one option, like Rereads on My
@@ -84,13 +80,6 @@ export class DiscoverReviewsPageComponent {
       allLabel: 'Full reviews only',
       kind: 'choices',
       options: [{ value: 'true', label: 'Include ratings without words' }],
-    },
-    {
-      key: 'includeRead',
-      label: "Books I've read",
-      allLabel: "Hide books I've read",
-      kind: 'choices',
-      options: [{ value: 'true', label: "Show books I've read" }],
     },
   ];
 
@@ -163,41 +152,22 @@ export class DiscoverReviewsPageComponent {
   /** The URL as getFeed's query (only what differs from the defaults) */
   readonly query = toSignal(this.route.queryParamMap.pipe(map(readReviewFeedQuery)), { requireSync: true });
 
-  // Read books are hidden by default, so a short feed doesn't look like missing reviews:
-  // a dashed chip says so, and its x shows them (?includeRead=true).
-  readonly outsideChips = computed((): OutsideChip[] =>
-    this.query().includeRead
-      ? []
-      : [
-          {
-            key: 'includeRead',
-            filter: "Books I've read",
-            label: "Hiding books you've read",
-            removeTo: 'true',
-            removeLabel: "Show books you've read",
-            icon: 'bi-eye-slash',
-          },
-        ],
-  );
-
   /** The bar's "48 reviews": the server's count for the filters that are on */
   readonly feed = computed(() => {
     const s = this.state();
     return s.kind === 'ready' ? s.feed : null;
   });
 
-  /** Open cards and the height their cell had while closed: the cell keeps it, so the row
-   *  doesn't move, and the card reaches down over the next row. A new page starts closed. */
+  /** The open card and the height its cell had while closed: the cell keeps it, so the row
+   *  doesn't move, and the card reaches down over the next row. One at a time: opening a card
+   *  closes the one that was open (its startOpen turns false). A new page starts closed. */
   readonly openHeights = linkedSignal<ReviewFeed | null, ReadonlyMap<number, number>>({
     source: this.feed,
     computation: () => new Map(),
   });
 
   toggled(reviewId: number, open: boolean, cell: HTMLElement) {
-    const heights = new Map(this.openHeights());
-    if (open) heights.set(reviewId, cell.offsetHeight);
-    else heights.delete(reviewId);
-    this.openHeights.set(heights);
+    this.openHeights.set(open ? new Map([[reviewId, cell.offsetHeight]]) : new Map());
   }
 
   /** Page 1 is the default, so it's left out of the URL (as on Manage books) */
