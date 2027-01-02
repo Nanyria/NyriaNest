@@ -10,8 +10,8 @@ import { TitleShelfComponent } from '../../layout/title-shelf/title-shelf.compon
 // only there, not on the pages under it).
 const DISCOVER_TABS: ShelfTab[] = [
   { label: 'Discover', picture: '/assets/images/web-icons-1/compass-star-small.webp', route: '/discover', exact: true },
-  { label: 'New arrivals', picture: '/assets/images/web-icons-1/icon-hourglass.png', route: '/discover/new-arrivals' },
-  { label: 'Reader favorites', picture: '/assets/images/web-icons-1/star-4-point.png', route: '/discover/favorites' },
+  { label: 'Recently added', picture: '/assets/images/web-icons-1/icon-hourglass.png', route: '/discover/new-arrivals' },
+  { label: 'Top rated', picture: '/assets/images/web-icons-1/star-4-point.png', route: '/discover/favorites' },
   { label: 'Reviews', picture: '/assets/images/web-icons-1/icon-quill.png', route: '/discover/reviews' },
 ];
 

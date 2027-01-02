@@ -346,7 +346,7 @@ export class HomePageComponent {
   }
   readonly topRatedLink = libraryLinkParams({ sort: 'rating', showAll: true });
 
-  /** The Library's Reader favorites: the highest rated books */
+  /** The Library's Top rated: the highest rated books */
   readonly popularBooks = computed(() => {
     const s = this.libraryBooks.state();
     return s.kind === 'ready' ? highestRated(s.value) : [];
@@ -371,7 +371,7 @@ export class HomePageComponent {
 
   // ---------- Recently added ----------
 
-  /** The Library's six newest books (its New arrivals) */
+  /** The Library's six newest books (its Recently added) */
   readonly recentBooks = computed(() => {
     const s = this.libraryBooks.state();
     return s.kind === 'ready' ? newArrivals(s.value).slice(0, 6) : [];

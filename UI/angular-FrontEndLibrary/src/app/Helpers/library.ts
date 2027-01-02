@@ -217,7 +217,7 @@ function compareBy(sort: LibrarySort): (a: LibraryBook, b: LibraryBook) => numbe
   }
 }
 
-/** Books in one of the Library's sorts (Discover > Reader favorites) */
+/** Books in one of the Library's sorts (Discover > Top rated) */
 export const sortLibraryBooks = (books: LibraryBook[], sort: LibrarySort) => [...books].sort(compareBy(sort));
 
 /** My reading state. To read is a book I haven't started that is on my reading list: every
@@ -259,14 +259,14 @@ export function searchSuggestions(books: LibraryBook[], q: string, count = 3): L
   return shownLibraryBooks(books, readLibraryUrl(convertToParamMap({ q })), 'title').slice(0, count);
 }
 
-/** The newest books, the twelve newest unless another count is given (Discover > New arrivals: 100) */
+/** The newest books, the twelve newest unless another count is given (Discover > Recently added: 100) */
 export const newArrivals = (books: LibraryBook[], count = 12) => [...books].sort(byRecentlyAdded).slice(0, count);
 
-/** Reader favorites: the highest rated first (#187), as the "Highest rated" sort; twelve unless
- *  another count is given (Discover > Reader favorites: 100) */
+/** Top rated: the highest rated first (#187), as the "Highest rated" sort; twelve unless
+ *  another count is given (Discover > Top rated: 100) */
 export const highestRated = (books: LibraryBook[], count = 12) => [...books].sort(byHighestRated).slice(0, count);
 
-/** When a book came to the library, under it on the New arrivals shelf, in calendar days of
+/** When a book came to the library, under it on the Recently added shelf, in calendar days of
  *  local time: "Today", "Yesterday", "3 days ago" up to 6 days, "1 week ago" to "4 weeks ago",
  *  then whole calendar months, "1 month ago" to "11 months ago", then years, "1 year ago" */
 export function addedLabel(dateAdded: string | null | undefined, now = new Date()): string {

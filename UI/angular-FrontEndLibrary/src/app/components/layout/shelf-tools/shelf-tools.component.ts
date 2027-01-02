@@ -6,12 +6,12 @@ import { TipDirective } from '../tip/tip.directive';
 
 export type ShelfView = 'grid' | 'list';
 
-// The wooden panel under a bookcase page's title shelf (Discover's New arrivals): its
+// The wooden panel under a bookcase page's title shelf (Discover's Recently added): its
 // name on the Library's plaque (app-plaque-title) in the middle of the whole panel, and an
 // optional switch between grid and list. What goes in it is the page's, usually the filter
 // bar, which then takes on the panel's look by itself and puts its two halves either side
 // of the plaque:
-//   <app-shelf-tools heading="New arrivals" view="grid" (viewChange)="…">
+//   <app-shelf-tools heading="Recently added" view="grid" (viewChange)="…">
 //     <app-filter-bar … />
 //   </app-shelf-tools>
 @Component({

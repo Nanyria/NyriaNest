@@ -1,6 +1,6 @@
 <app-book-shelf
-  heading="New arrivals"
-  allLabel="All new arrivals"
+  heading="Recently added"
+  allLabel="All recently added books"
   allRoute="/discover/new-arrivals"
   [state]="newState()"
   [books]="newBooks()"
@@ -10,9 +10,9 @@
   (retry)="reload()"
 />
 <app-book-shelf
-  heading="Reader favorites"
+  heading="Top rated"
   tag="rating"
-  allLabel="All reader favorites"
+  allLabel="All top rated books"
   allRoute="/discover/favorites"
   [state]="favoriteState()"
   [books]="favoriteBooks()"

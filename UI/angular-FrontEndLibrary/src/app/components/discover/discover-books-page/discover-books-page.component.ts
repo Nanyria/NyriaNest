@@ -57,8 +57,8 @@ function booksPerShelf(windowWidth: number, pageWidth: number): number {
   return Math.min(9, Math.max(1, Math.floor((shelf - 4) / 110)));
 }
 
-// One of Discover's pages of books, under its title shelf: New arrivals (/discover/new-arrivals)
-// or Reader favorites (/discover/favorites), as the route's data `books` says (discover-books.ts).
+// One of Discover's pages of books, under its title shelf: Recently added (/discover/new-arrivals)
+// or Top rated (/discover/favorites), as the route's data `books` says (discover-books.ts).
 // Up to 100 books on shelves, a page of 27 at a time, with search, sort and the Library's filters above them
 // (app-filter-bar) and the pager under them. All of it is in the URL, so reload and Back keep it.
 @Component({
